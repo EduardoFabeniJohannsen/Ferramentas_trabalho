@@ -9,6 +9,7 @@ const contratoWEG = {
     itens: [
         { modelo: "WME10", descricao: "MASTRO ELÉTRICO 10M", preco: 1000 },
         { modelo: "WAE12", descricao: "ARTICULADA ELÉTRICA 12M", preco: 2000 },
+        { modelo: "WTE10", descricao: "TESOURA ELÉTRICA 10M", preco: 1100 },
         { modelo: "WTE12", descricao: "TESOURA ELÉTRICA 12M", preco: 1200 },
         { modelo: "WAD16", descricao: "ARTICULADA DIESEL 16M", preco: 2500 },
         { modelo: "WAE15", descricao: "ARTICULADA ELÉTRICA 15M", preco: 2200 }

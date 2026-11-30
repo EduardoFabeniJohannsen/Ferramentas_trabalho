@@ -174,6 +174,11 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     overflow-wrap:anywhere;
 }
 
+/* contato e observação: as quebras de linha digitadas na agenda aparecem */
+.linha-motorista > span:last-child{
+    white-space:pre-line;
+}
+
 .rotulo-motorista{
     color:#94a3b8;
     font-size:13px;

@@ -154,7 +154,7 @@ function criarCelulasAgenda(item){
         celula(
             "obs",
             textoObs
-                ? criar("p", "ag-extra", textoObs)
+                ? criar("p", "ag-extra ag-quebra-linhas", textoObs)
                 : null
         );
 
@@ -201,16 +201,17 @@ function criarCelulasAgenda(item){
 
     // ---------- informações que só aparecem se o usuário ligar a coluna ----------
 
-    const celulaTexto = (id, texto) =>
-        celula(id, texto ? criar("span", "", texto) : null);
+    // classe "ag-quebra-linhas": contato e obs. para a entrega mostram as linhas
+    const celulaTexto = (id, texto, classe = "") =>
+        celula(id, texto ? criar("span", classe, texto) : null);
 
     celulas.cidade =
         celulaTexto("cidade", cidadeDoEndereco(item.destinoEndereco));
 
     // transferência entre obras: os dois, com o local (agenda-transferencia-obras.js)
-    celulas.contato = celulaTexto("contato", textoContatoCelula(item));
+    celulas.contato = celulaTexto("contato", textoContatoCelula(item), "ag-quebra-linhas");
 
-    celulas.obsEntrega = celulaTexto("obsEntrega", item.obsEntrega);
+    celulas.obsEntrega = celulaTexto("obsEntrega", item.obsEntrega, "ag-quebra-linhas");
 
     celulas.referencia = celulaTexto("referencia", item.referencia);
 

@@ -307,6 +307,10 @@ tr.ag-item select.tag-select option{
 .ag-extra{
     color:#cbd5e1;
 }
+/* contato e obs. para a entrega: as quebras de linha digitadas aparecem */
+.ag-quebra-linhas{
+    white-space:pre-line;
+}
 
 /* proposta e botões da linha: o traço de corte separa o que fica fora
    da área do print (ver o cabeçalho) */

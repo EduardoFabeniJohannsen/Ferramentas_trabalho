@@ -48,6 +48,23 @@ const CAMPOS_AGENDA = [
 ];
 
 
+// campos de várias linhas (caixa de texto: Enter pula linha). Vão na mensagem
+// do Zap com as quebras de linha; os outros campos ficam numa linha só
+const CAMPOS_VARIAS_LINHAS = ["contato", "contatoOrigem", "obsEntrega"];
+
+
+// cada linha sem espaço sobrando; linha vazia sai
+// (" Nome: Karina " / "" / " Telefone: 47 98885-8555" -> "Nome: Karina" / "Telefone: 47 98885-8555")
+function textoVariasLinhas(valor){
+
+    return String(valor || "")
+        .split(/\r?\n/)
+        .map(linha => linha.trim().replace(/\s+/g, " "))
+        .filter(Boolean)
+        .join("\n");
+}
+
+
 // rotulo(valor): o texto da opção, quando é diferente do valor salvo
 function preencherSelect(id, valores, textoVazio, rotulo){
 

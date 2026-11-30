@@ -257,6 +257,28 @@ body.tema-claro .estoque-tabela tr.estoque-neste-agendamento .estoque-reserva{
 .form-grade .largo{
     grid-column:1 / -1;
 }
+/* contato e obs. para a entrega: várias linhas (Enter pula linha); cresce com
+   o texto onde o navegador sabe (field-sizing), senão dá para puxar o canto */
+.form-grade textarea.ag-varias-linhas{
+    display:block;
+    width:100%;
+    min-height:62px;
+    max-height:220px;
+    padding:10px;
+    margin:0 0 8px;
+    font-size:16px;
+    line-height:1.35;
+    border-radius:8px;
+    border:1px solid #334155;
+    background:#0f172a;
+    color:#e5e7eb;
+    box-sizing:border-box;
+    resize:vertical;
+    field-sizing:content;
+}
+.form-grade textarea.ag-varias-linhas::placeholder{
+    color:#94a3b8;
+}
 .subtitulo-form{
     margin:10px 0 4px;
     font-size:13px;

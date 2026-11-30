@@ -769,12 +769,13 @@ MODAL (novo / editar)
                     <!-- transferência entre obras: um contato em cada local -->
                     <div class="largo so-transferencia" style="display:none">
                         <label for="agContatoOrigem">Contato no local de coleta</label>
-                        <input type="text" id="agContatoOrigem" placeholder="Nome e telefone">
+                        <textarea id="agContatoOrigem" class="ag-varias-linhas" rows="2" placeholder="Nome e telefone (Enter pula linha)"></textarea>
                     </div>
 
                     <div class="largo">
                         <label for="agContato" id="rotuloContato">Contato de quem vai receber</label>
-                        <input type="text" id="agContato" placeholder="Nome e telefone">
+                        <!-- várias linhas: vão assim na mensagem do Zap (CAMPOS_VARIAS_LINHAS) -->
+                        <textarea id="agContato" class="ag-varias-linhas" rows="2" placeholder="Nome e telefone (Enter pula linha)"></textarea>
                     </div>
 
                     <div class="largo">
@@ -784,7 +785,7 @@ MODAL (novo / editar)
 
                     <div class="largo">
                         <label for="agObsEntrega">Obs. para a entrega (transportador)</label>
-                        <input type="text" id="agObsEntrega">
+                        <textarea id="agObsEntrega" class="ag-varias-linhas" rows="2"></textarea>
                     </div>
 
                 </div>

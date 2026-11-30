@@ -17,7 +17,8 @@ body.tema-claro .card{
     box-shadow:0 8px 22px rgba(30,41,59,.14);
 }
 body.tema-claro input,
-body.tema-claro select{
+body.tema-claro select,
+body.tema-claro .form-grade textarea.ag-varias-linhas{
     background:var(--claro-campo);
     color:#0f172a;
     border-color:var(--claro-linha);

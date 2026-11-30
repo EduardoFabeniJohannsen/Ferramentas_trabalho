@@ -10,12 +10,15 @@ async function salvarAgendamento(){
 
     const dados = {};
 
+    // contato e obs. para a entrega guardam as quebras de linha (CAMPOS_VARIAS_LINHAS)
     CAMPOS_AGENDA.forEach(([campo, idCampo]) => {
 
         dados[campo] =
-            $(idCampo).value
-                .trim()
-                .replace(/\s+/g, " ");
+            CAMPOS_VARIAS_LINHAS.includes(campo)
+                ? textoVariasLinhas($(idCampo).value)
+                : $(idCampo).value
+                    .trim()
+                    .replace(/\s+/g, " ");
     });
 
     // plataforma e horário sempre em maiúsculas (como na planilha); no

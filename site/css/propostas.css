@@ -263,7 +263,8 @@
 .resumo-card .resumo-alerta{
     color:#fbbf24;
 }
-/* desconto acima de 20% (LIMITE_DESCONTO_RESUMO em propostas-resumo.js) */
+/* desconto acima do limite (LIMITES_DESCONTO_RESUMO em propostas-resumo.js: 20% com
+   1 máquina na proposta, menos com mais máquinas) */
 .resumo-desconto-alto{
     margin:2px -6px;
     padding:2px 6px;

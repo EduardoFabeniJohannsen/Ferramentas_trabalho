@@ -588,17 +588,27 @@ const confere = (nome, ok, extra) => {
     await pagina.locator(".descPercentual").nth(0).fill("10");
     rs = await resumo();
     confere("com desconto mostra a diária de tabela (1 período: sem a nota do período)", rs.eq[0].linhas["📅 Diária"] === "R$ 176,79" && rs.eq[0].notas.includes("tabela R$ 196,43") && !rs.eq[0].notas.includes("de 1 período") && rs.eq[0].linhas["Desconto"] === "R$ 550,00 (10,00%)", rs.eq[0]);
-    confere("10% de desconto não fica vermelho", !rs.eq[0].descontoAlto && !rs.eq[0].notas.includes("acima de 20%"), rs.eq[0]);
-    await pagina.locator(".descPercentual").nth(0).fill("20");
+    confere("10% de desconto não fica vermelho", !rs.eq[0].descontoAlto && !rs.eq[0].notas.includes("Desconto acima"), rs.eq[0]);
+    // o limite cai com o total de máquinas da proposta (aqui: WAE18 + WTE12 = 2 máquinas)
+    const limites = await pagina.evaluate(() => [1, 2, 3, 4, 5, 6, 7, 12].map(limiteDescontoResumo));
+    confere("limite do desconto pelo total de máquinas: 1 = 20%, 2 = 18%, 3 = 15%, 4 = 10%, 5 = 5%, 6 ou mais = 2%", limites.join() === "20,18,15,10,5,2,2,2", limites);
+    await pagina.locator(".descPercentual").nth(0).fill("18");
     rs = await resumo();
-    confere("20% certinho não fica vermelho", !rs.eq[0].descontoAlto, rs.eq[0]);
-    await pagina.locator(".descPercentual").nth(0).fill("20,5");
+    confere("2 máquinas: 18% certinho não fica vermelho", !rs.eq[0].descontoAlto, rs.eq[0]);
+    await pagina.locator(".descPercentual").nth(0).fill("18,5");
     rs = await resumo();
     const corDesconto = await pagina.evaluate(() => getComputedStyle(document.querySelector(".resumo-desconto-alto .resumo-valor")).color);
-    confere("acima de 20%: desconto em vermelho com destaque e aviso", rs.eq[0].descontoAlto && rs.eq[0].linhas["Desconto"] === "R$ 1.127,50 (20,50%)" && rs.eq[0].notas.includes("⚠️ Desconto acima de 20%") && corDesconto === "rgb(248, 113, 113)", [rs.eq[0], corDesconto]);
+    confere("2 máquinas: acima de 18% em vermelho com destaque e aviso", rs.eq[0].descontoAlto && rs.eq[0].linhas["Desconto"] === "R$ 1.017,50 (18,50%)" && rs.eq[0].notas.includes("⚠️ Desconto acima de 18% (limite com 2 máquinas na proposta)") && corDesconto === "rgb(248, 113, 113)", [rs.eq[0], corDesconto]);
     await pagina.locator(".desconto-card").scrollIntoViewIfNeeded();
     await pagina.screenshot({ path: path.join(saida, "27-propostas-desconto-alto.png") });
+    // a quantidade das outras linhas também conta: 1 + 5 = 6 máquinas, limite 2%
     await pagina.locator(".descPercentual").nth(0).fill("10");
+    await pagina.locator(".quantidadeEquipamento").nth(1).fill("5");
+    rs = await resumo();
+    confere("6 máquinas (1 + 5x): 10% já passa do limite de 2%", rs.eq[0].descontoAlto && rs.eq[0].notas.includes("⚠️ Desconto acima de 2% (limite com 6 máquinas na proposta)"), rs.eq[0]);
+    await pagina.locator(".quantidadeEquipamento").nth(1).fill("2");
+    rs = await resumo();
+    confere("3 máquinas (1 + 2x): 10% fica dentro dos 15%", !rs.eq[0].descontoAlto, rs.eq[0]);
     await pagina.locator(".quantidadeEquipamento").nth(1).fill("2");
     rs = await resumo();
     confere("quantidade: diária da linha e por máquina", rs.eq[1]?.titulo === "2x WTE12" && rs.eq[1].linhas["📅 Diária"] === "R$ 214,29" && rs.eq[1].notas.includes("R$ 107,14 por máquina"), rs.eq[1]);
@@ -661,6 +671,12 @@ const confere = (nome, ok, extra) => {
     await pagina.locator(".equipamento-linha .btn-remover-equipamento").nth(1).click();
     rs = await resumo();
     confere("um equipamento: sem a diária da proposta", rs.eq.length === 1 && !("📅 Diária da proposta" in rs.total.linhas), rs.total);
+    await pagina.locator(".descPercentual").nth(0).fill("20");
+    rs = await resumo();
+    confere("1 máquina: 20% certinho não fica vermelho", !rs.eq[0].descontoAlto, rs.eq[0]);
+    await pagina.locator(".descPercentual").nth(0).fill("20,5");
+    rs = await resumo();
+    confere("1 máquina: acima de 20% avisa", rs.eq[0].descontoAlto && rs.eq[0].notas.includes("⚠️ Desconto acima de 20% (limite com 1 máquina na proposta)"), rs.eq[0]);
     await pagina.click(".btn-limpar-tudo");
     await pagina.waitForTimeout(100);
     confere("limpar tudo esvazia o resumo", (await resumo()).vazio);

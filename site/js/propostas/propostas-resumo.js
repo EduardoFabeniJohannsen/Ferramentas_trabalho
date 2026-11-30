@@ -1,10 +1,38 @@
 // ======================================
 // PROPOSTAS - RESUMO DA PROPOSTA
 // ======================================
-// Card "Resumo da proposta" (no PC na coluna do meio; no celular logo depois do Calcular Desconto): todas as contas num lugar só, iguais às da Proposta Zap. Por equipamento: tabela, desconto (de um período só, como é lançado no Zoho; em vermelho acima de 20%, com o 📋 que copia no formato do Zoho), locação, seguro, máquina + seguro e diária. Depois o frete e o valor final (propostas-resumo-frete.js). Os outros cards ficam só com os campos.
+// Card "Resumo da proposta" (no PC na coluna do meio; no celular logo depois do Calcular Desconto): todas as contas num lugar só, iguais às da Proposta Zap. Por equipamento: tabela, desconto (de um período só, como é lançado no Zoho; em vermelho acima do limite, que cai com o total de máquinas da proposta: 1 = 20%, 2 = 18%, 3 = 15%, 4 = 10%, 5 = 5%, 6 ou mais = 2%; com o 📋 que copia no formato do Zoho), locação, seguro, máquina + seguro e diária. Depois o frete e o valor final (propostas-resumo-frete.js). Os outros cards ficam só com os campos.
 
-// desconto acima disso (em %) fica em vermelho, com destaque
-const LIMITE_DESCONTO_RESUMO = 20;
+// desconto acima do limite (em %) fica em vermelho, com destaque. O limite cai
+// conforme o total de máquinas da proposta (somando as quantidades de todas as
+// linhas): [a partir de quantas máquinas, limite]
+const LIMITES_DESCONTO_RESUMO = [
+    [1, 20],
+    [2, 18],
+    [3, 15],
+    [4, 10],
+    [5, 5],
+    [6, 2]
+];
+
+
+// 1 máquina = 20, 2 = 18 ... 6 ou mais = 2
+function limiteDescontoResumo(maquinas){
+
+    const faixa =
+        [...LIMITES_DESCONTO_RESUMO]
+            .reverse()
+            .find(([aPartirDe]) => maquinas >= aPartirDe);
+
+    return (faixa || LIMITES_DESCONTO_RESUMO[0])[1];
+}
+
+
+// "1 máquina", "3 máquinas"
+function textoMaquinasResumo(maquinas){
+
+    return maquinas === 1 ? "1 máquina" : `${maquinas} máquinas`;
+}
 
 // "R$\u00a0" usa espaço que não quebra: o "R$" nunca fica sozinho no fim
 // da linha, separado do valor.
@@ -76,9 +104,11 @@ function itensDoResumo(infoPeriodo){
 
         const valorFinal = Number(bloco.dataset.valorFinal);
 
+        const quantidade = Math.max(1, Number(bloco.dataset.quantidade) || 1);
+
         if(!Number.isFinite(valorFinal) || valorFinal <= 0){
 
-            return { bloco, titulo, valido: false };
+            return { bloco, titulo, quantidade, valido: false };
         }
 
         const valorTabela = Number(bloco.dataset.valorTabela);
@@ -91,7 +121,7 @@ function itensDoResumo(infoPeriodo){
             bloco,
             titulo,
             valido: true,
-            quantidade: Math.max(1, Number(bloco.dataset.quantidade) || 1),
+            quantidade,
             tabela:
                 Number.isFinite(valorTabela) && valorTabela > 0
                     ? valorTabela * infoPeriodo.multiplicador
@@ -105,7 +135,8 @@ function itensDoResumo(infoPeriodo){
 }
 
 
-function secaoEquipamentoResumo(item, infoPeriodo){
+// maquinas = total de máquinas da proposta (o limite do desconto depende dele)
+function secaoEquipamentoResumo(item, infoPeriodo, maquinas){
 
     const secao = criar("div", "resumo-secao resumo-equipamento");
 
@@ -134,10 +165,12 @@ function secaoEquipamentoResumo(item, infoPeriodo){
 
         const descontoPeriodo = diferenca / periodos;
 
+        const limite = limiteDescontoResumo(maquinas);
+
         // compara o % como aparece (2 casas): 20,00% não fica vermelho
         const descontoAlto =
             diferenca > 0 &&
-            Math.round(percentual * 100) / 100 > LIMITE_DESCONTO_RESUMO;
+            Math.round(percentual * 100) / 100 > limite;
 
         secao.append(
             linhaResumo("Tabela", moedaResumo(item.tabela)),
@@ -159,7 +192,7 @@ function secaoEquipamentoResumo(item, infoPeriodo){
         if(descontoAlto){
 
             secao.append(notaResumo(
-                `⚠️ Desconto acima de ${LIMITE_DESCONTO_RESUMO}%`,
+                `⚠️ Desconto acima de ${limite}% (limite com ${textoMaquinasResumo(maquinas)} na proposta)`,
                 "resumo-alerta-desconto"
             ));
         }
@@ -233,9 +266,11 @@ function atualizarResumoProposta(){
 
     const frete = secaoFreteResumo();
 
+    const maquinas = itens.reduce((total, item) => total + item.quantidade, 0);
+
     conteudo.append(
         criar("p", "resumo-periodo", textoPeriodoResumo(infoPeriodo)),
-        ...itens.map(item => secaoEquipamentoResumo(item, infoPeriodo)),
+        ...itens.map(item => secaoEquipamentoResumo(item, infoPeriodo, maquinas)),
         frete.secao,
         secaoTotalResumo(itens, frete)
     );

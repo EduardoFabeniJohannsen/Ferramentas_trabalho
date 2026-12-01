@@ -269,12 +269,12 @@ const confere = (nome, ok, extra) => {
                     const sair = document.querySelector('.topbar button[data-clique="fazerLogout"]');
                     return !!sair && [...document.querySelectorAll(".topbar a[href]")].some(link => sair.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_PRECEDING ? false : true);
                 })(),
-                // a topbar é fixa: o conteúdo precisa começar abaixo dela (--altura-topbar, menu.js)
+                // no computador a barra é fixa na lateral: o conteúdo começa ao lado dela
                 topbarCobre: (() => {
                     const topbar = document.querySelector(".topbar");
                     const container = document.querySelector(".container");
                     if(!topbar || !container) return false;
-                    return parseFloat(getComputedStyle(container).paddingTop) < topbar.offsetHeight;
+                    return container.getBoundingClientRect().left + parseFloat(getComputedStyle(container).paddingLeft) < topbar.getBoundingClientRect().right;
                 })(),
                 scripts: [...document.scripts].map(script => script.getAttribute("src")).filter(Boolean)
             };
@@ -312,12 +312,43 @@ const confere = (nome, ok, extra) => {
         // numa linha e os links só aparecem com o menu aberto
         const menu = () => pagina.evaluate(() => ({
             botao: !!document.querySelector(".btn-menu-celular")?.offsetParent,
+            esconder: !!document.querySelector(".btn-esconder-barra")?.offsetParent,
             altura: document.querySelector(".topbar").offsetHeight,
-            links: [...document.querySelectorAll(".topbar a.botao-topbar")].filter(link => link.offsetParent).length
+            largura: Math.round(document.querySelector(".topbar").getBoundingClientRect().width),
+            links: [...document.querySelectorAll(".topbar a.botao-topbar")].filter(link => link.offsetParent).length,
+            sair: !!document.querySelector('.topbar button[data-clique="fazerLogout"]')?.offsetParent,
+            // onde o conteúdo começa (à esquerda e em cima)
+            esquerda: Math.round(document.querySelector(".container").getBoundingClientRect().left),
+            embaixoDaBarra: parseFloat(getComputedStyle(document.querySelector(".container")).paddingTop) >= document.querySelector(".topbar").offsetHeight
         }));
         const noComputador = await menu();
+        confere(`${arquivo}: no computador a barra fica na lateral, do alto ao pé da tela, com o « Esconder e o Sair`,
+            noComputador.largura === 200 && noComputador.altura === 700 && noComputador.esconder && noComputador.sair && noComputador.esquerda >= 200, noComputador);
+
+        // « Esconder: fica só a faixa com o », o conteúdo ganha o espaço e a
+        // escolha fica guardada (a próxima página já abre assim)
+        await pagina.click(".btn-esconder-barra");
+        const escondida = await menu();
+        const salvo = await pagina.evaluate(() => localStorage.getItem("barraLateralEscondida"));
+        confere(`${arquivo}: « Esconder deixa só a faixa com o » e o conteúdo vai para a esquerda`,
+            escondida.largura === 44 && escondida.links === 0 && !escondida.sair && escondida.esconder && escondida.esquerda === 44 && (await pagina.innerText(".btn-esconder-barra")) === "»" && salvo === "1",
+            { escondida, salvo });
+        if(arquivo === Object.keys(PAGINAS)[0]){
+            await pagina.reload();
+            await pagina.waitForLoadState("networkidle");
+            const depoisDeRecarregar = await menu();
+            confere(`${arquivo}: recarregando, a barra continua escondida`, depoisDeRecarregar.largura === 44 && depoisDeRecarregar.links === 0, depoisDeRecarregar);
+        }
+        await pagina.click(".btn-esconder-barra");
+        const mostrada = await menu();
+        confere(`${arquivo}: » mostra a barra de novo`,
+            mostrada.largura === 200 && mostrada.links === noComputador.links && mostrada.esquerda === noComputador.esquerda && (await pagina.evaluate(() => localStorage.getItem("barraLateralEscondida"))) === null,
+            mostrada);
+
         await pagina.setViewportSize({ width: 390, height: 800 });
         const fechado = await menu();
+        confere(`${arquivo}: no celular a barra fica em cima (sem o « Esconder) e o conteúdo começa abaixo dela`,
+            fechado.largura === 390 && !fechado.esconder && fechado.sair && fechado.embaixoDaBarra, fechado);
         await pagina.click(".btn-menu-celular");
         const aberto = await menu();
         await pagina.mouse.click(200, 700);

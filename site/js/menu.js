@@ -6,6 +6,7 @@
 // acesso liberado no Admin), menos o dela mesma: sem o acesso, o auth-guard.js
 // mandaria embora (o motorista só vê a dele). Sem nenhum link, o ☰ Menu some.
 // Os links digitados na mão em cada HTML são trocados por estes.
+// No computador a barra fica na lateral, com o « Esconder; no celular, em cima.
 // Página nova? É só somar uma linha na lista abaixo.
 // Carregar depois de helpers.js, em toda página que tem a topbar.
 
@@ -167,13 +168,55 @@
         if(evento.key === "Escape") abrirMenuCelular(false);
     });
 
+
+    // Computador: a barra fica na lateral (style.css) e este botão esconde
+    // (fica só uma faixa fina com o », que mostra de novo). A escolha fica
+    // guardada neste navegador. No celular o botão nem aparece.
+    const CHAVE_BARRA_ESCONDIDA = "barraLateralEscondida";
+
+    const botaoEsconder =
+        document.createElement("button");
+
+    botaoEsconder.type = "button";
+
+    botaoEsconder.className = "btn-esconder-barra";
+
+    const esconderBarra = (esconder) => {
+
+        document.documentElement.classList.toggle("barra-escondida", esconder);
+
+        botaoEsconder.innerText = esconder ? "»" : "« Esconder";
+
+        botaoEsconder.title = esconder ? "Mostrar a barra" : "Esconder a barra";
+
+        botaoEsconder.setAttribute("aria-label", botaoEsconder.title);
+
+        botaoEsconder.setAttribute("aria-expanded", String(!esconder));
+    };
+
+    esconderBarra(lerLocal(CHAVE_BARRA_ESCONDIDA) === "1");
+
+    botaoEsconder.addEventListener("click", () => {
+
+        const esconder =
+            !document.documentElement.classList.contains("barra-escondida");
+
+        esconderBarra(esconder);
+
+        if(esconder) gravarLocal(CHAVE_BARRA_ESCONDIDA, "1");
+
+        else removerLocal(CHAVE_BARRA_ESCONDIDA);
+    });
+
+    topbar.prepend(botaoEsconder);
+
     topbar.prepend(botaoMenu);
 
 
-    // A topbar é fixa e quebra em mais linhas conforme a largura e os links
-    // (os de acesso só aparecem depois de ler o perfil). O conteúdo (.container,
-    // em style.css) desce a altura real dela, guardada em --altura-topbar, pra
-    // nunca ficar nada escondido embaixo.
+    // No celular a barra fica em cima, fixa, e pode crescer (o ☰ aberto mostra
+    // os links). O conteúdo (.container, em style.css) desce a altura real
+    // dela, guardada em --altura-topbar, pra nunca ficar nada escondido embaixo.
+    // (No computador ela fica na lateral e essa medida não é usada.)
     const atualizarAlturaTopbar = () => {
 
         document.documentElement.style.setProperty(

@@ -117,9 +117,10 @@ const confere = (nome, ok, extra) => {
     // ---------- largura ----------
     const larguras = await pagina.evaluate(() => {
         const area = document.querySelector(".tabela-propostas").parentElement;
-        return { card: document.querySelector(".card-admin").getBoundingClientRect().width, tela: document.documentElement.clientWidth, rola: area.scrollWidth > area.clientWidth };
+        // a tela menos a barra lateral (style.css)
+        return { card: document.querySelector(".card-admin").getBoundingClientRect().width, tela: document.documentElement.clientWidth - document.querySelector(".topbar").getBoundingClientRect().width, rola: area.scrollWidth > area.clientWidth };
     });
-    confere("a página usa a largura da tela", larguras.card > larguras.tela - 60, larguras);
+    confere("a página usa a largura da tela (ao lado da barra lateral)", larguras.card > larguras.tela - 60, larguras);
     confere("a tabela de propostas não rola pro lado", !larguras.rola, larguras);
 
     // ---------- começo ----------

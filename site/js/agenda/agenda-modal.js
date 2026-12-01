@@ -280,5 +280,7 @@ document.addEventListener("keydown", (evento) => {
         fecharRenovacaoAgenda();
 
         fecharEmailColetaAgenda();
+
+        fecharEmailEntregaAgenda();
     }
 });

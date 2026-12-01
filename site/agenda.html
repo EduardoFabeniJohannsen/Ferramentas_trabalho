@@ -1194,6 +1194,74 @@ DEMANDA (botão 📦 Demanda)
 
 </div>
 
+<!-- 📨 email de confirmação de entrega (agenda-email-entrega.js): as máquinas
+     entregues e a NF de remessa, para colar no Outlook com as fotos -->
+<div id="modalEmailEntrega" class="modal-overlay">
+
+    <div class="modal-agenda modal-renovacao">
+
+        <div class="modal-agenda-topo">
+
+            <div class="modal-titulo">
+                <h3>📨 Email de confirmação de entrega</h3>
+                <span id="resumoEmailEntrega" class="resumo-demanda"></span>
+            </div>
+
+            <button
+                type="button"
+                class="btn-fechar"
+                data-clique="fecharEmailEntregaAgenda"
+                title="Fechar"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="modal-corpo">
+
+            <div class="renovacao-campos">
+
+                <label class="renovacao-largo">Equipamentos entregues
+                    <input type="text" id="emailEntregaEquipamentos" autocomplete="off" data-entrada="desenharEmailEntrega">
+                </label>
+
+                <label>Nome do contato
+                    <input type="text" id="emailEntregaContato" autocomplete="off" placeholder="em branco: NOMECONTATO" data-entrada="desenharEmailEntrega">
+                </label>
+
+                <label>Nº da NF de remessa
+                    <input type="text" id="emailEntregaNf" autocomplete="off" placeholder="em branco: NÚMERONF" data-entrada="desenharEmailEntrega">
+                </label>
+
+            </div>
+
+            <div id="alertasEmailEntrega" class="renovacao-alertas"></div>
+
+            <div class="renovacao-assunto">
+                <strong>Assunto:</strong> <span id="assuntoEmailEntrega"></span>
+            </div>
+
+            <!-- prévia do jeito que fica no Outlook -->
+            <div id="previaEmailEntrega" class="renovacao-previa"></div>
+
+            <p class="renovacao-dica">
+                No Outlook: cole o email acima da assinatura, cole as fotos da entrega embaixo
+                do texto, troque NÚMEROCONTRATO e NÚMERO (código do cliente) no assunto e
+                anexe a NF de remessa.
+            </p>
+
+            <div class="renovacao-botoes">
+                <button type="button" id="btnCopiarAssuntoEmailEntrega" data-clique="copiarAssuntoEmailEntrega">📋 Copiar assunto</button>
+                <button type="button" id="btnCopiarEmailEntrega" data-clique="copiarEmailEntrega">📋 Copiar email</button>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
 <datalist id="listaHorarios">
     <option value="CONFIRMAR">
     <option value="IMEDIATO">
@@ -1283,6 +1351,8 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/agenda-renovacao.js" defer></script>
 <script src="js/agenda/agenda-email-coleta-texto.js" defer></script>
 <script src="js/agenda/agenda-email-coleta.js" defer></script>
+<script src="js/agenda/agenda-email-entrega-texto.js" defer></script>
+<script src="js/agenda/agenda-email-entrega.js" defer></script>
 <script src="js/agenda/agenda-tempo-real.js" defer></script>
 <script src="js/agenda/agenda-offline-dados.js" defer></script>
 <script src="js/agenda/agenda-offline-fila.js" defer></script>

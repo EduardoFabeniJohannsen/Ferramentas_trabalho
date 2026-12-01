@@ -49,8 +49,9 @@ const CAMPOS_AGENDA = [
 
 
 // campos de várias linhas (caixa de texto: Enter pula linha). Vão na mensagem
-// do Zap com as quebras de linha; os outros campos ficam numa linha só
-const CAMPOS_VARIAS_LINHAS = ["contato", "contatoOrigem", "obsEntrega"];
+// do Zap com as quebras de linha; os outros campos ficam numa linha só.
+// E-mails do cliente: nome, telefone e e-mails do financeiro, uma coisa por linha
+const CAMPOS_VARIAS_LINHAS = ["contato", "contatoOrigem", "obsEntrega", "emails"];
 
 
 // cada linha sem espaço sobrando; linha vazia sai

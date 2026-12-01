@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - DEMANDA (botão 📦 Demanda)
 // ======================================
-// Janela com o total de máquinas de cada modelo que saem para os clientes num período (não é por entrega), para saber quantas comprar. Período em De/Até com atalhos (esta semana, próxima, este mês, próximo; abre na próxima semana), na agenda toda, sem os filtros da lista. Avisos (entrega sem data, período antes dos dias carregados, estoque fora do ar), a data de publicação do estoque e o 📋 Copiar para o Zap. A tabela fica em agenda-demanda-tabela.js e as contas em agenda-demanda-calculo.js. Carregar depois deles e de agenda-estoque-dados.js.
+// Janela com o total de máquinas de cada modelo que saem para os clientes num período (não é por entrega), para saber quantas comprar. Período em De/Até com atalhos (esta semana, próxima, este mês, próximo; abre na próxima semana), na agenda toda, sem os filtros da lista. O estoque é só o de Itajaí (marcando, soma Joinville); o "sem patrimônio" sai da tabela e do 📋 Copiar desmarcando (fica guardado). Avisos (entrega sem data, período antes dos dias carregados, estoque fora do ar), a data de publicação do estoque, o 📋 Copiar para o Zap e o 🙈 Ocultar filtros (só a tabela, para o print). A tabela fica em agenda-demanda-tabela.js e as contas em agenda-demanda-calculo.js. Carregar depois deles e de agenda-estoque-dados.js.
 
 // as filiais do último estoque publicado; null = carregando
 let estoqueDaDemanda = null;
@@ -14,10 +14,70 @@ let aberturaDemanda = 0;
 // modelos com os agendamentos à vista
 const modelosAbertosDemanda = new Set();
 
+// o estoque que entra na conta: o de Itajaí; os das outras filiais (Joinville)
+// só com o "Somar Joinville no estoque" marcado
+const FILIAL_PADRAO_DEMANDA = 1;
+
+// desmarcado: sem a coluna Sem patrimônio e sem o "(1 sem patrimônio)" no 📋 Copiar
+const CHAVE_SEM_PATRIMONIO_DEMANDA = "demandaSemPatrimonio";
+
+$("demandaSemPatrimonio").checked = lerLocal(CHAVE_SEM_PATRIMONIO_DEMANDA) !== "0";
+
+
+function filiaisDaDemanda(){
+
+    return (estoqueDaDemanda || []).filter(filial =>
+        Number(filial.filial_id) === FILIAL_PADRAO_DEMANDA || $("demandaJoinville").checked
+    );
+}
+
+
+function mostrarSemPatrimonioDemanda(){
+
+    return $("demandaSemPatrimonio").checked;
+}
+
+
+// data-mudanca do "Mostrar sem patrimônio": a escolha fica guardada
+function mudarSemPatrimonioDemanda(){
+
+    if(mostrarSemPatrimonioDemanda()) removerLocal(CHAVE_SEM_PATRIMONIO_DEMANDA);
+
+    else gravarLocal(CHAVE_SEM_PATRIMONIO_DEMANDA, "0");
+
+    desenharDemandaAgenda();
+}
+
+
+// 🙈 Ocultar filtros: fica só o título, o período e a tabela (para o print)
+function mostrarFiltrosDemanda(mostrar){
+
+    $("modalDemanda").classList.toggle("so-tabela", !mostrar);
+
+    const botao = $("btnFiltrosDemanda");
+
+    botao.textContent = mostrar ? "🙈 Ocultar filtros" : "⚙️ Mostrar filtros";
+
+    botao.title = mostrar
+        ? "Deixa só a tabela, para bater o print"
+        : "Volta o período, as opções e o 📋 Copiar";
+
+    botao.setAttribute("aria-pressed", String(!mostrar));
+}
+
+
+function alternarFiltrosDemanda(){
+
+    mostrarFiltrosDemanda($("modalDemanda").classList.contains("so-tabela"));
+}
+
 
 function abrirDemandaAgenda(){
 
     $("modalDemanda").classList.add("aberto");
+
+    // abre sempre com os filtros à vista
+    mostrarFiltrosDemanda(true);
 
     // da segunda vez, continua no período escolhido
     if(!$("demandaDe").value || !$("demandaAte").value){
@@ -130,7 +190,7 @@ function desenharDataEstoqueDemanda(){
 
     area.innerHTML = "";
 
-    (estoqueDaDemanda || []).forEach(filial => {
+    filiaisDaDemanda().forEach(filial => {
 
         const linha = criar("div", "estoque-filial demanda-estoque-data");
 
@@ -176,8 +236,10 @@ function desenharDemandaAgenda(){
 
     avisosDemanda(demanda, de, ate).forEach(texto => avisos.appendChild(criar("p", "aviso-demanda", "⚠️ " + texto)));
 
+    // o período primeiro: no print (sem os filtros) é ele que diz de quando é
     $("resumoDemanda").textContent =
-        `${demanda.total.saem} máquina(s) saem em ${demanda.total.entregas} entrega(s) · ${dataBR(de).slice(0, 5)} a ${dataBR(ate).slice(0, 5)}`;
+        `${dataBR(de)} a ${dataBR(ate)} · ` +
+        `${pluralDemanda(demanda.total.saem, "máquina sai", "máquinas saem")} em ${pluralDemanda(demanda.total.entregas, "entrega", "entregas")}`;
 
     if(!demanda.modelos.length){
 
@@ -186,7 +248,7 @@ function desenharDemandaAgenda(){
         return;
     }
 
-    area.appendChild(tabelaDemanda(demanda));
+    area.appendChild(tabelaDemanda(demanda, { semPatrimonio: mostrarSemPatrimonioDemanda() }));
 }
 
 
@@ -198,5 +260,8 @@ function copiarDemandaAgenda(){
 
     if(!de || !ate || de > ate) return mostrarToast("Escolha o período antes de copiar", true);
 
-    copiar(textoDemanda(demandaPorModelo(agendamentos, de, ate), de, ate), "Demanda copiada");
+    copiar(
+        textoDemanda(demandaPorModelo(agendamentos, de, ate), de, ate, { semPatrimonio: mostrarSemPatrimonioDemanda() }),
+        "Demanda copiada"
+    );
 }

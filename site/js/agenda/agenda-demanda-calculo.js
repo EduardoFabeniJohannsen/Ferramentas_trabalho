@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - DEMANDA: AS CONTAS
 // ======================================
-// Só contas, sem tela, para o 📦 Demanda (agenda-demanda.js): por modelo, num período (pela data da entrega), quantas máquinas saem para os clientes (entrega e troca técnica, somando as quantidades: "2x WTE12" conta 2), quantas delas ainda estão sem patrimônio, quantas voltam nas coletas e quantas estão disponíveis no último estoque publicado. Cancelado não conta; concluído conta. Também os atalhos de período e o texto do 📋 Copiar. Carregar depois de agenda-patrimonio.js e agenda-mapa-lista.js.
+// Só contas, sem tela, para o 📦 Demanda (agenda-demanda.js): por modelo, num período (pela data da entrega), quantas máquinas saem para os clientes (entrega e troca técnica, somando as quantidades: "2x WTE12" conta 2), quantas delas ainda estão sem patrimônio, quantas voltam nas coletas e quantas estão disponíveis no último estoque publicado. Cancelado não conta; concluído conta. Também os atalhos de período e o texto do 📋 Copiar (com ou sem o "sem patrimônio"). Carregar depois de agenda-patrimonio.js e agenda-mapa-lista.js.
 
 // a máquina sai do pátio para o cliente. Não entram: a transferência entre obras
 // (a mesma máquina muda de obra), a entre unidades (fica na W Rental) e o frete
@@ -195,10 +195,18 @@ function estoquePorModelo(filiais){
 }
 
 
-// texto do 📋 Copiar (para mandar no Zap)
-function textoDemanda(demanda, de, ate){
+// "1 entrega", "3 entregas"
+function pluralDemanda(numero, um, varios){
 
-    const plural = (numero, um, varios) => `${numero} ${numero === 1 ? um : varios}`;
+    return `${numero} ${numero === 1 ? um : varios}`;
+}
+
+
+// texto do 📋 Copiar (para mandar no Zap); semPatrimonio: false tira o
+// "(1 sem patrimônio)" de cada modelo
+function textoDemanda(demanda, de, ate, { semPatrimonio = true } = {}){
+
+    const plural = pluralDemanda;
 
     const linhas = [`📦 Demanda de máquinas — ${dataBR(de)} a ${dataBR(ate)}`, ""];
 
@@ -209,7 +217,7 @@ function textoDemanda(demanda, de, ate){
     saem.forEach(conta => {
 
         const extras = [
-            conta.semPatrimonio ? `${conta.semPatrimonio} sem patrimônio` : "",
+            semPatrimonio && conta.semPatrimonio ? `${conta.semPatrimonio} sem patrimônio` : "",
             conta.voltam ? `${plural(conta.voltam, "volta", "voltam")} em coleta` : ""
         ].filter(Boolean);
 

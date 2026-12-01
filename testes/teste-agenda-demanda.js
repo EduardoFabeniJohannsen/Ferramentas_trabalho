@@ -1,7 +1,8 @@
 // Agenda: 📦 Demanda. Quantas máquinas de cada modelo saem para os clientes num período
 // (entregas e trocas técnicas, somando "2x WTE12"), quantas sem patrimônio, quantas voltam nas
-// coletas e quantas estão disponíveis no último estoque publicado; atalhos de período, a lista de
-// agendamentos de cada modelo e o 📋 Copiar. Supabase simulado: nada aqui sai para a internet.
+// coletas e quantas estão disponíveis no último estoque publicado (só Itajaí; marcando, soma
+// Joinville); atalhos de período, a lista de agendamentos de cada modelo, o 📋 Copiar (com ou sem o
+// "sem patrimônio") e o 🙈 Ocultar filtros (print). Supabase simulado: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -178,20 +179,31 @@ async function escolherPeriodo(pagina, de, ate){
     const tabela = await linhasTabela(pagina);
     const porModelo = Object.fromEntries(tabela.map(linha => [linha[0], linha]));
     confere("ordem: mais máquinas primeiro, sem máquina por último", JSON.stringify(tabela.map(l => l[0])) === JSON.stringify(["WTE12", "WAE18", "WAD16", "Sem máquina informada"]), tabela.map(l => l[0]));
-    confere("WTE12: 4 saem (2x + 1 + troca), 3 sem patrimônio, 1 volta, 5 no estoque (3 + 2)",
-        JSON.stringify(porModelo.WTE12) === JSON.stringify(["WTE12", "4", "3", "1", "5 Itajaí 3 · Joinville 2"]), porModelo.WTE12);
+    confere("WTE12: 4 saem (2x + 1 + troca), 3 sem patrimônio, 1 volta, 3 no estoque (só o de Itajaí)",
+        JSON.stringify(porModelo.WTE12) === JSON.stringify(["WTE12", "4", "3", "1", "3"]), porModelo.WTE12);
     confere("WAE18: 2 saem (o concluído conta; a transferência entre obras não), todas com patrimônio",
-        JSON.stringify(porModelo.WAE18) === JSON.stringify(["WAE18", "2", "—", "—", "1 Itajaí 1"]), porModelo.WAE18);
+        JSON.stringify(porModelo.WAE18) === JSON.stringify(["WAE18", "2", "—", "—", "1"]), porModelo.WAE18);
     confere("WAD16: só volta na coleta; manutenção não é disponível", JSON.stringify(porModelo.WAD16) === JSON.stringify(["WAD16", "0", "—", "1", "0"]), porModelo.WAD16);
     confere("entrega sem máquina conta como sem patrimônio", JSON.stringify(porModelo["Sem máquina informada"]) === JSON.stringify(["Sem máquina informada", "1", "1", "—", "0"]), porModelo["Sem máquina informada"]);
     const total = await pagina.evaluate(() => [...document.querySelectorAll("#tabelaDemanda tfoot td")].map(td => td.innerText.trim()));
     confere("total: 7 saem, 4 sem patrimônio, 2 voltam", JSON.stringify(total.slice(0, 4)) === JSON.stringify(["Total", "7", "4", "2"]), total);
     const resumo = await pagina.textContent("#resumoDemanda");
-    confere("resumo no topo: 7 máquinas em 5 entregas", resumo.startsWith("7 máquina(s) saem em 5 entrega(s)"), resumo);
+    const periodoBR = `${dia(1).split("-").reverse().join("/")} a ${dia(8).split("-").reverse().join("/")}`;
+    confere("resumo no topo: o período e 7 máquinas em 5 entregas", resumo === `${periodoBR} · 7 máquinas saem em 5 entregas`, resumo);
     const avisos = await pagina.textContent("#avisosDemanda");
     confere("avisa da entrega sem data", avisos.includes("1 entrega(s) sem data não entram na conta"), avisos);
-    const datas = await pagina.textContent("#estoqueDataDemanda");
-    confere("data do estoque de cada filial (a antiga em destaque)", datas.includes("Itajaí: Estoque publicado em") && datas.includes("Joinville: ⚠️ Estoque publicado em"), datas);
+    const titulos = () => pagina.evaluate(() => [...document.querySelectorAll("#tabelaDemanda thead th")].map(th => th.innerText.trim()));
+    let datas = await pagina.textContent("#estoqueDataDemanda");
+    confere("estoque: só o de Itajaí (título da coluna e data de publicação)", (await titulos()).at(-1).toLowerCase() === "estoque itajaí" && datas.includes("Itajaí: Estoque publicado em") && !datas.includes("Joinville"), [await titulos(), datas]);
+
+    // ---------- Somar Joinville (no canto, em cima da tabela) ----------
+    await pagina.check("#demandaJoinville");
+    const comJoinville = Object.fromEntries((await linhasTabela(pagina)).map(linha => [linha[0], linha]));
+    datas = await pagina.textContent("#estoqueDataDemanda");
+    confere("Somar Joinville: WTE12 5 no estoque (Itajaí 3 · Joinville 2)", comJoinville.WTE12[4] === "5 Itajaí 3 · Joinville 2" && comJoinville.WAE18[4] === "1 Itajaí 1", [comJoinville.WTE12, comJoinville.WAE18]);
+    confere("Somar Joinville: título da coluna e a data das duas filiais (a antiga em destaque)", (await titulos()).at(-1).toLowerCase() === "estoque itajaí + joinville" && datas.includes("Itajaí: Estoque publicado em") && datas.includes("Joinville: ⚠️ Estoque publicado em"), [await titulos(), datas]);
+    await pagina.uncheck("#demandaJoinville");
+    confere("desmarcando, volta só Itajaí", (await linhasTabela(pagina))[0][4] === "3");
     confere("nenhum atalho marcado num período escolhido à mão", (await pagina.locator("#modalDemanda button.ativo").count()) === 0);
 
     // ---------- os agendamentos de um modelo ----------
@@ -214,6 +226,49 @@ async function escolherPeriodo(pagina, de, ate){
     const linhasCopiadas = String(copiado).split("\n");
     confere("📋 Copiar: total de cada modelo, sem os que só voltam", linhasCopiadas.includes("• WTE12: 4 (3 sem patrimônio; 1 volta em coleta)") && linhasCopiadas.includes("• WAE18: 2") && linhasCopiadas.includes("• Sem máquina informada: 1 (1 sem patrimônio)") && !copiado.includes("WAD16") && linhasCopiadas.includes("Total: 7 máquinas em 5 entregas"), linhasCopiadas);
     confere("📋 Copiar: período no título", linhasCopiadas[0].includes(`${dia(1).split("-").reverse().join("/")} a ${dia(8).split("-").reverse().join("/")}`), linhasCopiadas[0]);
+
+    // ---------- sem o "sem patrimônio" (tabela e 📋 Copiar), e fica guardado ----------
+    await pagina.uncheck("#demandaSemPatrimonio");
+    await pagina.click("button[data-clique='copiarDemandaAgenda']");
+    await pagina.waitForTimeout(100);
+    const semPatrimonio = String(await pagina.evaluate(() => window.__copiado)).split("\n");
+    confere("sem patrimônio desmarcado: o 📋 Copiar sai sem o '(x sem patrimônio)'",
+        semPatrimonio.includes("• WTE12: 4 (1 volta em coleta)") && semPatrimonio.includes("• Sem máquina informada: 1") && !semPatrimonio.join("\n").includes("sem patrimônio") && semPatrimonio.includes("Total: 7 máquinas em 5 entregas"), semPatrimonio);
+    const semColuna = { titulos: await titulos(), linha: (await linhasTabela(pagina))[0], total: await pagina.evaluate(() => [...document.querySelectorAll("#tabelaDemanda tfoot td")].map(td => td.innerText.trim())) };
+    confere("sem patrimônio desmarcado: a tabela fica sem a coluna",
+        !semColuna.titulos.some(t => /patrim/i.test(t)) && JSON.stringify(semColuna.linha) === JSON.stringify(["WTE12", "4", "1", "3"]) && JSON.stringify(semColuna.total.slice(0, 3)) === JSON.stringify(["Total", "7", "2"]), semColuna);
+    // (o WTE12 ficou aberto lá de cima)
+    const colunasDetalhe = () => pagina.evaluate(() => document.querySelector("#tabelaDemanda .demanda-detalhe td")?.colSpan);
+    if(!(await colunasDetalhe())) await pagina.click("#tabelaDemanda .demanda-nome >> text=WTE12");
+    confere("sem a coluna, os agendamentos abertos ocupam a largura toda", (await colunasDetalhe()) === 4);
+    await pagina.click("#tabelaDemanda .demanda-nome >> text=WTE12");
+
+    // ---------- 🙈 Ocultar filtros: só o título, o período e a tabela (print) ----------
+    const visiveis = () => pagina.evaluate(() => Object.fromEntries(
+        [".demanda-filtros", ".demanda-dica", "#avisosDemanda", ".demanda-opcoes", "#tabelaDemanda", "#resumoDemanda", ".demanda-seta"]
+            .map(seletor => [seletor, !!document.querySelector("#modalDemanda " + seletor)?.getClientRects().length])
+    ));
+    confere("botão 🙈 Ocultar filtros no topo", (await pagina.innerText("#btnFiltrosDemanda")) === "🙈 Ocultar filtros");
+    await pagina.click("#btnFiltrosDemanda");
+    const soTabela = await visiveis();
+    confere("🙈 Ocultar filtros: some o período, a dica, os avisos, as opções e as setas; ficam o resumo e a tabela",
+        !soTabela[".demanda-filtros"] && !soTabela[".demanda-dica"] && !soTabela["#avisosDemanda"] && !soTabela[".demanda-opcoes"] && !soTabela[".demanda-seta"] && soTabela["#tabelaDemanda"] && soTabela["#resumoDemanda"] && (await pagina.innerText("#btnFiltrosDemanda")) === "⚙️ Mostrar filtros", soTabela);
+    await pagina.locator("#modalDemanda .modal-demanda").screenshot({ path: path.join(saida, "agenda-demanda-print.png") });
+    await pagina.click("#btnFiltrosDemanda");
+    const deVolta = await visiveis();
+    confere("⚙️ Mostrar filtros: volta tudo", deVolta[".demanda-filtros"] && deVolta[".demanda-opcoes"] && deVolta[".demanda-seta"], deVolta);
+    await pagina.click("#btnFiltrosDemanda");
+    await pagina.click("button[data-clique='fecharDemandaAgenda']");
+    await pagina.click("button[data-clique='abrirDemandaAgenda']");
+    confere("reabrir: os filtros voltam (o 🙈 vale só até fechar)", (await visiveis())[".demanda-filtros"]);
+
+    await pagina.reload();
+    await pagina.waitForSelector("tr.ag-item");
+    await pagina.click("button[data-clique='abrirDemandaAgenda']");
+    confere("recarregando: o 'sem patrimônio' continua desmarcado (fica guardado) e o Joinville volta desmarcado",
+        !(await pagina.isChecked("#demandaSemPatrimonio")) && !(await pagina.isChecked("#demandaJoinville")));
+    await pagina.check("#demandaSemPatrimonio");
+    confere("marcando de novo, a escolha guardada sai", (await pagina.evaluate(() => localStorage.getItem("demandaSemPatrimonio"))) === null);
 
     // ---------- período sem nada, invertido e Esc ----------
     await escolherPeriodo(pagina, dia(20), dia(25));

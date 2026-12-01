@@ -967,14 +967,27 @@ DEMANDA (botão 📦 Demanda)
                 <span id="resumoDemanda" class="resumo-demanda"></span>
             </div>
 
-            <button
-                type="button"
-                class="btn-fechar"
-                data-clique="fecharDemandaAgenda"
-                title="Fechar"
-            >
-                ×
-            </button>
+            <div class="modal-acoes">
+
+                <!-- deixa só a tabela, para bater o print (agenda-demanda.js) -->
+                <button
+                    type="button"
+                    id="btnFiltrosDemanda"
+                    class="btn-secundario btn-filtros-demanda"
+                    data-clique="alternarFiltrosDemanda"
+                    aria-pressed="false"
+                ></button>
+
+                <button
+                    type="button"
+                    class="btn-fechar"
+                    data-clique="fecharDemandaAgenda"
+                    title="Fechar"
+                >
+                    ×
+                </button>
+
+            </div>
 
         </div>
 
@@ -1009,12 +1022,27 @@ DEMANDA (botão 📦 Demanda)
             </div>
 
             <p class="demanda-dica">
-                O total de cada modelo no período (pela data da entrega), na agenda toda: os filtros
-                da lista não valem aqui. <strong>Saem</strong> = entregas e trocas técnicas
-                ("2x WTE12" conta 2); <strong>Voltam</strong> = coletas. Cancelados não contam.
+                Pela data da entrega, na agenda toda (sem os filtros da lista). <strong>Saem</strong> =
+                entregas e trocas técnicas; <strong>Voltam</strong> = coletas. Cancelados não contam.
             </p>
 
             <div id="avisosDemanda"></div>
+
+            <!-- no canto, em cima da tabela: o estoque é só o de Itajaí, a não ser
+                 que marque Joinville; "sem patrimônio" vale na tabela e no 📋 Copiar -->
+            <div class="demanda-opcoes">
+
+                <label title="O estoque disponível é o de Itajaí; marcado, soma o de Joinville">
+                    <input type="checkbox" id="demandaJoinville" data-mudanca="desenharDemandaAgenda">
+                    Somar Joinville no estoque
+                </label>
+
+                <label title="A coluna Sem patrimônio e o &quot;(1 sem patrimônio)&quot; do 📋 Copiar">
+                    <input type="checkbox" id="demandaSemPatrimonio" data-mudanca="mudarSemPatrimonioDemanda" checked>
+                    Mostrar "sem patrimônio"
+                </label>
+
+            </div>
 
             <div id="tabelaDemanda" class="demanda-area"></div>
 

@@ -372,6 +372,12 @@ tr.ag-item td.ag-proposta:first-child{
 .ag-botoes .btn-duplicar:hover{
     background:#9d174d;
 }
+.ag-botoes .btn-confirmacao{
+    background:#4d7c0f;
+}
+.ag-botoes .btn-confirmacao:hover{
+    background:#3f6212;
+}
 .ag-botoes .btn-estoque{
     background:#6d28d9;
 }

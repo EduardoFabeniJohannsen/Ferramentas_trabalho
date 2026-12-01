@@ -140,6 +140,7 @@ const BOTOES_LINHA = [
     { id: "faturamento", rotulo: "🧾 Copiar faturamento" },
     { id: "coleta", rotulo: "↩️ Criar coleta (da entrega ou da troca)" },
     { id: "renovacao", rotulo: "✉️ Email de renovação (entrega) e de coleta" },
+    { id: "confirmacao", rotulo: "📨 Email de confirmação de entrega" },
     { id: "duplicar", rotulo: "📆 Duplicar (outro dia)" },
     { id: "estoque", rotulo: "🔍 Consultar estoque" },
     { id: "editar", rotulo: "✏️ Editar" },

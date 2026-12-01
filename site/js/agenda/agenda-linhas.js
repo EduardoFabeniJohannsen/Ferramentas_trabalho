@@ -165,6 +165,27 @@ function criarItemAgenda(item){
 
     if(botaoLigado("renovacao")) botoes.appendChild(botaoRenovacao);
 
+    // 📨: email de confirmação de entrega (agenda-email-entrega.js), onde vai
+    // máquina para o cliente; nos outros tipos fica invisível, para alinhar
+    const botaoConfirmacao = criar("button", "btn-confirmacao", "📨");
+
+    botaoConfirmacao.type = "button";
+
+    if(TIPOS_GERAM_COLETA.includes(item.tipo)){
+
+        botaoConfirmacao.title = "Email de confirmação de entrega (copiar para o Outlook)";
+
+        botaoConfirmacao.addEventListener("click", () => abrirEmailEntregaAgenda(item));
+
+    }else{
+
+        botaoConfirmacao.style.visibility = "hidden";
+
+        botaoConfirmacao.tabIndex = -1;
+    }
+
+    if(botaoLigado("confirmacao")) botoes.appendChild(botaoConfirmacao);
+
     // mesma demanda em outro dia (agenda-coleta.js)
     const botaoDuplicar = criar("button", "btn-duplicar", "📆");
 

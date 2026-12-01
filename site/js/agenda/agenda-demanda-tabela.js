@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - DEMANDA: A TABELA
 // ======================================
-// A tabela do 📦 Demanda (agenda-demanda.js), uma linha por modelo: as que saem, as ainda sem patrimônio, as que voltam nas coletas e as disponíveis no último estoque publicado (com quantas em cada filial), e o total embaixo. Clicar no modelo mostra os agendamentos dele; clicar num agendamento fecha a janela e abre ele para editar. Carregar depois de agenda-demanda-calculo.js.
+// A tabela do 📦 Demanda (agenda-demanda.js), uma linha por modelo: as que saem, as ainda sem patrimônio (coluna que some desmarcando o "Mostrar sem patrimônio"), as que voltam nas coletas e as disponíveis no último estoque publicado (o de Itajaí; somando Joinville, com quantas em cada filial), e o total embaixo. Clicar no modelo mostra os agendamentos dele; clicar num agendamento fecha a janela e abre ele para editar. Carregar depois de agenda-demanda-calculo.js.
 
 function celulaDemanda(texto, classe){
 
@@ -9,18 +9,19 @@ function celulaDemanda(texto, classe){
 }
 
 
-function celulaEstoqueDemanda(estoque, modelo){
+// opcoes: { estoque (estoquePorModelo), variasFiliais, semPatrimonio }
+function celulaEstoqueDemanda(opcoes, modelo){
 
     if(estoqueDaDemanda === null) return celulaDemanda("…", "demanda-num");
 
     if(falhaEstoqueDemanda) return celulaDemanda("—", "demanda-num");
 
-    const doModelo = estoque[modelo];
+    const doModelo = opcoes.estoque[modelo];
 
     const celula = celulaDemanda(doModelo ? String(doModelo.total) : "0", "demanda-num");
 
-    // com mais de uma filial: quantas em cada uma
-    if(doModelo && estoqueDaDemanda.length > 1){
+    // somando mais de uma filial: quantas em cada uma
+    if(doModelo && opcoes.variasFiliais){
 
         celula.appendChild(
             criar("small", "demanda-filiais", doModelo.filiais.map(filial => `${filial.nome} ${filial.quantidade}`).join(" · "))
@@ -56,13 +57,16 @@ function linhaAgendamentoDemanda({ item, quantidade, patrimonio, volta }){
 }
 
 
-function linhasModeloDemanda(conta, estoque){
+function linhasModeloDemanda(conta, opcoes){
 
     const aberto = modelosAbertosDemanda.has(conta.modelo);
 
     const linha = criar("tr", "demanda-modelo" + (aberto ? " aberto" : ""));
 
-    const nome = criar("button", "demanda-nome", `${aberto ? "▾" : "▸"} ${conta.modelo}`);
+    const nome = criar("button", "demanda-nome");
+
+    // a seta à parte: some no 🙈 Ocultar filtros
+    nome.append(criar("span", "demanda-seta", aberto ? "▾" : "▸"), ` ${conta.modelo}`);
 
     nome.type = "button";
 
@@ -83,9 +87,11 @@ function linhasModeloDemanda(conta, estoque){
     linha.append(
         primeira,
         celulaDemanda(String(conta.saem), "demanda-num demanda-saem"),
-        celulaDemanda(conta.semPatrimonio ? String(conta.semPatrimonio) : "—", "demanda-num" + (conta.semPatrimonio ? " demanda-alerta" : "")),
+        ...(opcoes.semPatrimonio
+            ? [celulaDemanda(conta.semPatrimonio ? String(conta.semPatrimonio) : "—", "demanda-num" + (conta.semPatrimonio ? " demanda-alerta" : ""))]
+            : []),
         celulaDemanda(conta.voltam ? String(conta.voltam) : "—", "demanda-num"),
-        celulaEstoqueDemanda(estoque, conta.modelo)
+        celulaEstoqueDemanda(opcoes, conta.modelo)
     );
 
     if(!aberto) return [linha];
@@ -94,7 +100,7 @@ function linhasModeloDemanda(conta, estoque){
 
     const celula = criar("td");
 
-    celula.colSpan = 5;
+    celula.colSpan = linha.children.length;
 
     const lista = criar("ul", "demanda-agendamentos");
 
@@ -108,9 +114,19 @@ function linhasModeloDemanda(conta, estoque){
 }
 
 
-function tabelaDemanda(demanda){
+// semPatrimonio: false tira a coluna Sem patrimônio
+function tabelaDemanda(demanda, { semPatrimonio = true } = {}){
 
-    const estoque = estoquePorModelo(estoqueDaDemanda || []);
+    const filiais = filiaisDaDemanda();
+
+    const opcoes = {
+        estoque: estoquePorModelo(filiais),
+        variasFiliais: filiais.length > 1,
+        semPatrimonio
+    };
+
+    // "Estoque Itajaí" ou "Estoque Itajaí + Joinville" (antes de carregar, só "Estoque")
+    const nomesFiliais = filiais.map(filial => NOMES_FILIAIS_ESTOQUE[filial.filial_id] || `Filial ${filial.filial_id}`);
 
     const tabela = criar("table", "demanda-tabela");
 
@@ -119,10 +135,11 @@ function tabelaDemanda(demanda){
     [
         ["Modelo", "Clique no modelo para ver os agendamentos"],
         ["Saem", "Máquinas que vão para os clientes no período (entregas e trocas técnicas)"],
-        ["Sem patrimônio", "Dessas, quantas ainda não têm a máquina escolhida (só o modelo)"],
+        semPatrimonio ? ["Sem patrimônio", "Dessas, quantas ainda não têm a máquina escolhida (só o modelo)"] : null,
         ["Voltam", "Máquinas que voltam nas coletas do período"],
-        ["Disponíveis no estoque", "No último estoque publicado (sem as em manutenção)"]
-    ].forEach(([texto, dica]) => {
+        [nomesFiliais.length ? `Estoque ${nomesFiliais.join(" + ")}` : "Estoque",
+            "Disponíveis no último estoque publicado (sem as em manutenção)"]
+    ].filter(Boolean).forEach(([texto, dica]) => {
 
         const titulo = criar("th", "", texto);
 
@@ -135,7 +152,7 @@ function tabelaDemanda(demanda){
 
     const corpo = criar("tbody");
 
-    demanda.modelos.forEach(conta => linhasModeloDemanda(conta, estoque).forEach(linha => corpo.appendChild(linha)));
+    demanda.modelos.forEach(conta => linhasModeloDemanda(conta, opcoes).forEach(linha => corpo.appendChild(linha)));
 
     tabela.appendChild(corpo);
 
@@ -144,7 +161,9 @@ function tabelaDemanda(demanda){
     rodape.append(
         celulaDemanda("Total"),
         celulaDemanda(String(demanda.total.saem), "demanda-num demanda-saem"),
-        celulaDemanda(demanda.total.semPatrimonio ? String(demanda.total.semPatrimonio) : "—", "demanda-num"),
+        ...(semPatrimonio
+            ? [celulaDemanda(demanda.total.semPatrimonio ? String(demanda.total.semPatrimonio) : "—", "demanda-num")]
+            : []),
         celulaDemanda(demanda.total.voltam ? String(demanda.total.voltam) : "—", "demanda-num"),
         celulaDemanda("")
     );

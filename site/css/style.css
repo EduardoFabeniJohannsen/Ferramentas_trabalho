@@ -123,9 +123,9 @@ TOPBAR
     white-space:nowrap;
 }
 
-/* ☰ Menu (menu.js): só no celular. A barra fica numa linha (☰, Sair e a
-   versão) e os links das páginas aparecem embaixo, dois por linha, quando o
-   menu abre. Tocar fora ou Esc fecha. */
+/* ☰ Menu (menu.js): só no celular, onde a barra continua em cima. Ela fica
+   numa linha (☰, Sair e a versão) e os links das páginas aparecem embaixo,
+   dois por linha, quando o menu abre. Tocar fora ou Esc fecha. */
 .topbar .btn-menu-celular{
     display:none;
     background:#334155;
@@ -165,6 +165,96 @@ TOPBAR
 
 }
 
+/* Computador (mais de 700px): a barra fica na lateral esquerda, com os links
+   um embaixo do outro e o Sair e a versão no pé. O « Esconder (menu.js) deixa
+   só uma faixa fina com o », que mostra de novo (a escolha fica guardada no
+   navegador). O body abre o espaço da barra: --largura-barra-lateral. */
+:root{
+    --largura-barra-lateral:200px;
+}
+
+html.barra-escondida{
+    --largura-barra-lateral:44px;
+}
+
+.topbar .btn-esconder-barra{
+    display:none;
+}
+
+@media(min-width:701px){
+
+    .topbar{
+        bottom:0;
+        width:var(--largura-barra-lateral);
+        flex-direction:column;
+        flex-wrap:nowrap;
+        align-items:stretch;
+        gap:6px;
+        padding:10px;
+        border-bottom:none;
+        border-right:1px solid #334155;
+        overflow-y:auto;
+    }
+
+    body:has(> .topbar){
+        padding-left:var(--largura-barra-lateral);
+    }
+
+    /* a barra de baixo da página inicial começa depois da lateral */
+    body:has(> .topbar) .status-bar{
+        left:var(--largura-barra-lateral);
+        right:0;
+        width:auto;
+    }
+
+    .topbar .botao-topbar,
+    .topbar button{
+        flex-shrink:0;
+        padding:9px 12px;
+        font-size:14px;
+        line-height:1.25;
+    }
+
+    .topbar .btn-esconder-barra{
+        display:block;
+        align-self:flex-start;
+        padding:6px 10px;
+        font-size:13px;
+        background:#334155;
+    }
+
+    .topbar .btn-esconder-barra:hover{
+        background:#475569;
+    }
+
+    /* Sair e a versão no pé da barra */
+    .topbar button[data-clique="fazerLogout"]{
+        margin-top:auto;
+    }
+
+    .topbar .versao,
+    .topbar .codigo-aparelho{
+        flex-shrink:0;
+        margin-left:0;
+    }
+
+    /* escondida: só a faixa fina com o » */
+    html.barra-escondida .topbar{
+        padding:10px 6px;
+        overflow:hidden;
+    }
+
+    html.barra-escondida .topbar > :not(.btn-esconder-barra){
+        display:none;
+    }
+
+    html.barra-escondida .topbar .btn-esconder-barra{
+        align-self:stretch;
+        padding:6px 0;
+    }
+
+}
+
 
 /* =========================
 LAYOUT
@@ -182,9 +272,9 @@ LAYOUT
 
     flex-wrap:wrap;
 
-    /* desce a altura real da topbar fixa (--altura-topbar, medida no
-       menu.js; ela quebra em mais linhas com mais links) + 20px de folga */
-    padding:calc(var(--altura-topbar, 70px) + 20px) 20px 40px;
+    /* no computador a barra fica na lateral (o body abre o espaço dela); no
+       celular ela fica em cima e o conteúdo desce (RESPONSIVO, embaixo) */
+    padding:20px 20px 40px;
 }
 
 
@@ -546,11 +636,12 @@ TOAST
 RESPONSIVO
 ========================= */
 
-/* até o menu.js medir a topbar, conta com ela em duas linhas */
-@media(max-width:1200px){
+/* celular: a barra fica em cima, numa linha (o ☰ guarda os links), e o
+   conteúdo desce a altura real dela (--altura-topbar, medida no menu.js) */
+@media(max-width:700px){
 
     .container{
-        padding-top:calc(var(--altura-topbar, 110px) + 20px);
+        padding-top:calc(var(--altura-topbar, 60px) + 20px);
     }
 
 }

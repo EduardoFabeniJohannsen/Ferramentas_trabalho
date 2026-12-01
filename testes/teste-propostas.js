@@ -137,6 +137,14 @@ const confere = (nome, ok, extra) => {
     await pagina.setViewportSize({ width: 1000, height: 900 });
     layout = await caixas();
     confere("1000px: textos e resumo à esquerda, desconto e fretes à direita", layout.meio, layout);
+    // a barra lateral (style.css) tira espaço; escondida (« Esconder, menu.js), devolve
+    await pagina.setViewportSize({ width: 1250, height: 900 });
+    const comBarra = await caixas();
+    await pagina.click(".btn-esconder-barra");
+    const semBarra = await caixas();
+    await pagina.click(".btn-esconder-barra");
+    confere("1250px: com a barra lateral aberta, 2 colunas; escondida, as 3 (e sem rolar para o lado)",
+        comBarra.meio && semBarra.pc && (await pagina.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)), { comBarra, semBarra });
     await pagina.setViewportSize({ width: 390, height: 900 });
     layout = await caixas();
     confere("390px: textos, desconto, resumo e fretes um embaixo do outro", layout.celular, layout);

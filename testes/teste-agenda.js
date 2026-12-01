@@ -864,8 +864,8 @@ const confere = (nome, ok, extra) => {
         abrirModalAgenda();
     });
     await pagina.waitForSelector(".modal-overlay.aberto");
-    const caixasLinhas = await pagina.evaluate(() => ["agContato", "agContatoOrigem", "agObsEntrega"].map(id => $(id).tagName));
-    confere("contato e obs. para a entrega são caixas de várias linhas", caixasLinhas.join() === "TEXTAREA,TEXTAREA,TEXTAREA", caixasLinhas);
+    const caixasLinhas = await pagina.evaluate(() => ["agContato", "agContatoOrigem", "agObsEntrega", "agEmails"].map(id => $(id).tagName));
+    confere("contato, obs. para a entrega e e-mails do cliente são caixas de várias linhas", caixasLinhas.join() === "TEXTAREA,TEXTAREA,TEXTAREA,TEXTAREA", caixasLinhas);
     await pagina.locator(".ag-plataforma-item").first().fill("WAE18R011");
     await pagina.selectOption("#agTipo", "Coleta");
     await pagina.fill("#agCliente", "Cliente   Linhas");
@@ -879,18 +879,28 @@ const confere = (nome, ok, extra) => {
     await pagina.keyboard.type("enc.admnvt@ativalog.com.br  ");
     confere("Enter no contato pula linha (não salva nem fecha)", (await pagina.evaluate(() => window.__inseridos.length)) === 0 && await pagina.isVisible(".modal-overlay.aberto") && (await pagina.inputValue("#agContato")).split("\n").length === 4);
     await pagina.fill("#agObsEntrega", "Portão 3\nFalar com a segurança");
+    await pagina.click("#agEmails");
+    await pagina.keyboard.type(" Nome: Ana Souza ");
+    await pagina.keyboard.press("Enter");
+    await pagina.keyboard.type("Telefone: 11 90000-0000");
+    await pagina.keyboard.press("Enter");
+    await pagina.keyboard.press("Enter");
+    await pagina.keyboard.type("financeiro@cliente.com");
+    confere("Enter nos e-mails do cliente pula linha (não salva nem fecha)", (await pagina.evaluate(() => window.__inseridos.length)) === 0 && await pagina.isVisible(".modal-overlay.aberto") && (await pagina.inputValue("#agEmails")).split("\n").length === 4);
     await pagina.locator("#agContato").scrollIntoViewIfNeeded();
     await pagina.screenshot({ path: path.join(saida, "16b-agenda-contato-varias-linhas.png") });
     await pagina.evaluate(() => salvarAgendamento());
     await pagina.waitForTimeout(150);
     const salvoLinhas = await pagina.evaluate(() => window.__inseridos[0] || {});
     confere("salva as linhas do contato e da obs. (sem espaço sobrando nem linha vazia)", salvoLinhas.contato === "Nome: Karina\nTelefone: 47 98885-8555\nenc.admnvt@ativalog.com.br" && salvoLinhas.obsEntrega === "Portão 3\nFalar com a segurança", salvoLinhas);
+    confere("salva as linhas dos e-mails do cliente", salvoLinhas.emails === "Nome: Ana Souza\nTelefone: 11 90000-0000\nfinanceiro@cliente.com", salvoLinhas.emails);
     confere("os outros campos continuam numa linha só", salvoLinhas.cliente === "Cliente Linhas", salvoLinhas.cliente);
     const obsNaTabela = await pagina.locator("tr.ag-item", { hasText: "WAE18R011" }).first().locator("p.ag-extra.ag-quebra-linhas").innerText().catch(e => String(e).slice(0, 200));
     confere("tabela: a observação aparece com as linhas", obsNaTabela === "Portão 3\nFalar com a segurança", obsNaTabela);
     await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho("novo"); abrirModalAgenda(95); });
     await pagina.waitForSelector(".modal-overlay.aberto");
     confere("editar: o contato volta com as linhas", (await pagina.inputValue("#agContato")) === "Nome: Karina\nTelefone: 47 98885-8555\nenc.admnvt@ativalog.com.br", await pagina.inputValue("#agContato"));
+    confere("editar: os e-mails do cliente voltam com as linhas", (await pagina.inputValue("#agEmails")) === "Nome: Ana Souza\nTelefone: 11 90000-0000\nfinanceiro@cliente.com", await pagina.inputValue("#agEmails"));
     await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho("edit:95"); });
     const zapLinhas = await pagina.evaluate(() => montarTextoZap({
         ...agendamentos.find(ag => ag.id === 1),
@@ -898,6 +908,15 @@ const confere = (nome, ok, extra) => {
         obsEntrega: "Portão 3\nFalar com a segurança"
     }).texto || "");
     confere("Zap: o contato e a observação saem com as quebras de linha", zapLinhas.includes("Contato de quem vai receber: Nome: Karina\nTelefone: 47 98885-8555\nenc.admnvt@ativalog.com.br\n") && zapLinhas.includes("*Observação:* Portão 3\nFalar com a segurança\n"), zapLinhas);
+    const emailsLinhas = await pagina.evaluate(() => {
+        const emails = "Nome: Ana Souza\nTelefone: 11 90000-0000\nfinanceiro@cliente.com; Outro@Cliente.com";
+        return {
+            zap: montarTextoZap({ ...agendamentos.find(ag => ag.id === 1), freteConta: "cliente", emails }).texto || "",
+            faturamento: textoFaturamento({ emails, formaPagamento: "Boleto", prazosPagamento: [] }).texto || ""
+        };
+    });
+    confere("Zap: os e-mails do cliente saem com as quebras de linha no Financeiro", emailsLinhas.zap.endsWith("📍Financeiro:\nNome: Ana Souza\nTelefone: 11 90000-0000\nfinanceiro@cliente.com; Outro@Cliente.com"), emailsLinhas.zap);
+    confere("🧾 faturamento com várias linhas: só os e-mails, um por linha", emailsLinhas.faturamento === "Boleto - Enviar para:  \nfinanceiro@cliente.com\noutro@cliente.com", emailsLinhas.faturamento);
 
     // ---------- carregar num dia e entregar em outro ----------
     const amanha = new Date(Date.now() + 86400000).toISOString().slice(0, 10);

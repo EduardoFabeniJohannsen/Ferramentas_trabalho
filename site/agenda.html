@@ -763,7 +763,8 @@ MODAL (novo / editar)
 
                     <div class="largo esconde-entre-unidades" id="blocoEmails">
                         <label for="agEmails">E-mails do cliente (faturamento)</label>
-                        <input type="text" id="agEmails" placeholder="a@cliente.com; b@cliente.com">
+                        <!-- várias linhas (CAMPOS_VARIAS_LINHAS); o 🧾 faturamento pega só os e-mails -->
+                        <textarea id="agEmails" class="ag-varias-linhas" rows="2" placeholder="a@cliente.com; b@cliente.com (Enter pula linha)"></textarea>
                     </div>
 
                     <!-- transferência entre obras: um contato em cada local -->

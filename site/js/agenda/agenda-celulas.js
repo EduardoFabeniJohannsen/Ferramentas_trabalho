@@ -201,7 +201,7 @@ function criarCelulasAgenda(item){
 
     // ---------- informações que só aparecem se o usuário ligar a coluna ----------
 
-    // classe "ag-quebra-linhas": contato e obs. para a entrega mostram as linhas
+    // classe "ag-quebra-linhas": contato, obs. para a entrega e e-mails mostram as linhas
     const celulaTexto = (id, texto, classe = "") =>
         celula(id, texto ? criar("span", classe, texto) : null);
 
@@ -228,7 +228,7 @@ function criarCelulasAgenda(item){
 
     celulas.card = celulaTexto("card", item.card);
 
-    celulas.emails = celulaTexto("emails", item.emails);
+    celulas.emails = celulaTexto("emails", item.emails, "ag-quebra-linhas");
 
     // só entrega tem faturamento
     celulas.pagamento =

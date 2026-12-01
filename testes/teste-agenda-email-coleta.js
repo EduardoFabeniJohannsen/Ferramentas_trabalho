@@ -1,5 +1,5 @@
-// Agenda: ✉️ Email de agendamento da coleta (na coleta, o mesmo botão que na entrega é o da
-// renovação). O texto do modelo real (coleta de 18/11/2026 no Balneário Shopping) sai igual;
+// Agenda: Email de agendamento da coleta (uma das opções do menu ✉️ da coleta; o menu é testado
+// em teste-agenda-email-confirmacao.js). O texto do modelo real (coleta de 18/11/2026 no Balneário Shopping) sai igual;
 // cliente sem Inscrição Estadual troca as instruções da NF de devolução pelo aviso de que a W
 // Rental emite. A janela: preenchida pela coleta (endereço do Sisloc arrumado, CONFIRMAR vira
 // "A confirmar"), alertas, prévia, cópias (assunto e email formatado) e o Esc. Banco simulado:
@@ -197,14 +197,16 @@ let navegador = null;
     confere("HTML: as mesmas linhas do texto", linhasHtml === esperado, linhasHtml);
 
     // ---------- o botão ----------
-    const botao = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente }).locator(".btn-renovacao");
-    confere("✉️ na coleta (email da coleta) e na entrega (renovação); na troca técnica fica invisível",
+    const botao = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente }).locator(".btn-email");
+    // o ✉️ abre o menu dos emails (teste-agenda-email-confirmacao.js); o agendamento da coleta é uma das opções
+    const abrirEmailColeta = async (cliente) => { await botao(cliente).click(); await pagina.click("#menuEmails [data-email=agendamento-coleta]"); };
+    confere("agendamento da coleta só no ✉️ da coleta (na entrega e na troca técnica, não)",
         await botao("Balneario").isVisible() && (await botao("Balneario").getAttribute("title")).includes("agendamento da coleta") &&
-        (await botao("Diagonal").getAttribute("title")).includes("renovação") &&
-        (await botao("Delta Troca").evaluate(b => b.style.visibility)) === "hidden");
+        !(await botao("Diagonal").getAttribute("title")).includes("agendamento da coleta") &&
+        !(await botao("Delta Troca").getAttribute("title")).includes("agendamento da coleta"));
 
     // ---------- a janela ----------
-    await botao("Balneario").click();
+    await abrirEmailColeta("Balneario");
     await esperar(() => document.getElementById("modalEmailColeta").classList.contains("aberto"));
     const janela = await pagina.evaluate(() => ({
         renovacao: document.getElementById("modalRenovacao").classList.contains("aberto"),
@@ -257,7 +259,7 @@ let navegador = null;
     confere("Esc fecha", !(await pagina.isVisible("#modalEmailColeta")));
 
     // ---------- endereço do Sisloc, horário a confirmar, data que passou ----------
-    await botao("Gama Obras").click();
+    await abrirEmailColeta("Gama Obras");
     await esperar(() => document.getElementById("modalEmailColeta").classList.contains("aberto"));
     const gama = await pagina.evaluate(() => ({
         endereco: document.getElementById("emailColetaEndereco").value,

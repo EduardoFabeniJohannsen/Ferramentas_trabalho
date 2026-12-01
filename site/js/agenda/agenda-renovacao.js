@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE RENOVAÇÃO: A JANELA
 // ======================================
-// Botão ✉️ da entrega (e da entrega/coleta): abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
+// A Renovação do menu ✉️ (agenda-emails.js), na entrega e na entrega/coleta: abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
 
 
 let itemRenovacao = null;

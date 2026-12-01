@@ -1,0 +1,117 @@
+// ======================================
+// AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
+// ======================================
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa em anexo. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+
+
+// o número da NF de remessa, quando não foi escrito na janela
+const MARCADOR_NF_ENTREGA = "NÚMERONF";
+
+// o que muda entre as duas: o título da janela, o rótulo das máquinas e o começo do assunto
+const CONFIRMACOES = {
+    entrega: { titulo: "📦 Email de confirmação de entrega", maquinas: "Equipamentos entregues", assunto: "Confirmação de Entrega", fotos: "as fotos da entrega" },
+    coleta: { titulo: "📸 Email de confirmação de coleta", maquinas: "Equipamentos coletados", assunto: "CONFIRMAÇÃO DE COLETA", fotos: "as fotos da coleta" }
+};
+
+
+// as máquinas de cada confirmação. Entrega: a plataforma (na troca técnica e na
+// entrega/coleta, a máquina que foi entregue). Coleta: na coleta, a plataforma;
+// na troca técnica e na entrega/coleta, a máquina que voltou
+function maquinasConfirmacao(item, tipo){
+
+    const plataforma = tipo === "coleta" && item.tipo !== "Coleta" ? item.plataformaRecolha : item.plataforma;
+
+    return equipamentosColeta(plataforma);
+}
+
+
+// tudo o que o email usa. dados: { tipo ("entrega" ou "coleta"), cliente,
+// equipamentos ("WAE16L022 / WAE16L023"), contato, nf (só a entrega), agora (Date) }
+function camposConfirmacao(dados){
+
+    const equipamentos = String(dados.equipamentos || "").trim();
+
+    const quantos = separarPlataformas(equipamentos).reduce((total, parte) => total + parte.quantidade, 0);
+
+    return {
+        tipo: dados.tipo === "coleta" ? "coleta" : "entrega",
+        saudacao: dados.agora.getHours() < 12 ? "Bom dia" : "Boa tarde",
+        contato: String(dados.contato || "").trim() || MARCADORES_RENOVACAO.contato,
+        varios: quantos > 1,
+        equipamentos,
+        nf: String(dados.nf || "").trim() || MARCADOR_NF_ENTREGA,
+        cliente: String(dados.cliente || "").trim().toUpperCase()
+    };
+}
+
+
+// os marcadores que ficaram no corpo (para lembrar de trocar no Outlook)
+function marcadoresConfirmacao(campos){
+
+    return [
+        campos.contato === MARCADORES_RENOVACAO.contato ? MARCADORES_RENOVACAO.contato : "",
+        campos.tipo === "entrega" && campos.nf === MARCADOR_NF_ENTREGA ? MARCADOR_NF_ENTREGA : ""
+    ].filter(Boolean);
+}
+
+
+// Confirmação de Entrega -> NÚMEROCONTRATO ( WAE16L022 ) -> NÚMERO - CLIENTE
+// CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ( WAE1501 ) -> NÚMERO - CLIENTE
+function assuntoConfirmacao(campos){
+
+    const m = MARCADORES_RENOVACAO;
+
+    return `${CONFIRMACOES[campos.tipo].assunto} -> ${m.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
+}
+
+
+// as linhas depois da saudação: [texto, máquinas em negrito no fim (ou "")]
+function linhasConfirmacao(campos){
+
+    if(campos.tipo === "coleta"){
+
+        return [[
+            campos.varios
+                ? "Segue abaixo fotos de confirmação de coleta dos equipamentos "
+                : "Segue abaixo foto de confirmação de coleta do equipamento ",
+            campos.equipamentos
+        ]];
+    }
+
+    return [
+        [
+            campos.varios
+                ? "Segue abaixo confirmação de entrega dos equipamentos solicitados "
+                : "Segue abaixo confirmação de entrega do equipamento solicitado ",
+            campos.equipamentos
+        ],
+        [`Referente a nota de remessa ${campos.nf} em anexo`, ""]
+    ];
+}
+
+
+function textoConfirmacao(campos){
+
+    return [
+        `${campos.saudacao} ${campos.contato}, tudo bem?`,
+        "",
+        ...linhasConfirmacao(campos).map(([texto, maquinas]) => texto + maquinas)
+    ].join("\n");
+}
+
+
+// o mesmo texto com a formatação do Outlook (Calibri 11; as máquinas em negrito)
+function htmlConfirmacao(campos){
+
+    const e = escaparRenovacao;
+
+    const p = (conteudo) => `<p style="margin:0">${conteudo}</p>`;
+
+    return [
+        '<div style="font-family:Calibri,sans-serif;font-size:11pt;color:#000">',
+        p(`${e(campos.saudacao)} ${e(campos.contato)}, tudo bem?`),
+        p("&nbsp;"),
+        ...linhasConfirmacao(campos).map(([texto, maquinas]) => p(e(texto) + (maquinas ? `<b>${e(maquinas)}</b>` : ""))),
+        "</div>"
+    ].join("");
+}

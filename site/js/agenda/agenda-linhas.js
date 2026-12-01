@@ -137,54 +137,31 @@ function criarItemAgenda(item){
 
     if(botaoLigado("coleta")) botoes.appendChild(botaoColeta);
 
-    // ✉️: na entrega e na entrega/coleta, o email de renovação do contrato
-    // (agenda-renovacao.js); na coleta, o email de agendamento dela
-    // (agenda-email-coleta.js); nos outros tipos fica invisível, para alinhar
-    const botaoRenovacao = criar("button", "btn-renovacao", "✉️");
+    // ✉️: um botão só para os emails (agenda-emails.js): abre o menu com os que
+    // valem para o tipo (renovação, confirmação de entrega, agendamento e
+    // confirmação da coleta); nos tipos sem email fica invisível, para alinhar
+    const emails = emailsDoAgendamento(item);
 
-    botaoRenovacao.type = "button";
+    const botaoEmail = criar("button", "btn-email", "✉️");
 
-    if(TIPOS_CONTRATO_NOVO.includes(item.tipo)){
+    botaoEmail.type = "button";
 
-        botaoRenovacao.title = "Email de renovação da locação (copiar para o Outlook)";
+    if(emails.length){
 
-        botaoRenovacao.addEventListener("click", () => abrirRenovacaoAgenda(item));
+        botaoEmail.title = `Emails para o Outlook: ${emails.map(email => email.nome).join(", ")}`;
 
-    }else if(item.tipo === "Coleta"){
+        botaoEmail.setAttribute("aria-haspopup", "menu");
 
-        botaoRenovacao.title = "Email de agendamento da coleta (copiar para o Outlook)";
-
-        botaoRenovacao.addEventListener("click", () => abrirEmailColetaAgenda(item));
+        botaoEmail.addEventListener("click", () => abrirMenuEmails(item, botaoEmail));
 
     }else{
 
-        botaoRenovacao.style.visibility = "hidden";
+        botaoEmail.style.visibility = "hidden";
 
-        botaoRenovacao.tabIndex = -1;
+        botaoEmail.tabIndex = -1;
     }
 
-    if(botaoLigado("renovacao")) botoes.appendChild(botaoRenovacao);
-
-    // 📨: email de confirmação de entrega (agenda-email-entrega.js), onde vai
-    // máquina para o cliente; nos outros tipos fica invisível, para alinhar
-    const botaoConfirmacao = criar("button", "btn-confirmacao", "📨");
-
-    botaoConfirmacao.type = "button";
-
-    if(TIPOS_GERAM_COLETA.includes(item.tipo)){
-
-        botaoConfirmacao.title = "Email de confirmação de entrega (copiar para o Outlook)";
-
-        botaoConfirmacao.addEventListener("click", () => abrirEmailEntregaAgenda(item));
-
-    }else{
-
-        botaoConfirmacao.style.visibility = "hidden";
-
-        botaoConfirmacao.tabIndex = -1;
-    }
-
-    if(botaoLigado("confirmacao")) botoes.appendChild(botaoConfirmacao);
+    if(botaoLigado("renovacao")) botoes.appendChild(botaoEmail);
 
     // mesma demanda em outro dia (agenda-coleta.js)
     const botaoDuplicar = criar("button", "btn-duplicar", "📆");

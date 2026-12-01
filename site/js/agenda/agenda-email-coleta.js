@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE AGENDAMENTO DA COLETA: A JANELA
 // ======================================
-// O ✉️ da coleta (na entrega o mesmo botão é o da renovação): abre a janela já preenchida com a data, o horário, as máquinas, o local e o endereço da retirada (o do Sisloc arrumado), tudo editável. "Cliente sem Inscrição Estadual" troca as instruções da NF de devolução pelo aviso de que a W Rental emite a NF de retorno. Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-email-coleta-texto.js.
+// O Agendamento da coleta do menu ✉️ (agenda-emails.js): abre a janela já preenchida com a data, o horário, as máquinas, o local e o endereço da retirada (o do Sisloc arrumado), tudo editável. "Cliente sem Inscrição Estadual" troca as instruções da NF de devolução pelo aviso de que a W Rental emite a NF de retorno. Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-email-coleta-texto.js.
 
 
 let itemEmailColeta = null;

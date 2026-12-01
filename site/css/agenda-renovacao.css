@@ -1,4 +1,4 @@
-/* Agenda: a janela do ✉️ Email de renovação (campos, avisos extras, prévia do email e os botões de copiar); a do ✉️ Email de agendamento da coleta usa as mesmas classes. */
+/* Agenda: o menu do ✉️ da linha (os emails que valem para o agendamento) e a janela do Email de renovação (campos, avisos extras, prévia do email e os botões de copiar); as do agendamento da coleta e das confirmações de entrega e de coleta usam as mesmas classes. */
 
 .modal-agenda.modal-renovacao{
     max-width:760px;
@@ -128,6 +128,41 @@
     margin:0;
 }
 
+/* ===== Menu do ✉️ da linha (agenda-emails.js) ===== */
+/* fixo na tela, posto embaixo (ou em cima) do botão; abaixo das janelas */
+.menu-emails{
+    display:none;
+    position:fixed;
+    z-index:1050;
+    min-width:230px;
+    padding:6px;
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:10px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.menu-emails.aberto{
+    display:block;
+}
+.menu-emails button{
+    display:block;
+    width:100%;
+    margin:0;
+    padding:9px 12px;
+    border:none;
+    border-radius:6px;
+    background:transparent;
+    color:#e2e8f0;
+    font-size:14px;
+    text-align:left;
+    white-space:nowrap;
+    cursor:pointer;
+}
+.menu-emails button:hover,
+.menu-emails button:focus-visible{
+    background:#334155;
+}
+
 /* ===== Fundo claro ===== */
 body.tema-claro .renovacao-campos label,
 body.tema-claro .renovacao-origem,
@@ -142,4 +177,16 @@ body.tema-claro .renovacao-previa{
 }
 body.tema-claro .renovacao-alertas p{
     color:#a14a09;
+}
+body.tema-claro .menu-emails{
+    background:var(--claro-card);
+    border-color:var(--claro-linha);
+    box-shadow:0 10px 30px rgba(15,23,42,.18);
+}
+body.tema-claro .menu-emails button{
+    color:#0f172a;
+}
+body.tema-claro .menu-emails button:hover,
+body.tema-claro .menu-emails button:focus-visible{
+    background:var(--claro-botao);
 }

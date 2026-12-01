@@ -281,6 +281,8 @@ document.addEventListener("keydown", (evento) => {
 
         fecharEmailColetaAgenda();
 
-        fecharEmailEntregaAgenda();
+        fecharConfirmacaoAgenda();
+
+        fecharMenuEmails();
     }
 });

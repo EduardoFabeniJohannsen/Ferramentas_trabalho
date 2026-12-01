@@ -266,11 +266,13 @@ let navegador = null;
 
     // ---------- o botão ----------
     const visivel = (seletor) => pagina.isVisible(seletor);
-    const botao = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente }).locator(".btn-renovacao");
-    confere("✉️ de renovação na entrega e na entrega/coleta; na coleta é o do email da coleta (teste-agenda-email-coleta.js)", await botao("Diagonal").isVisible() && await botao("Weg Tintas").isVisible() && (await botao("Diagonal").getAttribute("title")).includes("renovação") && (await botao("Beta").getAttribute("title")).includes("agendamento da coleta"));
+    const botao = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente }).locator(".btn-email");
+    // o ✉️ abre o menu dos emails (teste-agenda-email-confirmacao.js); a renovação é uma das opções
+    const abrirRenovacao = async (cliente) => { await botao(cliente).click(); await pagina.click("#menuEmails [data-email=renovacao]"); };
+    confere("renovação no ✉️ da entrega e da entrega/coleta; na coleta, não (lá o ✉️ tem os emails da coleta)", await botao("Diagonal").isVisible() && await botao("Weg Tintas").isVisible() && (await botao("Diagonal").getAttribute("title")).includes("renovação") && (await botao("Weg Tintas").getAttribute("title")).includes("renovação") && !(await botao("Beta").getAttribute("title")).includes("renovação"));
 
     // ---------- a janela ----------
-    await botao("Diagonal").click();
+    await abrirRenovacao("Diagonal");
     await esperar(() => document.getElementById("renovacaoVencimento").value !== "");
     const janela = await pagina.evaluate(() => ({
         aberta: document.getElementById("modalRenovacao").classList.contains("aberto"),
@@ -338,7 +340,7 @@ let navegador = null;
     confere("sem endereço, vai o link do mapa", (await pagina.inputValue("#renovacaoEndereco")) === "https://maps.app.goo.gl/abc");
     await pagina.evaluate(() => fecharRenovacaoAgenda());
 
-    await botao("Weg Tintas").click();
+    await abrirRenovacao("Weg Tintas");
     await pagina.waitForTimeout(150);
     confere("entrega/coleta: a máquina nova, pela entrega e o período dela", (await pagina.inputValue("#renovacaoVencimento")) === dia(2) && (await pagina.innerText("#assuntoRenovacao")).includes("( WTE16L007 )"), await pagina.inputValue("#renovacaoVencimento"));
     const caixaEmpresa = pagina.locator("#avisosRenovacao input[value='empresa']");

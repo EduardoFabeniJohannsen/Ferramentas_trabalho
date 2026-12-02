@@ -1,22 +1,12 @@
 // ======================================
 // AGENDA - UTILITÁRIOS
 // ======================================
-// corDoDia(), tituloDoDia() e partesFrete() (frete dividido entre o cliente e nossa conta). rotuloTipo() e cidadeDoEndereco() ficam em js/agendamento-comum.js (a Análise de fretes também usa).
+// tituloDoDia() e partesFrete() (frete dividido entre o cliente e nossa conta). rotuloTipo(), corDoDia() e cidadeDoEndereco() ficam em js/agendamento-comum.js (as Análises e a Minhas entregas também usam).
 // (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // UTILITÁRIOS
 // ======================================
-
-function corDoDia(iso){
-
-    if(!iso) return COR_SEM_DATA;
-
-    return CORES_DIAS[
-        new Date(iso + "T00:00:00").getDay()
-    ];
-}
-
 
 function tituloDoDia(iso){
 

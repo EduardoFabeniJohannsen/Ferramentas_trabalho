@@ -1,7 +1,10 @@
 // ======================================
-// AGENDA - MAPA: O GOOGLE MAPS
+// MAPA: O GOOGLE MAPS
 // ======================================
-// Carrega o Google Maps para o 🗺️ Mapa (agenda-mapa.js): a chave vem da função mapa-agenda do Supabase (segredo GOOGLE_MAPS_CHAVE; não fica no código, que é público) e o script do Google só baixa quando o mapa abre. Sem a chave, com a função fora do ar ou com a chave recusada pelo Google, o mapa avisa o que falta. Também desenha as unidades da W Rental (quadrados "W"). Carregar antes de agenda-mapa.js.
+// Carrega o Google Maps para o 🗺️ Mapa da agenda e da Minhas entregas: a chave vem da função mapa-agenda do Supabase (segredo GOOGLE_MAPS_CHAVE; não fica no código, que é público) e o script do Google só baixa quando o mapa abre. Sem a chave, com a função fora do ar ou com a chave recusada pelo Google, o mapa avisa o que falta (em #avisosMapa). Também os pinos numerados na cor do dia (pino apagado = local aproximado), a janela do pino (o conteúdo vem de conteudoJanelaMapa, de cada página), o enquadramento e as unidades da W Rental (quadrados "W"). Carregar depois de mapa-locais.js e de unidades-wrental.js.
+
+// antes de achar os locais: Itajaí
+const CENTRO_MAPA_PADRAO = { lat: -26.9078, lng: -48.6619 };
 
 let chaveGoogleMaps = "";
 
@@ -10,6 +13,14 @@ let carregandoGoogleMaps = null;
 
 // o Google recusou a chave (site não liberado, faturamento desligado...)
 let chaveMapaRecusada = false;
+
+let mapaGoogle = null;
+
+let janelaMapa = null;
+
+let marcadoresMapa = [];
+
+let unidadesNoMapa = false;
 
 
 function erroDoMapa(aviso, causa){
@@ -107,13 +118,14 @@ function carregarGoogleMaps(chave){
 }
 
 
-function prepararMapaGoogle(){
+// o mapa no elemento da página (uma vez por página)
+function prepararMapaGoogle(idElemento){
 
     janelaMapa = janelaMapa || new google.maps.InfoWindow();
 
     if(mapaGoogle) return;
 
-    mapaGoogle = new google.maps.Map($("mapaAgenda"), {
+    mapaGoogle = new google.maps.Map($(idElemento), {
         center: CENTRO_MAPA_PADRAO,
         zoom: 10,
         // Mapa / Satélite
@@ -124,6 +136,102 @@ function prepararMapaGoogle(){
         // a roda do mouse dá zoom sem segurar o Ctrl
         gestureHandling: "greedy"
     });
+}
+
+
+// ---------- pinos ----------
+
+// só lat e lng para o Google (o guardado no navegador tem mais campos)
+function latLngMapa(ponto){
+
+    return { lat: ponto.lat, lng: ponto.lng };
+}
+
+
+function limparMarcadoresMapa(){
+
+    marcadoresMapa.forEach(marcador => marcador.setMap(null));
+
+    marcadoresMapa = [];
+
+    janelaMapa?.close();
+}
+
+
+function colocarMarcadorMapa(parada){
+
+    if(!mapaGoogle || !parada.ponto) return;
+
+    const exato = parada.ponto.exato !== false;
+
+    const marcador = new google.maps.Marker({
+        map: mapaGoogle,
+        position: latLngMapa(parada.ponto),
+        title: `${parada.numero}. ${tituloParadaMapa(parada)}`,
+        label: { text: String(parada.numero), color: "#0f172a", fontSize: "12px", fontWeight: "bold" },
+        icon: {
+            path: google.maps.SymbolPath.CIRCLE,
+            scale: 13,
+            fillColor: corDoDia(parada.dia),
+            fillOpacity: exato ? 1 : 0.55,
+            strokeColor: exato ? "#0f172a" : "#ffffff",
+            strokeWeight: 2
+        },
+        // os primeiros da lista ficam por cima
+        zIndex: 10000 - parada.numero
+    });
+
+    marcador.addListener("click", () => abrirJanelaMapa(parada));
+
+    parada.marcador = marcador;
+
+    marcadoresMapa.push(marcador);
+}
+
+
+function abrirJanelaMapa(parada){
+
+    if(!mapaGoogle || !parada.marcador) return;
+
+    janelaMapa.setContent(conteudoJanelaMapa(parada));
+
+    janelaMapa.open({ map: mapaGoogle, anchor: parada.marcador });
+}
+
+
+// clique na lista: centraliza no pino e mostra os dados
+function focarParadaMapa(parada){
+
+    if(!mapaGoogle || !parada.ponto) return;
+
+    mapaGoogle.panTo(latLngMapa(parada.ponto));
+
+    if((mapaGoogle.getZoom() || 0) < 14) mapaGoogle.setZoom(14);
+
+    abrirJanelaMapa(parada);
+}
+
+
+function enquadrarMapa(paradas){
+
+    const pontos = paradas.filter(parada => parada.ponto).map(parada => latLngMapa(parada.ponto));
+
+    if(!mapaGoogle || !pontos.length) return;
+
+    if(pontos.length === 1){
+
+        mapaGoogle.setCenter(pontos[0]);
+
+        mapaGoogle.setZoom(14);
+
+        return;
+    }
+
+    const limites = new google.maps.LatLngBounds();
+
+    pontos.forEach(ponto => limites.extend(ponto));
+
+    mapaGoogle.fitBounds(limites, 48);
 }
 
 

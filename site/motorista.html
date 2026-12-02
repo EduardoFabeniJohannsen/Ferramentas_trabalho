@@ -4,7 +4,7 @@
 <head>
 
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; worker-src 'self' blob:; frame-src 'self' https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- já abre a conexão com o banco enquanto os arquivos baixam -->
 <link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="icon.png">
 
+<link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/motorista.css">
 
 </head>
@@ -60,6 +61,17 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
                 ↻ Atualizar
             </button>
 
+            <!-- as entregas de hoje em diante no Google Maps (motorista-mapa.js) -->
+            <button
+                type="button"
+                id="btnMapaMotorista"
+                data-clique="abrirMapaMotorista"
+                aria-haspopup="dialog"
+                aria-controls="painelMapaMotorista"
+            >
+                🗺️ Mapa
+            </button>
+
             <span class="motorista-atualizado" id="motoristaAtualizado"></span>
 
         </div>
@@ -67,6 +79,49 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
         <!-- as entregas por dia (motorista-tela.js) -->
         <div id="listaMotorista" class="lista-motorista"></div>
 
+    </div>
+
+</div>
+
+
+<!-- =========================
+MAPA (botão 🗺️ Mapa): tela cheia, o mapa e a lista das paradas por dia, com o
+Rota ↗ de cada dia (motorista-mapa.js; o mapa é o mesmo da agenda, js/mapa-*.js)
+========================= -->
+
+<div
+    id="painelMapaMotorista"
+    class="painel-mapa-motorista"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloMapaMotorista"
+    hidden
+>
+
+    <div class="painel-mapa-topo">
+
+        <div class="painel-mapa-titulo">
+            <h3 id="tituloMapaMotorista">🗺️ Mapa das entregas</h3>
+            <span id="resumoMapa" class="resumo-mapa"></span>
+        </div>
+
+        <button
+            type="button"
+            class="btn-fechar-mapa"
+            data-clique="fecharMapaMotorista"
+            title="Fechar"
+            aria-label="Fechar o mapa"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <div id="avisosMapa" class="avisos-mapa"></div>
+
+    <div class="mapa-corpo">
+        <div id="mapaMotorista" class="mapa-area"></div>
+        <div id="listaMapa" class="mapa-lista"></div>
     </div>
 
 </div>
@@ -88,9 +143,15 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
 <script src="js/presenca.js" defer></script>
 <script src="js/menu.js" defer></script>
 <script src="js/agendamento-comum.js" defer></script>
+<script src="js/unidades-wrental.js" defer></script>
+<script src="js/mapa-links.js" defer></script>
+<script src="js/mapa-locais.js" defer></script>
+<script src="js/mapa-google.js" defer></script>
+<script src="js/mapa-paradas.js" defer></script>
 <script src="js/motorista/motorista-texto.js" defer></script>
 <script src="js/motorista/motorista-dados.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
+<script src="js/motorista/motorista-mapa.js" defer></script>
 <script src="js/motorista/motorista-init.js" defer></script>
 
 </body>

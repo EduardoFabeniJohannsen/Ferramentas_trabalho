@@ -1,6 +1,6 @@
-/* Agenda: o 🗺️ Mapa (Google Maps com os locais da lista, a lista numerada ao lado e a janela do pino). */
+/* O 🗺️ Mapa da agenda e da Minhas entregas (js/mapa-*.js): o Google Maps com os locais, a lista numerada ao lado (por dia, com o Rota ↗) e a janela do pino. */
 
-/* ===== Modal grande: o mapa à esquerda, a lista à direita ===== */
+/* ===== Agenda: o modal grande, o mapa à esquerda e a lista à direita ===== */
 .modal-agenda.modal-mapa{
     display:flex;
     flex-direction:column;
@@ -37,6 +37,11 @@
     overflow:auto;
     padding:8px 12px 16px;
     border-left:1px solid #334155;
+}
+.mapa-vazio{
+    margin:12px 0;
+    font-size:14px;
+    color:#94a3b8;
 }
 
 /* ===== A lista: um bloco por dia ===== */

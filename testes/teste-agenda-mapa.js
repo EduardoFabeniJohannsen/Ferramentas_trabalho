@@ -40,7 +40,13 @@ const linhas = [
 const enderecos = {
     "Praça Vidal Ramos, Itajaí - SC": { lat: -26.9075, lng: -48.6616 },
     "Rua X, 10, Brusque - SC": { lat: -27.098, lng: -48.917, tipo: "GEOMETRIC_CENTER" },
-    "Av. Vereador Abrahão João Francisco, 3455, Itajaí - SC": { lat: -26.93, lng: -48.70 }
+    "Av. Vereador Abrahão João Francisco, 3455, Itajaí - SC": { lat: -26.93, lng: -48.70 },
+    // quando não entende a rua, o Google devolve o Brasil inteiro (o meio do país)
+    "R. Agenor P. Lino, Porto Belo - SC, 88210-000": { lat: -14.235, lng: -51.9253, tipo: "APPROXIMATE", tipos: ["country", "political"] },
+    "Porto Belo - SC": { lat: -27.158, lng: -48.553, tipo: "APPROXIMATE", tipos: ["locality", "political"], uf: "SC" },
+    "Santa Catarina": { lat: -27.24, lng: -50.21, tipo: "APPROXIMATE", tipos: ["administrative_area_level_1", "political"], uf: "SC" },
+    // a rua com o mesmo nome em outro estado
+    "Rua Y, 5, Brusque - SC": { lat: -25.43, lng: -49.27, tipos: ["route"], uf: "PR" }
 };
 
 // o que a função mapa-agenda devolve para cada link curto
@@ -106,7 +112,8 @@ window.google = { maps: {
         if(window.__buscaNegada){ const e = new Error("negado"); e.code = "REQUEST_DENIED"; throw e; }
         const r = ENDERECOS[pedido.address];
         if(!r){ const e = new Error("nada"); e.code = "ZERO_RESULTS"; throw e; }
-        return { results: [{ geometry: { location: new LatLngFalso(r.lat, r.lng), location_type: r.tipo || "ROOFTOP" }, partial_match: false }] };
+        return { results: [{ geometry: { location: new LatLngFalso(r.lat, r.lng), location_type: r.tipo || "ROOFTOP" }, partial_match: false,
+            types: r.tipos || ["street_address"], address_components: r.uf ? [{ short_name: r.uf, long_name: r.uf, types: ["administrative_area_level_1", "political"] }] : [] }] };
     } }
 } };
 window[new URL(document.currentScript.src).searchParams.get("callback")]();`;
@@ -264,6 +271,27 @@ async function abrirAgenda(contexto, antes){
     const rotaHoje = await pagina.evaluate(() => linkRotaMapa(paradasMapa.filter(p => p.numero <= 2)));
     confere("Rota de 2 paradas: a primeira no caminho, a última no destino", new URL(rotaHoje).searchParams.get("waypoints") === "-26.95,-48.7" && new URL(rotaHoje).searchParams.get("destination") === "-26.9011,-48.6522", rotaHoje);
 
+    // ---------- resposta larga demais ou de outro estado ----------
+    const largas = await pagina.evaluate(async () => [
+        await buscarEnderecoGoogle("R. Agenor P. Lino, Porto Belo - SC, 88210-000"),
+        await buscarEnderecoGoogle("Santa Catarina"),
+        await buscarEnderecoGoogle("Rua Y, 5, Brusque - SC"),
+        await buscarEnderecoGoogle("Porto Belo - SC")
+    ]);
+    confere("busca: o Brasil inteiro, o estado inteiro e outro estado não valem", largas[0] === null && largas[1] === null && largas[2] === null, largas);
+    confere("busca: a cidade do estado certo vale (aproximada)", largas[3]?.lat === -27.158 && largas[3]?.exato === false, largas[3]);
+    const portoBelo = await pagina.evaluate(() => coordenadasDoLado({ endereco: "R. Agenor P. Lino, Porto Belo/SC, 88210-000" }));
+    confere("a rua não achada: o pino vai para a cidade (só a cidade, apagado), não para o meio do Brasil", portoBelo.lat === -27.158 && portoBelo.lng === -48.553 && portoBelo.exato === false && portoBelo.fonte === "cidade", portoBelo);
+    const precisao = await pagina.evaluate(() => textoPrecisaoMapa({ lat: 0, lng: 0, exato: false, fonte: "cidade" }));
+    confere("a janela do pino avisa que é só a cidade", precisao.includes("Só a cidade"), precisao);
+    const guardadoVelho = await pagina.evaluate(() => {
+        const guardados = locaisMapaGuardados();
+        guardados["end:rua velha, 1, itajai - sc"] = { lat: -14.235, lng: -51.9253, exato: false, fonte: "endereco", quando: 1 };
+        gravarLocalJSON(CHAVE_MAPA_LOCAIS, guardados);
+        return localMapaGuardado("end:rua velha, 1, itajai - sc");
+    });
+    confere("o guardado da versão velha (podia ser o meio do Brasil) é procurado de novo", guardadoVelho === null, guardadoVelho);
+
     // ---------- Editar ----------
     await pagina.evaluate(() => window.__janela.conteudo.querySelector("button").click());
     confere("Editar fecha o mapa e abre o agendamento", !(await pagina.isVisible("#modalMapa")) && (await pagina.isVisible("#modalAgenda")) && (await pagina.inputValue("#agCliente")) === "Gama SA");
@@ -276,7 +304,7 @@ async function abrirAgenda(contexto, antes){
     await pagina.waitForTimeout(100);
     const depois = await pagina.evaluate(() => ({ funcoes: window.__funcoes.slice(-3), buscas: window.__buscas.slice(-3), total: window.__funcoes.length, totalBuscas: window.__buscas.length }));
     confere("abrir de novo: nada de função para os links (guardados no navegador)", depois.total === antes.funcoes, depois.funcoes);
-    confere("abrir de novo: só procura de novo o endereço que não achou", depois.totalBuscas - antes.buscas === 1 && depois.buscas.pop() === "Lugar Nenhum, 0, Nada - SC", depois.buscas);
+    confere("abrir de novo: só procura de novo o endereço que não achou (e a cidade dele)", depois.totalBuscas - antes.buscas === 2 && depois.buscas.slice(-2).join(" | ") === "Lugar Nenhum, 0, Nada - SC | Nada - SC", depois.buscas);
     const pinosAtivos = await pagina.evaluate(() => window.__marcadores.filter(m => m.mapa && m.opcoes.label.text !== "W").length);
     confere("abrir de novo: os pinos antigos saem (sem pino repetido)", pinosAtivos === 5, pinosAtivos);
     await pagina.keyboard.press("Escape");

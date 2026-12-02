@@ -1,38 +1,11 @@
 // ======================================
 // AGENDA - TRANSFERÊNCIA ENTRE UNIDADES
 // ======================================
-// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece na expedição como uma entrega, mas não tem faturamento. No formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. Carregar antes de agenda-init.js.
+// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece na expedição como uma entrega, mas não tem faturamento. No formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. Carregar depois de js/unidades-wrental.js e antes de agenda-init.js.
 // (A transferência entre obras continua com o valor "Transferência" de sempre.)
 
-// Endereços do site https://wrental.com.br/ (rodapé, novembro de 2026). O site
-// não traz bairro nem CEP.
-const UNIDADES_WRENTAL = [
-    { cidade: "Itajaí", uf: "SC", endereco: "Av. Vereador Abrahão João Francisco, 3455, Itajaí/SC" },
-    { cidade: "Joinville", uf: "SC", endereco: "Rodovia BR-101, 47305, Km 47,5 (Pista Norte), Joinville/SC" },
-    { cidade: "Içara", uf: "SC", endereco: "Rodovia BR 101 SN - Poço 8, Içara/SC" },
-    { cidade: "Curitiba", uf: "PR", endereco: "Rua João Ferreira Sobrinho, 44, Curitiba/PR" },
-    { cidade: "Ponta Grossa", uf: "PR", endereco: "Avenida Souza Naves, 4381, Ponta Grossa/PR" },
-    { cidade: "Eldorado do Sul", uf: "RS", endereco: "Av. das Indústrias, 1600, Eldorado do Sul/RS" },
-    { cidade: "Ijuí", uf: "RS", endereco: "Pavilhão Comercial, 250 Rodovia RS 522 KM 34, Ijuí/RS" },
-    { cidade: "Indaiatuba", uf: "SP", endereco: "Rua Emilio Lopes Cruz, 108, Indaiatuba/SP" },
-    { cidade: "Vale do Paraíba (Jacareí)", uf: "SP", endereco: "Rodovia Geraldo Scavone, 4975, Jacareí/SP" }
-];
-
-// de onde sai por padrão
-const UNIDADE_SAIDA_PADRAO = "Itajaí";
-
-
-// "W Rental Joinville": o nome que vai na retirada, na entrega e no cliente
-function nomeUnidade(unidade){
-
-    return `${LOCAL_PADRAO} ${unidade.cidade}`;
-}
-
-
-function unidadePorCidade(cidade){
-
-    return UNIDADES_WRENTAL.find(unidade => unidade.cidade === cidade) || null;
-}
+// A lista das unidades, a de saída padrão, nomeUnidade() e unidadePorCidade()
+// ficam em js/unidades-wrental.js (o mapa da Minhas entregas também usa).
 
 
 // pelo nome salvo no agendamento ("W Rental Joinville", sem ligar pra acento

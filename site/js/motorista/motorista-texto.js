@@ -50,14 +50,6 @@ function horarioMotorista(horario){
 }
 
 
-function ehLocalWRentalMotorista(nome){
-
-    const texto = String(nome || "").trim().toUpperCase();
-
-    return texto === "WR" || texto === "W RENTAL";
-}
-
-
 // o local como no Zap: { nome, endereco, mapa } (mapa vazio = a W Rental)
 // vazio = W Rental na saída da entrega, da troca e da entrega/coleta, e na
 // chegada da coleta
@@ -74,7 +66,7 @@ function localMotorista(entrega, lado){
             ? ["Entrega", ...TIPOS_COM_RECOLHA].includes(entrega.tipo)
             : entrega.tipo === "Coleta";
 
-    if(ehLocalWRentalMotorista(nome) || (!nome && !endereco && !link && vazioEhWRental)){
+    if(ehLocalWR(nome) || (!nome && !endereco && !link && vazioEhWRental)){
 
         return { nome: LOCAL_W_RENTAL_MOTORISTA, endereco: "", mapa: "" };
     }

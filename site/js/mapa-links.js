@@ -1,7 +1,7 @@
 // ======================================
-// AGENDA - MAPA: O QUE O LINK DIZ
+// MAPA: O QUE O LINK DIZ
 // ======================================
-// Lê o link do Google Maps salvo no agendamento (sem internet): as coordenadas que vêm nele (!3d/!4d, ?q=, /maps/search/, coordenadas digitadas; @lat,lng é só o centro da tela de quem copiou), se é link curto (maps.app.goo.gl, que só a função do Supabase abre) e o nome do lugar (para a busca de endereços). Também diz quais lados do agendamento vão para o 🗺️ Mapa. Carregar antes de agenda-mapa-locais.js.
+// Do 🗺️ Mapa da agenda e da Minhas entregas. Lê o link do Google Maps salvo no agendamento (sem internet): as coordenadas que vêm nele (!3d/!4d, ?q=, /maps/search/, coordenadas digitadas; @lat,lng é só o centro da tela de quem copiou), se é link curto (maps.app.goo.gl, que só a função do Supabase abre) e o nome do lugar (para a busca de endereços). Também diz quais lados do agendamento vão para o mapa. Carregar depois de agendamento-comum.js e antes de mapa-locais.js.
 
 // link curto do Google: só a função do Supabase consegue abrir
 const HOSTS_LINK_CURTO = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|share\.google)$/i;
@@ -124,17 +124,18 @@ function enderecoParaBusca(endereco){
 // Os lados do agendamento que vão para o mapa: o local do cliente (entrega,
 // troca, frete frustrado e transferência entre unidades: o destino; coleta: a
 // origem) e, na transferência entre obras, os dois. O pátio da W Rental (de
-// onde a máquina sai) não entra.
-function ladosNoMapa(item){
+// onde a máquina sai) não entra. origem e destino: { nome, endereco, link }
+// (a agenda e a Minhas entregas guardam os campos com nomes diferentes)
+function ladosNoMapa(tipo, origemDoItem, destinoDoItem){
 
-    const origem = { papel: "Retirada", nome: item.origemNome, endereco: item.origemEndereco, link: item.linkOrigem };
+    const origem = { papel: "Retirada", ...origemDoItem };
 
-    const destino = { papel: "Entrega", nome: item.destinoNome, endereco: item.destinoEndereco, link: item.linkDestino };
+    const destino = { papel: "Entrega", ...destinoDoItem };
 
     const lados =
-        item.tipo === "Coleta"
+        tipo === "Coleta"
             ? [origem]
-            : item.tipo === "Transferência"
+            : tipo === "Transferência"
                 ? [origem, destino]
                 : [destino];
 

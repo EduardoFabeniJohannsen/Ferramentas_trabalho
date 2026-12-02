@@ -288,3 +288,109 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
         grid-template-columns:1fr;
     }
 }
+
+
+/* ===== 🗺️ Mapa (motorista-mapa.js): tela cheia; o mapa, a lista e a janela
+   do pino são os de css/mapa.css (os mesmos da agenda) ===== */
+
+.motorista-barra #btnMapaMotorista{
+    background:#0f766e;
+}
+
+.motorista-barra #btnMapaMotorista:hover{
+    background:#115e59;
+}
+
+.painel-mapa-motorista{
+    position:fixed;
+    inset:0;
+    z-index:1100;
+    display:flex;
+    flex-direction:column;
+    background:#1e293b;
+}
+
+.painel-mapa-motorista[hidden]{
+    display:none;
+}
+
+/* aberto: a página de trás não rola junto */
+body.mapa-aberto{
+    overflow:hidden;
+}
+
+.painel-mapa-topo{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 12px;
+    padding:10px 16px;
+    border-bottom:1px solid #334155;
+}
+
+.painel-mapa-titulo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:2px 12px;
+    min-width:0;
+}
+
+.painel-mapa-titulo h3{
+    margin:0;
+    font-size:18px;
+}
+
+.btn-fechar-mapa{
+    flex:none;
+    width:auto;
+    margin:0;
+    min-width:44px;
+    min-height:40px;
+    padding:2px 14px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:#fff;
+    font-size:22px;
+    line-height:1;
+    cursor:pointer;
+}
+
+/* o título do dia já vem escrito ("Hoje · 02/12 · Quarta-feira") */
+.painel-mapa-motorista .mapa-dia-topo{
+    text-transform:none;
+}
+
+/* o Rota ↗ de cada dia (na agenda vem do agenda.css) */
+.painel-mapa-motorista .btn-rota-mapa{
+    width:auto;
+    border:none;
+    border-radius:6px;
+    background:#475569;
+    color:#fff;
+    cursor:pointer;
+}
+
+.painel-mapa-motorista .btn-rota-mapa:disabled{
+    opacity:.5;
+    cursor:default;
+}
+
+/* celular: o mapa em cima e a lista embaixo, a tela inteira rola */
+@media (max-width:760px){
+
+    .painel-mapa-motorista{
+        overflow:auto;
+    }
+
+    .painel-mapa-motorista .mapa-corpo{
+        flex:none;
+    }
+
+    /* o Rota ↗ do dia: botão de dedo */
+    .painel-mapa-motorista .mapa-dia-topo .btn-rota-mapa{
+        padding:8px 12px;
+        font-size:14px;
+    }
+}

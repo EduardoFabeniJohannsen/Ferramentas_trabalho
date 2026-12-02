@@ -1,10 +1,15 @@
 // ======================================
-// AGENDA - MAPA: ONDE FICA CADA LOCAL
+// MAPA: ONDE FICA CADA LOCAL
 // ======================================
-// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa (agenda-mapa.js), nesta ordem: as que já vêm no link (agenda-mapa-links.js); o link curto (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços do Google (Geocoder). Com o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste navegador (agendaMapaLocais) para não buscar de novo. Carregar depois de agenda-mapa-links.js e antes de agenda-mapa.js.
+// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas entregas, nesta ordem: as que já vêm no link (mapa-links.js); o link curto (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços do Google (Geocoder). Com o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste navegador (agendaMapaLocais) para não buscar de novo. Carregar depois de mapa-links.js.
 
 // função do Supabase que abre o link curto e entrega a chave do Google Maps
 const FUNCAO_MAPA = "mapa-agenda";
+
+// onde fica cada local, achado pelo link ou pelo endereço (não procura de
+// novo): { "link:...": { lat, lng, exato, fonte, quando } }. O nome é o de
+// quando o mapa era só da agenda: assim o que já foi achado continua valendo
+const CHAVE_MAPA_LOCAIS = "agendaMapaLocais";
 
 // quantos locais o navegador guarda (os mais antigos saem)
 const MAX_LOCAIS_MAPA = 600;
@@ -26,7 +31,7 @@ let geocoderMapa = null;
 
 function locaisMapaGuardados(){
 
-    const guardados = lerLocalJSON(CHAVE_AGENDA_MAPA_LOCAIS, {});
+    const guardados = lerLocalJSON(CHAVE_MAPA_LOCAIS, {});
 
     return guardados && typeof guardados === "object" && !Array.isArray(guardados) ? guardados : {};
 }
@@ -40,7 +45,7 @@ function chaveLinkMapa(link){
 
 function chaveEnderecoMapa(endereco){
 
-    return endereco ? "end:" + semAcentoMinusculo(enderecoParaBusca(endereco)) : "";
+    return endereco ? "end:" + semAcento(enderecoParaBusca(endereco).toLowerCase()) : "";
 }
 
 
@@ -68,7 +73,7 @@ function guardarLocalMapa(chave, ponto){
             .forEach(velha => delete guardados[velha]);
     }
 
-    gravarLocalJSON(CHAVE_AGENDA_MAPA_LOCAIS, guardados);
+    gravarLocalJSON(CHAVE_MAPA_LOCAIS, guardados);
 
     return guardados[chave];
 }
@@ -215,7 +220,7 @@ async function coordenadasDoLink(link){
 
         }catch(erro){
 
-            console.error("[agenda] Falha ao abrir o link curto no mapa:", detalhesErro(erro));
+            console.error("[mapa] Falha ao abrir o link curto no mapa:", erro);
 
             problemasMapa.funcao = "Os links curtos (maps.app.goo.gl) não abriram: a função mapa-agenda do Supabase não respondeu. Esses locais foram procurados pelo endereço escrito.";
 
@@ -264,7 +269,7 @@ async function localizarParadas(paradas, aoAchar){
 
             }catch(erro){
 
-                console.error("[agenda] Falha ao localizar no mapa:", erro);
+                console.error("[mapa] Falha ao localizar no mapa:", erro);
 
                 parada.erro = "erro ao procurar";
             }

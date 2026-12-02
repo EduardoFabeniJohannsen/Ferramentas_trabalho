@@ -185,6 +185,64 @@
     text-align:center;
 }
 
+/* ===== 📅 Contar os dias: "do dia 14 até o dia 22" (propostas-contar-dias.js) ===== */
+.periodo-linha .btn-contar-dias{
+    flex:none;
+    margin:0 0 8px;
+    padding:0 10px;
+    font-size:16px;
+    background:#334155;
+}
+.periodo-linha .btn-contar-dias:hover,
+.periodo-linha .btn-contar-dias.ativo{
+    background:#475569;
+}
+.contar-dias{
+    margin:0 0 8px;
+    padding:10px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#0f172a;
+    text-align:left;
+}
+.contar-dias[hidden],
+.contar-dias button[hidden],
+.contar-dias-resultado:empty{
+    display:none;
+}
+.contar-dias-campos{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+}
+.contar-dias label{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+    font-size:12px;
+    color:#94a3b8;
+}
+.contar-dias input{
+    margin:0;
+    padding:8px;
+    text-align:center;
+}
+.contar-dias-resultado{
+    margin:8px 0 0;
+    font-size:14px;
+    font-weight:bold;
+    color:#e2e8f0;
+}
+.contar-dias-resultado.erro{
+    font-weight:normal;
+    color:#fbbf24;
+}
+.contar-dias button{
+    margin:8px 0 0;
+    padding:8px 14px;
+}
+
 
 /* ===== Calcular Desconto: campos 2 a 2, com o nome em cima ===== */
 .desconto-campos{

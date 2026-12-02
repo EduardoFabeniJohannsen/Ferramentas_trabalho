@@ -270,7 +270,9 @@ let navegador = null;
     await pagina.waitForTimeout(100);
     let copia = await pagina.evaluate(() => ({ texto: window.__copiado, html: window.__copiadoHtml }));
     let toast = await pagina.innerText("#toast");
-    confere("entrega: copia o email (formatado e o texto) e lembra das fotos e do anexo", copia.html?.includes("<b>WAE16L022</b>") && copia.texto === esperado && toast === "Email copiado: cole as fotos da entrega e anexe a NF de remessa no Outlook", [copia.texto, toast]);
+    // a janela usa a hora de agora: antes do meio-dia sai "Bom dia"
+    const saudacaoAgora = (texto) => texto.replace(/^Boa tarde/, new Date().getHours() < 12 ? "Bom dia" : "Boa tarde");
+    confere("entrega: copia o email (formatado e o texto) e lembra das fotos e do anexo", copia.html?.includes("<b>WAE16L022</b>") && copia.texto === saudacaoAgora(esperado) && toast === "Email copiado: cole as fotos da entrega e anexe a NF de remessa no Outlook", [copia.texto, toast]);
 
     await pagina.fill("#confirmacaoNf", "");
     await pagina.click("#btnCopiarEmailConfirmacao");
@@ -301,7 +303,7 @@ let navegador = null;
     await pagina.waitForTimeout(100);
     copia = await pagina.evaluate(() => ({ texto: window.__copiado, html: window.__copiadoHtml }));
     toast = await pagina.innerText("#toast");
-    confere("coleta: copia o email e lembra só das fotos", copia.texto === esperadoColeta && copia.html?.includes("<b>WAE1501</b>") && toast === "Email copiado: cole as fotos da coleta no Outlook", [copia.texto, toast]);
+    confere("coleta: copia o email e lembra só das fotos", copia.texto === saudacaoAgora(esperadoColeta) && copia.html?.includes("<b>WAE1501</b>") && toast === "Email copiado: cole as fotos da coleta no Outlook", [copia.texto, toast]);
     await pagina.fill("#confirmacaoMaquinas", "");
     confere("coleta sem máquina: pede o equipamento coletado", (await pagina.innerText("#alertasConfirmacao")).includes("Informe o equipamento coletado"));
     await pagina.keyboard.press("Escape");

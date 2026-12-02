@@ -160,6 +160,59 @@ CONTAINER
                     title="Quantidade de períodos (vazio = 1)"
                 >
 
+                <button
+                    type="button"
+                    id="btnContarDias"
+                    class="btn-contar-dias"
+                    data-clique="alternarContarDias"
+                    title="Contar os dias: do dia 14 até o dia 22"
+                    aria-expanded="false"
+                    aria-controls="contarDias"
+                >
+                    📅
+                </button>
+
+            </div>
+
+            <!-- "do dia 14 até o dia 22": conta os dias (os dois contam) e
+                 preenche o Período (propostas-contar-dias.js) -->
+            <div class="contar-dias" id="contarDias" hidden>
+
+                <div class="contar-dias-campos">
+
+                    <label>Do dia
+                        <input
+                            type="text"
+                            id="contarDiasDe"
+                            placeholder="14"
+                            autocomplete="off"
+                            data-entrada="desenharContarDias"
+                            title="Só o dia (14), dia/mês (14/12) ou a data (14/12/2026)"
+                        >
+                    </label>
+
+                    <label>até o dia
+                        <input
+                            type="text"
+                            id="contarDiasAte"
+                            placeholder="22"
+                            autocomplete="off"
+                            data-entrada="desenharContarDias"
+                            title="Só o dia (22), dia/mês (22/12) ou a data (22/12/2026)"
+                        >
+                    </label>
+
+                </div>
+
+                <p class="contar-dias-resultado" id="contarDiasResultado" aria-live="polite"></p>
+
+                <button
+                    type="button"
+                    id="btnUsarDias"
+                    data-clique="usarContarDias"
+                    hidden
+                ></button>
+
             </div>
 
 
@@ -496,6 +549,7 @@ MODAL DE CONFIGURAÇÕES
 <script src="js/propostas/propostas-avisos.js" defer></script>
 <script src="js/propostas/propostas-equipamentos.js" defer></script>
 <script src="js/propostas/propostas-valor-tabela.js" defer></script>
+<script src="js/propostas/propostas-contar-dias.js" defer></script>
 <script src="js/propostas/propostas-fretes-painel.js" defer></script>
 <script src="js/propostas/propostas-desconto.js" defer></script>
 <script src="js/propostas/propostas-desconto-calculo.js" defer></script>

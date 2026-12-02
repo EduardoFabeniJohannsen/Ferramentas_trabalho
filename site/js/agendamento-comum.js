@@ -1,7 +1,7 @@
 // ======================================
 // AGENDAMENTO - O QUE É COMUM
 // ======================================
-// O que a Agenda e as Análises (fretes e movimentações) usam do agendamento: os tipos (e o nome na tela), o status Concluído, a cidade do endereço e as máquinas da plataforma (vários equipamentos e o modelo de cada um). Carregar antes de agenda-config.js.
+// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: os tipos (e o nome na tela), o status Concluído, o local "W Rental" (o pátio), a cor de cada dia da semana (a agenda pinta os dias e o mapa, os pinos), a cidade do endereço e as máquinas da plataforma (vários equipamentos e o modelo de cada um). Carregar antes de agenda-config.js.
 
 // ======================================
 // TIPOS E STATUS
@@ -40,6 +40,44 @@ const STATUS_CONCLUIDO = "Concluído";
 function rotuloTipo(tipo){
 
     return ROTULOS_TIPO[tipo] || tipo;
+}
+
+
+// o local é o pátio da W Rental ("WR" ou "W Rental", sem cidade)
+function ehLocalWR(nome){
+
+    const texto =
+        String(nome || "").trim().toUpperCase();
+
+    return texto === "WR" || texto === "W RENTAL";
+}
+
+
+// ======================================
+// COR DE CADA DIA
+// ======================================
+
+// domingo a sábado: os dias na agenda e os pinos do mapa
+const CORES_DIAS = [
+    "#fb7185",
+    "#60a5fa",
+    "#4ade80",
+    "#fbbf24",
+    "#c084fc",
+    "#22d3ee",
+    "#f472b6"
+];
+
+const COR_SEM_DATA = "#94a3b8";
+
+
+function corDoDia(iso){
+
+    if(!iso) return COR_SEM_DATA;
+
+    return CORES_DIAS[
+        new Date(iso + "T00:00:00").getDay()
+    ];
 }
 
 

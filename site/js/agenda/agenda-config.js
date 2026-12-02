@@ -57,19 +57,8 @@ const LOCAL_PADRAO = "W Rental";
 // no modo expedição, o que já saiu (ou foi encerrado) não aparece
 const STATUS_OCULTOS_EXPEDICAO = ["Em rota", "Concluído", "Cancelado"];
 
-// cor de cada dia da semana (0 = domingo ... 6 = sábado), pra bater o
-// olho e achar as demandas do dia. Sem data fica cinza.
-const CORES_DIAS = [
-    "#fb7185",
-    "#60a5fa",
-    "#4ade80",
-    "#fbbf24",
-    "#c084fc",
-    "#22d3ee",
-    "#f472b6"
-];
-
-const COR_SEM_DATA = "#94a3b8";
+// (a cor de cada dia da semana, CORES_DIAS e corDoDia, fica em
+// js/agendamento-comum.js: o mapa da Minhas entregas também usa)
 
 // colunas de cada modo, na ordem em que aparecem (id = nome da célula
 // montada em criarCelulasAgenda).
@@ -186,10 +175,7 @@ const CHAVE_AGENDA_ETAPAS = "agendaEtapas";
 // rascunhos do formulário (o que foi digitado e não foi salvo)
 const CHAVE_AGENDA_RASCUNHOS = "agendaRascunhos";
 
-// onde fica cada local do 🗺️ Mapa, achado pelo link ou pelo endereço (não
-// procura de novo): { "link:...": { lat, lng, exato, fonte, quando } }
-// (agenda-mapa-locais.js)
-const CHAVE_AGENDA_MAPA_LOCAIS = "agendaMapaLocais";
+// (onde fica cada local do 🗺️ Mapa: CHAVE_MAPA_LOCAIS, em js/mapa-locais.js)
 
 // A agenda sempre fica separada por data. Isso é a ordem DENTRO de
 // cada data (em todas, o desempate final é o horário).

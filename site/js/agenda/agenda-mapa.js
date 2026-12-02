@@ -1,90 +1,53 @@
 // ======================================
 // AGENDA - MAPA (botão 🗺️ Mapa)
 // ======================================
-// Mostra no Google Maps os agendamentos que estão na lista (os filtros valem): um pino por local do cliente, na cor do dia, com o número da lista ao lado do mapa (agenda-mapa-lista.js). Pino apagado = local aproximado (achado pelo endereço). As unidades da W Rental aparecem como quadrados "W" (agenda-mapa-google.js). Carregar depois dos outros agenda-mapa-*.js e de agenda-unidades.js.
-
-// antes de achar os locais: Itajaí
-const CENTRO_MAPA_PADRAO = { lat: -26.9078, lng: -48.6619 };
-
-let mapaGoogle = null;
-
-let janelaMapa = null;
-
-let marcadoresMapa = [];
-
-let unidadesNoMapa = false;
-
-// as paradas desta abertura: { numero, item, lado, dia, ponto | erro, marcador }
-let paradasMapa = [];
-
-// conta as aberturas: o que chega de uma abertura antiga é ignorado
-let aberturaMapa = 0;
+// Mostra no Google Maps os agendamentos que estão na lista (os filtros valem), em ordem de dia e horário: um pino por local do cliente, na cor do dia, com o número da lista ao lado do mapa. Pino apagado = local aproximado (achado pelo endereço). As unidades da W Rental aparecem como quadrados "W". O mapa em si (Google Maps, pinos, lista, rota do dia) é o mesmo da Minhas entregas, em js/mapa-*.js: aqui ficam quais agendamentos entram, o título de cada parada e a janela do pino (tipo, horário, cliente, máquina, transportadora, status e o local, com "Abrir no Google Maps" e "✏️ Editar"). Carregar depois de js/mapa-paradas.js e de agenda-carregamento.js.
 
 
-// ---------- abrir e fechar ----------
+// os agendamentos da lista (os filtros valem), por dia e horário; sem data no fim
+function agendamentosDoMapa(){
 
-async function abrirMapaAgenda(){
+    return [...filtrarAgendamentos()].sort((a, b) => {
 
-    const abertura = ++aberturaMapa;
+        const diaA = dataDaTela(a) || "9999-99-99";
 
-    recomecarBuscasMapa();
+        const diaB = dataDaTela(b) || "9999-99-99";
 
-    limparMarcadoresMapa();
+        if(diaA !== diaB) return diaA < diaB ? -1 : 1;
+
+        const horaA = chaveHorarioMapa(horarioDaTela(a));
+
+        const horaB = chaveHorarioMapa(horarioDaTela(b));
+
+        if(horaA !== horaB) return horaA < horaB ? -1 : 1;
+
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+    });
+}
+
+
+// os lados do agendamento da agenda (campos já convertidos pelo agenda-banco.js)
+function ladosAgendaNoMapa(item){
+
+    return ladosNoMapa(
+        item.tipo,
+        { nome: item.origemNome, endereco: item.origemEndereco, link: item.linkOrigem },
+        { nome: item.destinoNome, endereco: item.destinoEndereco, link: item.linkDestino }
+    );
+}
+
+
+function abrirMapaAgenda(){
 
     $("modalMapa").classList.add("aberto");
 
-    paradasMapa = montarParadasMapa(agendamentosDoMapa());
-
-    mostrarAvisosMapa([]);
-
-    desenharListaMapa();
-
-    atualizarResumoMapa();
-
-    try{
-
-        await carregarGoogleMaps(await buscarChaveGoogleMaps());
-
-    }catch(erro){
-
-        if(abertura !== aberturaMapa) return;
-
-        console.error("[agenda] O mapa não carregou:", erro);
-
-        mostrarAvisosMapa([erro.aviso || "O mapa não carregou. Tente de novo."]);
-
-        // sem mapa, nada foi procurado: a lista fica só com os agendamentos
-        paradasMapa.forEach(parada => { if(parada.situacao) parada.situacao.textContent = ""; });
-
-        $("resumoMapa").textContent = "";
-
-        return;
-    }
-
-    if(abertura !== aberturaMapa) return;
-
-    prepararMapaGoogle();
-
-    await localizarParadas(paradasMapa, parada => {
-
-        if(abertura !== aberturaMapa) return;
-
-        colocarMarcadorMapa(parada);
-
-        atualizarItemListaMapa(parada);
-
-        atualizarResumoMapa();
-    });
-
-    if(abertura !== aberturaMapa) return;
-
-    enquadrarMapa();
-
-    atualizarRotasMapa();
-
-    mostrarAvisosMapa([problemasMapa.funcao, problemasMapa.busca]);
-
-    desenharUnidadesMapa().catch(erro => console.error("[agenda] Unidades no mapa:", erro));
+    return mostrarParadasNoMapa(
+        montarParadasMapa(agendamentosDoMapa(), ladosAgendaNoMapa, dataDaTela),
+        {
+            idMapa: "mapaAgenda",
+            textoVazio: "Nenhum local para mostrar: a lista da agenda está vazia ou sem endereço do cliente (confira os filtros)."
+        }
+    );
 }
 
 
@@ -96,123 +59,85 @@ function fecharMapaAgenda(){
 }
 
 
-// ---------- pinos ----------
+// ---------- o que a lista e o pino mostram (js/mapa-paradas.js) ----------
 
-// só lat e lng para o Google (o guardado no navegador tem mais campos)
-function latLngMapa(ponto){
+function tituloParadaMapa(parada){
 
-    return { lat: ponto.lat, lng: ponto.lng };
+    const { item, lado } = parada;
+
+    return [
+        horarioDaTela(item) || "sem horário",
+        rotuloTipo(item.tipo) + (parada.papel ? ` (${parada.papel.toLowerCase()})` : ""),
+        item.cliente || lado.nome || "sem cliente"
+    ].join(" · ");
 }
 
 
-function limparMarcadoresMapa(){
+function tituloDiaMapa(dia){
 
-    marcadoresMapa.forEach(marcador => marcador.setMap(null));
-
-    marcadoresMapa = [];
-
-    janelaMapa?.close();
+    return tituloDoDia(dia);
 }
 
 
-function colocarMarcadorMapa(parada){
+function conteudoJanelaMapa(parada){
 
-    if(!mapaGoogle || !parada.ponto) return;
+    const { item, lado, ponto } = parada;
 
-    const exato = parada.ponto.exato !== false;
+    const caixa = criar("div", "mapa-info");
 
-    const marcador = new google.maps.Marker({
-        map: mapaGoogle,
-        position: latLngMapa(parada.ponto),
-        title: `${parada.numero}. ${tituloParadaMapa(parada)}`,
-        label: { text: String(parada.numero), color: "#0f172a", fontSize: "12px", fontWeight: "bold" },
-        icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 13,
-            fillColor: corDoDia(parada.dia),
-            fillOpacity: exato ? 1 : 0.55,
-            strokeColor: exato ? "#0f172a" : "#ffffff",
-            strokeWeight: 2
-        },
-        // os primeiros da lista ficam por cima
-        zIndex: 10000 - parada.numero
+    caixa.appendChild(
+        criar(
+            "strong",
+            "",
+            `${parada.numero} · ${rotuloTipo(item.tipo)} · ${horarioDaTela(item) || "sem horário"}` +
+            (parada.dia ? ` · ${dataBR(parada.dia).slice(0, 5)}` : "")
+        )
+    );
+
+    caixa.appendChild(criar("div", "mapa-info-cliente", item.cliente || lado.nome || "Sem cliente"));
+
+    [
+        ["Máquina", item.plataforma],
+        ["Transportadora", item.transportadora || "A definir"],
+        ["Status", item.status],
+        [parada.papel || "Local", [lado.nome, lado.endereco].filter(Boolean).join(" — ")]
+    ]
+        .filter(([, valor]) => valor)
+        .forEach(([rotulo, valor]) => {
+
+            const linha = criar("div", "mapa-info-linha");
+
+            linha.append(criar("span", "mapa-info-rotulo", rotulo + ": "), document.createTextNode(valor));
+
+            caixa.appendChild(linha);
+        });
+
+    caixa.appendChild(criar("small", "mapa-info-precisao", textoPrecisaoMapa(ponto)));
+
+    const botoes = criar("div", "mapa-info-botoes");
+
+    const abrir = criar("a", "", "Abrir no Google Maps");
+
+    abrir.href = linkAbrirNoMaps(lado, ponto);
+
+    abrir.target = "_blank";
+
+    abrir.rel = "noopener";
+
+    const editar = criar("button", "btn-secundario", "✏️ Editar");
+
+    editar.type = "button";
+
+    editar.addEventListener("click", () => {
+
+        fecharMapaAgenda();
+
+        abrirModalAgenda(item.id);
     });
 
-    marcador.addListener("click", () => abrirJanelaMapa(parada));
+    botoes.append(abrir, editar);
 
-    parada.marcador = marcador;
+    caixa.appendChild(botoes);
 
-    marcadoresMapa.push(marcador);
-}
-
-
-function abrirJanelaMapa(parada){
-
-    if(!mapaGoogle || !parada.marcador) return;
-
-    janelaMapa.setContent(conteudoJanelaMapa(parada));
-
-    janelaMapa.open({ map: mapaGoogle, anchor: parada.marcador });
-}
-
-
-// clique na lista: centraliza no pino e mostra os dados
-function focarParadaMapa(parada){
-
-    if(!mapaGoogle || !parada.ponto) return;
-
-    mapaGoogle.panTo(latLngMapa(parada.ponto));
-
-    if((mapaGoogle.getZoom() || 0) < 14) mapaGoogle.setZoom(14);
-
-    abrirJanelaMapa(parada);
-}
-
-
-function enquadrarMapa(){
-
-    const pontos = paradasMapa.filter(parada => parada.ponto).map(parada => latLngMapa(parada.ponto));
-
-    if(!mapaGoogle || !pontos.length) return;
-
-    if(pontos.length === 1){
-
-        mapaGoogle.setCenter(pontos[0]);
-
-        mapaGoogle.setZoom(14);
-
-        return;
-    }
-
-    const limites = new google.maps.LatLngBounds();
-
-    pontos.forEach(ponto => limites.extend(ponto));
-
-    mapaGoogle.fitBounds(limites, 48);
-}
-
-
-// ---------- resumo ----------
-
-function atualizarResumoMapa(){
-
-    const total = paradasMapa.length;
-
-    const achados = paradasMapa.filter(parada => parada.ponto).length;
-
-    const aproximados = paradasMapa.filter(parada => parada.ponto && parada.ponto.exato === false).length;
-
-    const semLocal = paradasMapa.filter(parada => parada.erro).length;
-
-    const procurando = total - achados - semLocal;
-
-    const partes = [`${achados} de ${total} no mapa`];
-
-    if(aproximados) partes.push(`${aproximados} aproximado(s)`);
-
-    if(semLocal) partes.push(`${semLocal} sem local`);
-
-    if(procurando) partes.push(`procurando ${procurando}…`);
-
-    $("resumoMapa").textContent = total ? partes.join(" · ") : "";
+    return caixa;
 }

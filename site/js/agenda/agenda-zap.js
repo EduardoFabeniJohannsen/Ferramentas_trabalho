@@ -32,15 +32,6 @@ function textoDataZap(iso){
 }
 
 
-function ehLocalWR(nome){
-
-    const texto =
-        String(nome || "").trim().toUpperCase();
-
-    return texto === "WR" || texto === "W RENTAL";
-}
-
-
 // vários equipamentos: modelo de cada um, com a quantidade
 // (2x WAD16010 + WTE12046 -> 2x WAD16 + WTE12)
 function modelosDaPlataforma(plataforma){

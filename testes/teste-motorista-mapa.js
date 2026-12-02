@@ -21,7 +21,8 @@ const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 const MOTORISTA = { id: 7, nome: "João Silva", transportadora: "Transportes Alfa" };
 
-// na ordem do mapa: hoje 08:00 (1), hoje 10:00 (2), amanhã 13:00 retirada (3) e entrega (4), amanhã CONFIRMAR (5)
+// na ordem do mapa: hoje 08:00 (1), hoje 10:00 (2), amanhã 13:00 retirada (3) e entrega (4), amanhã CONFIRMAR (5),
+// depois de amanhã 14:00 (6: a rua que o Google não entende, só a cidade)
 const ENTREGAS = [
     { id: 6, data: dia(-1), horario: "09:00", tipo: "Coleta", status: "Concluído", plataforma: "WTE12C090", cliente: "Antiga Ltda",
         origem_nome: "Obra Antiga", origem_endereco: "Rua Velha, 5, Itajaí/SC" },
@@ -35,13 +36,18 @@ const ENTREGAS = [
     { id: 4, data: dia(1), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Construtora Delta",
         origem_nome: "Obra 1", link_origem: "-27.1, -48.9", destino_nome: "Obra 2", destino_endereco: "Lugar Nenhum, 0, Nada/SC" },
     { id: 5, data: dia(1), horario: "09:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon",
-        destino_nome: "Obra Epsilon", destino_endereco: "Rua E, 5, Itajaí/SC" }
+        destino_nome: "Obra Epsilon", destino_endereco: "Rua E, 5, Itajaí/SC" },
+    { id: 7, data: dia(2), horario: "14:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE20R011", cliente: "MG Porto Belo",
+        destino_nome: "Sertão da Santa Lúzia", destino_endereco: "R. Agenor P. Lino, Porto Belo - SC, 88210-000" }
 ];
 
 // o que a busca de endereços do Google acha (o resto: ZERO_RESULTS)
 const ENDERECOS = {
     "Rua X, 10, Brusque - SC": { lat: -27.098, lng: -48.917, tipo: "GEOMETRIC_CENTER" },
-    "Av. Vereador Abrahão João Francisco, 3455, Itajaí - SC": { lat: -26.93, lng: -48.70 }
+    "Av. Vereador Abrahão João Francisco, 3455, Itajaí - SC": { lat: -26.93, lng: -48.70 },
+    // quando não entende a rua, o Google devolve o Brasil inteiro (o meio do país)
+    "R. Agenor P. Lino, Porto Belo - SC, 88210-000": { lat: -14.235, lng: -51.9253, tipo: "APPROXIMATE", tipos: ["country", "political"] },
+    "Porto Belo - SC": { lat: -27.158, lng: -48.553, tipo: "APPROXIMATE", tipos: ["locality", "political"], uf: "SC" }
 };
 
 const clienteFalso = () => `
@@ -101,7 +107,8 @@ window.google = { maps: {
         window.__buscas.push(pedido.address);
         const r = ENDERECOS[pedido.address];
         if(!r){ const e = new Error("nada"); e.code = "ZERO_RESULTS"; throw e; }
-        return { results: [{ geometry: { location: new LatLngFalso(r.lat, r.lng), location_type: r.tipo || "ROOFTOP" }, partial_match: false }] };
+        return { results: [{ geometry: { location: new LatLngFalso(r.lat, r.lng), location_type: r.tipo || "ROOFTOP" }, partial_match: false,
+            types: r.tipos || ["street_address"], address_components: r.uf ? [{ short_name: r.uf, long_name: r.uf, types: ["administrative_area_level_1", "political"] }] : [] }] };
     } }
 } };
 window[new URL(document.currentScript.src).searchParams.get("callback")]();`;
@@ -209,28 +216,31 @@ const mapaPronto = () =>
             numero: m.opcoes.label.text, lat: m.opcoes.position.lat, lng: m.opcoes.position.lng, cor: m.opcoes.icon.fillColor, opacidade: m.opcoes.icon.fillOpacity
         })));
         const porNumero = Object.fromEntries(pinos.map(p => [p.numero, p]));
-        confere("4 pinos (5 locais: 1 endereço que não existe; sem a de ontem e a cancelada)", pinos.length === 4 && !!porNumero["5"] && !porNumero["4"], pinos.map(p => p.numero));
+        confere("5 pinos (6 locais: 1 endereço que não existe; sem a de ontem e a cancelada)", pinos.length === 5 && !!porNumero["5"] && !!porNumero["6"] && !porNumero["4"], pinos.map(p => p.numero));
         confere("1: a coleta das 08:00 de hoje (coordenadas no link)", porNumero["1"]?.lat === -26.95 && porNumero["1"]?.lng === -48.70, porNumero["1"]);
         confere("2: a entrega das 10:00 (o ponto do link longo)", porNumero["2"]?.lat === -26.9011 && porNumero["2"]?.lng === -48.6522, porNumero["2"]);
         confere("3: a retirada da transferência de amanhã 13:00", porNumero["3"]?.lat === -27.1 && porNumero["3"]?.lng === -48.9, porNumero["3"]);
         confere("5: a troca sem horário no fim do dia, pelo endereço (aproximado: pino apagado)", porNumero["5"]?.lat === -27.098 && porNumero["5"]?.opacidade === 0.55, porNumero["5"]);
+        confere("6: o Google devolveu o Brasil inteiro: o pino vai para a cidade (Porto Belo), apagado", porNumero["6"]?.lat === -27.158 && porNumero["6"]?.lng === -48.553 && porNumero["6"]?.opacidade === 0.55, porNumero["6"]);
         const cores = await pagina.evaluate((dias) => [corDoDia(dias[0]), corDoDia(dias[1])], [dia(0), dia(1)]);
         confere("pino na cor do dia", porNumero["1"]?.cor === cores[0] && porNumero["3"]?.cor === cores[1] && cores[0] !== cores[1], [porNumero["1"]?.cor, porNumero["3"]?.cor, cores]);
         const unidades = await pagina.evaluate(() => window.__marcadores.filter(m => m.opcoes.label.text === "W").map(m => m.opcoes.title));
         confere("a unidade de Itajaí aparece como W", JSON.stringify(unidades) === JSON.stringify(["W Rental Itajaí"]), unidades);
-        confere("enquadra os 4 locais", (await pagina.evaluate(() => window.__mapa.limites.length)) === 4);
+        const limites = await pagina.evaluate(() => window.__mapa.limites.map(p => p.lat));
+        confere("enquadra os 5 locais (nenhum no meio do Brasil)", limites.length === 5 && limites.every(lat => lat < -26), limites);
 
         // ---------- a lista ----------
         const lista = await lerLista(pagina);
-        confere("lista: hoje e amanhã, com o título dos dias da página", lista.length === 2 && lista[0].dia.startsWith(`Hoje · ${ddmm(dia(0))} · `) && lista[1].dia.startsWith(`Amanhã · ${ddmm(dia(1))} · `), lista.map(b => b.dia));
+        confere("lista: hoje, amanhã e depois, com o título dos dias da página", lista.length === 3 && lista[0].dia.startsWith(`Hoje · ${ddmm(dia(0))} · `) && lista[1].dia.startsWith(`Amanhã · ${ddmm(dia(1))} · `), lista.map(b => b.dia));
         confere("lista: hoje na ordem do horário", lista[0]?.itens[0]?.startsWith("1 08:00 · Coleta · Beta Ltda") && lista[0]?.itens[1] === "2 10:00 · Entrega · Construtora Alfa | Rua A, 1, Itajaí/SC", lista[0]?.itens);
         const amanha = lista[1]?.itens || [];
         confere("lista: transferência com retirada e entrega; o endereço que não existe diz o motivo", amanha[0]?.startsWith("3 13:00 · Transferência entre obras (retirada) · Construtora Delta") && amanha[1]?.includes("(entrega) · Construtora Delta | ⚠️ Sem local: não achei o endereço"), amanha.slice(0, 2));
         confere("lista: CONFIRMAR vira 'A confirmar' e vai para o fim do dia", amanha[2] === "5 A confirmar · Troca técnica · <img src=x onerror=window.__xss=1>Gama | ≈ aproximado · Rua X, 10, Brusque/SC", amanha[2]);
+        confere("lista: a rua não achada avisa que é só a cidade", lista[2]?.itens[0] === "6 14:00 · Entrega · MG Porto Belo | ≈ só a cidade (rua não achada) · R. Agenor P. Lino, Porto Belo - SC, 88210-000", lista[2]?.itens);
         const textoTodo = await pagina.innerText("#listaMapa");
         confere("sem a de ontem e sem a cancelada", !textoTodo.includes("Antiga") && !textoTodo.includes("Epsilon"));
         const resumo = await pagina.textContent("#resumoMapa");
-        confere("resumo do mapa", resumo === "4 de 5 no mapa · 1 aproximado(s) · 1 sem local", resumo);
+        confere("resumo do mapa", resumo === "5 de 6 no mapa · 2 aproximado(s) · 1 sem local", resumo);
         await pagina.screenshot({ path: path.join(saida, "motorista-mapa.png") });
 
         // ---------- a janela do pino ----------
@@ -276,7 +286,7 @@ const mapaPronto = () =>
         await esperar(pagina, mapaPronto);
         await pagina.waitForTimeout(100);
         const depois = await pagina.evaluate(() => ({ funcoes: window.__funcoes.length, pinos: window.__marcadores.filter(m => m.mapa && m.opcoes.label.text !== "W").length }));
-        confere("abrir de novo: não pede a chave de novo e não repete pino", depois.funcoes === antes.funcoes && depois.pinos === 4, depois);
+        confere("abrir de novo: não pede a chave de novo e não repete pino", depois.funcoes === antes.funcoes && depois.pinos === 5, depois);
         await pagina.click(".btn-fechar-mapa");
         confere("× fecha o mapa", !(await pagina.isVisible("#painelMapaMotorista")) && !(await pagina.evaluate(() => document.body.classList.contains("mapa-aberto"))));
 

@@ -244,7 +244,11 @@ function atualizarItemListaMapa(parada){
 
     const onde = lado.endereco || lado.nome || "local do link";
 
-    parada.situacao.textContent = (ponto.exato === false ? "≈ aproximado · " : "") + onde;
+    const aviso =
+        ponto.fonte === "cidade" ? "≈ só a cidade (rua não achada) · " :
+        ponto.exato === false ? "≈ aproximado · " : "";
+
+    parada.situacao.textContent = aviso + onde;
 }
 
 
@@ -271,6 +275,8 @@ function linkAbrirNoMaps(lado, ponto){
 
 // "Local aproximado" ou de onde veio o ponto (para a janela do pino)
 function textoPrecisaoMapa(ponto){
+
+    if(ponto.fonte === "cidade") return "≈ Só a cidade: a rua do endereço não foi achada no Google";
 
     if(ponto.exato === false) return "≈ Local aproximado (achado pelo endereço)";
 

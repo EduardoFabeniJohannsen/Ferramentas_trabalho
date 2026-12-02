@@ -1,7 +1,7 @@
 // ======================================
 // MAPA: ONDE FICA CADA LOCAL
 // ======================================
-// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas entregas, nesta ordem: as que já vêm no link (mapa-links.js); o link curto (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços do Google (Geocoder). Com o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste navegador (agendaMapaLocais) para não buscar de novo. Carregar depois de mapa-links.js.
+// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas entregas, nesta ordem: as que já vêm no link (mapa-links.js); o link curto (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços do Google (Geocoder); se a rua não for achada, ao menos a cidade (pino apagado). Resposta larga demais (o Brasil inteiro ou o estado, que o Google devolve quando não entende o endereço) ou de outro estado que não o do endereço não vale. Com o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste navegador (agendaMapaLocais) para não buscar de novo. Carregar depois de mapa-links.js.
 
 // função do Supabase que abre o link curto e entrega a chave do Google Maps
 const FUNCAO_MAPA = "mapa-agenda";
@@ -11,8 +11,16 @@ const FUNCAO_MAPA = "mapa-agenda";
 // quando o mapa era só da agenda: assim o que já foi achado continua valendo
 const CHAVE_MAPA_LOCAIS = "agendaMapaLocais";
 
+// a versão do que fica guardado: o que foi guardado antes (versão 1) podia
+// ser o Brasil inteiro no lugar do endereço, então é procurado de novo
+const VERSAO_LOCAIS_MAPA = 2;
+
 // quantos locais o navegador guarda (os mais antigos saem)
 const MAX_LOCAIS_MAPA = 600;
+
+// respostas da busca que não dizem onde é: o país e o estado inteiros (o pino
+// ia parar no meio do Brasil)
+const TIPOS_LARGOS_MAPA = ["country", "administrative_area_level_1"];
 
 // quantos locais procura ao mesmo tempo
 const BUSCAS_MAPA_JUNTAS = 4;
@@ -53,7 +61,7 @@ function localMapaGuardado(chave){
 
     const ponto = chave && locaisMapaGuardados()[chave];
 
-    return ponto && coordenadaValida(ponto.lat, ponto.lng) ? ponto : null;
+    return ponto && ponto.v === VERSAO_LOCAIS_MAPA && coordenadaValida(ponto.lat, ponto.lng) ? ponto : null;
 }
 
 
@@ -61,7 +69,10 @@ function guardarLocalMapa(chave, ponto){
 
     const guardados = locaisMapaGuardados();
 
-    guardados[chave] = { lat: ponto.lat, lng: ponto.lng, exato: ponto.exato, fonte: ponto.fonte, quando: Date.now() };
+    guardados[chave] = { lat: ponto.lat, lng: ponto.lng, exato: ponto.exato, fonte: ponto.fonte, quando: Date.now(), v: VERSAO_LOCAIS_MAPA };
+
+    // os da versão velha não valem mais: saem
+    Object.keys(guardados).forEach(velha => { if(guardados[velha]?.v !== VERSAO_LOCAIS_MAPA) delete guardados[velha]; });
 
     const chaves = Object.keys(guardados);
 
@@ -104,7 +115,24 @@ async function abrirLinkCurto(link){
 }
 
 
-// a busca de endereços do Google: { lat, lng, exato } ou null (não achou)
+// A resposta serve para o mapa? Não o país nem o estado inteiro; e, se o
+// texto diz a UF ("Porto Belo - SC"), tem que ser desse estado
+function resultadoServeNoMapa(resultado, uf){
+
+    if((resultado.types || []).some(tipo => TIPOS_LARGOS_MAPA.includes(tipo))) return false;
+
+    if(!uf) return true;
+
+    const estado =
+        (resultado.address_components || [])
+            .find(parte => (parte.types || []).includes("administrative_area_level_1"));
+
+    return !estado || String(estado.short_name || "").toUpperCase() === uf;
+}
+
+
+// a busca de endereços do Google: { lat, lng, exato } ou null (não achou, ou
+// só achou o Brasil, o estado ou outro estado)
 async function buscarEnderecoGoogle(texto, tentativa = 1){
 
     if(problemasMapa.busca) return null;
@@ -143,7 +171,9 @@ async function buscarEnderecoGoogle(texto, tentativa = 1){
         throw erro;
     }
 
-    const primeiro = resultados[0];
+    const uf = cidadeDoEndereco(texto).split("/")[1] || "";
+
+    const primeiro = resultados.find(resultado => resultadoServeNoMapa(resultado, uf));
 
     if(!primeiro) return null;
 
@@ -191,6 +221,13 @@ async function coordenadasDoLado(lado){
         const achado = await buscarEnderecoGoogle(enderecoParaBusca(endereco));
 
         if(achado && (achado.exato || !peloLink)) return guardarLocalMapa(chaveEndereco, { ...achado, fonte: "endereco" });
+
+        // a rua não foi achada (nem o link deu algo): ao menos a cidade, apagado
+        const cidade = !achado && !peloLink ? cidadeDoEndereco(endereco) : "";
+
+        const daCidade = cidade ? await buscarEnderecoGoogle(enderecoParaBusca(cidade)) : null;
+
+        if(daCidade) return guardarLocalMapa(chaveEndereco, { ...daCidade, exato: false, fonte: "cidade" });
     }
 
     if(peloLink) return guardarLocalMapa(chaveLink, peloLink);

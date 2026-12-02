@@ -258,6 +258,14 @@ document.addEventListener("keydown", (evento) => {
 
     if(evento.key === "Escape"){
 
+        // o 📜 Histórico fica por cima do formulário: o Esc fecha só ele
+        if(historicoAberto()){
+
+            fecharHistorico();
+
+            return;
+        }
+
         fecharModalAgenda();
 
         // datas, status, tipos e motoristas

@@ -80,7 +80,7 @@ function agendarRascunho(){
 
 
 // botões do topo do formulário: novo = descartar rascunho;
-// editando = descartar alterações + excluir o agendamento
+// editando = descartar alterações + excluir o agendamento (+ 📜 Histórico)
 function atualizarBotoesModal(editando, temRascunho){
 
     $("btnDescartarAgenda").innerText =
@@ -88,6 +88,9 @@ function atualizarBotoesModal(editando, temRascunho){
 
     $("btnExcluirAgenda").style.display =
         editando ? "" : "none";
+
+    // 📜 Histórico (só admin: o so-admin mostra): só de quem já existe
+    $("btnHistoricoAgenda").hidden = !editando;
 
     $("avisoRascunho").innerText =
         editando

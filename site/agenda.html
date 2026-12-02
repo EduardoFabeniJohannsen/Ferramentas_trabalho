@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/agenda.css">
 <link rel="stylesheet" href="css/agenda-tabela.css">
 <link rel="stylesheet" href="css/agenda-modal.css">
+<link rel="stylesheet" href="css/agenda-historico.css">
 <link rel="stylesheet" href="css/agenda-estoque.css">
 <link rel="stylesheet" href="css/agenda-formulario.css">
 <link rel="stylesheet" href="css/mapa.css">
@@ -414,6 +415,18 @@ CONTAINER
                 🗑️ Lixeira
             </button>
 
+            <!-- só admin: quem criou, editou e excluiu (agenda-historico.js) -->
+            <button
+                type="button"
+                class="btn-secundario so-admin"
+                style="display:none"
+                id="btnHistorico"
+                data-clique="abrirHistorico"
+                title="Quem criou, editou e excluiu cada agendamento, e o que mudou"
+            >
+                📜 Histórico
+            </button>
+
         </div>
 
         <p class="contagem-agenda">
@@ -493,6 +506,19 @@ MODAL (novo / editar)
                     data-clique="excluirAgendamentoAberto"
                 >
                     🗑️ Excluir agendamento
+                </button>
+
+                <!-- só admin, só editando: o histórico deste agendamento -->
+                <button
+                    type="button"
+                    id="btnHistoricoAgenda"
+                    class="btn-secundario so-admin"
+                    style="display:none"
+                    data-clique="abrirHistoricoDoAgendamentoAberto"
+                    title="Quem criou e mudou este agendamento, e o que mudou"
+                    hidden
+                >
+                    📜 Histórico
                 </button>
 
                 <button
@@ -884,6 +910,102 @@ LIXEIRA (só admin)
         </div>
 
         <div class="modal-corpo" id="listaLixeira"></div>
+
+    </div>
+
+</div>
+
+<!-- =========================
+HISTÓRICO (só admin): quem criou, editou e excluiu cada agendamento, e o que
+mudou (agenda-historico.js; quem grava é o banco, na tabela agendamentos_log)
+========================= -->
+
+<div id="modalHistorico" class="modal-overlay">
+
+    <div class="modal-agenda modal-historico" role="dialog" aria-modal="true" aria-labelledby="tituloHistorico">
+
+        <div class="modal-agenda-topo">
+
+            <div class="modal-titulo">
+                <h3 id="tituloHistorico">📜 Histórico da agenda</h3>
+                <span id="resumoHistorico" class="resumo-historico"></span>
+            </div>
+
+            <button
+                type="button"
+                class="btn-fechar"
+                data-clique="fecharHistorico"
+                title="Fechar"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="filtros-historico">
+
+            <label>
+                Ação
+                <select id="historicoAcao" data-mudanca="filtrarHistorico">
+                    <option value="">Todas</option>
+                    <option value="criou">➕ Criou</option>
+                    <option value="editou">✏️ Editou</option>
+                    <option value="lixeira">🗑️ Excluiu (lixeira)</option>
+                    <option value="restaurou">↩️ Restaurou</option>
+                    <option value="apagou">❌ Apagou de vez</option>
+                </select>
+            </label>
+
+            <label>
+                Quem
+                <select id="historicoQuem" data-mudanca="filtrarHistorico">
+                    <option value="">Todos</option>
+                </select>
+            </label>
+
+            <label>
+                Período
+                <select id="historicoPeriodo" data-mudanca="filtrarHistorico">
+                    <option value="1">Últimas 24 horas</option>
+                    <option value="7">Últimos 7 dias</option>
+                    <option value="30" selected>Últimos 30 dias</option>
+                    <option value="90">Últimos 90 dias</option>
+                    <option value="0">Tudo</option>
+                </select>
+            </label>
+
+            <label class="historico-busca">
+                Busca
+                <input
+                    type="search"
+                    id="historicoBusca"
+                    placeholder="Cliente, máquina ou nº do agendamento"
+                    autocomplete="off"
+                    data-entrada="buscarHistorico"
+                >
+            </label>
+
+            <span id="historicoSoUm" class="historico-so-um" hidden>
+                <span id="historicoSoUmTexto"></span>
+                <button
+                    type="button"
+                    class="btn-secundario"
+                    data-clique="verHistoricoTodos"
+                    title="Voltar para o histórico de todos os agendamentos"
+                >
+                    × Ver todos
+                </button>
+            </span>
+
+        </div>
+
+        <div class="modal-corpo" id="listaHistorico"></div>
+
+        <div class="historico-rodape">
+            <button type="button" class="btn-secundario" id="btnMaisHistorico" data-clique="carregarMaisHistorico" hidden>
+                Carregar mais
+            </button>
+        </div>
 
     </div>
 
@@ -1361,6 +1483,9 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/agenda-pedido.js" defer></script>
 <script src="js/agenda/agenda-pedido-pdf.js" defer></script>
 <script src="js/agenda/agenda-lixeira.js" defer></script>
+<script src="js/agenda/agenda-historico-texto.js" defer></script>
+<script src="js/agenda/agenda-historico-dados.js" defer></script>
+<script src="js/agenda/agenda-historico.js" defer></script>
 <script src="js/agenda/agenda-estoque-dados.js" defer></script>
 <script src="js/agenda/agenda-estoque-tabela.js" defer></script>
 <script src="js/agenda/agenda-estoque.js" defer></script>

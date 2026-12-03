@@ -2,7 +2,6 @@
 // ESTOQUE - MONTAR GRUPOS
 // ======================================
 // Agrupa modelos por tipo (letras do patrimônio) para cada status.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // MONTAR GRUPOS (por status)

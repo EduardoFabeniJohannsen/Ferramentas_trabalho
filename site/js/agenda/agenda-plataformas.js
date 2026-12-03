@@ -1,6 +1,10 @@
 // ======================================
 // AGENDA - PLATAFORMAS DO FORMULÁRIO
 // ======================================
+// Linhas de equipamento do formulário (patrimônio, quantidade, − e +, como em propostas). As linhas
+// são só a tela: o valor salvo fica no campo escondido agPlataforma. Carregar antes de
+// agenda-modal.js.
+//
 // Mais de um equipamento no mesmo agendamento (ex: 2 WAD16 + 1 WTE12):
 // uma linha por equipamento, com quantidade, − e +, como nos equipamentos
 // de propostas.html. As linhas são só a tela: o valor que vale (salvar,

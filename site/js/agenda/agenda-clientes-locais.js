@@ -1,7 +1,13 @@
 // ======================================
 // AGENDA - LOCAIS DO CLIENTE
 // ======================================
-// Os locais que o cliente já usou (entrega, troca e troca de contrato = local de entrega; coleta = local de retirada; transferência entre obras = os dois, cada um com o seu contato), um por endereço, o mais recente primeiro: botões com o nome do local e a cidade e a lista do campo de endereço. Na transferência há uma fileira de botões para cada lado (coleta em cima, entrega embaixo). Escolher um local troca endereço, nome, link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js. Carregar depois dele e antes de agenda-init.js.
+// Os locais que o cliente já usou (entrega, troca e troca de contrato = local de entrega, com os
+// botões logo acima dele na troca de contrato; coleta = local de retirada; transferência entre
+// obras = os dois, cada um com o seu contato), um por endereço, o mais recente primeiro: botões com
+// o nome do local e a cidade e a lista do campo de endereço. Na transferência há uma fileira de
+// botões para cada lado (coleta em cima, entrega embaixo). Escolher um local troca endereço, nome,
+// link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js.
+// Carregar depois dele e antes de agenda-init.js.
 
 const MAX_LOCAIS_CLIENTE = 15;
 

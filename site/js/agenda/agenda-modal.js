@@ -1,8 +1,10 @@
 // ======================================
 // AGENDA - MODAL (abrir/fechar/descartar)
 // ======================================
-// Abrir e fechar o formulário, descartar rascunho, excluir pelo modal.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Abrir e fechar o formulário, descartar rascunho, excluir pelo modal. Card por nossa conta e no
+// dividido; e-mails do cliente sempre aparecem (faturamento), mas só vão no agendamento por conta
+// do cliente ou dividido. "Frete por conta de: Cliente e nossa conta" mostra a parte por nossa
+// conta (coluna `frete_nossa`) e quanto fica para o cliente.
 
 // valoresIniciais = formulário novo já preenchido (ex: coleta copiada de uma
 // entrega); aviso = texto mostrado no topo do formulário.

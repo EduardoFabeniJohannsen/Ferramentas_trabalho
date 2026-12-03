@@ -1,6 +1,11 @@
 // ======================================
 // AGENDA - BOTÕES DA LINHA
 // ======================================
+// Botão 🔘 Botões: cada usuário escolhe quais botões aparecem em cada agendamento (nos dois modos).
+// O 🗑️ Excluir começa oculto para todo mundo (ocultoPadrao em BOTOES_LINHA), inclusive quem já
+// tinha salvo a escolha; só aparece se o usuário ligar. Também mede a largura da coluna dos botões
+// quando as larguras são fixas. Carregar antes de agenda-init.js.
+//
 // Botão 🔘 Botões da barra: cada usuário escolhe quais botões aparecem em
 // cada agendamento. Vale nos dois modos e fica salvo neste navegador,
 // separado por usuário. Os botões em si são montados em criarItemAgenda.

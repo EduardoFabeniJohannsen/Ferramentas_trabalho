@@ -1,8 +1,7 @@
 // ======================================
 // PROPOSTAS - TABELA DE PREÇOS
 // ======================================
-// Cópia offline (localStorage) e carregamento de tabela_precos.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Cópia offline (localStorage, de preços e de fretes) e carregamento de tabela_precos.
 
 // ======================================
 // CÓPIA OFFLINE DAS TABELAS

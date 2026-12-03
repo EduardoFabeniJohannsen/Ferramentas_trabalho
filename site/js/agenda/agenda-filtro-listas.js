@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - LISTAS COM CAIXINHAS DO FILTRO
 // ======================================
+// O que as listas de datas, status, tipo e motorista têm em comum: uma aberta por vez
+// (fecharListasFiltro), o "(Selecionar tudo)" e a linha [caixinha] nome (quantidade).
+//
 // O que as listas de datas, status, tipo e motorista têm em comum: uma aberta
 // por vez, o "(Selecionar tudo)" e a linha [caixinha] nome (quantidade).
 // Carregar depois de agenda-filtros.js e antes dos agenda-filtro-*.js.

@@ -1,7 +1,9 @@
 // ======================================
 // TRANSPORTADORAS - INIT
 // ======================================
-// Confere se é admin, liga os eventos e carrega os dados. Sempre o ÚLTIMO script da página.
+// Confere se é admin (quem não é fica só vendo: some Nova/Excluir transportadora e Novo item), liga
+// os eventos e carrega os dados. Quem não tem acesso já saiu pelo auth-guard.js. Sempre o ÚLTIMO
+// script da página.
 
 (async function init(){
 

@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - COLUNAS
 // ======================================
-// Colunas por modo e ordem das colunas (arrastar o título).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Colunas por modo e ordem das colunas (arrastar o título). Sem internet, com o login vencido, o
+// usuário vem do login guardado no aparelho (usuarioDoLoginSalvo).
 
 // colunas do modo atual, na ordem padrão
 function colunasDoModo(){

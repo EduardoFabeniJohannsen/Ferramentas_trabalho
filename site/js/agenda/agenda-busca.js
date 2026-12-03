@@ -1,6 +1,10 @@
 // ======================================
 // AGENDA - PESQUISA
 // ======================================
+// Pesquisa 🔍 da barra por endereço, cliente (ou nome do local) e patrimônio; todas as palavras
+// precisam aparecer. Também busca no banco os agendamentos de antes dos DIAS_PASSADOS_AGENDA (até
+// 200, marcados com `antigo`, somem ao limpar). Esc ou × limpa. Carregar antes de agenda-init.js.
+//
 // Campo 🔍 da barra: procura por endereço, cliente (ou nome do local) e
 // patrimônio. A página só carrega os últimos DIAS_PASSADOS_AGENDA dias;
 // com a pesquisa, também busca no banco os agendamentos mais antigos que

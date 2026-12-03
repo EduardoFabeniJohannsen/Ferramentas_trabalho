@@ -1,8 +1,8 @@
 // ======================================
 // BUSCA DE FRETES POR TRANSPORTADORA
 // ======================================
-// TABELAS_FRETES e buscarLinhasFretes().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// TABELAS_FRETES (uma tabela por transportadora) e buscarLinhasFretes() (busca em páginas de 1000
+// linhas).
 
 // ======================================
 // BUSCAR FRETES (uma tabela por transportadora)

@@ -1,8 +1,7 @@
 // ======================================
 // WEG - CACHE
 // ======================================
-// Salva/restaura o preenchimento no navegador.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Salva/restaura o preenchimento no navegador (inclui a unidade WEG).
 
 // ======================================
 // CACHE (salvo no navegador)

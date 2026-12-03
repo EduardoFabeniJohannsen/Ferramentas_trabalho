@@ -1,6 +1,13 @@
 // ======================================
 // ADMIN - APARELHOS (trava de aparelhos)
 // ======================================
+// Seção "Aparelhos" do admin (trava de aparelhos): lista os aparelhos de cada login (tabela
+// `dispositivos`, só admin lê e altera pelo RLS) com aguardando primeiro, o nome que o admin deu, o
+// e-mail, o código do aparelho (6 letras do `chave_hash`, o mesmo que aparece no topo da tela da
+// pessoa) e o Local (cidade aproximada e IP do último acesso) (de `perfisAdmin`, por isso carrega
+// depois dos perfis); Liberar, Desconectar, ✏️ nome e 🗑️ excluir; botão que liga e desliga a trava
+// (`trava_dispositivos`). Atualiza sozinho a cada 30 s com a aba à vista.
+//
 // Lista os aparelhos de cada login (tabela "dispositivos", só admin lê e altera
 // pelo RLS): liberar, desconectar, trocar o nome e excluir. Liga e desliga a
 // trava (tabela "trava_dispositivos"). Quem confere o aparelho em cada página é

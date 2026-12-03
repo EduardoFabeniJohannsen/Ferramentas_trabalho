@@ -2,7 +2,6 @@
 // AGENDA - DESENHO DA LISTA
 // ======================================
 // Chips de transportadora, select de ordem, controles do modo e renderizarAgenda().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // DESENHAR

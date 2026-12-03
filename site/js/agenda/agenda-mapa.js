@@ -1,7 +1,13 @@
 // ======================================
 // AGENDA - MAPA (botão 🗺️ Mapa)
 // ======================================
-// Mostra no Google Maps os agendamentos que estão na lista (os filtros valem), em ordem de dia e horário: um pino por local do cliente, na cor do dia, com o número da lista ao lado do mapa. Pino apagado = local aproximado (achado pelo endereço). As unidades da W Rental aparecem como quadrados "W". O mapa em si (Google Maps, pinos, lista, rota do dia) é o mesmo da Minhas entregas, em js/mapa-*.js: aqui ficam quais agendamentos entram, o título de cada parada e a janela do pino (tipo, horário, cliente, máquina, transportadora, status e o local, com "Abrir no Google Maps" e "✏️ Editar"). Carregar depois de js/mapa-paradas.js e de agenda-carregamento.js.
+// Mostra no Google Maps os agendamentos que estão na lista (os filtros valem), em ordem de dia e
+// horário: um pino por local do cliente, na cor do dia, com o número da lista ao lado do mapa. Pino
+// apagado = local aproximado (achado pelo endereço). As unidades da W Rental aparecem como
+// quadrados "W". O mapa em si (Google Maps, pinos, lista, rota do dia) é o mesmo da Minhas
+// entregas, em `js/mapa-*.js`: aqui ficam quais agendamentos entram, o título de cada parada e a
+// janela do pino (tipo, horário, cliente, máquina, transportadora, status e o local, com "Abrir no
+// Google Maps" e "✏️ Editar"). Carregar depois de js/mapa-paradas.js e de agenda-carregamento.js.
 
 
 // os agendamentos da lista (os filtros valem), por dia e horário; sem data no fim

@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS - TEXTOS
 // ======================================
-// Oportunidade e proposta ZOHO, copiarTexto(), e os botões de baixo Copiar frete (normal ou locação complementar, pelo ⚙️) e Copiar faturamento (a forma de pagamento).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Oportunidade e proposta ZOHO, copiarTexto(), e os botões embaixo do Copiar Proposta Zap: Copiar
+// frete (normal ou locação complementar, pela escolha do ⚙️; no lugar dos botões de frete da barra
+// de cima) e Copiar faturamento (a forma de pagamento, igual à da Proposta Zap).
 
 // ======================================
 // PROPOSTAS - TEXTOS

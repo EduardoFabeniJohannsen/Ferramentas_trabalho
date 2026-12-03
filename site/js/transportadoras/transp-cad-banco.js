@@ -1,6 +1,9 @@
 // ======================================
 // TRANSPORTADORAS - CADASTRO (SUPABASE)
 // ======================================
+// Adicionar e excluir transportadoras no Supabase e contar o que usa cada uma (motoristas,
+// veículos, agendamentos). A tela fica em transp-cad-tela.js.
+//
 // Adicionar e excluir transportadoras (tabela "transportadoras"). Só o admin
 // cadastra: a página é restrita e o RLS no Supabase é quem protege os dados.
 // A tela dos botões fica em transp-cad-tela.js.

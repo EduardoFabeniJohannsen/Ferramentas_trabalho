@@ -1,6 +1,8 @@
 // ======================================
 // LEADS - CONFIGURAÇÃO E ESTADO
 // ======================================
+// Tabelas, status, portes, limites e variáveis de estado da página.
+//
 // Lista de empresas para a equipe chamar. Não é um CRM: mostra a lista, evita
 // duas pessoas chamando a mesma empresa e ajuda no contato. Os leads vêm de um
 // agente externo; aqui ninguém cria nem apaga.

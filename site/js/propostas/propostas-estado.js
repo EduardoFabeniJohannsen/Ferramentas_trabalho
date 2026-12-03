@@ -1,8 +1,7 @@
 // ======================================
 // PROPOSTAS - ESTADO E NORMALIZAÇÃO
 // ======================================
-// Variáveis das tabelas carregadas, normalizarModelo() e normalizarCidade().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Variáveis das tabelas carregadas, TAXA_SEGURO (7%), normalizarModelo() e normalizarCidade().
 
 // ======================================
 // PROPOSTAS - DADOS

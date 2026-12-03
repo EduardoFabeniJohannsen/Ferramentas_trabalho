@@ -1,8 +1,7 @@
 // ======================================
 // AGENDA - TEMA CLARO/ESCURO
 // ======================================
-// aplicarTema() e alternarTema().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// aplicarTema() e alternarTema() (fundo claro opcional; escuro é o padrão).
 
 // fundo claro (opcional): "claro" ou "escuro" (padrão)
 function aplicarTema(tema){

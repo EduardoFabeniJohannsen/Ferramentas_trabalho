@@ -1,6 +1,10 @@
 // ======================================
 // AGENDA - FILTRO DE MOTORISTA
 // ======================================
+// Filtro de motorista com caixinhas e busca, igual ao de status (nos dois modos): marca os que
+// quiser ver (ex: João + Pedro), "(Sem motorista)" incluso. Guarda os marcados (motorista novo não
+// entra num filtro já feito), salvo por usuário e por modo (agendaMotoristas).
+//
 // Igual aos de status e tipo: no botão "Motoristas" vem a lista com caixinhas
 // dos motoristas que aparecem na agenda (e "Sem motorista") e dá para marcar
 // os que quiser ver (ex: João + Pedro). Vale nos dois modos.

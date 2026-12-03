@@ -1,11 +1,11 @@
 // ======================================
 // AGENDA - LIXEIRA (só admin)
 // ======================================
-// Excluir um agendamento só manda para a lixeira (excluido_em preenchido,
-// pela função mover_agendamento_lixeira do banco). Quem não é admin não vê
-// mais esse agendamento (RLS). O admin abre a lixeira pelo botão 🗑️ Lixeira:
-// restaura ou apaga de vez do banco (junto com o PDF do pedido, se tiver).
-// Carregar antes de agenda-init.js.
+// Lixeira (só admin): excluir manda o agendamento para a lixeira (`excluido_em`, pela função
+// `mover_agendamento_lixeira` do banco; quem não é admin não vê mais). Botão 🗑️ Lixeira
+// (`.so-admin`) lista os excluídos para restaurar ou apagar de vez (só admin pelo RLS; apaga junto
+// o PDF do pedido). Carregar antes de agenda-init.js. Sem internet (ou sem resposta), mandar para a
+// lixeira vai pela fila do aparelho (agenda-offline-fila.js).
 
 // o que está aberto no modal da lixeira
 let itensLixeira = [];

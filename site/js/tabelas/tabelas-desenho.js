@@ -2,7 +2,6 @@
 // TABELAS - DESENHO (consulta)
 // ======================================
 // desenharTabela() e matriz de consulta.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // DESENHAR TABELA

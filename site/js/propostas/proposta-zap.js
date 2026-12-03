@@ -1,8 +1,8 @@
 // ======================================
 // PROPOSTAS - PROPOSTA ZAP
 // ======================================
-// copiarPropostaZap(): mensagem completa para WhatsApp.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// copiarPropostaZap(): mensagem completa para WhatsApp. Depois de copiar, manda os dados para o
+// registro do admin (propostas-registro.js).
 
 // ======================================
 // PROPOSTA ZAP

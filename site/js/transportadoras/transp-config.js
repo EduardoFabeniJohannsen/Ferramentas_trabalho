@@ -1,8 +1,10 @@
 // ======================================
 // TRANSPORTADORAS - CONFIGURAÇÃO E ESTADO
 // ======================================
-// Tabelas, bucket, medidas do veículo, rótulos de documento e variáveis de estado.
-// Página só para admin (as policies de RLS no Supabase é que protegem os dados).
+// Tabelas (TRANSP_TABELAS, inclui agendamentos para checar vínculos), bucket, limite do PDF (5 MB),
+// tipos e medidas do veículo, rótulos de documento, TRANSP_TODAS (opção "Todas as transportadoras",
+// conferida por emTodasTransp()) e variáveis de estado (inclui `transpSoLeitura`: quem não é admin
+// só vê). As policies de RLS no Supabase é que protegem os dados.
 
 // ======================================
 // CONFIGURAÇÃO

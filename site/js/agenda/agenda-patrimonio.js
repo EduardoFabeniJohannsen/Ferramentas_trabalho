@@ -1,10 +1,10 @@
 // ======================================
 // AGENDA - PATRIMÔNIO
 // ======================================
-// Regras do patrimônio da máquina: formato (tudo em maiúsculo, menos a
-// letra O depois dos números, que fica minúscula pra não confundir com
-// zero), patrimônio ainda não definido (só o modelo, ex: WAE15 em vez de
-// WAE1520) e vários equipamentos juntos na mesma plataforma.
+// Regras do patrimônio: formato (maiúsculo, com a letra O depois dos números minúscula), patrimônio
+// ainda não definido (só o modelo, menos de 3 números, ex: WAE15; com vários equipamentos basta um)
+// e vários equipamentos juntos na coluna plataforma ("2x WAD16 + WTE12": separarPlataformas e o
+// modelo pelo patrimônio ficam em `agendamento-comum.js`; aqui, juntarPlataformas faz o contrário).
 // Carregar depois de agenda-utils.js.
 
 // ======================================

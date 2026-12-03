@@ -1,8 +1,15 @@
 // ======================================
 // AGENDA - CONFIGURAÇÃO E ESTADO
 // ======================================
-// Constantes (tipos, status, colunas, cores) e variáveis de estado da agenda.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Constantes (status, colunas, cores), chaves do localStorage e variáveis de estado da agenda. Os
+// tipos (TIPOS, ROTULOS_TIPO: "Transferência" é a entre obras; TIPO_TRANSFERENCIA_UNIDADES) e
+// STATUS_CONCLUIDO ficam em `agendamento-comum.js`; aqui, TIPOS_EXPEDICAO leva a transferência
+// entre unidades (sem faturamento) e a entrega/coleta pra expedição, TIPOS_CONTRATO_NOVO (entrega,
+// entrega/coleta e troca de contrato) diz quem tem a etapa Faturamento e o 🧾,
+// TIPOS_DUAS_REFERENCIAS (entrega/coleta e troca de contrato) quem tem a referência da coleta, e
+// TIPOS_GERAM_COLETA (entrega, troca técnica, entrega/coleta e troca de contrato) quem tem o ↩️
+// (coleta da máquina que ficou no cliente). TIPO_TRANSFERENCIA_OBRAS = "Transferência" (a entre
+// obras).
 
 // ======================================
 // AGENDA

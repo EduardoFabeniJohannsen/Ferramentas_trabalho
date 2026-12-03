@@ -1,6 +1,10 @@
 // ======================================
 // TRANSPORTADORAS - DOCUMENTOS (PDF)
 // ======================================
+// Envio, abertura e exclusão dos PDFs de veículos e motoristas, e o bloco de documentos do
+// formulário (só leitura: abre, sem anexar nem excluir). Os arquivos ficam no bucket privado
+// (BUCKET_DOCS) e só abrem por link temporário.
+//
 // Envio, abertura e exclusão dos PDFs de veículos e motoristas, e o bloco de
 // documentos do formulário. Os arquivos ficam no bucket privado (BUCKET_DOCS);
 // abrir é sempre por link temporário.

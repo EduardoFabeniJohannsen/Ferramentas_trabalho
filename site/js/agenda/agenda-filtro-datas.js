@@ -1,8 +1,7 @@
 // ======================================
 // AGENDA - FILTRO DE DATAS
 // ======================================
-// Painel de datas estilo Excel e atalhos (hoje / próximos dias).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Painel de datas estilo Excel e atalhos (só hoje, hoje e anteriores, próximos 7 dias).
 
 // ======================================
 // FILTRO DE DATAS (estilo Excel)

@@ -2,7 +2,6 @@
 // PROPOSTAS - VALOR DE TABELA
 // ======================================
 // Período da proposta (campos Período e Períodos) e busca do valor de tabela de cada equipamento.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // PERÍODO DA PROPOSTA

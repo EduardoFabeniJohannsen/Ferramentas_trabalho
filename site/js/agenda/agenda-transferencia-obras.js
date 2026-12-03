@@ -1,7 +1,16 @@
 // ======================================
 // AGENDA - TRANSFERÊNCIA ENTRE OBRAS (E TROCA DE CONTRATO): OS DOIS CONTATOS
 // ======================================
-// A máquina vai de uma obra do cliente para outra (ou, na troca de contrato, do cliente A para o B): local de coleta (origem) e local de entrega (destino), cada um com o seu contato (temDoisLocaisCliente, em agendamento-comum.js). O "contato" de sempre é o do local de entrega; o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar nesses tipos (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente ficam em agenda-clientes-locais.js. O 🏗️ da linha (entrega e transferência entre obras) abre uma transferência nova já preenchida, saindo da obra onde a máquina está. Carregar antes de agenda-init.js.
+// A máquina vai de uma obra do cliente para outra (ou, na troca de contrato, do cliente de antes
+// para o novo): local de coleta (origem) e local de entrega (destino), cada um com o seu contato
+// (temDoisLocaisCliente, em `agendamento-comum.js`). O "contato" de sempre é o do local de entrega;
+// o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar nesses dois
+// tipos (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna
+// Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente
+// ficam em agenda-clientes-locais.js. O 🏗️ da linha (entrega e transferência entre obras) abre uma
+// transferência nova já preenchida: o local de entrega, com o contato, vira o local de coleta (a
+// obra onde a máquina está); o novo local de entrega, a data, o motorista e o frete ficam em
+// branco. Carregar antes de agenda-init.js.
 
 // salvar: fora da transferência e da troca de contrato o contato da coleta não
 // vale (e, vazio e sem ter tido antes, nem vai para o banco)

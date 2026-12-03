@@ -1,16 +1,18 @@
 // ======================================
 // TRAVA DE APARELHOS
 // ======================================
-// Em toda página menos o login, antes do auth-guard: o auth-guard chama
-// conferirDispositivo() depois de liberar a página. O banco (registrar_dispositivo)
-// responde se este aparelho (a chave de supabase-config.js) está liberado:
-// - liberado: segue normal (o admin sempre);
-// - pendente: aparelho novo esperando o admin. A página fica escondida, aparece
-//   só "Aguardando liberação" (e o Sair) e confere de novo sozinho a cada 15 s;
-// - bloqueado: o admin desconectou este aparelho: sai do login.
-// Quem protege de verdade é o banco (tem_acesso confere o aparelho); esta tela
-// só explica o que está acontecendo. Sem a função no banco ou sem internet,
-// a página abre normal; já na tela de espera, sem internet continua esperando.
+// Trava de aparelhos, em toda página menos o login (antes do auth-guard, que já pede a situação do
+// aparelho junto com o perfil e chama `conferirDispositivo()` depois de liberar a página). Pergunta
+// ao banco (`registrar_dispositivo`, com a chave do supabase-config.js, "Computador · Windows ·
+// Chrome" e a cidade pelo IP, `cidadeDoIP` do presenca.js, esperando no máximo 2 s; o IP o banco
+// grava sozinho) se o aparelho está liberado: pendente = a página fica escondida e aparece só
+// "Aguardando liberação", o código do aparelho e o Sair (não pede nada à pessoa), conferindo de
+// novo a cada 15 s; bloqueado = sai do login. Página aberta confere a cada 2 min e ao voltar para a
+// aba. Liberado: mostra "Aparelho A3F9C2" ao lado da versão (6 letras do sha256 da chave, o mesmo
+// código da lista do admin; só em https). Sem a função no banco ou sem internet a página abre
+// normal (quem bloqueia os dados é o banco); já na tela de espera, sem internet continua esperando.
+// Sem internet nem pergunta ao banco e, sem resposta em 8 s, conta como sem rede (a página não fica
+// escondida esperando o login vencido renovar).
 
 const ESPERA_CONFERIR_PENDENTE_MS = 15000;
 

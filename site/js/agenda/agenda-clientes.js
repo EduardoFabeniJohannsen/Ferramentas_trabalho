@@ -1,6 +1,13 @@
 // ======================================
 // AGENDA - SUGESTÕES DE CLIENTE
 // ======================================
+// Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos anteriores (inclusive
+// os de antes dos 30 dias, buscados uma vez; sem internet, os da cópia do aparelho:
+// agenda-offline-dados.js). Escolhido um cliente, puxa os e-mails, o pagamento (em entrega) e, com
+// um local só, o local (na transferência entre obras, no local de coleta). Busca a coluna
+// contato_origem junto; sem ela no banco (SQL não aplicado), busca sem. Os locais e os botões ficam
+// em agenda-clientes-locais.js.
+//
 // Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos
 // anteriores (inclusive os de antes dos 30 dias da agenda, buscados uma vez).
 // Escolhido um cliente, puxa do último agendamento dele os e-mails do

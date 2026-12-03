@@ -1,7 +1,8 @@
 // ======================================
 // TRANSPORTADORAS - FORMULÁRIO DO MOTORISTA
 // ======================================
-// Modal do motorista (nome, CPF, nascimento, CNH), salvar e excluir.
+// Modal do motorista (nome, CPF, nascimento, CNH), salvar e excluir. O admin pode trocar o nome; os
+// agendamentos com o nome antigo são atualizados junto.
 
 function abrirModalMotorista(id){
 

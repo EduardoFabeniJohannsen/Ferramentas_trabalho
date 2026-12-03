@@ -1,8 +1,8 @@
 // ======================================
 // WEG - DADOS E FORMULÁRIO
 // ======================================
-// contratoWEG, lista de equipamentos, unidade da WEG (frete), períodos, datas e grupos.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// contratoWEG (inclui origem do frete e unidades WEG: Jaraguá do Sul, Itajaí, Blumenau,
+// Guaramirim), lista de equipamentos, unidade da WEG, períodos, datas e grupos.
 
 // ======================================
 // CONTRATO WEG

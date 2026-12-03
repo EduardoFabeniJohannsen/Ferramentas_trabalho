@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - FILTRO DE STATUS
 // ======================================
-// Painel de status estilo Excel. Os status desmarcados ficam salvos por usuário e por modo (agendaStatus); as datas não.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Painel de status estilo Excel. Os status desmarcados ficam salvos por usuário e por modo
+// (agendaStatus); as datas não.
 
 // ======================================
 // FILTRO DE STATUS (igual ao de datas)

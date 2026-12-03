@@ -1,9 +1,10 @@
 // ======================================
 // AGENDA - COLETA A PARTIR DE ENTREGA E DUPLICAR
 // ======================================
-// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica, entrega/coleta
-// e troca de contrato) e duplica um agendamento para outro dia.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica, entrega/coleta ou troca
+// de contrato: a máquina que ficou no cliente; na troca de contrato a coleta volta para a W Rental,
+// não para o cliente de antes) e duplica um agendamento para outro dia. Duplicar um frete frustrado
+// abre a entrega remarcada (tipo Entrega, frete em branco: o do frustrado é ida + volta).
 
 // ======================================
 // COLETA A PARTIR DE UMA ENTREGA

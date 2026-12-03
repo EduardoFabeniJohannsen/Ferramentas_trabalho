@@ -1,8 +1,10 @@
 // ======================================
 // TRANSPORTADORAS - SUPABASE
 // ======================================
-// Leitura e gravação: transportadoras, veículos, dados dos motoristas e exclusões.
-// Os PDFs (Storage e tabela de documentos) ficam em transp-docs.js.
+// Leitura e gravação: transportadoras, veículos (de uma ou de todas as transportadoras), motoristas
+// (renomear leva junto os agendamentos), dados dos motoristas e exclusões. Os PDFs (Storage e
+// tabela de documentos) ficam em transp-docs.js; o cadastro de transportadora, em
+// transp-cad-banco.js.
 
 // lança o erro do Supabase, ou devolve os dados
 function exigirDados(resposta){

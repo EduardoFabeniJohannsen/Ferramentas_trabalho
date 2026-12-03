@@ -2,7 +2,6 @@
 // PROPOSTAS - TABELA DE FRETES
 // ======================================
 // Carregamento de tabela_fretes.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // CARREGAR FRETES

@@ -1,8 +1,9 @@
 // ======================================
 // INDEX - CONVERSOR E CALCULADORA DE BOLETOS
 // ======================================
-// Ferramentas da página inicial.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Ferramentas da página inicial: conversor de texto (maiúsculo/minúsculo/CNPJ) e calculadora de
+// boletos (valor dividido em N parcelas, com a sobra dos centavos ajustada, e vencimentos por dias
+// personalizados).
 
 // ======================================
 // CONVERSOR DE TEXTO (index.html)

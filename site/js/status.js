@@ -1,8 +1,12 @@
 // ======================================
 // CIDADE DE SAÍDA E MENSAGENS DE STATUS
 // ======================================
-// obterCidadeSaida(), obterFreteBonificado() (entrega, retirada ou as duas de graça) e gerarStatus() (Autorizado e ICMS na página inicial; o frete, pelo Copiar frete da proposta).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// obterCidadeSaida(), obterFreteBonificado() (a caixa Frete bonificado, embaixo do Valor frete em
+// propostas.html: entrega, retirada ou as duas de graça; sai "Bonificado" nas mensagens e as contas
+// usam um frete só, ou nenhum) e gerarStatus() (Autorizado e ICMS na página inicial; FreteZOHO ou
+// FreteZOHOLocComp pelo botão Copiar frete da proposta, conforme a locação complementar do ⚙️. Na
+// locação complementar, entrega e retirada saem uma em cada linha, recuadas embaixo do "FRETE
+// INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR").
 
 // ======================================
 // CIDADE DE SAÍDA DO FRETE

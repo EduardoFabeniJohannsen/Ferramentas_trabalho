@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS - CONFIGURAÇÕES (toggles e modal)
 // ======================================
-// Locação complementar, bitributação, diária, emojis, cidade de saída, linha em branco e modal da engrenagem.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Locação complementar (o valor pronto aparece no Resumo da proposta: frete x 2, +20% com
+// bitributação), bitributação (o botão também aparece no Calcular Desconto com o frete no total),
+// diária, emojis, cidade de saída, linha em branco e modal da engrenagem.
 
 // ======================================
 // LOCAÇÃO COMPLEMENTAR (toggle)

@@ -1,8 +1,15 @@
 // ======================================
 // AGENDA - CAMPOS DO FORMULÁRIO
 // ======================================
-// CAMPOS_AGENDA, máscaras de horário/período e regras dos campos.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// CAMPOS_AGENDA, máscaras de horário/período e regras dos campos. Contato, contato no local de
+// coleta, obs. para a entrega e e-mails do cliente (faturamento) são caixas de várias linhas
+// (CAMPOS_VARIAS_LINHAS: Enter pula linha; salvar tira só os espaços sobrando e as linhas vazias,
+// com textoVariasLinhas) e vão assim no Zap, na tabela e na página do motorista (os e-mails não vão
+// para o motorista; o 🧾 faturamento pega só os endereços de e-mail); os outros campos ficam numa
+// linha só. Em entrega, a retirada vem recolhida ("— W Rental"); abre sozinha se tiver algo
+// preenchido ou em outro tipo. Transferência entre obras: os títulos viram "Local de coleta" e
+// "Local de entrega", aparece o "Contato no local de coleta" (agContatoOrigem, classe
+// .so-transferencia) e o de sempre vira "Contato no local de entrega".
 
 // ======================================
 // MODAL (novo / editar)

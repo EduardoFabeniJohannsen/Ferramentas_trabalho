@@ -1,7 +1,11 @@
 // ======================================
 // ADMIN - CONFIGURAÇÃO
 // ======================================
-// Páginas, filiais e estado da tela de usuários e acessos.
+// Páginas (ACESSOS_ADMIN, chave = nome do arquivo sem .html; "fretes" libera os dados de frete;
+// "transportadoras" é só ver), filiais e estado da tela de usuários e acessos. Toda página menos o
+// Admin tem a caixinha aqui (o Admin vem do papel no login, app_metadata.role) e está no
+// PAGINAS_DESTINO do auth-guard.js, senão quem só tem ela sai do sistema: o teste-paginas confere
+// as duas listas.
 
 // ======================================
 // ACESSOS QUE O ADMIN PODE LIBERAR

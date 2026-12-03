@@ -143,13 +143,14 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
 // por nossa conta aparece o Card. Os e-mails aparecem sempre (servem
 // pro faturamento da locação), mas só vão no agendamento por conta do cliente.
 // Dividido (cliente e nossa conta): aparecem o Card e a parte por nossa conta.
+// Troca de contrato: o Card também se pagamos a coleta (agenda-troca-contrato-frete.js)
 function atualizarCamposConta(){
 
     const conta =
         $("agFreteConta").value;
 
     $("blocoCard").style.display =
-        conta === "cliente" ? "none" : "";
+        conta === "cliente" && !coletaPorNossaContaNoFormulario() ? "none" : "";
 
     $("blocoFreteNossa").style.display =
         conta === "dividido" ? "" : "none";

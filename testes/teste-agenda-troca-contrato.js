@@ -4,7 +4,8 @@
 // transferência entre obras (local de coleta e de entrega, cada um com o seu contato). Fica só no
 // Transportador, reserva a máquina, não entra na Demanda; o ↩️ cria a coleta no cliente novo de
 // volta para a W Rental; o mapa mostra os dois locais. Cada cliente paga a sua parte do frete
-// (frete da coleta e e-mails do cliente de antes; o banco guarda o total em frete).
+// (frete da coleta e da entrega, cada um pago pelo seu cliente ou por nós, e os e-mails do
+// cliente de antes; o banco guarda o total em frete e quem paga o total em frete_conta).
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -185,11 +186,41 @@ let navegador = null;
         "fin@beta.com"
     ].join("\n")) && !zapClientes.includes("CARD"), zapClientes);
     const erroParte = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "cliente", freteColeta: "" }).erro);
-    confere("Zap por conta dos clientes sem o frete da coleta: avisa", erroParte === "Informe o frete da coleta (pago pelo cliente de antes)", erroParte);
+    confere("Zap por conta dos clientes sem o frete da coleta: avisa", erroParte === "Informe o frete da coleta", erroParte);
+    // coleta pelo cliente de antes e entrega por nossa conta (no banco: dividido, a nossa parte é a entrega)
+    const zapColetaCliente = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "150,00", freteColetaConta: "cliente" }).texto || "");
+    confere("Zap: coleta pelo cliente e entrega por nossa conta (CARD e só o financeiro da coleta)", zapColetaCliente.endsWith([
+        "* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 200,00",
+        "* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00",
+        `* ${REF_COLETA}`,
+        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
+        "* CARD:CARD-1",
+        "* Contatos: ⤵️",
+        "📍Financeiro da coleta:",
+        "fin@alfa.com"
+    ].join("\n")), zapColetaCliente);
+    // e o contrário: a coleta por nossa conta e a entrega pelo cliente novo
+    const zapEntregaCliente = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "200,00", freteColetaConta: "nossa" }).texto || "");
+    confere("Zap: coleta por nossa conta e entrega pelo cliente (CARD e só o financeiro da entrega)", zapEntregaCliente.endsWith([
+        "* FRETE DA COLETA POR NOSSA CONTA - R$ 200,00",
+        "* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ 150,00",
+        `* ${REF_COLETA}`,
+        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
+        "* CARD:CARD-1",
+        "* Contatos: ⤵️",
+        "📍Financeiro da entrega:",
+        "fin@beta.com"
+    ].join("\n")) && zapEntregaCliente.includes("Contato no local de coleta: Ana"), zapEntregaCliente);
     const zapEntrega = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 3), freteConta: "cliente", emails: "fin@gama.com" }).texto || "");
     confere("Zap da entrega continua igual (um frete e um financeiro)", zapEntrega.includes("* FRETE POR CONTA DO CLIENTE - R$ 300,00") && zapEntrega.endsWith("📍Financeiro:\nfin@gama.com"), zapEntrega);
-    const conta = await pagina.evaluate(() => [textoContaFreteTroca({ ...agendamentos.find(a => a.id === 1), freteConta: "cliente" }), textoContaFreteTroca(agendamentos.find(a => a.id === 1))]);
-    confere("coluna Frete por conta de: a parte de cada cliente (por nossa conta, o texto de sempre)", conta[0] === "Coleta R$ 200,00 + entrega R$ 150,00 (clientes)" && conta[1] === "", conta);
+    const conta = await pagina.evaluate(() => [
+        textoContaFreteTroca({ ...agendamentos.find(a => a.id === 1), freteConta: "cliente" }),
+        textoContaFreteTroca({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "150,00", freteColetaConta: "cliente" }),
+        textoContaFreteTroca(agendamentos.find(a => a.id === 1))
+    ]);
+    confere("coluna Frete por conta de: cada parte com quem paga (só nós: o texto de sempre)",
+        conta[0] === "Coleta R$ 200,00 (cliente de antes) + entrega R$ 150,00 (cliente novo)" &&
+        conta[1] === "Coleta R$ 200,00 (cliente de antes) + entrega R$ 150,00 (nossa conta)" && conta[2] === "", conta);
 
     // ---------- mapa: os dois locais ----------
     const mapa = await pagina.evaluate(() => ladosNoMapa("Troca de contrato", { nome: "Obra Alfa", endereco: "Rua X" }, { nome: "Obra Beta", endereco: "Rua Y" }).map(lado => `${lado.papel}:${lado.nome}`).join(" "));
@@ -234,17 +265,27 @@ let navegador = null;
         total: document.getElementById("textoFreteTroca").innerText,
         emailsColeta: document.getElementById("agEmailsColeta").value,
         rotuloEmails: document.getElementById("rotuloEmails").innerText,
-        opcaoClientes: document.querySelector('#agFreteConta option[value="cliente"]').textContent,
+        rotuloConta: document.getElementById("rotuloFreteConta").innerText,
+        contaEntrega: document.getElementById("agFreteConta").value,
+        contaColeta: document.getElementById("agFreteColetaConta").value,
+        opcaoCliente: document.querySelector('#agFreteConta option[value="cliente"]').textContent,
         divididoFora: document.querySelector('#agFreteConta option[value="dividido"]').disabled
     }));
     confere("formulário: o frete da coleta e o da entrega (o total salvo é separado), com o total embaixo",
-        frete.coleta === "200,00" && frete.entrega === "150,00" && frete.rotulo === "Frete da entrega (R$) — cliente novo" &&
-        frete.total === "Total do frete: R$ 350,00 (coleta R$ 200,00 + entrega R$ 150,00)", frete);
-    confere("formulário: os e-mails de faturamento de cada cliente e a conta dos clientes (sem o dividido)",
-        await visivel("#agEmailsColeta") && frete.emailsColeta === "fin@alfa.com" && frete.rotuloEmails === "E-mails do cliente novo (faturamento)" &&
-        frete.opcaoClientes === "Conta dos clientes (cada um a sua parte)" && frete.divididoFora, frete);
+        frete.coleta === "200,00" && frete.entrega === "150,00" && frete.rotulo === "Frete da entrega (R$)" &&
+        frete.total === "Total do frete: R$ 350,00 (coleta R$ 200,00, nossa conta + entrega R$ 150,00, nossa conta)", frete);
+    confere("formulário: quem paga cada parte (salvo por nossa conta: as duas nossas; sem o dividido)",
+        await visivel("#agFreteColetaConta") && frete.rotuloConta === "Frete da entrega por conta de" && frete.contaEntrega === "nossa" && frete.contaColeta === "nossa" &&
+        frete.opcaoCliente === "Cliente novo" && frete.divididoFora && await visivel("#blocoCard"), frete);
+    confere("formulário: os e-mails de faturamento de cada cliente",
+        await visivel("#agEmailsColeta") && frete.emailsColeta === "fin@alfa.com" && frete.rotuloEmails === "E-mails do cliente novo (faturamento)", frete);
+    await pagina.selectOption("#agFreteConta", "cliente");
+    await pagina.selectOption("#agFreteColetaConta", "cliente");
+    confere("formulário: os dois clientes pagando, o Card some", !(await visivel("#blocoCard")));
+    await pagina.selectOption("#agFreteConta", "nossa");
+    confere("formulário: pagamos a entrega, o Card volta", await visivel("#blocoCard"));
     await pagina.fill("#agFreteColeta", "220,00");
-    confere("formulário: o total acompanha o que é digitado", (await pagina.innerText("#textoFreteTroca")) === "Total do frete: R$ 370,00 (coleta R$ 220,00 + entrega R$ 150,00)", await pagina.innerText("#textoFreteTroca"));
+    confere("formulário: o total acompanha o que é digitado e quem paga", (await pagina.innerText("#textoFreteTroca")) === "Total do frete: R$ 370,00 (coleta R$ 220,00, cliente de antes + entrega R$ 150,00, nossa conta)", await pagina.innerText("#textoFreteTroca"));
     await pagina.locator("#agEmailsColeta").scrollIntoViewIfNeeded();
     await pagina.screenshot({ path: path.join(saida, "agenda-troca-contrato-frete.png") });
 
@@ -254,7 +295,15 @@ let navegador = null;
     confere("salva o tipo, a referência da coleta, os dois locais e os dois contatos", gravado?.modo === "update" && gravado.dados.tipo === "Troca de contrato" &&
         gravado.dados.referencia_recolha === REF_COLETA && gravado.dados.contato_origem === "Ana 47 3333-9999" && gravado.dados.contato === "Bia 47 98888-0000" &&
         gravado.dados.origem_nome === "Obra Alfa" && gravado.dados.destino_nome === "Obra Beta" && gravado.dados.plataforma_recolha === "" && gravado.dados.proposta === "714000", gravado?.dados);
-    confere("salva o total em frete, a parte da coleta e os e-mails do cliente de antes", gravado?.dados.frete === 370 && gravado.dados.frete_coleta === 220 && gravado.dados.emails_coleta === "fin@alfa.com", gravado?.dados);
+    confere("salva o total em frete, a coleta, quem paga ela e os e-mails do cliente de antes", gravado?.dados.frete === 370 && gravado.dados.frete_coleta === 220 && gravado.dados.frete_coleta_conta === "cliente" && gravado.dados.emails_coleta === "fin@alfa.com", gravado?.dados);
+    confere("quem paga o total vai para o banco como dividido, com a nossa parte (a entrega): a Análise de fretes soma o nosso custo certo", gravado?.dados.frete_conta === "dividido" && gravado.dados.frete_nossa === 150, gravado?.dados);
+    await pagina.evaluate(() => abrirModalAgenda(1));
+    const reaberto = await pagina.evaluate(() => [document.getElementById("agFrete").value, document.getElementById("agFreteConta").value, document.getElementById("agFreteColeta").value, document.getElementById("agFreteColetaConta").value]);
+    confere("reaberto: cada parte com quem paga, como foi salvo", JSON.stringify(reaberto) === JSON.stringify(["150,00", "nossa", "220,00", "cliente"]), reaberto);
+    await pagina.evaluate(() => encerrarModalAgenda());
+    await pagina.waitForTimeout(100);
+    const zapSalvo = await pagina.evaluate(() => montarTextoZap(agendamentos.find(a => a.id === 1)).texto || "");
+    confere("Zap do que foi salvo: coleta pelo cliente, entrega por nossa conta", zapSalvo.includes("* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 220,00\n* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00"), zapSalvo);
     await pagina.evaluate(() => abrirModalAgenda(1));
     await pagina.fill("#agFreteColeta", "x");
     const antesInvalido = await quantosGravados();
@@ -266,31 +315,34 @@ let navegador = null;
     // ---------- virou entrega: some o que é só da troca de contrato ----------
     await pagina.evaluate(() => abrirModalAgenda(1));
     await pagina.selectOption("#agTipo", "Entrega");
-    const juntou = await pagina.evaluate(() => [document.getElementById("agFrete").value, document.getElementById("agFreteColeta").value, document.getElementById("rotuloFrete").innerText, document.querySelector('#agFreteConta option[value="dividido"]').disabled]);
-    confere("virou Entrega: as duas partes voltam a ser um frete só e o dividido volta", juntou[0] === "370,00" && juntou[1] === "" && juntou[2] === "Frete (R$)" && !juntou[3], juntou);
+    const juntou = await pagina.evaluate(() => [document.getElementById("agFrete").value, document.getElementById("agFreteColeta").value, document.getElementById("rotuloFrete").innerText,
+        document.querySelector('#agFreteConta option[value="dividido"]').disabled, document.getElementById("agFreteConta").value, document.getElementById("agFreteNossa").value]);
+    confere("virou Entrega: as duas partes voltam a ser um frete só, dividido com a nossa parte (a entrega)", juntou[0] === "370,00" && juntou[1] === "" && juntou[2] === "Frete (R$)" && !juntou[3] && juntou[4] === "dividido" && juntou[5] === "150,00", juntou);
     confere("virou Entrega: sem o aviso, cliente de sempre, sem a referência e o contato da coleta", !(await visivel("#dicaTrocaContrato")) &&
         (await pagina.innerText("#rotuloCliente")) === "Cliente" && !(await visivel("#agReferenciaRecolha")) && !(await visivel("#agContatoOrigem")) &&
         (await pagina.innerText("#textoTituloRetirada")).startsWith("📍 Retirada") && (await pagina.innerText("#tituloEntregaLocal")).startsWith("📍 Entrega"));
     await salvar();
     gravado = await ultimoGravado();
     confere("virou Entrega: a referência e o contato da coleta são apagados", gravado?.dados.tipo === "Entrega" && gravado.dados.referencia_recolha === "" && gravado.dados.contato_origem === "", gravado?.dados);
-    confere("virou Entrega: o frete total fica e o frete e os e-mails da coleta são apagados", gravado?.dados.frete === 370 && gravado.dados.frete_coleta === null && gravado.dados.emails_coleta === "", gravado?.dados);
+    confere("virou Entrega: o frete total fica (dividido) e o frete, quem paga e os e-mails da coleta são apagados", gravado?.dados.frete === 370 && gravado.dados.frete_conta === "dividido" && gravado.dados.frete_nossa === 150 &&
+        gravado.dados.frete_coleta === null && gravado.dados.frete_coleta_conta === "" && gravado.dados.emails_coleta === "", gravado?.dados);
 
     // ---------- outro tipo que nunca teve: nada da troca vai para o banco ----------
     await pagina.evaluate(() => abrirModalAgenda(3));
     await salvar();
     gravado = await ultimoGravado();
-    confere("entrega que nunca teve: o frete e os e-mails da coleta nem vão para o banco (salvar funciona antes do SQL)", gravado?.dados.tipo === "Entrega" && !("frete_coleta" in gravado.dados) && !("emails_coleta" in gravado.dados), gravado && Object.keys(gravado.dados));
+    confere("entrega que nunca teve: nada da coleta vai para o banco (salvar funciona antes do SQL)", gravado?.dados.tipo === "Entrega" && !("frete_coleta" in gravado.dados) && !("frete_coleta_conta" in gravado.dados) && !("emails_coleta" in gravado.dados), gravado && Object.keys(gravado.dados));
 
     // ---------- agendamento novo: virou troca de contrato, os clientes pagam ----------
     await pagina.evaluate(() => { removerRascunho("novo"); abrirModalAgenda(); });
     await pagina.selectOption("#agTipo", "Troca de contrato");
-    confere("novo: escolher Troca de contrato passa a conta para os clientes (sem o Card)", (await pagina.inputValue("#agFreteConta")) === "cliente" && !(await visivel("#blocoCard")) && await visivel("#agFreteColeta"));
+    confere("novo: escolher Troca de contrato passa as duas partes para os clientes (sem o Card)", (await pagina.inputValue("#agFreteConta")) === "cliente" && (await pagina.inputValue("#agFreteColetaConta")) === "cliente" && !(await visivel("#blocoCard")) && await visivel("#agFreteColeta"));
     await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho("novo"); });
     await pagina.waitForTimeout(100);
 
     // ---------- ↩️ coleta no cliente novo, de volta para a W Rental ----------
     await pagina.evaluate((ref) => copiarEntregaParaColeta({ ...agendamentos.find(a => a.id === 1), tipo: "Troca de contrato", referenciaRecolha: ref, frete: "350,00", freteColeta: "200,00", emailsColeta: "fin@alfa.com",
+        freteConta: "dividido", freteNossa: "150,00", freteColetaConta: "cliente",
         origemNome: "Obra Alfa", origemEndereco: "Rua X, 10, Brusque/SC", contatoOrigem: "Ana", destinoNome: "Obra Beta", destinoEndereco: "Rua Y, 20, Itajaí/SC", contato: "Bia" }), REF_COLETA);
     await pagina.waitForTimeout(50);
     const coleta = await pagina.evaluate(() => ({
@@ -304,6 +356,7 @@ let navegador = null;
         contato: document.getElementById("agContato").value,
         referenciaColeta: document.getElementById("agReferenciaRecolha").value,
         frete: document.getElementById("agFrete").value,
+        freteConta: document.getElementById("agFreteConta").value,
         freteColeta: document.getElementById("agFreteColeta").value,
         emailsColeta: document.getElementById("agEmailsColeta").value,
         aviso: document.getElementById("avisoRascunho").innerText
@@ -311,7 +364,7 @@ let navegador = null;
     confere("↩️: coleta da máquina no cliente novo, de volta para a W Rental (não para o cliente de antes)",
         coleta.tipo === "Coleta" && coleta.plataforma === "WTE16R010" && coleta.cliente === "Construtora Beta" && coleta.proposta === "714000" &&
         coleta.retirada === "Rua Y, 20, Itajaí/SC" && !coleta.entrega && !coleta.entregaNome && coleta.contato === "Bia" && !coleta.referenciaColeta, coleta);
-    confere("↩️: o frete sugerido é o da entrega (nada da coleta)", coleta.frete === "150,00" && !coleta.freteColeta && !coleta.emailsColeta, coleta);
+    confere("↩️: o frete sugerido é o da entrega, com quem pagou ela (nada da coleta)", coleta.frete === "150,00" && coleta.freteConta === "nossa" && !coleta.freteColeta && !coleta.emailsColeta, coleta);
     confere("↩️: o aviso fala da troca de contrato", coleta.aviso.includes("Coleta criada a partir da troca de contrato de WTE16R010"), coleta.aviso);
     await pagina.evaluate(() => fecharModalAgenda?.());
     await pagina.waitForTimeout(100);

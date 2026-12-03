@@ -1,15 +1,87 @@
 // ======================================
-// AGENDA - TROCA DE CONTRATO: O FRETE DE CADA CLIENTE
+// AGENDA - TROCA DE CONTRATO: O FRETE DA COLETA E O DA ENTREGA
 // ======================================
-// Na troca de contrato cada cliente paga a sua parte do frete: o Frete da coleta e os E-mails do cliente de antes (colunas frete_coleta e emails_coleta) são do cliente de antes; o Frete de sempre vira o da entrega no formulário, mas o banco guarda o total na coluna frete (a Análise de fretes continua somando certo). Virando troca de contrato, a conta passa para "Conta dos clientes"; deixando de ser, as duas partes voltam a ser um frete só. No Zap, por conta dos clientes, saem as duas partes e o financeiro de cada um; na coluna "Frete por conta de", a parte de cada um. Sem o SQL das colunas novas, só não salva a troca que usar elas. Carregar depois de agenda-troca-contrato.js e antes de agenda-init.js.
+// Na troca de contrato o frete tem duas partes, cada uma com quem paga: a da coleta (o cliente de antes ou nós) e a da entrega (o cliente novo ou nós), como dois faturamentos. No formulário o Frete de sempre vira o da entrega e o "Frete por conta de", o dela; o da coleta tem os seus campos (colunas frete_coleta e frete_coleta_conta), e os e-mails do cliente de antes ficam em emails_coleta. O banco guarda o total na coluna frete e quem paga o total em frete_conta (só um lado, ou "dividido" com a nossa parte em frete_nossa), então a Análise de fretes continua somando o nosso custo certo. Virando troca de contrato, as duas partes passam para os clientes; deixando de ser, voltam a ser um frete só (dividido, se cada parte era de um). Os textos da lista e do Zap ficam em agenda-troca-contrato-zap.js. Sem o SQL das colunas novas, só não salva a troca que usar elas. Carregar depois de agenda-troca-contrato.js e antes de agenda-init.js.
+
+// quem paga cada parte, como aparece na tela
+const NOMES_CONTA_TROCA = {
+    coleta: { cliente: "cliente de antes", nossa: "nossa conta" },
+    entrega: { cliente: "cliente novo", nossa: "nossa conta" }
+};
+
+
+// ======================================
+// AS PARTES DO FRETE
+// ======================================
+
+// { coleta, entrega } em número (frete é o total)
+function partesFreteTroca(item){
+
+    const total = brToNumber(item.frete);
+
+    const coleta = brToNumber(item.freteColeta);
+
+    const daColeta = Number.isFinite(coleta) && coleta > 0 ? coleta : 0;
+
+    return { coleta: daColeta, entrega: (Number.isFinite(total) ? total : 0) - daColeta };
+}
+
+
+// quem paga cada parte ("cliente" ou "nossa") de um agendamento salvo: o
+// frete_conta é do total; dividido = cada parte de um
+function contasFreteTroca(item){
+
+    const coletaSalva = ["cliente", "nossa"].includes(item.freteColetaConta) ? item.freteColetaConta : "";
+
+    if(item.freteConta === "dividido"){
+
+        const coleta = coletaSalva || "cliente";
+
+        return { coleta, entrega: coleta === "nossa" ? "cliente" : "nossa" };
+    }
+
+    const conta = item.freteConta === "cliente" ? "cliente" : "nossa";
+
+    return { coleta: coletaSalva || conta, entrega: conta };
+}
+
+
+// quem paga o total, para o banco: { conta, nossa } (nossa = a nossa parte, no dividido)
+function contaDoTotalTroca(coleta, entrega, contaColeta, contaEntrega){
+
+    const total = coleta + entrega;
+
+    const nossa = (contaColeta === "nossa" ? coleta : 0) + (contaEntrega === "nossa" ? entrega : 0);
+
+    if(!(total > 0)) return { conta: contaEntrega, nossa: 0 };
+
+    if(nossa === 0) return { conta: "cliente", nossa: 0 };
+
+    if(nossa === total) return { conta: "nossa", nossa: 0 };
+
+    return { conta: "dividido", nossa };
+}
+
+
+// algum cliente paga alguma parte: o Zap sai com as duas partes (só nós: um
+// frete só, o total, como sempre)
+function freteSeparadoTroca(item){
+
+    if(!ehTrocaContrato(item)) return false;
+
+    const contas = contasFreteTroca(item);
+
+    return contas.coleta === "cliente" || contas.entrega === "cliente";
+}
+
 
 // ======================================
 // FORMULÁRIO
 // ======================================
 
-// abrindo o formulário (agenda-modal.js): o banco guarda o total; no formulário
-// o Frete é só o da entrega (o da coleta tem o seu campo). O rascunho já guardou
-// o formulário separado
+// abrindo o formulário (agenda-modal.js): o banco guarda o total e quem paga o
+// total; no formulário o Frete e o "por conta de" são os da entrega, e a coleta
+// tem os seus. O rascunho já guardou o formulário separado
 function separarFreteTrocaNoFormulario(origem, rascunho){
 
     $("agTipo").dataset.anterior = $("agTipo").value;
@@ -18,7 +90,15 @@ function separarFreteTrocaNoFormulario(origem, rascunho){
 
     const partes = partesFreteTroca(origem);
 
+    const contas = contasFreteTroca(origem);
+
     if(partes.coleta) $("agFrete").value = formatarMoedaBR(partes.entrega);
+
+    $("agFreteConta").value = contas.entrega;
+
+    $("agFreteColetaConta").value = contas.coleta;
+
+    $("agFreteNossa").value = "";
 }
 
 
@@ -36,7 +116,9 @@ function mudouTipoFreteTroca(){
 
         $("agFreteConta").value = "cliente";
 
-        atualizarCamposConta();
+        $("agFreteColetaConta").value = "cliente";
+
+        $("agFreteNossa").value = "";
     }
 
     if(antes === TIPO_TROCA_CONTRATO && agora !== TIPO_TROCA_CONTRATO){
@@ -47,15 +129,32 @@ function mudouTipoFreteTroca(){
 
         if(Number.isFinite(coleta) && coleta > 0){
 
-            $("agFrete").value = formatarMoedaBR(coleta + (Number.isFinite(entrega) ? entrega : 0));
+            const daEntrega = Number.isFinite(entrega) ? entrega : 0;
+
+            const total = contaDoTotalTroca(coleta, daEntrega, $("agFreteColetaConta").value, $("agFreteConta").value);
+
+            $("agFrete").value = formatarMoedaBR(coleta + daEntrega);
+
+            $("agFreteConta").value = total.conta;
+
+            $("agFreteNossa").value = total.conta === "dividido" ? formatarMoedaBR(total.nossa) : "";
         }
 
         $("agFreteColeta").value = "";
     }
+
+    atualizarCamposConta();
 }
 
 
-// "Total: R$ 350,00 (coleta R$ 200,00 + entrega R$ 150,00)"
+// o Card aparece se pagamos alguma parte (atualizarCamposConta, agenda-modal.js)
+function coletaPorNossaContaNoFormulario(){
+
+    return $("agTipo").value === TIPO_TROCA_CONTRATO && $("agFreteColetaConta").value === "nossa";
+}
+
+
+// "Total do frete: R$ 350,00 (coleta R$ 200,00, cliente de antes + entrega R$ 150,00, nossa conta)"
 function atualizarTotalFreteTroca(){
 
     const texto = $("textoFreteTroca");
@@ -71,9 +170,12 @@ function atualizarTotalFreteTroca(){
         return;
     }
 
+    const quem = (parte, conta) => NOMES_CONTA_TROCA[parte][conta === "nossa" ? "nossa" : "cliente"];
+
     texto.innerText =
         `Total do frete: R$ ${formatarMoedaBR(coleta + entrega)} ` +
-        `(coleta R$ ${formatarMoedaBR(coleta)} + entrega R$ ${formatarMoedaBR(entrega)})`;
+        `(coleta R$ ${formatarMoedaBR(coleta)}, ${quem("coleta", $("agFreteColetaConta").value)} + ` +
+        `entrega R$ ${formatarMoedaBR(entrega)}, ${quem("entrega", $("agFreteConta").value)})`;
 }
 
 
@@ -81,10 +183,10 @@ function atualizarTotalFreteTroca(){
 // SALVAR
 // ======================================
 
-// dados.frete chega como o da entrega: vai para o banco o total, e o da coleta à
-// parte. Fora da troca, o frete e os e-mails da coleta não valem (e, vazios e sem
-// ter tido antes, nem vão para o banco: salvar funciona antes do SQL das colunas).
-// Volta o erro, ou ""
+// dados.frete e dados.freteConta chegam como os da entrega: vai para o banco o
+// total e quem paga o total, e a coleta à parte. Fora da troca, o frete, quem
+// paga e os e-mails da coleta não valem (e, vazios e sem ter tido antes, nem vão
+// para o banco: salvar funciona antes do SQL das colunas). Volta o erro, ou ""
 function conferirFreteTroca(dados, anterior){
 
     const naoVai = (campo) => {
@@ -96,9 +198,7 @@ function conferirFreteTroca(dados, anterior){
 
     if(!ehTrocaContrato(dados)){
 
-        naoVai("freteColeta");
-
-        naoVai("emailsColeta");
+        ["freteColeta", "freteColetaConta", "emailsColeta"].forEach(naoVai);
 
         return "";
     }
@@ -109,6 +209,8 @@ function conferirFreteTroca(dados, anterior){
 
         naoVai("freteColeta");
 
+        naoVai("freteColetaConta");
+
         return "";
     }
 
@@ -118,92 +220,19 @@ function conferirFreteTroca(dados, anterior){
 
     const entrega = dados.frete ? brToNumber(dados.frete) : 0;
 
-    dados.frete = formatarMoedaBR(entrega + coleta);
+    const contaColeta = dados.freteColetaConta === "nossa" ? "nossa" : "cliente";
+
+    const total = contaDoTotalTroca(coleta, entrega, contaColeta, dados.freteConta === "cliente" ? "cliente" : "nossa");
+
+    dados.frete = formatarMoedaBR(coleta + entrega);
+
+    dados.freteColetaConta = contaColeta;
+
+    dados.freteConta = total.conta;
+
+    dados.freteNossa = total.conta === "dividido" ? formatarMoedaBR(total.nossa) : "";
 
     return "";
-}
-
-
-// ======================================
-// AS PARTES DO FRETE (lista, Zap e ↩️)
-// ======================================
-
-// { coleta, entrega } em número (frete é o total)
-function partesFreteTroca(item){
-
-    const total = brToNumber(item.frete);
-
-    const coleta = brToNumber(item.freteColeta);
-
-    const daColeta = Number.isFinite(coleta) && coleta > 0 ? coleta : 0;
-
-    return { coleta: daColeta, entrega: (Number.isFinite(total) ? total : 0) - daColeta };
-}
-
-
-// os dois clientes pagam (a conta "cliente" na troca de contrato)
-function clientesPagamFreteTroca(item){
-
-    return ehTrocaContrato(item) && item.freteConta === "cliente";
-}
-
-
-// coluna "Frete por conta de": "Coleta R$ 200,00 + entrega R$ 150,00 (clientes)";
-// fora disso, vazio (vale o texto de sempre)
-function textoContaFreteTroca(item){
-
-    if(!clientesPagamFreteTroca(item)) return "";
-
-    const partes = partesFreteTroca(item);
-
-    return `Coleta R$ ${formatarMoedaBR(partes.coleta)} + entrega R$ ${formatarMoedaBR(partes.entrega)} (clientes)`;
-}
-
-
-// Zap por conta dos clientes: sem uma das partes não dá para cobrar cada um
-function erroFreteTrocaZap(item){
-
-    if(!clientesPagamFreteTroca(item)) return "";
-
-    const partes = partesFreteTroca(item);
-
-    if(!(partes.coleta > 0)) return "Informe o frete da coleta (pago pelo cliente de antes)";
-
-    if(!(partes.entrega > 0)) return "Informe o frete da entrega (pago pelo cliente novo)";
-
-    return "";
-}
-
-
-// as linhas do frete no Zap: na troca por conta dos clientes, uma para cada
-// parte (na ordem das referências: a coleta primeiro); senão, null
-function linhasFreteTrocaZap(item){
-
-    if(!clientesPagamFreteTroca(item)) return null;
-
-    const partes = partesFreteTroca(item);
-
-    return [
-        `* FRETE DA COLETA POR CONTA DO CLIENTE - R$ ${formatarMoedaBR(partes.coleta)}`,
-        `* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ ${formatarMoedaBR(partes.entrega)}`
-    ];
-}
-
-
-// o financeiro no fim do Zap (por conta do cliente): na troca, o de cada cliente
-function linhasFinanceiroZap(item){
-
-    if(!clientesPagamFreteTroca(item)){
-
-        return ["📍Financeiro:", ...(item.emails ? [item.emails] : [])];
-    }
-
-    return [
-        "📍Financeiro da coleta:",
-        ...(item.emailsColeta ? [item.emailsColeta] : []),
-        "📍Financeiro da entrega:",
-        ...(item.emails ? [item.emails] : [])
-    ];
 }
 
 
@@ -217,5 +246,10 @@ function linhasFinanceiroZap(item){
     $("agTipo").addEventListener("change", mudouTipoFreteTroca);
 
     ["agFrete", "agFreteColeta"].forEach(id => $(id).addEventListener("input", atualizarTotalFreteTroca));
+
+    ["agFreteConta", "agFreteColetaConta"].forEach(id => $(id).addEventListener("change", atualizarTotalFreteTroca));
+
+    // pagamos a coleta: o Card aparece (agenda-modal.js carrega depois)
+    $("agFreteColetaConta").addEventListener("change", () => atualizarCamposConta());
 
 })();

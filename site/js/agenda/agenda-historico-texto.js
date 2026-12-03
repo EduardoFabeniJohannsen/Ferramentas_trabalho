@@ -41,7 +41,8 @@ const CAMPOS_HISTORICO = {
     frete: "Frete",
     frete_conta: "Frete por conta de",
     frete_nossa: "Frete por nossa conta",
-    frete_coleta: "Frete da coleta (cliente de antes)",
+    frete_coleta: "Frete da coleta",
+    frete_coleta_conta: "Frete da coleta por conta de",
     referencia: "Referência",
     card: "Card",
     emails: "E-mails do cliente",
@@ -95,7 +96,7 @@ function valorHistorico(coluna, valor){
 
     if(coluna === "tipo") return rotuloTipo(valor);
 
-    if(coluna === "frete_conta") return FRETE_CONTA_HISTORICO[valor] || String(valor);
+    if(coluna === "frete_conta" || coluna === "frete_coleta_conta") return FRETE_CONTA_HISTORICO[valor] || String(valor);
 
     if(coluna === "outros_contratos" && Array.isArray(valor)){
 

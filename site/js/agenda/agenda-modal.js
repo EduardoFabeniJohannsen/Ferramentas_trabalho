@@ -70,6 +70,9 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
         $(idCampo).value = Array.isArray(valor) ? (valor.length ? JSON.stringify(valor) : "") : (valor || "");
     });
 
+    // troca de contrato: o Frete vira o da entrega (agenda-troca-contrato.js)
+    separarFreteTrocaNoFormulario(origem, rascunho);
+
     if(!origem){
 
         // data pode ser apagada depois, se ainda não está definida

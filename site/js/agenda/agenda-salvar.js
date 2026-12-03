@@ -129,6 +129,11 @@ async function salvarAgendamento(){
     // transferência entre obras: o contato no local de coleta (agenda-transferencia-obras.js)
     conferirContatoColeta(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
+    // troca de contrato: o frete da coleta soma no total (agenda-troca-contrato.js)
+    const erroFreteTroca = conferirFreteTroca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
+
+    if(erroFreteTroca) return avisoFormulario(erroFreteTroca, "local");
+
     // outros contratos: só na coleta (agenda-contratos.js)
     const contratos = conferirOutrosContratos(dados);
 

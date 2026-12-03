@@ -44,14 +44,18 @@ const CAMPOS_AGENDA = [
     // transferência entre obras: o contato no local de coleta (o "contato" é o da entrega)
     ["contatoOrigem", "agContatoOrigem"],
     ["card", "agCard"],
-    ["emails", "agEmails"]
+    ["emails", "agEmails"],
+    // troca de contrato: a parte do frete e os e-mails do cliente de antes
+    // (agenda-troca-contrato.js; frete continua sendo o total)
+    ["freteColeta", "agFreteColeta"],
+    ["emailsColeta", "agEmailsColeta"]
 ];
 
 
 // campos de várias linhas (caixa de texto: Enter pula linha). Vão na mensagem
 // do Zap com as quebras de linha; os outros campos ficam numa linha só.
 // E-mails do cliente: nome, telefone e e-mails do financeiro, uma coisa por linha
-const CAMPOS_VARIAS_LINHAS = ["contato", "contatoOrigem", "obsEntrega", "emails"];
+const CAMPOS_VARIAS_LINHAS = ["contato", "contatoOrigem", "obsEntrega", "emails", "emailsColeta"];
 
 
 // cada linha sem espaço sobrando; linha vazia sai

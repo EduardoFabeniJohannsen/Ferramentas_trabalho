@@ -222,9 +222,11 @@ function criarCelulasAgenda(item){
     celulas.freteConta =
         celulaTexto(
             "freteConta",
-            partes
-                ? `Cliente R$ ${formatarMoedaBR(partes.cliente)} + nossa R$ ${formatarMoedaBR(partes.nossa)}`
-                : textoContaFreteTroca(item) || (item.freteConta === "cliente" ? "Conta do cliente" : "Nossa conta")
+            textoContaFreteTroca(item) || (
+                partes
+                    ? `Cliente R$ ${formatarMoedaBR(partes.cliente)} + nossa R$ ${formatarMoedaBR(partes.nossa)}`
+                    : item.freteConta === "cliente" ? "Conta do cliente" : "Nossa conta"
+            )
         );
 
     celulas.card = celulaTexto("card", item.card);

@@ -6,8 +6,9 @@
 // cada filial é uma linha da tabela resumo_estoque (ver FILIAIS em estoque-config.js)
 const NOMES_FILIAIS_ESTOQUE = { 1: "Itajaí", 2: "Joinville" };
 
-// tipos em que a máquina sai do pátio (coleta é a máquina voltando)
-const TIPOS_RESERVAM_MAQUINA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, "Transferência", TIPO_TRANSFERENCIA_UNIDADES];
+// tipos em que a máquina sai do pátio ou vai para outro lugar (coleta é a
+// máquina voltando)
+const TIPOS_RESERVAM_MAQUINA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, "Transferência", TIPO_TRANSFERENCIA_UNIDADES, TIPO_TROCA_CONTRATO];
 
 // passou disso sem publicar: a data do estoque fica em destaque
 const LIMITE_ESTOQUE_ANTIGO_MS = 12 * 60 * 60 * 1000;

@@ -147,7 +147,7 @@ function validarPrazos(){
 // BLOCO DE FATURAMENTO NO FORMULÁRIO
 // ======================================
 
-// a etapa Faturamento só existe na entrega e na entrega/coleta (TIPOS_CONTRATO_NOVO:
+// a etapa Faturamento só existe na entrega, na entrega/coleta e na troca de contrato (TIPOS_CONTRATO_NOVO:
 // a coleta, a transferência e a troca técnica não têm)
 function atualizarBlocoFaturamento(){
 
@@ -242,7 +242,7 @@ function coletarFaturamento(tipo){
         if(
             faturamentoPreenchido() &&
             !confirm(
-                "Só entrega e entrega/coleta têm faturamento (pagamento e pedido de compra). " +
+                "Só entrega, entrega/coleta e troca de contrato têm faturamento (pagamento e pedido de compra). " +
                 "O que está preenchido aqui será apagado ao salvar. Continuar?"
             )
         ){

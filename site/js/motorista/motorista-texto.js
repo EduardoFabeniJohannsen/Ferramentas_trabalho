@@ -109,11 +109,11 @@ function telefonesMotorista(contato){
 }
 
 
-// os contatos da entrega: [{ rotulo, texto }]. Transferência entre obras tem um
-// em cada local (agenda-transferencia-obras.js)
+// os contatos da entrega: [{ rotulo, texto }]. Transferência entre obras e troca
+// de contrato têm um em cada local (agenda-transferencia-obras.js)
 function contatosMotorista(entrega){
 
-    if(entrega.tipo === "Transferência"){
+    if(temDoisLocaisCliente(entrega)){
 
         return [
             { rotulo: "Contato na coleta", texto: String(entrega.contato_origem || "").trim() },

@@ -88,8 +88,8 @@ function criarItemAgenda(item){
 
     if(botaoLigado("zap")) botoes.appendChild(botaoZap);
 
-    // faturamento (forma, prazo e e-mails): só entrega e entrega/coleta têm. Nos
-    // outros tipos fica invisível, pra manter os botões alinhados.
+    // faturamento (forma, prazo e e-mails): só entrega, entrega/coleta e troca de
+    // contrato têm. Nos outros tipos fica invisível, pra manter os botões alinhados.
     const botaoFaturamento = criar("button", "btn-faturamento", "🧾");
 
     botaoFaturamento.type = "button";
@@ -112,7 +112,7 @@ function criarItemAgenda(item){
 
     if(botaoLigado("faturamento")) botoes.appendChild(botaoFaturamento);
 
-    // entrega, troca técnica e entrega/coleta (da máquina que ficou no cliente):
+    // entrega, troca técnica, entrega/coleta e troca de contrato (da máquina que ficou no cliente):
     // cria uma coleta a partir dela. Nos outros tipos fica um botão invisível,
     // só pra os botões da direita ficarem alinhados.
     const botaoColeta = criar("button", "btn-coleta", "↩️");
@@ -121,7 +121,7 @@ function criarItemAgenda(item){
 
     if(TIPOS_GERAM_COLETA.includes(item.tipo)){
 
-        botaoColeta.title = `Criar uma coleta a partir desta ${item.tipo === "Troca técnica" ? "troca técnica" : "entrega"}`;
+        botaoColeta.title = `Criar uma coleta a partir desta ${nomeTipoDaColeta(item)}`;
 
         botaoColeta.addEventListener(
             "click",

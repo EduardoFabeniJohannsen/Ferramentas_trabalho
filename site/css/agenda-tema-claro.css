@@ -94,6 +94,10 @@ body.tema-claro .form-grade label{
 body.tema-claro .subtitulo-form{
     color:#2c3a52;
 }
+body.tema-claro .dica-tipo-form{
+    background:#fdf2f8;
+    color:#2c3a52;
+}
 body.tema-claro .aviso-rascunho{
     color:#a14a09;
 }

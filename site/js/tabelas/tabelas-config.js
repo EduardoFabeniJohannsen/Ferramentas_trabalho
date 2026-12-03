@@ -1,8 +1,8 @@
 // ======================================
 // TABELAS - CONFIGURAÇÃO
 // ======================================
-// Definição das tabelas editáveis e estado.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Definição das tabelas editáveis (TABELAS: colunas, matriz de consulta e permissão de cada uma) e
+// estado.
 
 // ======================================
 // TABELAS (ADMIN)

@@ -1,6 +1,8 @@
 // ======================================
 // LEADS - FILTROS
 // ======================================
+// Filtros de cidade, segmento, porte e status.
+//
 // Monta os filtros de cidade, segmento, porte e status e aplica na lista.
 
 // ======================================

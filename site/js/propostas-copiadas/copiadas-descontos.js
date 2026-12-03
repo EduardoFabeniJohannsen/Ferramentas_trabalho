@@ -1,9 +1,9 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - DESCONTO MÉDIO POR USUÁRIO
 // ======================================
-// Quadro acima da tabela: por usuário, quantas propostas, equipamentos com valor de tabela, desconto médio (média do % de cada equipamento, contando a quantidade), desconto sobre o total de tabela e o maior desconto, só das propostas que passam nos filtros.
-// Equipamento sem valor de tabela não entra na média. Carregar depois de
-// copiadas-linhas.js.
+// Quadro acima da tabela: por usuário, quantas propostas, equipamentos com valor de tabela,
+// desconto médio (média do % de cada equipamento, contando a quantidade), desconto sobre o total de
+// tabela e o maior desconto, só das propostas que passam nos filtros.
 
 function resumoDescontosPorUsuario(propostas){
 

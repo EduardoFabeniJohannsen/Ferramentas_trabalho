@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - ETAPAS DO FORMULÁRIO (RECOLHER)
 // ======================================
+// Etapas do formulário (Demanda, Local e entrega, Faturamento) que recolhem ao clicar no título;
+// salva por usuário; avisoFormulario() abre a etapa com erro. Carregar antes de agenda-modal.js.
+//
 // Clicar no título de uma etapa (Demanda, Local e entrega, Faturamento)
 // recolhe ou abre o conteúdo dela, pra ir direto ao que interessa. Só
 // esconde: o que está preenchido continua sendo salvo. O que cada usuário

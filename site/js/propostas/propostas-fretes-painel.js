@@ -2,7 +2,6 @@
 // PROPOSTAS - PAINEL DE FRETES
 // ======================================
 // mostrarFretes(): fretes encontrados por transportadora.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // FRETES

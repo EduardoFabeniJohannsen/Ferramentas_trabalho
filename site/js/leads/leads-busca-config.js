@@ -1,7 +1,7 @@
 // ======================================
 // LEADS - CONFIGURAÇÃO DE BUSCA
 // ======================================
-// Janela com as configurações que o agente externo lê.
+// Janela de configuração de busca (leads_config), que o agente externo lê.
 
 // ======================================
 // CONFIGURAÇÃO DE BUSCA

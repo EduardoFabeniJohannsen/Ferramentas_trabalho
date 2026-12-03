@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS - CACHE E LIMPAR TUDO
 // ======================================
-// Salva/restaura o preenchimento no navegador e limpa a tela.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Salva/restaura o preenchimento no navegador e limpa a tela. Só salva depois de repor o que estava
+// salvo (o init carrega as tabelas antes): digitar enquanto carrega não grava a tela vazia por cima
+// da proposta.
 
 // ======================================
 // CACHE (Gerar Textos + Calcular Desconto)

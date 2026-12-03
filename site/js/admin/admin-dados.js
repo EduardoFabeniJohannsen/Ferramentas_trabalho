@@ -1,9 +1,10 @@
 // ======================================
 // ADMIN - SUPABASE (perfis)
 // ======================================
-// Ler e salvar os acessos de cada usuário (tabela "perfis").
-// Só admin enxerga todos e altera (policies de RLS). Sem a coluna motorista_id
-// no banco (SQL do login de motorista não aplicado), lê e salva sem ela.
+// Ler e salvar os acessos de cada usuário (tabela "perfis", com o motorista do login em
+// `motorista_id`) e criar usuário pela função `criar-usuario`. Só admin enxerga todos e altera
+// (policies de RLS). Sem a coluna `motorista_id` no banco (SQL do login de motorista não aplicado),
+// lê e salva sem ela.
 
 // com a coluna do login de motorista (perfis.motorista_id) quando o banco já tem
 function camposPerfisAdmin(){

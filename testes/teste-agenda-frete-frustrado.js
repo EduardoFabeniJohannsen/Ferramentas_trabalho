@@ -3,19 +3,7 @@
 // parte (Duplicar já abre como Entrega). O faturamento da entrega fica guardado: nada de pergunta
 // nem de apagar o PDF do pedido. Não reserva a máquina e não vai para a expedição.
 // Banco simulado: nada aqui toca o Supabase de produção.
-const { chromium } = require("playwright-core");
-const fs = require("fs");
-const path = require("path");
-
-const raiz = path.resolve(__dirname, "..", "site");
-const saida = path.join(__dirname, "capturas");
-fs.mkdirSync(saida, { recursive: true });
-
-const dia = (n) => {
-    const data = new Date();
-    data.setDate(data.getDate() + n);
-    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
-};
+const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const linhas = [
     // entrega com faturamento e PDF do pedido de compra
@@ -25,95 +13,7 @@ const linhas = [
         pedido_pdf_caminho: "1/pedido.pdf", pedido_pdf_nome: "pedido.pdf" }
 ];
 
-const clienteFalso = `
-window.__gravados = [];
-window.__removidos = [];
-window.supabase = { createClient(){
-    const linhas = ${JSON.stringify(linhas)};
-    const consulta = (tabela) => {
-        let inicio = 0;
-        let gravando = null;
-        let modo = "";
-        const q = new Proxy(function(){}, {
-            get(_, nome){
-                if(nome === "then"){
-                    if(gravando){
-                        const original = linhas.find(l => l.id === gravando.id) || {};
-                        const linha = { ...original, id: 99, ...gravando };
-                        if(gravando.id) linha.id = gravando.id;
-                        return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
-                    }
-                    const data = inicio !== 0 ? [] : tabela === "agendamentos" ? linhas : tabela === "transportadoras" ? [{ id: 1, nome: "Trans A" }] : [];
-                    return (ok) => ok({ data, error: null, count: data.length });
-                }
-                if(nome === "range") return (a) => { inicio = a; return q; };
-                if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };
-                if(nome === "eq") return (coluna, valor) => { if(gravando && coluna === "id") gravando.id = valor; return q; };
-                return () => q;
-            }
-        });
-        return q;
-    };
-    return {
-        from: consulta,
-        rpc: async () => ({ data: null, error: null }),
-        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
-        auth: {
-            getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
-            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
-        },
-        storage: { from: () => ({
-            remove: async (caminhos) => { window.__removidos.push(...caminhos); return { data: null, error: null }; },
-            upload: async () => ({ data: null, error: null }),
-            createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null })
-        }) }
-    };
-}};`;
-
-const authFalso = `
-function ehAdmin(){ return Promise.resolve(false); }
-function temAcesso(){ return true; }
-function temFilial(){ return true; }
-function existeLoginSalvo(){ return true; }
-function carregarPerfil(){ return Promise.resolve({}); }
-function fazerLogout(){}
-function recursoDaPagina(){ return "agenda"; }
-function nomeArquivoAtual(){ return "agenda.html"; }`;
-
-const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
-
-let falhas = 0;
-const confere = (nome, ok, extra) => {
-    if(!ok) falhas++;
-    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
-};
-
-let navegador = null;
-
-(async () => {
-
-    navegador = await chromium.launch({ channel: "chrome", headless: true });
-    const contexto = await navegador.newContext({ viewport: { width: 1500, height: 1000 } });
-    await contexto.route("**/*", (rota) => {
-        const url = new URL(rota.request().url());
-        if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso });
-        if(url.hostname !== "agenda.test") return rota.abort();
-        if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso });
-        const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
-        if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
-        return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
-    });
-    const pagina = await contexto.newPage();
-    const erros = [];
-    const dialogos = [];
-    pagina.on("pageerror", e => erros.push(e.message));
-    pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Valor salvo inválido/.test(m.text())) erros.push(m.text()); });
-    pagina.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
-    await pagina.goto("http://agenda.test/agenda.html");
-    await pagina.waitForSelector("tr.ag-item");
-    await pagina.waitForTimeout(50);
-
-    const ultimoGravado = () => pagina.evaluate(() => window.__gravados.filter(g => g.tabela === "agendamentos").pop());
+abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, dialogos, ultimoGravado }) => {
 
     // ---------- o tipo ----------
     confere("Frete frustrado na lista de tipos do formulário", await pagina.evaluate(() => [...document.getElementById("agTipo").options].some(opcao => opcao.value === "Frete frustrado")));
@@ -139,7 +39,7 @@ let navegador = null;
     confere("na agenda continua com o faturamento guardado", item.tipo === "Frete frustrado" && item.forma === "Boleto" && item.pdf === "1/pedido.pdf", item);
     const tag = await pagina.$eval("tr.ag-item .tag[data-tipo]", t => [t.textContent, getComputedStyle(t).backgroundColor]);
     confere("na lista: a etiqueta Frete frustrado em vermelho", tag[0] === "Frete frustrado" && tag[1] === "rgb(185, 28, 28)", tag);
-    await pagina.screenshot({ path: path.join(saida, "agenda-frete-frustrado.png") });
+    await pagina.screenshot({ path: captura("agenda-frete-frustrado.png") });
 
     // ---------- duplicar: a entrega remarcada ----------
     await pagina.evaluate(() => duplicarAgendamento(agendamentos.find(a => a.id === 1)));
@@ -162,13 +62,4 @@ let navegador = null;
     ]);
     confere("banco sem o tipo novo (regra ou enum): avisa para aplicar o SQL dos tipos", aviso.every(texto => texto.includes("ainda não aceita este tipo") && texto.includes("SQL mais recente dos tipos") && !texto.includes("transferência entre unidades")), aviso);
 
-    confere("sem erros no console", erros.length === 0, erros);
-    await navegador.close();
-    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
-    process.exitCode = falhas ? 1 : 0;
-
-})().catch(async erro => {
-    console.error(erro);
-    await navegador?.close();
-    process.exitCode = 1;
 });

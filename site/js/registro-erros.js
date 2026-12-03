@@ -1,6 +1,12 @@
 // ======================================
 // REGISTRO DE ERROS
 // ======================================
+// Em toda página menos o login, logo depois de supabase-config: guarda erro de código, arquivo que
+// não carregou e o que passa por console.error, e envia pela função `registrar_erro_site`. O mesmo
+// erro soma em "vezes". Sem login ou sem internet não registra, e falhar aqui nunca atrapalha a
+// página. A falha de rede que a biblioteca do Supabase anota sozinha (só o erro, sem texto nosso;
+// ela tenta de novo) fica de fora.
+//
 // Manda para a tabela erros_site o que dá errado no navegador de cada pessoa, e o
 // admin vê na página de Admin (admin-erros.js). Pega três coisas: erro de código,
 // arquivo que não carregou e falha que o site já trata (o que passa por

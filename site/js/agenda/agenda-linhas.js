@@ -1,7 +1,11 @@
 // ======================================
 // AGENDA - LINHAS
 // ======================================
-// Cabeçalho da tabela e a linha de cada agendamento, com seus botões.
+// Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
+// Zap, 🧾 faturamento, ↩️ coleta, 🏗️ transferência entre obras (da entrega ou da transferência),
+// ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📆 duplicar, 🔍
+// estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
+// agenda-offline-tela.js).
 
 // linha de títulos das colunas (aparece uma vez, no topo da lista)
 function criarCabecalhoAgenda(){

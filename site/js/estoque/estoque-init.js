@@ -1,8 +1,7 @@
 // ======================================
 // ESTOQUE - INIT
 // ======================================
-// Ligações iniciais. Sempre o ÚLTIMO script da página.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Ligações iniciais (restaura a filial salva). Sempre o ÚLTIMO script da página.
 
 // ======================================
 // INIT

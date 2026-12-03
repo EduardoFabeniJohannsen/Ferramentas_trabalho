@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - LARGURA DAS COLUNAS
 // ======================================
+// Largura das colunas: arrastar a borda do título (como no Excel), duplo clique ajusta ao conteúdo;
+// salva por usuário e por modo. Carregar depois de agenda-colunas.js.
+//
 // Arrastar a borda do título da coluna muda a largura, como no Excel.
 // Duplo clique na borda ajusta a coluna ao conteúdo. A largura fica salva
 // neste navegador (separada por usuário e por modo). Sem largura salva a

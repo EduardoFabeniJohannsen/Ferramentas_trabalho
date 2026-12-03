@@ -1,6 +1,12 @@
 // ======================================
 // AGENDA - CONSULTA AO ESTOQUE (botão 🔍 da linha)
 // ======================================
+// Botão 🔍 da linha: patrimônios disponíveis e em manutenção no último estoque publicado
+// (patrimônio, marca, modelo, situação), por filial, começando pelo modelo do agendamento; destaca
+// a máquina que já está em alguma demanda e, com mais de 12 horas sem publicar, o tempo desde a
+// publicação do estoque. Lê pela função `estoque_disponiveis` do banco (só esses dois status, sem
+// cliente, com `tem_acesso('agenda')`). Só consulta.
+//
 // Mostra os patrimônios disponíveis e em manutenção no último estoque publicado
 // (patrimônio, marca, modelo, ano e situação), começando pelos do mesmo modelo do
 // agendamento. Só consulta, não muda nada. Lê pela função estoque_disponiveis do

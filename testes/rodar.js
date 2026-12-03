@@ -12,7 +12,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { testesDosMudados } = require("./mudados.js");
+const { testesDosMudados, abreNavegador } = require("./mudados.js");
 
 const LIMITE_MS = 5 * 60 * 1000;
 
@@ -31,8 +31,6 @@ const juntos =
 const filtro = argumentos.find(arg => !arg.startsWith("--")) || "";
 
 const ARQUIVO_TEMPOS = path.join(__dirname, "capturas", "tempos.json");
-
-const abreNavegador = (nome) => fs.readFileSync(path.join(__dirname, nome), "utf8").includes("chromium");
 
 const lerTempos = () => {
     try{ return JSON.parse(fs.readFileSync(ARQUIVO_TEMPOS, "utf8")); }

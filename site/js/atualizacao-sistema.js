@@ -1,6 +1,12 @@
 // ======================================
 // ATUALIZAÇÃO AUTOMÁTICA DO SISTEMA
 // ======================================
+// Em toda página menos o login: a cada 2 min e ao voltar para a aba compara VERSAO_SISTEMA com a do
+// helpers.js publicado; se mudou, renova os arquivos no navegador e recarrega. Espera se houver
+// janela aberta, trabalho não salvo ou uso no último minuto (mostra aviso com "Atualizar agora").
+// Carregar depois de helpers.js. Na agenda, também espera a fila do que foi feito sem internet
+// terminar de subir (enviandoFilaOffline).
+//
 // Publicou versão nova: cada página aberta percebe sozinha, renova os arquivos
 // guardados no navegador (o GitHub Pages manda guardar por 10 minutos, é por isso
 // que era preciso CTRL+SHIFT+R) e recarrega. Se a pessoa estiver no meio de algo,

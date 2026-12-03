@@ -1,11 +1,10 @@
 // ======================================
 // AGENDA - USAR PATRIMÔNIO DA LUPA
 // ======================================
-// Botão "Usar" em cada máquina da lupa (agenda-estoque.js): grava o patrimônio
-// no agendamento com um clique. Só o modelo (WAE18) é preenchido direto; um
-// patrimônio já definido pergunta antes de trocar; com vários equipamentos a
-// pessoa escolhe qual trocar; máquina em outra demanda passa pelo alerta de
-// agenda-conflitos.js. Carregar depois de agenda-conflitos.js.
+// Botão "Usar" em cada máquina da lupa: grava o patrimônio no agendamento com um clique. Só o
+// modelo preenche direto; patrimônio definido pergunta antes de trocar; com vários equipamentos a
+// pessoa escolhe qual trocar; máquina em outra demanda passa pelo alerta. Coleta, cancelado e
+// concluído não têm o botão. Carregar depois de agenda-conflitos.js.
 
 // evita gravar duas vezes com clique duplo
 let usandoPatrimonio = false;

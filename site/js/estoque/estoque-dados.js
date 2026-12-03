@@ -2,7 +2,6 @@
 // ESTOQUE - SUPABASE E FILIAL
 // ======================================
 // Carregar resumo publicado e trocar de filial.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // CARREGAR RESUMO PUBLICADO (Supabase)

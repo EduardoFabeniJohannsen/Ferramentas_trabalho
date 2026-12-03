@@ -1,7 +1,17 @@
 // ======================================
 // AGENDA - TROCA DE CONTRATO
 // ======================================
-// A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental. Junta a entrega/coleta e a transferência entre obras: dois contratos (a Referência da coleta é a do contrato que termina; Cliente, proposta, período, a Referência de sempre e o faturamento são do contrato novo) e dois locais de cliente (local de coleta e local de entrega, cada um com o seu contato). O frete tem duas partes, a da coleta e a da entrega, cada uma paga pelo seu cliente ou por nós, e os e-mails de faturamento são de cada cliente (agenda-troca-contrato-frete.js). Fica só no Transportador (não sai da W Rental), não entra na 📦 Demanda e, nas movimentações, conta com as transferências (fora do saldo); reserva a máquina no estoque e o ↩️ cria a coleta dela no cliente novo, de volta para a W Rental. Aqui ficam os nomes dos campos do formulário nesse tipo e os valores da coleta do ↩️. Carregar antes de agenda-init.js.
+// A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental. Junta a
+// entrega/coleta e a transferência entre obras: dois contratos (a Referência da coleta é a do
+// contrato que termina; Cliente, proposta, período, a Referência de sempre e o faturamento são do
+// contrato novo) e dois locais de cliente (local de coleta e local de entrega, cada um com o seu
+// contato). Fica só no Transportador (não sai da W Rental), não entra na 📦 Demanda e, nas
+// movimentações, conta com as transferências (fora do saldo); reserva a máquina no estoque e o ↩️
+// cria a coleta dela no cliente novo, de volta para a W Rental. O frete tem duas partes, a da
+// coleta e a da entrega, cada uma paga pelo seu cliente ou por nós, e os e-mails de faturamento são
+// de cada cliente (agenda-troca-contrato-frete.js). Aqui ficam os nomes dos campos do formulário
+// nesse tipo, o aviso do que é de cada contrato e os valores da coleta do ↩️ (com o frete da
+// entrega). Carregar antes de agenda-init.js.
 
 function ehTrocaContrato(item){
 

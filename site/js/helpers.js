@@ -1,8 +1,10 @@
 // ======================================
 // HELPERS GERAIS
 // ======================================
-// Versão do sistema, $, criar(), semAcento(), datas, formatadores, copiar(), mostrarToast() e preferências salvas no navegador.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Versão do sistema (VERSAO_SISTEMA), $, criar() (cria elemento com classe e texto), semAcento()
+// (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
+// salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), formatadores,
+// copiar() e mostrarToast().
 
 // ======================================
 // VERSÃO DO SISTEMA

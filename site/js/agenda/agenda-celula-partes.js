@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - PEÇAS DAS CÉLULAS
 // ======================================
-// Bloco de local, seletor de status, célula com a coluna e nome da máquina.
+// Peças das células: bloco de local, seletor de status, célula com a coluna e nome da máquina.
 
 // local de entrega/retirada: nome e endereço completo na mesma linha
 // (pra gastar pouca altura) e o link embaixo, se tiver

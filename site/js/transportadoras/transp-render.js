@@ -1,7 +1,9 @@
 // ======================================
 // TRANSPORTADORAS - DESENHO DA LISTA
 // ======================================
-// Seleção da transportadora, abas, cartões de veículos e motoristas e recarga.
+// Seleção da transportadora (inclui "Todas as transportadoras": lista tudo com o nome da
+// transportadora no cartão; cadastrar novo e excluir transportadora ficam desativados), abas,
+// cartões de veículos e motoristas (admin: editar/excluir; só leitura: 👁 ver) e recarga.
 
 function criarBotao(texto, titulo, classe, aoClicar){
 

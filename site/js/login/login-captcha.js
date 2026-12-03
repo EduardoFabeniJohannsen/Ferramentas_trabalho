@@ -1,6 +1,13 @@
 // ======================================
 // LOGIN - CAPTCHA (Cloudflare Turnstile)
 // ======================================
+// Captcha do login (Cloudflare Turnstile, quase sempre invisível): carrega o script da Cloudflare,
+// guarda o token (vale uma tentativa; renovarCaptcha pede outro) e avisa se não carregou. O Entrar
+// espera o token (até 12 s; no celular a verificação demora); se não vier, mostra a caixinha da
+// Cloudflare e o motivo (código do erro, navegador sem suporte). `TURNSTILE_SITE_KEY` vazia = sem
+// captcha. Para ligar: 1) publicar com a chave do site; 2) ligar no Supabase (Authentication →
+// Attack Protection → Captcha, com a chave secreta). Ligar no Supabase antes trava o login.
+//
 // Barra robôs que testam senhas em massa. Quase sempre invisível: só aparece
 // a caixinha quando a Cloudflare desconfia. O Supabase confere o token no login
 // (Authentication -> Attack Protection -> Captcha, com a chave secreta).

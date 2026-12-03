@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - FILTRO DE TIPO (só no transportador)
 // ======================================
+// Filtro de tipo com caixinhas, igual ao de status (só no transportador): marca a combinação que
+// quiser ver (ex: Entrega + Coleta). Os tipos desmarcados ficam salvos por usuário (agendaTipos).
+//
 // Igual ao de status: no botão "Tipos" vem a lista com caixinhas e dá para
 // marcar a combinação que quiser ver (ex: Entrega + Coleta). Os tipos
 // desmarcados ficam salvos por usuário neste navegador (agendaTipos).

@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - LINHAS
 // ======================================
-// Cada linha da tabela: usuário e aparelho, cliente (cidade, período, frete), equipamentos com tabela → valor final e % de desconto, total, configurações ativadas e a mensagem (ver e 📋 copiar). Nada entra como HTML.
-// Carregar depois de copiadas-dados.js.
+// Cada linha da tabela: usuário e aparelho, cliente (cidade, período, frete), equipamentos com
+// tabela → valor final e % de desconto, total, configurações ativadas e a mensagem (ver e 📋
+// copiar). Nada entra como HTML.
 
 function moedaAdmin(valor){
 

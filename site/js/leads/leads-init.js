@@ -1,7 +1,7 @@
 // ======================================
 // LEADS - INIT
 // ======================================
-// Descobre quem está logado, liga os eventos e carrega. Sempre o ÚLTIMO script da página.
+// Descobre quem está logado, liga os eventos e carrega. Sempre o último script da página.
 
 // ======================================
 // INIT

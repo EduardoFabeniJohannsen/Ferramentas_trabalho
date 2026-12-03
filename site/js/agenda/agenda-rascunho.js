@@ -2,7 +2,6 @@
 // AGENDA - RASCUNHO DO FORMULÁRIO
 // ======================================
 // Guarda no navegador o que foi digitado e não salvo.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // RASCUNHO DO FORMULÁRIO

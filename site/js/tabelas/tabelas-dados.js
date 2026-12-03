@@ -2,7 +2,6 @@
 // TABELAS - DADOS
 // ======================================
 // tratarValor() e carregarLinhasTabela().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // TRATAR VALOR DIGITADO

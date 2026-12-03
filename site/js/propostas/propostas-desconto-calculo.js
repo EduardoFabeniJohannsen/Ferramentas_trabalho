@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS - DESCONTO (cálculo)
 // ======================================
-// Cálculo por %, valor desejado ou total com seguro (a conta do total fica em propostas-desconto-total-seguro.js) e eventos de input. As contas aparecem no Resumo da proposta (propostas-resumo.js).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Cálculo por %, valor desejado ou total com seguro (a conta do total fica em
+// propostas-desconto-total-seguro.js) e eventos de input. O bloco só guarda o valor final;
+// desconto, seguro, diária e totais aparecem no Resumo da proposta (propostas-resumo.js).
 
 // Valor de tabela e valor desejado são de um período, de todas as máquinas
 // da linha. O bloco só guarda o valor final (dataset.valorFinal): desconto,

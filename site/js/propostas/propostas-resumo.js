@@ -1,7 +1,12 @@
 // ======================================
 // PROPOSTAS - RESUMO DA PROPOSTA
 // ======================================
-// Card "Resumo da proposta" (no PC na coluna do meio; no celular logo depois do Calcular Desconto): todas as contas num lugar só, iguais às da Proposta Zap. Por equipamento: tabela, desconto (de um período só, como é lançado no Zoho; em vermelho acima do limite, que cai com o total de máquinas da proposta: 1 = 20%, 2 = 18%, 3 = 15%, 4 = 10%, 5 = 5%, 6 ou mais = 2%; com o 📋 que copia no formato do Zoho), locação, seguro, máquina + seguro e diária. Depois o frete e o valor final (propostas-resumo-frete.js). Os outros cards ficam só com os campos.
+// Card "Resumo da proposta" (no PC na coluna do meio; no celular logo depois do Calcular Desconto):
+// todas as contas num lugar só, iguais às da Proposta Zap. Por equipamento: tabela, desconto (de 1
+// período, como vai no Zoho: com 12 períodos, o de um; em vermelho acima do limite, que cai com o
+// total de máquinas da proposta: 1 = 20%, 2 = 18%, 3 = 15%, 4 = 10%, 5 = 5%, 6 ou mais = 2%),
+// locação, seguro, máquina + seguro e diária. Depois o frete (locação complementar ou
+// terceirizado), o valor final e a diária da proposta. Os outros cards ficam só com os campos.
 
 // desconto acima do limite (em %) fica em vermelho, com destaque. O limite cai
 // conforme o total de máquinas da proposta (somando as quantidades de todas as

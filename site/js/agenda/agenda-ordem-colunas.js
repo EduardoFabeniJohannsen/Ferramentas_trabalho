@@ -1,12 +1,12 @@
 // ======================================
 // AGENDA - ORDENAR CLICANDO NO TÍTULO (só no transportador)
 // ======================================
-// Como no Excel: clicar no título de uma coluna ordena por ela (▲), de novo
-// inverte (▼) e na terceira volta para a ordem normal (por data e horário).
-// Horário ▼ = dias mais recentes primeiro, ainda separados por dia. Qualquer
-// outra coluna ordena a lista inteira (sem a separação por dia; a data aparece
-// junto do horário). Vazio fica sempre no fim. O empate segue a ordem normal.
-// Fica salvo por usuário. Carregar depois de agenda-ordem.js e antes de agenda-init.js.
+// Só no transportador: clicar no título de uma coluna ordena por ela (▲), de novo inverte (▼) e na
+// terceira volta à ordem normal (data e horário). Horário ▼ = dias mais recentes primeiro, ainda
+// separados por dia; outra coluna ordena a lista inteira, sem a separação por dia, com a data em
+// cima do horário. Vazio fica no fim; o empate segue a ordem normal. A linha da contagem avisa
+// ("Ordenado por...") e tem o ↺ Ordem normal. Salva por usuário (`agendaOrdemColuna`). Carregar
+// depois de agenda-ordem.js.
 
 const CHAVE_AGENDA_ORDEM_COLUNA = "agendaOrdemColuna";
 

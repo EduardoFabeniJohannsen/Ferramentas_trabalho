@@ -1,7 +1,9 @@
 // ======================================
 // ANÁLISE DE FRETES - TELA
 // ======================================
-// Desenha tudo a partir dos agendamentos carregados e dos filtros (o resumo do topo fica em analise-resumo.js): a tabela por transportadora com a parte de cada uma, o gráfico de viagens (com os números em tabela), a comparação por cidade e o frete por modelo.
+// Desenha tudo a partir dos agendamentos carregados e dos filtros: o resumo (fretes, valor, nosso
+// custo, médias e viagens por dia), a tabela por transportadora com a parte de cada uma, o gráfico
+// de viagens (com os números em tabela), a comparação por cidade e o frete por modelo.
 
 // ======================================
 // TABELAS

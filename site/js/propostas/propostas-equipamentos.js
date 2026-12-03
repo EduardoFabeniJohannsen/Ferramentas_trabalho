@@ -2,7 +2,6 @@
 // PROPOSTAS - EQUIPAMENTOS
 // ======================================
 // obterEquipamentos(), adicionar/remover linha e eventos.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // PEGAR EQUIPAMENTOS

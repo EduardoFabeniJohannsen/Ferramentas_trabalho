@@ -2,7 +2,6 @@
 // PROPOSTAS - AVISOS E LISTAS DE SUGESTÃO
 // ======================================
 // Avisos de falha/offline e datalists de equipamentos e cidades.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // AVISOS DO CARREGAMENTO

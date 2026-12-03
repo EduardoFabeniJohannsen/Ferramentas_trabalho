@@ -1,8 +1,14 @@
 // ======================================
 // AGENDA - TRANSFERÊNCIA ENTRE UNIDADES
 // ======================================
-// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece na expedição como uma entrega (só a que sai de Itajaí: saiDeItajai, que vale para todos os tipos da expedição; a que vem de outra unidade fica só no Transportador), mas não tem faturamento. No formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. Carregar depois de js/unidades-wrental.js e antes de agenda-init.js.
-// (A transferência entre obras continua com o valor "Transferência" de sempre.)
+// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece
+// na expedição como uma entrega (só a que sai de Itajaí), mas não tem faturamento. saiDeItajai(): a
+// expedição é a da W Rental Itajaí, então só entra o que sai de lá, em todos os tipos da expedição
+// (retirada vazia ou "W Rental" = Itajaí; outra unidade ou uma obra fica só no Transportador). No
+// formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de
+// retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. A lista
+// das unidades fica em `js/unidades-wrental.js` (o mapa da Minhas entregas também usa). Carregar
+// depois de js/unidades-wrental.js e antes de agenda-init.js.
 
 // A lista das unidades, a de saída padrão, nomeUnidade() e unidadePorCidade()
 // ficam em js/unidades-wrental.js (o mapa da Minhas entregas também usa).

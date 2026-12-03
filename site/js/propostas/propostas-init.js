@@ -1,8 +1,8 @@
 // ======================================
 // PROPOSTAS - INIT
 // ======================================
-// Carrega tabelas e liga eventos. Sempre o ÚLTIMO script da página.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Carrega tabelas e liga eventos. Sempre o ÚLTIMO script da página. Lê ?cliente= e ?cidade= (vindos
+// de leads.html) depois do cache e limpa o endereço.
 
 // ======================================
 // INIT

@@ -1,8 +1,10 @@
 // ======================================
 // WEG - TEXTO PARA O E-MAIL
 // ======================================
+// Texto para mandar junto com o print por e-mail (botão "Copiar texto do e-mail" ao lado do
+// documento): saudação pelo horário, nome das máquinas escolhidas e dados para confirmação.
+//
 // Texto copiado para enviar junto com o print por e-mail.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // TEXTO DO E-MAIL (botão ao lado do documento)

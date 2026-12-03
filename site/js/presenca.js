@@ -1,6 +1,13 @@
 // ======================================
 // PRESENÇA - QUEM ESTÁ USANDO O SISTEMA
 // ======================================
+// Em toda página menos o login: informa pelo canal de presença do Supabase em qual página a pessoa
+// está e se está usando, parada (2 min sem mexer) ou com a aba em segundo plano. Vai o id, a
+// página, o estado, o aparelho (pelo navegador; no Android o modelo vem do Chrome) e a cidade
+// aproximada pelo IP (get.geojs.io, guardada 6 h no navegador); não grava nada no banco. Também tem
+// o texto do aparelho para as telas do admin (TEXTO_TIPO_APARELHO, textoAparelhoOnline). Carregar
+// depois de helpers.js e auth-guard.js.
+//
 // Cada página aberta informa em qual página a pessoa está e se está usando,
 // parada ou com a aba em segundo plano. O painel do admin (admin-online.js) lê
 // isso. Não fica nada gravado: fechou a página, some. Vai o id do usuário, a

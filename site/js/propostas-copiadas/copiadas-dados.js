@@ -1,6 +1,9 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - DADOS
 // ======================================
+// Carrega cada "Copiar Proposta Zap" dos últimos 90 dias (até 500; propostas-registro.js grava e só
+// o admin lê, pelo RLS), a contagem ("3 de 40" filtrando) e o aviso de lista vazia.
+//
 // Carrega cada "Copiar Proposta Zap" dos últimos 90 dias (até 500; propostas-registro.js grava; lê o admin e quem tem o acesso "propostas-copiadas", pela policy com tem_acesso), a contagem ("3 de 40" filtrando) e o aviso de lista vazia.
 // Os filtros ficam em copiadas-filtros.js, as linhas em copiadas-linhas.js e o
 // desconto médio por usuário em copiadas-descontos.js. As funções terminam em

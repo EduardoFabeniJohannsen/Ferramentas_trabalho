@@ -1,0 +1,180 @@
+// Apoio dos testes de página (feito para a agenda): o Supabase simulado (banco de mentira
+// com as linhas de cada tabela, que guarda o que foi gravado), o login falso, o servidor das
+// páginas de site/ e as funções de sempre (conferir, salvar, último gravado, linha da tabela).
+// Nada aqui toca o Supabase de produção. Uso:
+//
+//   const { abrirPagina, dia } = require("./apoio-agenda.js");
+//   const linhas = [{ id: 1, tipo: "Entrega", data: dia(0), plataforma: "WTE16R010", ... }];
+//   abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, salvar, ultimoGravado }) => {
+//       confere("abre", await pagina.isVisible("tr.ag-item"));
+//   });
+//
+// O nome da página fica escrito no teste ("agenda.html"): o `npm test -- --mudados` liga o
+// teste à página por ele. No fim, confere sozinho que não houve erro na página, fecha o
+// Chrome e mostra "todos ok" ou quantas falhas.
+const { chromium } = require("playwright-core");
+const fs = require("fs");
+const path = require("path");
+
+const raiz = path.resolve(__dirname, "..", "site");
+const saida = path.join(__dirname, "capturas");
+fs.mkdirSync(saida, { recursive: true });
+
+const TIPOS_ARQUIVO = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2" };
+
+// erros do console que não contam (arquivo de propósito ausente, valor salvo quebrado de propósito)
+const ERROS_IGNORADOS = /404|ERR_FAILED|Valor salvo inválido/;
+
+// tabelas que toda página da agenda lê
+const TABELAS_PADRAO = { transportadoras: [{ id: 1, nome: "Trans A" }] };
+
+
+// data de hoje + n dias, como o banco guarda (2026-12-03)
+const dia = (n) => {
+    const data = new Date();
+    data.setDate(data.getDate() + n);
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
+};
+
+
+// caminho de uma imagem em testes/capturas/
+const captura = (nome) => path.join(saida, nome);
+
+
+// o supabase-js trocado por este: select devolve as linhas da tabela (a 2ª página vem
+// vazia), insert/update devolvem a linha gravada e guardam tudo em window.__gravados
+// ({ tabela, modo, dados }); o que o storage apaga vai para window.__removidos
+const clienteFalso = (tabelas) => `
+window.__gravados = [];
+window.__removidos = [];
+window.supabase = { createClient(){
+    const tabelas = ${JSON.stringify(tabelas)};
+    const consulta = (tabela) => {
+        let inicio = 0;
+        let gravando = null;
+        let modo = "";
+        const q = new Proxy(function(){}, {
+            get(_, nome){
+                if(nome === "then"){
+                    if(gravando){
+                        const original = (tabelas[tabela] || []).find(l => l.id === gravando.id) || {};
+                        const linha = { ...original, id: 99, ...gravando };
+                        if(gravando.id) linha.id = gravando.id;
+                        return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
+                    }
+                    const data = inicio !== 0 ? [] : (tabelas[tabela] || []);
+                    return (ok) => ok({ data, error: null, count: data.length });
+                }
+                if(nome === "range") return (a) => { inicio = a; return q; };
+                if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };
+                if(nome === "eq") return (coluna, valor) => { if(gravando && coluna === "id") gravando.id = valor; return q; };
+                return () => q;
+            }
+        });
+        return q;
+    };
+    return {
+        from: consulta,
+        rpc: async () => ({ data: null, error: null }),
+        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
+        auth: {
+            getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
+            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
+        },
+        storage: { from: () => ({
+            remove: async (caminhos) => { window.__removidos.push(...caminhos); return { data: null, error: null }; },
+            upload: async () => ({ data: null, error: null }),
+            createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null })
+        }) }
+    };
+}};`;
+
+
+// o auth-guard.js trocado por este: usuário logado, com acesso a tudo, sem ser admin
+const AUTH_FALSO = `
+function ehAdmin(){ return Promise.resolve(false); }
+function temAcesso(){ return true; }
+function temFilial(){ return true; }
+function existeLoginSalvo(){ return true; }
+function carregarPerfil(){ return Promise.resolve({}); }
+function fazerLogout(){}
+function recursoDaPagina(){ return "agenda"; }
+function nomeArquivoAtual(){ return "agenda.html"; }`;
+
+
+// abre a página com o banco de mentira e roda o corpo do teste. tabelas: { agendamentos: [...] }
+// (transportadoras tem a "Trans A" se não vier). opcoes: esperar (seletor que mostra que a
+// página carregou; na agenda, "tr.ag-item"), largura e altura da janela.
+// O corpo recebe { pagina, contexto, confere, erros, dialogos, ultimoGravado, quantosGravados,
+// visivel, salvar, linhaDe }. Os diálogos (confirm/alert) são aceitos e guardados em dialogos.
+function abrirPagina(arquivo, tabelas, corpo, opcoes = {}){
+
+    const esperar = opcoes.esperar ?? (arquivo === "agenda.html" ? "tr.ag-item" : "body");
+
+    let navegador = null;
+
+    let falhas = 0;
+
+    const confere = (nome, ok, extra) => {
+        if(!ok) falhas++;
+        console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
+    };
+
+    return (async () => {
+
+        navegador = await chromium.launch({ channel: "chrome", headless: true });
+        const contexto = await navegador.newContext({ viewport: { width: opcoes.largura || 1500, height: opcoes.altura || 1000 } });
+        const supabaseFalso = clienteFalso({ ...TABELAS_PADRAO, ...tabelas });
+        await contexto.route("**/*", (rota) => {
+            const url = new URL(rota.request().url());
+            if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: supabaseFalso });
+            if(url.hostname !== "agenda.test") return rota.abort();
+            if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: AUTH_FALSO });
+            const caminho = path.join(raiz, decodeURIComponent(url.pathname));
+            if(!fs.existsSync(caminho)) return rota.fulfill({ status: 404, body: "" });
+            return rota.fulfill({ contentType: TIPOS_ARQUIVO[path.extname(caminho)] || "text/plain", body: fs.readFileSync(caminho) });
+        });
+
+        const pagina = await contexto.newPage();
+        const erros = [];
+        const dialogos = [];
+        pagina.on("pageerror", e => erros.push(e.message));
+        pagina.on("console", m => { if(m.type() === "error" && !ERROS_IGNORADOS.test(m.text())) erros.push(m.text()); });
+        pagina.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
+        await pagina.goto(`http://agenda.test/${arquivo}`);
+        await pagina.waitForSelector(esperar);
+        await pagina.waitForTimeout(50);
+
+        const gravadosDe = (tabela) => pagina.evaluate((nome) => window.__gravados.filter(g => g.tabela === nome), tabela);
+
+        await corpo({
+            pagina,
+            contexto,
+            confere,
+            erros,
+            dialogos,
+            // o último insert/update da tabela: { tabela, modo, dados } (dados com os nomes do banco)
+            ultimoGravado: async (tabela = "agendamentos") => (await gravadosDe(tabela)).pop(),
+            quantosGravados: async (tabela = "agendamentos") => (await gravadosDe(tabela)).length,
+            visivel: (seletor) => pagina.isVisible(seletor),
+            // clica no Salvar do formulário da agenda e espera gravar
+            salvar: async () => { await pagina.click("#btnSalvarAgenda"); await pagina.waitForTimeout(200); },
+            // a linha da agenda com esse patrimônio (ou outro texto do título)
+            linhaDe: (texto) => pagina.locator("tr.ag-item", { has: pagina.locator(`.ag-titulo:has-text("${texto}")`) })
+        });
+
+        confere("sem erros na página", erros.length === 0, erros);
+
+        await navegador.close();
+        console.log(falhas ? `${falhas} falha(s)` : "todos ok");
+        process.exitCode = falhas ? 1 : 0;
+
+    })().catch(async erro => {
+        console.error(erro);
+        await navegador?.close();
+        process.exitCode = 1;
+    });
+}
+
+
+module.exports = { abrirPagina, dia, captura };

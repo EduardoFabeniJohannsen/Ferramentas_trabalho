@@ -1,8 +1,7 @@
 // ======================================
 // ESTOQUE - DESENHO DO RESUMO
 // ======================================
-// HTML dos cards de status e avisos.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// HTML dos cards de status e avisos (um aviso por linha).
 
 // ======================================
 // DESENHAR RESUMO

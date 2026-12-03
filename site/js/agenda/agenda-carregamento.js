@@ -1,16 +1,13 @@
 // ======================================
 // AGENDA - CARREGAR EM OUTRO DIA
 // ======================================
-// A máquina carrega num dia e é entregue em outro (ex: carrega dia 10 às
-// 17:00 e entrega dia 11 às 08:00). Vale para os tipos da expedição
-// (entrega, troca e transferência entre unidades): colunas data_carregamento
-// e horario_carregamento. A data e o horário de sempre continuam sendo os da
-// entrega.
-// - Expedição: o agendamento aparece no dia e no horário do carregamento
-//   (é quando a expedição trabalha), com a entrega embaixo do horário.
-// - Transportador: fica no dia da entrega, com o carregamento embaixo.
-// - Zap: "Data coleta" / "Data entrega" (agenda-zap.js).
-// Carregar depois de agenda-utils.js e antes de agenda-init.js.
+// Carregar em outro dia: a máquina carrega num dia e é entregue em outro (colunas
+// `data_carregamento` e `horario_carregamento`; `data` e `horario` continuam sendo os da entrega).
+// Só nos tipos da expedição. Na expedição o agendamento aparece no dia e no horário do carregamento
+// (grupos do dia, ordem e filtro de datas usam dataDaTela/horarioDaTela), com a entrega embaixo do
+// horário; no transportador fica no dia da entrega, com o carregamento embaixo. O Zap sai com "Data
+// coleta" e "Data entrega". Sem carregamento, as colunas nem vão para o banco. Carregar depois de
+// agenda-utils.js e antes de agenda-init.js.
 
 
 // o agendamento carrega antes do dia da entrega

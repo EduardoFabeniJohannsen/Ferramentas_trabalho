@@ -1,8 +1,7 @@
 // ======================================
 // TABELAS - EDITOR (admin)
 // ======================================
-// Linhas editáveis, salvar, adicionar e excluir.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Linhas editáveis, salvar, adicionar e excluir (admin).
 
 function criarLinhaTabela(config, linha){
 

@@ -1,7 +1,8 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - INIT
 // ======================================
-// Ligações iniciais e a primeira carga. Sempre o ÚLTIMO script da página. Quem não tem o acesso "propostas-copiadas" (marcado no Admin) já foi mandado embora pelo auth-guard.js.
+// Ligações iniciais e a primeira carga. Sempre o ÚLTIMO script da página. Quem não é admin já foi
+// mandado embora pelo auth-guard.js.
 
 (function init(){
 

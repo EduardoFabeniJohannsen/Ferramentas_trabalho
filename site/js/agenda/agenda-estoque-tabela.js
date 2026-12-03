@@ -1,7 +1,8 @@
 // ======================================
 // AGENDA - CONSULTA AO ESTOQUE: TABELA
 // ======================================
-// Data da publicação, máquinas de cada filial e a tabela da janela.
+// Consulta ao estoque: data da publicação (destaque se antiga), máquinas de cada filial e a tabela
+// da janela.
 
 // "há 40 minutos", "há 15 horas", "há 1 dia e 3 horas"
 function tempoDesde(milissegundos){

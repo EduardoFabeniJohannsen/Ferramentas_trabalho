@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - PEDIDO DE COMPRA
 // ======================================
+// Pedido de compra (sim/não, número, PDF até 5 MB). Com PDF anexado o Sim/Não fica travado até
+// apagar o PDF.
+//
 // Pedido de compra (sim/não), número e PDF do pedido, no formulário da
 // entrega: controles, anexar/apagar e leitura na hora de salvar. O envio
 // do PDF para o Supabase fica em agenda-pedido-pdf.js. Precisa vir

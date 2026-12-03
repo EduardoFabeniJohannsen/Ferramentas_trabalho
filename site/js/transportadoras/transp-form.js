@@ -1,7 +1,8 @@
 // ======================================
 // TRANSPORTADORAS - FORMULÁRIOS
 // ======================================
-// Campos, máscara de CPF, abrir/fechar o modal e salvar (veículo e motorista ficam em transp-form-veiculo.js e transp-form-motorista.js).
+// Campos, máscara de CPF, abrir/fechar o modal (só leitura: campos travados e sem Salvar) e salvar
+// (veículo e motorista ficam em transp-form-veiculo.js e transp-form-motorista.js).
 
 function criarCampoForm(rotulo, id, valor, extras, largo){
 

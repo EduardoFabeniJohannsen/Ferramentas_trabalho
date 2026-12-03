@@ -1,7 +1,14 @@
 // ======================================
 // AGENDA - OUTROS CONTRATOS (coleta)
 // ======================================
-// Coleta de mais de uma proposta no mesmo lugar: 1 cliente com 2 contratos, ou 2 clientes. O primeiro contrato são os campos de sempre (Cliente, Nº da proposta, Período); cada outro é uma linha (cliente, proposta, período), guardada no campo escondido agOutrosContratos e na coluna outros_contratos (lista). As máquinas continuam numa lista só. Na mensagem do Zap vai uma referência por contrato; na lista, os clientes juntos ("Alfa + Beta") e as propostas ("712804 / 713000"). Só na coleta: em outro tipo o bloco some e não conta.
+// Coleta de mais de uma proposta no mesmo lugar: 1 cliente com 2 contratos, ou 2 clientes. O
+// primeiro contrato são os campos de sempre (Cliente, Nº da proposta, Período); cada outro é uma
+// linha (cliente, proposta, período), guardada no campo escondido agOutrosContratos e na coluna
+// outros_contratos (lista). As máquinas continuam numa lista só. Na mensagem do Zap vai uma
+// referência por contrato; na lista, os clientes juntos ("Alfa + Beta") e as propostas ("712804 /
+// 713000"). Só na coleta: em outro tipo o bloco some e não conta. Entrega/coleta e troca de
+// contrato: no Zap saem as duas referências digitadas, a da coleta e a da entrega
+// (`agenda-entrega-coleta.js`).
 
 const TIPO_COM_OUTROS_CONTRATOS = "Coleta";
 

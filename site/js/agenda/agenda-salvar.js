@@ -1,8 +1,12 @@
 // ======================================
 // AGENDA - SALVAR E EXCLUIR
 // ======================================
-// salvarAgendamento(), concluirAgendamento() (botão ✅) e excluirAgendamento().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// salvarAgendamento() (os filtros de status e datas ficam como estavam; se o salvo ficou escondido,
+// o aviso diz por quê), concluirAgendamento() (botão ✅: marca Concluído e sai da expedição, sem
+// excluir) e excluirAgendamento() (manda para a lixeira; o PDF do pedido fica até apagar de vez).
+// Sem internet: fica no aparelho e o aviso diz (textoSalvoOffline); anexar ou apagar o PDF do
+// pedido só com internet. Contato no local de coleta: só na transferência entre obras
+// (conferirContatoColeta).
 
 async function salvarAgendamento(){
 

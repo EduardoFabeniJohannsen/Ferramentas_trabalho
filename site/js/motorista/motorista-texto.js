@@ -1,7 +1,12 @@
 // ======================================
 // MINHAS ENTREGAS - OS TEXTOS
 // ======================================
-// Só textos, sem tela, para a página do motorista (motorista.html): o título de cada dia ("Hoje · 27/11 · Sexta-feira"), o horário (CONFIRMAR vira "A confirmar"), os dois locais como no Zap (vazio = W Rental: a saída da entrega e da troca, a chegada da coleta), o link do mapa (o do agendamento ou a busca do endereço no Google Maps), os telefones do contato (para ligar e para o WhatsApp) e o carregamento em outro dia. Carregar depois de agendamento-comum.js.
+// Só textos, sem tela, para a página do motorista (motorista.html): o título de cada dia ("Hoje ·
+// 27/11 · Sexta-feira"), o horário (CONFIRMAR vira "A confirmar"), os dois locais como no Zap
+// (vazio = W Rental: a saída da entrega e da troca, a chegada da coleta), o link do mapa (o do
+// agendamento ou a busca do endereço no Google Maps), os telefones do contato (para ligar e para o
+// WhatsApp) e o carregamento em outro dia. O local "W Rental" é o ehLocalWR do
+// `agendamento-comum.js`. Carregar depois de agendamento-comum.js.
 
 
 const LOCAL_W_RENTAL_MOTORISTA = "W Rental";

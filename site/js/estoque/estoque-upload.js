@@ -2,7 +2,6 @@
 // ESTOQUE - UPLOAD E PUBLICAÇÃO
 // ======================================
 // Ler o Excel, prévia e publicar.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // UPLOAD (lê o Excel e mostra a prévia)

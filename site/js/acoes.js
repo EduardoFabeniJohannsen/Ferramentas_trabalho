@@ -1,6 +1,14 @@
 // ======================================
 // AÇÕES DOS BOTÕES (no lugar do onclick)
 // ======================================
+// Em toda página, logo depois do supabase-js: no lugar de onclick/onchange/oninput (que a CSP
+// bloqueia), os elementos dizem o nome da função: `data-clique` (com `data-arg` para um argumento,
+// número/true/false viram valor; `data-elemento` passa o próprio botão), `data-clique-fora` (só o
+// clique no fundo do modal), `data-mudanca` (change) e `data-entrada` (input). A função precisa ser
+// uma `function` (fica em window); o teste-paginas confere. Clique antes de os scripts terminarem
+// de chegar (a página aparece antes do auth-guard esconder) roda no DOMContentLoaded, em vez de se
+// perder.
+//
 // A política de segurança das páginas (CSP, no <head>) não deixa rodar código
 // escrito dentro do HTML: onclick="..." e <script> sem arquivo ficam bloqueados.
 // Assim, se um dia entrar código estranho num texto salvo, ele não roda.

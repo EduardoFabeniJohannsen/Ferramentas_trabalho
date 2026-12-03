@@ -1,7 +1,11 @@
 // ======================================
 // ANÁLISES - O QUE É COMUM
 // ======================================
-// O que a Análise de fretes e a Análise de movimentações usam: a busca dos agendamentos do período (de 1000 em 1000, sem a lixeira), os atalhos de período, as faixas do gráfico (um dia, ou uma semana no período longo), os formatos de número e as peças da tela (cartão do resumo, célula, tabela vazia e o desenho das colunas em SVG).
+// O que a Análise de fretes e a Análise de movimentações usam: a busca dos agendamentos do período
+// (de 1000 em 1000, sem a lixeira), os atalhos de período, as faixas do gráfico (um dia, ou uma
+// semana no período longo), os formatos de número e as peças da tela (cartão do resumo, célula,
+// tabela vazia e o desenho das colunas em SVG). Fica direto em js/ porque duas páginas usam (como o
+// agendamento-comum.js); carregar depois dele.
 
 const TAMANHO_PAGINA_ANALISE = 1000;
 

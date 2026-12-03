@@ -49,8 +49,11 @@ try{
 
     fs.mkdirSync(path.join(copia, "js", "area"), { recursive: true });
 
-    fs.writeFileSync(path.join(copia, "js", "comum.js"), "// ===\n// COMUM\n// ===\n// Texto do cabeçalho.\nfunction a(){}\nasync function b(){}\nconst c = (x) => x;\nconst d = async () => 1;\nconst E = 5;\n");
-    fs.writeFileSync(path.join(copia, "js", "area", "grande.js"), "\n".repeat(400));
+    // cabeçalho em duas linhas, com um segundo parágrafo (depois do "//" sozinho) que fica só no arquivo
+    fs.writeFileSync(path.join(copia, "js", "comum.js"), "// ===\n// COMUM\n// ===\n// Texto do\n//   cabeçalho.\n//\n// Detalhe só do arquivo.\n\nfunction a(){}\nasync function b(){}\nconst c = (x) => x;\nconst d = async () => 1;\nconst E = 5;\n");
+    // sem descrição; 301 linhas de código, e as em branco e os comentários não contam
+    fs.writeFileSync(path.join(copia, "js", "area", "grande.js"), "// ===\n// GRANDE\n// ===\n" + "x();\n".repeat(301) + "\n".repeat(50) + "// nota\n/* bloco\n   de comentário */\n");
+    fs.writeFileSync(path.join(copia, "js", "area", "pequeno.js"), "// ===\n// PEQUENO\n// ===\n// Cabe.\n\n" + "\n// comentário\ny();\n".repeat(299) + "/* a */ z();\n");
     fs.writeFileSync(path.join(copia, "pagina.html"), '<link rel="stylesheet" href="css/style.css">\n<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.0"></script>\n<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>\n<script src="js/comum.js"></script>\n<script src="js/area/grande.js"></script>\n');
     fs.writeFileSync(path.join(copia, "nova.html"), '<script src="js/comum.js"></script>\n');
 
@@ -71,11 +74,14 @@ try{
     confere("gerador: ordem da página", novo.includes("**pagina.html** — Página\n- CSS: style\n- JS: [SheetJS 0.18.5/CDN] → comum → grande\n"));
     confere("gerador: página apagada sai", !novo.includes("apagada.html"));
     confere("gerador: página nova entra", novo.includes("**nova.html** — (sem descrição)"));
-    confere("gerador: mantém a descrição escrita à mão", novo.includes("- `comum.js` (9 linhas): Descrição à mão.\n"));
+    confere("gerador: a descrição é o 1º parágrafo do cabeçalho (o que estava no mapa não vale)", novo.includes("- `comum.js` (13 linhas, 5 de código): Texto do cabeçalho.\n"));
     confere("gerador: lista só funções", novo.includes("  - a, b, c, d\n"));
-    confere("gerador: arquivo novo usa o cabeçalho ou avisa", novo.includes("- `grande.js` (400 linhas): (sem descrição)"));
+    confere("gerador: arquivo sem cabeçalho avisa", novo.includes("- `grande.js` (357 linhas, 301 de código): (sem descrição)"));
     confere("gerador: arquivo apagado sai", !novo.includes("removido.js"));
-    confere("gerador: lista os grandes", novo.includes("crescerem): `grande.js` (400)."));
+    confere("gerador: lista os grandes, só pelas linhas de código", novo.includes("crescerem): `grande.js` (301).") && novo.includes("- `pequeno.js` (903 linhas, 300 de código): Cabe."));
+    fs.rmSync(path.join(copia, "js", "area", "grande.js"));
+    confere("gerador: sem arquivo grande, diz nenhum", gerarMapa(copia, novo).includes("comentários; sugerir divisão antes de crescerem): nenhum."));
+    fs.writeFileSync(path.join(copia, "js", "area", "grande.js"), "// ===\n// GRANDE\n// ===\n" + "x();\n".repeat(301) + "\n".repeat(50) + "// nota\n/* bloco\n   de comentário */\n");
     confere("gerador: rodar de novo não muda nada", gerarMapa(copia, novo) === novo);
     confere("gerador: ignora fim de linha do Windows", gerarMapa(copia, novo.replace(/\n/g, "\r\n")) === novo);
 

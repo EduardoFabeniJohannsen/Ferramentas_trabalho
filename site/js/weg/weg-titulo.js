@@ -1,11 +1,10 @@
 // ======================================
 // WEG - TÍTULO DO ORÇAMENTO
 // ======================================
-// Botão "📋 Copiar título" ao lado do documento (fora da área de print): o nome
-// do orçamento no mesmo padrão da "Proposta ZOHO" da página de Propostas,
-// CLIENTE_MODELOS_PERÍODO, com a unidade da WEG como cliente.
-// Ex: "WEG JARAGUÁ DO SUL_WTE10 + 2 WAE12_3 PERIODOS". O título aparece em cima
-// dos botões e muda junto com a tela. Carregar antes de weg-init.js.
+// Botão "📋 Copiar título" ao lado do documento (fora da área de print): o nome do orçamento no
+// padrão da Proposta ZOHO, CLIENTE_MODELOS_PERÍODO, com a unidade da WEG como cliente (ex: "WEG
+// JARAGUÁ DO SUL_WTE10 + 2 WAE12_3 PERIODOS"). O título aparece em cima dos botões e muda junto com
+// a tela.
 
 // "WEG JARAGUÁ DO SUL" (a unidade escolhida no frete)
 function clienteTituloWEG() {

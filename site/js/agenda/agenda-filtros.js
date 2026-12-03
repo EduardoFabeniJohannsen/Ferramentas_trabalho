@@ -1,8 +1,12 @@
 // ======================================
 // AGENDA - MODO E FILTROS
 // ======================================
-// Modo expedição/transportador e filtrarAgendamentos().
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Modo expedição/transportador (a expedição só com o que sai da W Rental Itajaí: saiDeItajai, em
+// agenda-unidades.js), botões "Só sem patrimônio" e "Só sem card" (frete por nossa conta ou
+// dividido com o Card vazio; por conta do cliente não tem card), botão ⚙️ Filtros (painel único com
+// filtros e opções; o botão e a linha da contagem avisam o que está filtrando) e
+// filtrarAgendamentos() (pesquisando, o modo, as datas e os status não escondem nada; os antigos só
+// aparecem na pesquisa).
 
 // ======================================
 // MODO DE VISUALIZAÇÃO

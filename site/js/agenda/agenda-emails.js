@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - O ✉️ DA LINHA: O MENU DOS EMAILS
 // ======================================
-// Um botão só para os emails do agendamento: ao clicar, mostra os que valem para o tipo e abre a janela do escolhido. Entrega: renovação e confirmação de entrega. Entrega/coleta: as duas da entrega e a confirmação da coleta. Troca técnica: confirmação de entrega e de coleta. Coleta: agendamento e confirmação da coleta. Fecha com Esc, clique fora ou clicando de novo no ✉️; rolando a página, acompanha o botão (e fecha se ele sair da tela).
+// Um botão só para os emails do agendamento: ao clicar, mostra os que valem para o tipo e abre a janela do escolhido. Entrega: renovação e confirmação de entrega. Entrega/coleta: as duas da entrega e a confirmação da coleta. Troca de contrato: as duas da entrega (do contrato novo). Troca técnica: confirmação de entrega e de coleta. Coleta: agendamento e confirmação da coleta. Fecha com Esc, clique fora ou clicando de novo no ✉️; rolando a página, acompanha o botão (e fecha se ele sair da tela).
 
 
 // cada email: os tipos em que vale e a janela que abre (agenda-renovacao.js,

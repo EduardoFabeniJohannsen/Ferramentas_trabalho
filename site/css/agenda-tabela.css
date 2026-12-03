@@ -241,6 +241,9 @@ tr.ag-item select.tag-select option{
 .tag[data-tipo="Entrega/Coleta"]{
     background:#15803d;
 }
+.tag[data-tipo="Troca de contrato"]{
+    background:#be185d;
+}
 .tag[data-tipo="Frete frustrado"]{
     background:#b91c1c;
 }
@@ -262,6 +265,16 @@ tr.ag-item select.tag-select option{
     font-size:12px;
     color:#94a3b8;
     white-space:pre-line;
+}
+/* o que é de cada contrato na troca de contrato (agenda-troca-contrato.js) */
+.dica-tipo-form{
+    margin:0 0 8px;
+    padding:6px 10px;
+    border-left:3px solid #be185d;
+    border-radius:4px;
+    background:rgba(190, 24, 93, .12);
+    font-size:12px;
+    color:#cbd5e1;
 }
 /* transportadora "A definir": discreto, só o texto (sem etiqueta colorida) */
 .tag.sem-transp{

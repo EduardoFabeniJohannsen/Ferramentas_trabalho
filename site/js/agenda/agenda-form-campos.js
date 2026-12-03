@@ -286,8 +286,9 @@ function atualizarSugestoesPeriodo(){
 
 
 // troca técnica e entrega/coleta: aparece a máquina que volta; na entrega/coleta
-// também a referência da coleta (e a de sempre vira a da entrega). Transferência
-// entre obras: "Local de coleta" e "Local de entrega", com um contato em cada
+// (e na troca de contrato) também a referência da coleta (e a de sempre vira a da
+// entrega). Transferência entre obras (e troca de contrato): "Local de coleta" e
+// "Local de entrega", com um contato em cada
 function atualizarCamposTipo(){
 
     const tipo = $("agTipo").value;
@@ -295,6 +296,8 @@ function atualizarCamposTipo(){
     const troca = TIPOS_COM_RECOLHA.includes(tipo);
 
     const entregaColeta = tipo === TIPO_ENTREGA_COLETA;
+
+    const duasReferencias = TIPOS_DUAS_REFERENCIAS.includes(tipo);
 
     $("blocoRecolha").style.display =
         troca ? "" : "none";
@@ -306,18 +309,18 @@ function atualizarCamposTipo(){
         troca ? "Máquina de entrega" : "Plataforma";
 
     $("rotuloReferencia").innerText =
-        entregaColeta
+        duasReferencias
             ? "Referência da entrega — mensagem do Zap (digitada à mão)"
             : "Referência da mensagem do Zap (ficha / proposta — digitada à mão)";
 
     document.querySelectorAll(".so-entrega-coleta").forEach(campo => {
 
-        campo.style.display = entregaColeta ? "" : "none";
+        campo.style.display = duasReferencias ? "" : "none";
     });
 
-    // transferência entre obras: local de coleta e local de entrega, cada um
-    // com o seu contato
-    const transferencia = tipo === TIPO_TRANSFERENCIA_OBRAS;
+    // transferência entre obras e troca de contrato: local de coleta e local de
+    // entrega, cada um com o seu contato
+    const transferencia = TIPOS_DOIS_LOCAIS_CLIENTE.includes(tipo);
 
     document.querySelectorAll(".so-transferencia").forEach(campo => {
 
@@ -333,6 +336,9 @@ function atualizarCamposTipo(){
     $("rotuloContato").innerText =
         transferencia ? "Contato no local de entrega" : "Contato de quem vai receber";
 
+    // troca de contrato: o cliente novo e os locais de cada cliente (agenda-troca-contrato.js)
+    atualizarCamposTrocaContrato(tipo);
+
     atualizarRetirada();
 
     // outros contratos: só na coleta (agenda-contratos.js)
@@ -346,8 +352,9 @@ function atualizarCamposTipo(){
 // ======================================
 // RETIRADA (recolhida em entrega)
 // ======================================
-// Na entrega a retirada é quase sempre a W Rental: vem recolhida. Se tiver
-// algo preenchido, ou em outro tipo, aparece aberta (não esconde dado).
+// Na entrega (e na entrega/coleta) a retirada é quase sempre a W Rental: vem
+// recolhida. Se tiver algo preenchido, ou em outro tipo (na troca de contrato a
+// retirada é o cliente de antes), aparece aberta (não esconde dado).
 
 function retiradaPreenchida(){
 
@@ -374,8 +381,10 @@ function mostrarRetirada(aberta){
 
 function atualizarRetirada(){
 
+    const tipo = $("agTipo").value;
+
     mostrarRetirada(
-        !TIPOS_CONTRATO_NOVO.includes($("agTipo").value) || retiradaPreenchida()
+        !TIPOS_CONTRATO_NOVO.includes(tipo) || TIPOS_DOIS_LOCAIS_CLIENTE.includes(tipo) || retiradaPreenchida()
     );
 }
 

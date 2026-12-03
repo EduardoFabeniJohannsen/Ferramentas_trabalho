@@ -23,10 +23,22 @@ const TIPO_FRETE_FRUSTRADO = "Frete frustrado";
 // volta: proposta e período da coleta, em agenda-contratos.js)
 const TIPO_ENTREGA_COLETA = "Entrega/Coleta";
 
-const TIPOS = ["Entrega", "Coleta", "Transferência", TIPO_TRANSFERENCIA_UNIDADES, "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_FRETE_FRUSTRADO];
+// a máquina sai do cliente A direto para o cliente B, sem passar pela W Rental
+// (agenda-troca-contrato.js): dois contratos, como a entrega/coleta (a
+// referência da coleta é a do contrato que termina; a de sempre, a do contrato
+// novo, com faturamento), e dois locais do cliente, como a transferência entre
+// obras (local de coleta e local de entrega, cada um com o seu contato)
+const TIPO_TROCA_CONTRATO = "Troca de contrato";
+
+const TIPOS = ["Entrega", "Coleta", "Transferência", TIPO_TRANSFERENCIA_UNIDADES, "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO, TIPO_FRETE_FRUSTRADO];
 
 // leva uma máquina e traz outra na mesma viagem (a que volta: plataformaRecolha)
 const TIPOS_COM_RECOLHA = ["Troca técnica", TIPO_ENTREGA_COLETA];
+
+// os dois lados são locais de cliente, cada um com o seu contato: a
+// transferência entre obras ("Transferência") e a troca de contrato. Nada sai
+// nem volta para a W Rental (na agenda, o mapa e a Minhas entregas)
+const TIPOS_DOIS_LOCAIS_CLIENTE = ["Transferência", TIPO_TROCA_CONTRATO];
 
 // como o tipo aparece na tela ("Transferência" é a entre obras: o valor salvo
 // continua o de sempre, então os agendamentos antigos não mudam)
@@ -40,6 +52,13 @@ const STATUS_CONCLUIDO = "Concluído";
 function rotuloTipo(tipo){
 
     return ROTULOS_TIPO[tipo] || tipo;
+}
+
+
+// local de coleta e local de entrega, cada um com o seu contato (TIPOS_DOIS_LOCAIS_CLIENTE)
+function temDoisLocaisCliente(item){
+
+    return TIPOS_DOIS_LOCAIS_CLIENTE.includes(item?.tipo);
 }
 
 

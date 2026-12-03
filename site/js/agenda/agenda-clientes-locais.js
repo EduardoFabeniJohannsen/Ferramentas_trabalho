@@ -1,14 +1,15 @@
 // ======================================
 // AGENDA - LOCAIS DO CLIENTE
 // ======================================
-// Os locais que o cliente já usou (entrega e troca = local de entrega; coleta = local de retirada; transferência entre obras = os dois, cada um com o seu contato), um por endereço, o mais recente primeiro: botões com o nome do local e a cidade e a lista do campo de endereço. Na transferência há uma fileira de botões para cada lado (coleta em cima, entrega embaixo). Escolher um local troca endereço, nome, link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js. Carregar depois dele e antes de agenda-init.js.
+// Os locais que o cliente já usou (entrega, troca e troca de contrato = local de entrega; coleta = local de retirada; transferência entre obras = os dois, cada um com o seu contato), um por endereço, o mais recente primeiro: botões com o nome do local e a cidade e a lista do campo de endereço. Na transferência há uma fileira de botões para cada lado (coleta em cima, entrega embaixo). Escolher um local troca endereço, nome, link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js. Carregar depois dele e antes de agenda-init.js.
 
 const MAX_LOCAIS_CLIENTE = 15;
 
 
 // os lados do cliente no agendamento (o lado da W Rental não conta), cada um
 // com o contato que foi usado nele. Transferência entre obras: os dois (a
-// entrega antes: é onde a máquina foi parar)
+// entrega antes: é onde a máquina foi parar). Troca de contrato: só a entrega
+// (a coleta é no cliente de antes)
 function locaisDoItem(item){
 
     const origem = { nome: item.origemNome, endereco: item.origemEndereco, link: item.linkOrigem };
@@ -18,7 +19,7 @@ function locaisDoItem(item){
     const lados =
         item.tipo === "Coleta"
             ? [{ ...origem, contato: item.contato }]
-            : (item.tipo === "Entrega" || TIPOS_COM_RECOLHA.includes(item.tipo))
+            : (item.tipo === "Entrega" || TIPOS_COM_RECOLHA.includes(item.tipo) || item.tipo === TIPO_TROCA_CONTRATO)
                 ? [{ ...destino, contato: item.contato }]
                 : item.tipo === TIPO_TRANSFERENCIA_OBRAS
                     ? [{ ...destino, contato: item.contato }, { ...origem, contato: item.contatoOrigem }]
@@ -50,7 +51,8 @@ function locaisDoCliente(cliente){
 
 // onde fica o local do cliente no formulário, pelo tipo escolhido: os campos
 // e a fileira de botões de cada lado. Transferência entre obras: dois lados
-// (coleta, com os botões de cima, e entrega, com os de baixo)
+// (coleta, com os botões de cima, e entrega, com os de baixo). Troca de
+// contrato: só a entrega (o cliente é o novo), com os botões de baixo
 function ladosLocalCliente(){
 
     const tipo = $("agTipo").value;
@@ -69,6 +71,8 @@ function ladosLocalCliente(){
 
         return [{ ...botoesCima, ...entrega, contato: "agContato" }];
     }
+
+    if(tipo === TIPO_TROCA_CONTRATO) return [{ ...botoesEntrega, ...entrega, contato: "agContato", escolha: "o de entrega" }];
 
     if(tipo === TIPO_TRANSFERENCIA_OBRAS){
 

@@ -70,7 +70,7 @@ function desenharResumoMovimentos(lista){
         cartaoResumo(
             "Transferências",
             numeroBR(soma.transferidas),
-            `${soma.transferencias ? `${plural(soma.transferencias, "agendamento", "agendamentos")} ` : ""}entre obras ou unidades (fora do saldo)`
+            `${soma.transferencias ? `${plural(soma.transferencias, "agendamento", "agendamentos")} ` : ""}entre obras, unidades ou de contrato (fora do saldo)`
         ),
         cartaoResumo(
             "Fretes frustrados",

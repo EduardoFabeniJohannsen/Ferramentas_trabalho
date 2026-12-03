@@ -248,6 +248,8 @@ const confere = (nome, ok, extra) => {
 
         const transferencia = await cartao(4);
         confere("transferência entre obras: o nome do tipo e um contato em cada local", transferencia.texto.includes("Transferência entre obras") && transferencia.texto.includes("Contato na coleta: Paulo 47 99111-2222") && transferencia.texto.includes("Contato na entrega: Rita"), transferencia.texto);
+        const trocaContrato = await pagina.evaluate(() => contatosMotorista({ tipo: "Troca de contrato", contato_origem: "Ana 47 3333-1234", contato: "Bia" }));
+        confere("troca de contrato: um contato em cada local, como a transferência", JSON.stringify(trocaContrato) === JSON.stringify([{ rotulo: "Contato na coleta", texto: "Ana 47 3333-1234" }, { rotulo: "Contato na entrega", texto: "Bia" }]), trocaContrato);
         confere("transferência: só o contato com telefone ganha os botões", JSON.stringify(transferencia.links.filter(l => l[1].startsWith("tel:")).map(l => l[1])) === '["tel:+5547991112222"]', transferencia.links);
 
         const cancelada = await cartao(5);

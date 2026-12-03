@@ -90,8 +90,9 @@ function textoPropostasAgendamento(item){
 
 function referenciasZap(item){
 
-    // entrega/coleta: as duas digitadas, a da coleta e a da entrega (agenda-entrega-coleta.js)
-    if(item.tipo === TIPO_ENTREGA_COLETA) return referenciasEntregaColetaZap(item);
+    // entrega/coleta e troca de contrato: as duas digitadas, a da coleta e a da
+    // entrega (agenda-entrega-coleta.js)
+    if(TIPOS_DUAS_REFERENCIAS.includes(item.tipo)) return referenciasEntregaColetaZap(item);
 
     const contratos = contratosDoAgendamento(item);
 

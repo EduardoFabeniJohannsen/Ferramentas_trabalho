@@ -22,11 +22,17 @@
 let TRANSPORTADORAS = [];
 
 // o que a expedição mostra: o que sai da W Rental (e só saindo de Itajaí:
-// saiDeItajai, em agenda-unidades.js)
+// saiDeItajai, em agenda-unidades.js). A transferência entre obras e a troca de
+// contrato vão de um cliente para outro: só no Transportador
 const TIPOS_EXPEDICAO = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES];
 
 // leva uma máquina num contrato novo: tem a etapa Faturamento (e o botão 🧾)
-const TIPOS_CONTRATO_NOVO = ["Entrega", TIPO_ENTREGA_COLETA];
+const TIPOS_CONTRATO_NOVO = ["Entrega", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
+
+// dois contratos, cada um com a sua referência do Zap digitada inteira: a da
+// coleta (coluna referencia_recolha, sai primeiro) e a de sempre, da entrega
+// (agenda-entrega-coleta.js)
+const TIPOS_DUAS_REFERENCIAS = [TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
 
 // transferência entre obras (o valor salvo de sempre; aparece como "Transferência
 // entre obras"): os dois lados são locais do cliente, cada um com o seu contato
@@ -34,7 +40,7 @@ const TIPO_TRANSFERENCIA_OBRAS = "Transferência";
 
 // deixa uma máquina no cliente: dá para criar a coleta dela depois (botão ↩️,
 // agenda-coleta.js). Na troca técnica, a máquina que foi no lugar da outra
-const TIPOS_GERAM_COLETA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA];
+const TIPOS_GERAM_COLETA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
 
 // quem vendeu (campo Vendedor do formulário)
 const VENDEDORES = ["Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie"];

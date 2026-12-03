@@ -570,6 +570,13 @@ MODAL (novo / editar)
                         <select id="agStatus"></select>
                     </div>
 
+                    <!-- troca de contrato: o que é de cada contrato (agenda-troca-contrato.js) -->
+                    <p class="largo dica-tipo-form" id="dicaTrocaContrato" style="display:none">
+                        A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental.
+                        Cliente, proposta, período, a referência da entrega e o faturamento são do contrato novo;
+                        a referência da coleta é a do contrato que termina.
+                    </p>
+
                     <!-- carrega num dia e entrega em outro (agenda-carregamento.js):
                          a expedição vê o dia e o horário do carregamento -->
                     <div class="largo" id="blocoCarregarAntes">
@@ -618,7 +625,8 @@ MODAL (novo / editar)
                     </div>
 
                     <div class="esconde-entre-unidades">
-                        <label for="agCliente">Cliente</label>
+                        <!-- troca de contrato: "Cliente novo" (agenda-troca-contrato.js) -->
+                        <label for="agCliente" id="rotuloCliente">Cliente</label>
                         <input type="text" id="agCliente" list="listaClientesAgenda" autocomplete="off" placeholder="Nome do cliente">
                     </div>
 
@@ -657,10 +665,10 @@ MODAL (novo / editar)
                         <input type="hidden" id="agOutrosContratos">
                     </div>
 
-                    <!-- entrega/coleta: uma referência para cada proposta, digitada inteira;
-                         a da coleta sai primeiro no Zap (agenda-entrega-coleta.js) -->
+                    <!-- entrega/coleta e troca de contrato: uma referência para cada proposta,
+                         digitada inteira; a da coleta sai primeiro no Zap (agenda-entrega-coleta.js) -->
                     <div class="largo so-entrega-coleta" style="display:none">
-                        <label for="agReferenciaRecolha">Referência da coleta — mensagem do Zap (digitada à mão)</label>
+                        <label for="agReferenciaRecolha" id="rotuloReferenciaRecolha">Referência da coleta — mensagem do Zap (digitada à mão)</label>
                         <input type="text" id="agReferenciaRecolha" autocomplete="off" placeholder="Ex: ORÇAMENTO DE LOCAÇÃO DE PLATAFORMA CLIENTE_WTE14_2 DIAS - Proposta: 713740">
                     </div>
 
@@ -711,7 +719,7 @@ MODAL (novo / editar)
                         role="button"
                         title="Clique para mostrar ou esconder o local de retirada"
                     >
-                        <!-- na transferência entre obras: "Local de coleta" (agenda-form-campos.js) -->
+                        <!-- na transferência entre obras e na troca de contrato: "Local de coleta" (agenda-form-campos.js) -->
                         <span id="textoTituloRetirada">📍 Retirada (vazio em entrega e troca = W Rental)</span>
                         <span class="retirada-resumo" id="resumoRetirada"></span>
                         <span class="retirada-seta">▾</span>
@@ -742,7 +750,7 @@ MODAL (novo / editar)
 
                     </div>
 
-                    <!-- na transferência entre obras: "Local de entrega" (agenda-form-campos.js) -->
+                    <!-- na transferência entre obras e na troca de contrato: "Local de entrega" (agenda-form-campos.js) -->
                     <p class="largo subtitulo-form esconde-entre-unidades" id="tituloEntregaLocal">📍 Entrega (vazio em coleta = W Rental)</p>
 
                     <div class="largo esconde-entre-unidades">
@@ -793,7 +801,7 @@ MODAL (novo / editar)
                         <textarea id="agEmails" class="ag-varias-linhas" rows="2" placeholder="a@cliente.com; b@cliente.com (Enter pula linha)"></textarea>
                     </div>
 
-                    <!-- transferência entre obras: um contato em cada local -->
+                    <!-- transferência entre obras e troca de contrato: um contato em cada local -->
                     <div class="largo so-transferencia" style="display:none">
                         <label for="agContatoOrigem">Contato no local de coleta</label>
                         <textarea id="agContatoOrigem" class="ag-varias-linhas" rows="2" placeholder="Nome e telefone (Enter pula linha)"></textarea>
@@ -1472,6 +1480,7 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/agenda-contratos.js" defer></script>
 <script src="js/agenda/agenda-entrega-coleta.js" defer></script>
 <script src="js/agenda/agenda-transferencia-obras.js" defer></script>
+<script src="js/agenda/agenda-troca-contrato.js" defer></script>
 <script src="js/agenda/agenda-rascunho.js" defer></script>
 <script src="js/agenda/agenda-etapas.js" defer></script>
 <script src="js/agenda/agenda-modal.js" defer></script>

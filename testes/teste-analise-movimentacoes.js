@@ -171,10 +171,12 @@ let navegador = null;
     confere("retornos: coletas e a recolha da troca (coleta sem máquina conta 1)", r["Retornos"][0] === "5" && r["Retornos"][1] === "em 3 coletas e 1 troca técnica", r["Retornos"]);
     confere("saldo com sinal", r["Saldo"][0] === "+1" && r["Saldo"][1] === "saíram mais do que voltaram", r["Saldo"]);
     confere("máquinas por dia (11 em 6 dias) e o dia mais cheio", r["Máquinas por dia"][0] === "1,8" && r["Máquinas por dia"][1].includes("02/10 (4)"), r["Máquinas por dia"]);
-    confere("transferências (entre obras e entre unidades) fora do saldo", r["Transferências"][0] === "3" && r["Transferências"][1] === "2 agendamentos entre obras ou unidades (fora do saldo)", r["Transferências"]);
+    confere("transferências (entre obras e entre unidades) fora do saldo", r["Transferências"][0] === "3" && r["Transferências"][1] === "2 agendamentos entre obras, unidades ou de contrato (fora do saldo)", r["Transferências"]);
     confere("frete frustrado fora do saldo", r["Fretes frustrados"][0] === "1", r["Fretes frustrados"]);
     const entregaColeta = await pagina.evaluate(() => movimentosDaLinha({ id: 50, data: "2026-10-20", tipo: "Entrega/Coleta", status: "Confirmado", plataforma: "WTE16R010", plataforma_recolha: "WTE12R020", cliente: "X" }).map(m => `${m.sentido}:${m.modelo}`).join(" "));
     confere("entrega/coleta: a máquina nova sai e a outra volta", entregaColeta === "saida:WTE16 retorno:WTE12", entregaColeta);
+    const trocaContrato = await pagina.evaluate(() => movimentosDaLinha({ id: 51, data: "2026-10-20", tipo: "Troca de contrato", status: "Confirmado", plataforma: "WTE16R010", cliente: "X" }).map(m => `${m.sentido}:${m.modelo}`).join(" "));
+    confere("troca de contrato: de um cliente direto para outro, com as transferências (fora do saldo)", trocaContrato === "transferencia:WTE16" && await pagina.evaluate(() => somarMovimentos(movimentosDaLinha({ id: 51, data: "2026-10-20", tipo: "Troca de contrato", status: "Confirmado", plataforma: "WTE16R010", cliente: "X" })).transferencias === 1), trocaContrato);
 
     let linhas = await tabela(pagina, "corpoModelosMovimentos");
     confere("por modelo: mais movimento primeiro, sem máquina por último (transferência não entra)", JSON.stringify(linhas) === JSON.stringify([["WTE12", "4", "3", "+1"], ["WAE15", "2", "1", "+1"], ["Sem máquina informada", "0", "1", "−1"]]), linhas);

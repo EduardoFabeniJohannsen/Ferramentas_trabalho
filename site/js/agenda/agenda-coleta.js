@@ -1,16 +1,26 @@
 // ======================================
 // AGENDA - COLETA A PARTIR DE ENTREGA E DUPLICAR
 // ======================================
-// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica) e duplica um
-// agendamento para outro dia.
+// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica, entrega/coleta
+// e troca de contrato) e duplica um agendamento para outro dia.
 // (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // COLETA A PARTIR DE UMA ENTREGA
 // ======================================
 // A coleta volta pelo mesmo caminho: o local da entrega vira a retirada e
-// o que era a saída (W Rental) vira o local de entrega. Data e motorista
+// o que era a saída (W Rental) vira o local de entrega (na troca de contrato a
+// saída era o cliente de antes: volta para a W Rental). Data e motorista
 // ficam em branco (são novos); o resto é copiado.
+
+// "entrega" (também a entrega/coleta), "troca técnica" ou "troca de contrato"
+function nomeTipoDaColeta(item){
+
+    return item.tipo === "Troca técnica" || item.tipo === TIPO_TROCA_CONTRATO
+        ? rotuloTipo(item.tipo).toLowerCase()
+        : "entrega";
+}
+
 
 function valoresColetaDaEntrega(item){
 
@@ -30,9 +40,7 @@ function valoresColetaDaEntrega(item){
         origemNome: item.destinoNome,
         origemEndereco: item.destinoEndereco,
         linkOrigem: item.linkDestino,
-        destinoNome: item.origemNome,
-        destinoEndereco: item.origemEndereco,
-        linkDestino: item.linkOrigem,
+        ...destinoColetaDaTroca(item),
         frete: item.frete,
         freteConta: item.freteConta,
         freteNossa: item.freteNossa,
@@ -66,7 +74,7 @@ function copiarEntregaParaColeta(item){
     abrirModalAgenda(
         null,
         valoresColetaDaEntrega(item),
-        `📋 Coleta criada a partir da ${item.tipo === "Troca técnica" ? "troca técnica" : "entrega"} de ${item.plataforma}. Informe a data, o horário e o motorista.`
+        `📋 Coleta criada a partir da ${nomeTipoDaColeta(item)} de ${item.plataforma}. Informe a data, o horário e o motorista.`
     );
 }
 

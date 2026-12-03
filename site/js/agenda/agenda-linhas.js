@@ -137,6 +137,28 @@ function criarItemAgenda(item){
 
     if(botaoLigado("coleta")) botoes.appendChild(botaoColeta);
 
+    // 🏗️ entrega e transferência entre obras: cria uma transferência da obra onde a
+    // máquina está para outra (agenda-transferencia-obras.js). Nos outros tipos
+    // fica invisível, para alinhar
+    const botaoTransferencia = criar("button", "btn-transferencia", "🏗️");
+
+    botaoTransferencia.type = "button";
+
+    if(TIPOS_GERAM_TRANSFERENCIA.includes(item.tipo)){
+
+        botaoTransferencia.title = "Criar uma transferência entre obras a partir desta (a máquina sai da obra onde está)";
+
+        botaoTransferencia.addEventListener("click", () => criarTransferenciaDaObra(item));
+
+    }else{
+
+        botaoTransferencia.style.visibility = "hidden";
+
+        botaoTransferencia.tabIndex = -1;
+    }
+
+    if(botaoLigado("transferencia")) botoes.appendChild(botaoTransferencia);
+
     // ✉️: um botão só para os emails (agenda-emails.js): abre o menu com os que
     // valem para o tipo (renovação, confirmação de entrega, agendamento e
     // confirmação da coleta); nos tipos sem email fica invisível, para alinhar

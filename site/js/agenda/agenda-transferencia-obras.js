@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - TRANSFERÊNCIA ENTRE OBRAS (E TROCA DE CONTRATO): OS DOIS CONTATOS
 // ======================================
-// A máquina vai de uma obra do cliente para outra (ou, na troca de contrato, do cliente A para o B): local de coleta (origem) e local de entrega (destino), cada um com o seu contato (temDoisLocaisCliente, em agendamento-comum.js). O "contato" de sempre é o do local de entrega; o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar nesses tipos (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente ficam em agenda-clientes-locais.js. Carregar antes de agenda-init.js.
+// A máquina vai de uma obra do cliente para outra (ou, na troca de contrato, do cliente A para o B): local de coleta (origem) e local de entrega (destino), cada um com o seu contato (temDoisLocaisCliente, em agendamento-comum.js). O "contato" de sempre é o do local de entrega; o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar nesses tipos (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente ficam em agenda-clientes-locais.js. O 🏗️ da linha (entrega e transferência entre obras) abre uma transferência nova já preenchida, saindo da obra onde a máquina está. Carregar antes de agenda-init.js.
 
 // salvar: fora da transferência e da troca de contrato o contato da coleta não
 // vale (e, vazio e sem ter tido antes, nem vai para o banco)
@@ -50,4 +50,75 @@ function linhasContatoZap(item, vazio){
         `Contato no local de coleta: ${texto(item.contatoOrigem)}`.trimEnd(),
         `Contato no local de entrega: ${texto(item.contato)}`.trimEnd()
     ];
+}
+
+
+// ======================================
+// NOVA TRANSFERÊNCIA A PARTIR DE UMA ENTREGA OU TRANSFERÊNCIA
+// ======================================
+// O 🏗️ da linha: a máquina está na obra onde foi entregue e vai para outra obra
+// do mesmo cliente. O local de entrega (com o contato) vira o local de coleta;
+// o novo local de entrega, o contato dele, a data, o motorista e o frete
+// ficam em branco. Máquina, cliente, contrato e faturamento são copiados.
+
+const TIPOS_GERAM_TRANSFERENCIA = ["Entrega", TIPO_TRANSFERENCIA_OBRAS];
+
+
+function valoresTransferenciaDaObra(item){
+
+    return {
+        data: "",
+        horario: HORARIO_PADRAO,
+        tipo: TIPO_TRANSFERENCIA_OBRAS,
+        status: STATUS_PADRAO,
+        plataforma: item.plataforma,
+        transportadora: item.transportadora,
+        motorista: "",
+        cliente: item.cliente,
+        proposta: item.proposta,
+        periodo: item.periodo,
+        vendedor: item.vendedor,
+        origemNome: item.destinoNome,
+        origemEndereco: item.destinoEndereco,
+        linkOrigem: item.linkDestino,
+        contatoOrigem: item.contato,
+        destinoNome: "",
+        destinoEndereco: "",
+        linkDestino: "",
+        contato: "",
+        frete: "",
+        freteConta: item.freteConta,
+        freteNossa: "",
+        obsExpedicao: "",
+        obsEntrega: "",
+        referencia: item.referencia,
+        card: "",
+        emails: item.emails
+    };
+}
+
+
+// abre o formulário de novo agendamento já preenchido como transferência entre
+// obras. Nada é salvo até clicar em Salvar.
+function criarTransferenciaDaObra(item){
+
+    if(!TIPOS_GERAM_TRANSFERENCIA.includes(item.tipo)) return;
+
+    // já tem um rascunho de agendamento novo: não apaga sem perguntar
+    if(
+        lerRascunhos().novo &&
+        !confirm("Existe um rascunho de novo agendamento. Substituir por esta transferência?")
+    ){
+        return;
+    }
+
+    removerRascunho("novo");
+
+    const deOnde = item.tipo === "Entrega" ? "entrega" : "transferência";
+
+    abrirModalAgenda(
+        null,
+        valoresTransferenciaDaObra(item),
+        `🏗️ Transferência entre obras criada a partir da ${deOnde} de ${item.plataforma}: a coleta é na obra onde a máquina está. Informe o local de entrega, a data, o horário e o motorista.`
+    );
 }

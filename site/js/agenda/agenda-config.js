@@ -135,6 +135,7 @@ const BOTOES_LINHA = [
     { id: "zap", rotulo: "📋 Copiar agendamento" },
     { id: "faturamento", rotulo: "🧾 Copiar faturamento" },
     { id: "coleta", rotulo: "↩️ Criar coleta (da entrega ou da troca)" },
+    { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)" },
     // o id continua "renovacao" (era só o da renovação) para valer a escolha já salva
     { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)" },
     { id: "duplicar", rotulo: "📆 Duplicar (outro dia)" },

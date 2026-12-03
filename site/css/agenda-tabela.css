@@ -379,6 +379,12 @@ tr.ag-item td.ag-proposta:first-child{
 .ag-botoes .btn-coleta:hover{
     background:#92400e;
 }
+.ag-botoes .btn-transferencia{
+    background:#7e22ce;
+}
+.ag-botoes .btn-transferencia:hover{
+    background:#6b21a8;
+}
 .ag-botoes .btn-duplicar{
     background:#be185d;
 }

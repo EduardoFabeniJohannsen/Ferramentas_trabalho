@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - TROCA DE CONTRATO
 // ======================================
-// A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental. Junta a entrega/coleta e a transferência entre obras: dois contratos (a Referência da coleta é a do contrato que termina; Cliente, proposta, período, a Referência de sempre e o faturamento são do contrato novo) e dois locais de cliente (local de coleta e local de entrega, cada um com o seu contato). Cada cliente paga a sua parte do frete e tem os seus e-mails de faturamento (agenda-troca-contrato-frete.js). Fica só no Transportador (não sai da W Rental), não entra na 📦 Demanda e, nas movimentações, conta com as transferências (fora do saldo); reserva a máquina no estoque e o ↩️ cria a coleta dela no cliente novo, de volta para a W Rental. Aqui ficam os nomes dos campos do formulário nesse tipo e os valores da coleta do ↩️. Carregar antes de agenda-init.js.
+// A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental. Junta a entrega/coleta e a transferência entre obras: dois contratos (a Referência da coleta é a do contrato que termina; Cliente, proposta, período, a Referência de sempre e o faturamento são do contrato novo) e dois locais de cliente (local de coleta e local de entrega, cada um com o seu contato). O frete tem duas partes, a da coleta e a da entrega, cada uma paga pelo seu cliente ou por nós, e os e-mails de faturamento são de cada cliente (agenda-troca-contrato-frete.js). Fica só no Transportador (não sai da W Rental), não entra na 📦 Demanda e, nas movimentações, conta com as transferências (fora do saldo); reserva a máquina no estoque e o ↩️ cria a coleta dela no cliente novo, de volta para a W Rental. Aqui ficam os nomes dos campos do formulário nesse tipo e os valores da coleta do ↩️. Carregar antes de agenda-init.js.
 
 function ehTrocaContrato(item){
 
@@ -29,7 +29,9 @@ function atualizarCamposTrocaContrato(tipo){
 
     $("rotuloCliente").innerText = troca ? "Cliente novo (recebe a máquina)" : "Cliente";
 
-    $("rotuloFrete").innerText = troca ? "Frete da entrega (R$) — cliente novo" : "Frete (R$)";
+    $("rotuloFrete").innerText = troca ? "Frete da entrega (R$)" : "Frete (R$)";
+
+    $("rotuloFreteConta").innerText = troca ? "Frete da entrega por conta de" : "Frete por conta de";
 
     $("rotuloEmails").innerText =
         troca ? "E-mails do cliente novo (faturamento)" : "E-mails do cliente (faturamento)";
@@ -39,11 +41,12 @@ function atualizarCamposTrocaContrato(tipo){
             ? "Referência da coleta (contrato que termina) — mensagem do Zap (digitada à mão)"
             : "Referência da coleta — mensagem do Zap (digitada à mão)";
 
-    // cada cliente paga a sua parte: "dividido" (cliente e nossa conta) não vale
+    // o "por conta de" é só o da entrega (a coleta tem o seu): o cliente novo ou
+    // nós; "dividido" (cliente e nossa conta) não vale
     const conta = $("agFreteConta");
 
     conta.querySelector('option[value="cliente"]').textContent =
-        troca ? "Conta dos clientes (cada um a sua parte)" : "Conta do cliente";
+        troca ? "Cliente novo" : "Conta do cliente";
 
     const dividido = conta.querySelector('option[value="dividido"]');
 
@@ -72,7 +75,7 @@ function atualizarCamposTrocaContrato(tipo){
 
 // o ↩️ (agenda-coleta.js): a coleta volta para a W Rental, não para o cliente de
 // antes (na entrega e na troca técnica a saída já era a W Rental), e o frete
-// sugerido é o da entrega
+// sugerido é o da entrega, com quem pagou ela
 function valoresColetaDaTroca(item){
 
     if(!ehTrocaContrato(item)){
@@ -86,6 +89,8 @@ function valoresColetaDaTroca(item){
         destinoNome: "",
         destinoEndereco: "",
         linkDestino: "",
-        frete: entrega > 0 ? formatarMoedaBR(entrega) : item.frete
+        frete: entrega > 0 ? formatarMoedaBR(entrega) : item.frete,
+        freteConta: contasFreteTroca(item).entrega,
+        freteNossa: ""
     };
 }

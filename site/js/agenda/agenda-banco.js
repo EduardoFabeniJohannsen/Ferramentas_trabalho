@@ -60,9 +60,11 @@ const CAMPOS_BANCO = {
     contatoOrigem: "contato_origem",
     card: "card",
     emails: "emails",
-    // troca de contrato: a parte do frete paga pelo cliente de antes (frete é o
-    // total) e os e-mails do financeiro dele (agenda-troca-contrato.js)
+    // troca de contrato: o frete da coleta (frete é o total), quem paga ele
+    // ("cliente" ou "nossa") e os e-mails do financeiro do cliente de antes
+    // (agenda-troca-contrato-frete.js)
     freteColeta: "frete_coleta",
+    freteColetaConta: "frete_coleta_conta",
     emailsColeta: "emails_coleta",
     obsExpedicao: "obs_expedicao",
     obsEntrega: "obs_entrega",

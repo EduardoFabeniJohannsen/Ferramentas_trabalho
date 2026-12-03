@@ -45,9 +45,10 @@ const CAMPOS_AGENDA = [
     ["contatoOrigem", "agContatoOrigem"],
     ["card", "agCard"],
     ["emails", "agEmails"],
-    // troca de contrato: a parte do frete e os e-mails do cliente de antes
-    // (agenda-troca-contrato.js; frete continua sendo o total)
+    // troca de contrato: o frete da coleta, quem paga ele e os e-mails do cliente
+    // de antes (agenda-troca-contrato-frete.js; frete continua sendo o total)
     ["freteColeta", "agFreteColeta"],
+    ["freteColetaConta", "agFreteColetaConta"],
     ["emailsColeta", "agEmailsColeta"]
 ];
 

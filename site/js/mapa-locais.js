@@ -1,7 +1,16 @@
 // ======================================
 // MAPA: ONDE FICA CADA LOCAL
 // ======================================
-// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas entregas, nesta ordem: as que já vêm no link (mapa-links.js); o link curto (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços do Google (Geocoder); se a rua não for achada, ao menos a cidade (pino apagado). Resposta larga demais (o Brasil inteiro ou o estado, que o Google devolve quando não entende o endereço) ou de outro estado que não o do endereço não vale. Com o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste navegador (agendaMapaLocais) para não buscar de novo. Carregar depois de mapa-links.js.
+// Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas
+// entregas, nesta ordem: as que já vêm no link (agenda-mapa-links.js); o link curto
+// (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir
+// link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços
+// do Google (Geocoder); se a rua não for achada, ao menos a cidade (pino apagado, "só a cidade").
+// Resposta larga demais (o Brasil inteiro ou o estado, que o Google devolve quando não entende o
+// endereço: o pino ia parar no meio do país) ou de outro estado que não o do endereço não vale. Com
+// o link aproximado, o endereço escrito ainda pode achar melhor. O que achou fica guardado neste
+// navegador (agendaMapaLocais, com a versão: o guardado na versão velha é procurado de novo) para
+// não buscar de novo. Carregar depois de mapa-links.js.
 
 // função do Supabase que abre o link curto e entrega a chave do Google Maps
 const FUNCAO_MAPA = "mapa-agenda";

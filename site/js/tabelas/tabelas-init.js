@@ -2,7 +2,6 @@
 // TABELAS - MODO E INIT
 // ======================================
 // Alternar consulta/edição e início. Sempre o ÚLTIMO script da página.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // MODO CONSULTA / EDIÇÃO

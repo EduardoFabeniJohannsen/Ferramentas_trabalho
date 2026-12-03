@@ -1,8 +1,10 @@
 // ======================================
 // AGENDA - UTILITÁRIOS
 // ======================================
+// tituloDoDia() e partesFrete() (frete dividido: o cliente paga o frete menos a parte por nossa
+// conta). A cor de cada dia (corDoDia) fica em `agendamento-comum.js`.
+//
 // tituloDoDia() e partesFrete() (frete dividido entre o cliente e nossa conta). rotuloTipo(), corDoDia() e cidadeDoEndereco() ficam em js/agendamento-comum.js (as Análises e a Minhas entregas também usam).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // UTILITÁRIOS

@@ -12,6 +12,7 @@
 //     o assunto no nome dele (admin-erros.js -> teste-erros, agenda-conflitos.js
 //     -> teste-conflitos).
 //   - qualquer mudança no site: teste-paginas.
+//   - testes/apoio-x.js (o apoio dos testes de página): os testes que usam ele.
 //   - outro arquivo de testes/, package.json, .github/ ou .githooks/: roda tudo.
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -46,6 +47,11 @@ const paginasDoSite = () =>
 
 const textoMinusculo = (nome) => fs.readFileSync(path.join(__dirname, nome), "utf8").toLowerCase();
 
+// teste que abre o navegador: usa o Chrome direto ou pelo apoio (apoio-agenda.js).
+// O rodar.js usa para separar os rápidos.
+const abreNavegador = (nome) =>
+    /chromium|require\("\.\/apoio-/.test(fs.readFileSync(path.join(__dirname, nome), "utf8"));
+
 // páginas citadas por um teste ("agenda.html", "WEG.html"...)
 const paginasCitadas = (texto, paginas) =>
     Object.keys(paginas).filter(pagina => texto.includes(`${pagina}.html`));
@@ -70,6 +76,13 @@ function testesDosMudados(testes, mudados = arquivosMudados()){
         if(/^testes\/teste-[^/]+\.js$/.test(caminho)){
 
             if(testes.includes(nome)) escolhidos.add(nome);
+
+            continue;
+        }
+
+        if(/^testes\/apoio-[^/]+\.js$/.test(caminho)){
+
+            incluir(teste => textos[teste].includes(`require("./${nome}")`));
 
             continue;
         }
@@ -115,4 +128,4 @@ function testesDosMudados(testes, mudados = arquivosMudados()){
     return [...escolhidos].sort();
 }
 
-module.exports = { arquivosMudados, testesDosMudados };
+module.exports = { arquivosMudados, testesDosMudados, abreNavegador };

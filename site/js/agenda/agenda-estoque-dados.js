@@ -1,7 +1,8 @@
 // ======================================
 // AGENDA - CONSULTA AO ESTOQUE: DADOS
 // ======================================
-// Lê o estoque publicado e descobre quais máquinas já estão em alguma demanda.
+// Consulta ao estoque: lê pela função `estoque_disponiveis` e descobre quais máquinas já estão em
+// alguma demanda.
 
 // cada filial é uma linha da tabela resumo_estoque (ver FILIAIS em estoque-config.js)
 const NOMES_FILIAIS_ESTOQUE = { 1: "Itajaí", 2: "Joinville" };

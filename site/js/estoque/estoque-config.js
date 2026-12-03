@@ -2,7 +2,6 @@
 // ESTOQUE - CONFIGURAÇÃO
 // ======================================
 // Status, tipos, listas fixas, filiais e estado.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // ======================================
 // ESTOQUE - RESUMO DIÁRIO

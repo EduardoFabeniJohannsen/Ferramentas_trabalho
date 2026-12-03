@@ -5,19 +5,7 @@
 // faturamento como a entrega. Na 📦 Demanda a nova sai e a outra volta. O ↩️ cria a coleta da
 // máquina que ficou no cliente também a partir da troca técnica.
 // Banco simulado: nada aqui toca o Supabase de produção.
-const { chromium } = require("playwright-core");
-const fs = require("fs");
-const path = require("path");
-
-const raiz = path.resolve(__dirname, "..", "site");
-const saida = path.join(__dirname, "capturas");
-fs.mkdirSync(saida, { recursive: true });
-
-const dia = (n) => {
-    const data = new Date();
-    data.setDate(data.getDate() + n);
-    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
-};
+const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const base = { status: "Confirmado", horario: "08:00", transportadora: "Trans A", frete_conta: "nossa", prazos_pagamento: [] };
 
@@ -34,98 +22,7 @@ const linhas = [
         destino_endereco: "Rua Z, Itajaí/SC", frete: 300 }
 ];
 
-const clienteFalso = `
-window.__gravados = [];
-window.supabase = { createClient(){
-    const linhas = ${JSON.stringify(linhas)};
-    const consulta = (tabela) => {
-        let inicio = 0;
-        let gravando = null;
-        let modo = "";
-        const q = new Proxy(function(){}, {
-            get(_, nome){
-                if(nome === "then"){
-                    if(gravando){
-                        const original = linhas.find(l => l.id === gravando.id) || {};
-                        const linha = { ...original, id: 99, ...gravando };
-                        if(gravando.id) linha.id = gravando.id;
-                        return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
-                    }
-                    const data = inicio !== 0 ? [] : tabela === "agendamentos" ? linhas : tabela === "transportadoras" ? [{ id: 1, nome: "Trans A" }] : [];
-                    return (ok) => ok({ data, error: null, count: data.length });
-                }
-                if(nome === "range") return (a) => { inicio = a; return q; };
-                if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };
-                if(nome === "eq") return (coluna, valor) => { if(gravando && coluna === "id") gravando.id = valor; return q; };
-                return () => q;
-            }
-        });
-        return q;
-    };
-    return {
-        from: consulta,
-        rpc: async () => ({ data: null, error: null }),
-        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
-        auth: {
-            getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
-            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
-        },
-        storage: { from: () => ({
-            remove: async () => ({ data: null, error: null }),
-            upload: async () => ({ data: null, error: null }),
-            createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null })
-        }) }
-    };
-}};`;
-
-const authFalso = `
-function ehAdmin(){ return Promise.resolve(false); }
-function temAcesso(){ return true; }
-function temFilial(){ return true; }
-function existeLoginSalvo(){ return true; }
-function carregarPerfil(){ return Promise.resolve({}); }
-function fazerLogout(){}
-function recursoDaPagina(){ return "agenda"; }
-function nomeArquivoAtual(){ return "agenda.html"; }`;
-
-const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2" };
-
-let falhas = 0;
-const confere = (nome, ok, extra) => {
-    if(!ok) falhas++;
-    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
-};
-
-let navegador = null;
-
-(async () => {
-
-    navegador = await chromium.launch({ channel: "chrome", headless: true });
-    const contexto = await navegador.newContext({ viewport: { width: 1500, height: 1000 } });
-    await contexto.route("**/*", (rota) => {
-        const url = new URL(rota.request().url());
-        if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso });
-        if(url.hostname !== "agenda.test") return rota.abort();
-        if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso });
-        const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
-        if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
-        return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
-    });
-    const pagina = await contexto.newPage();
-    const erros = [];
-    const dialogos = [];
-    pagina.on("pageerror", e => erros.push(e.message));
-    pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Valor salvo inválido/.test(m.text())) erros.push(m.text()); });
-    pagina.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
-    await pagina.goto("http://agenda.test/agenda.html");
-    await pagina.waitForSelector("tr.ag-item");
-    await pagina.waitForTimeout(50);
-
-    const ultimoGravado = () => pagina.evaluate(() => window.__gravados.filter(g => g.tabela === "agendamentos").pop());
-    const quantosGravados = () => pagina.evaluate(() => window.__gravados.filter(g => g.tabela === "agendamentos").length);
-    const visivel = (seletor) => pagina.isVisible(seletor);
-    const salvar = async () => { await pagina.click("#btnSalvarAgenda"); await pagina.waitForTimeout(200); };
-    const linhaDe = (id) => pagina.locator("tr.ag-item", { has: pagina.locator(`.ag-titulo:has-text("${id}")`) });
+abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, ultimoGravado, quantosGravados, visivel, salvar, linhaDe }) => {
 
     // ---------- o tipo e a lista ----------
     confere("Entrega/Coleta na lista de tipos do formulário", await pagina.evaluate(() => [...document.getElementById("agTipo").options].some(opcao => opcao.value === "Entrega/Coleta")));
@@ -139,7 +36,7 @@ let navegador = null;
     const textoLinha = await linha1.innerText();
     confere("na lista: as duas máquinas (a que vai ⇄ a que volta)", textoLinha.includes("WTE16R010") && textoLinha.includes("⇄") && textoLinha.includes("WTE12R020"), textoLinha);
     confere("na lista: o botão 🧾 do faturamento e o ↩️ da coleta da máquina nova", await linha1.locator(".btn-faturamento").evaluate(b => b.style.visibility !== "hidden") && await linha1.locator(".btn-coleta").evaluate(b => b.style.visibility !== "hidden"));
-    await pagina.screenshot({ path: path.join(saida, "agenda-entrega-coleta.png") });
+    await pagina.screenshot({ path: captura("agenda-entrega-coleta.png") });
 
     // ---------- mensagem do Zap ----------
     const zap = await pagina.evaluate(() => montarTextoZap(agendamentos.find(a => a.id === 1)).texto || "");
@@ -187,7 +84,7 @@ let navegador = null;
     confere("formulário: a referência da coleta e a de sempre como a da entrega", formulario.referencia.startsWith("Referência da entrega") && await visivel("#agReferenciaRecolha") && formulario.referenciaColeta.includes("Proposta: 712804"), formulario);
     confere("formulário: sem número nem período da proposta da coleta", !(await pagina.$("#agPropostaRecolha")) && !(await pagina.$("#agPeriodoRecolha")));
     await pagina.locator("#agReferenciaRecolha").scrollIntoViewIfNeeded();
-    await pagina.screenshot({ path: path.join(saida, "agenda-entrega-coleta-formulario.png") });
+    await pagina.screenshot({ path: captura("agenda-entrega-coleta-formulario.png") });
     confere("formulário: tem o faturamento (contrato novo) e a retirada vem recolhida (W Rental)", await visivel(".etapa-faturamento") && formulario.retiradaRecolhida, formulario.retiradaRecolhida);
 
     await pagina.fill("#agReferenciaRecolha", "ORÇAMENTO DE LOCAÇÃO DE PLATAFORMA CONSTRUTORA ALFA_WTE12_20 DIAS - Proposta: 712804");
@@ -255,14 +152,4 @@ let navegador = null;
     confere("↩️ da troca: nada salvo sem clicar em Salvar", (await quantosGravados()) === antesTroca);
     confere("↩️ não aparece na coleta nem na transferência", await pagina.evaluate(() => !TIPOS_GERAM_COLETA.includes("Coleta") && !TIPOS_GERAM_COLETA.includes("Transferência") && !TIPOS_GERAM_COLETA.includes(TIPO_TRANSFERENCIA_UNIDADES)));
 
-    confere("sem erros na página", erros.length === 0, erros);
-
-    await navegador.close();
-    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
-    process.exitCode = falhas ? 1 : 0;
-
-})().catch(async erro => {
-    console.error(erro);
-    await navegador?.close();
-    process.exitCode = 1;
 });

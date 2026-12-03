@@ -1,9 +1,10 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - FILTRO DAS COLUNAS (ESTILO EXCEL)
 // ======================================
-// Clicar no título de uma coluna da tabela abre caixinhas como no filtro do Excel: desmarcou, some. Usuário, Cliente e Configurações têm um grupo por tipo de informação; Equipamentos mostra a proposta se algum modelo dela estiver marcado; Total tem faixa de valor. Vale junto com os filtros de cima.
-// As opções e as contagens de cada lista vêm das propostas que passam nos
-// outros filtros (como no Excel). O painel em si fica em copiadas-filtro-painel.js.
+// Clicar no título de uma coluna da tabela abre caixinhas como no filtro do Excel: desmarcou, some.
+// Usuário, Cliente e Configurações têm um grupo por tipo de informação; Equipamentos mostra a
+// proposta se algum modelo dela estiver marcado; Total tem faixa de valor. Vale junto com os
+// filtros de cima.
 
 // Colunas com filtro (data-coluna no <th> da tabela). Cada grupo:
 // valores(proposta) = o que a proposta tem nele (vazio vira VAZIO_FILTRO_PROPOSTAS);

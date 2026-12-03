@@ -2,7 +2,7 @@
 // (testes/mudados.js). Não abre o navegador.
 const fs = require("fs");
 const path = require("path");
-const { testesDosMudados } = require("./mudados.js");
+const { testesDosMudados, abreNavegador } = require("./mudados.js");
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -13,7 +13,7 @@ const confere = (nome, ok, extra) => {
 // os que abrem o navegador (o mesmo critério do rodar.js)
 const doNavegador =
     fs.readdirSync(__dirname)
-        .filter(nome => /^teste-.*\.js$/.test(nome) && fs.readFileSync(path.join(__dirname, nome), "utf8").includes("chrom" + "ium"))
+        .filter(nome => /^teste-.*[.]js$/.test(nome) && abreNavegador(nome))
         .sort();
 
 const escolhe = (...arquivos) => testesDosMudados(doNavegador, arquivos);
@@ -44,6 +44,13 @@ confere("rodar.js, package.json ou GitHub: roda tudo", ["testes/rodar.js", "pack
 confere("teste mudado: roda ele", JSON.stringify(escolhe("testes/teste-leads.js")) === '["teste-leads.js"]', escolhe("testes/teste-leads.js"));
 confere("ARQUIVOS.md: nenhum de navegador (o teste-mapa é rápido)", JSON.stringify(escolhe("ARQUIVOS.md")) === "[]");
 confere("caminho com barra invertida (Windows)", tem(escolhe("site\\js\\leads\\leads-cards.js"), "teste-leads.js"));
+
+// testes feitos com o apoio (testes/apoio-agenda.js): abrem o navegador sem citar o Chrome
+const doApoio = ["teste-agenda-entrega-coleta.js", "teste-agenda-frete-frustrado.js", "teste-agenda-transferencia-obras.js", "teste-agenda-troca-contrato.js"];
+confere("teste feito com o apoio conta como de navegador", tem(doNavegador, ...doApoio), doNavegador);
+const apoio = escolhe("testes/apoio-agenda.js");
+confere("apoio mudou: só os testes que usam ele", Array.isArray(apoio) && JSON.stringify(apoio) === JSON.stringify(doApoio), apoio);
+confere("teste feito com o apoio: ligado à página que ele abre", tem(escolhe("site/js/agenda/agenda-utils.js"), ...doApoio));
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntodos ok");
 process.exit(falhas ? 1 : 0);

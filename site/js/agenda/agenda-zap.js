@@ -1,8 +1,15 @@
 // ======================================
 // AGENDA - MENSAGEM DO ZAP
 // ======================================
-// Texto de agendamento copiado para o grupo da transportadora.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Texto de agendamento copiado para o grupo da transportadora. A referência digitada à mão sem o
+// número da proposta ganha " - Proposta: N" no fim. Frete dividido: uma linha "FRETE POR CONTA DO
+// CLIENTE" e outra "FRETE POR NOSSA CONTA", cada uma com a sua parte, e vão o CARD e os contatos do
+// financeiro. Coleta com mais de um contrato: uma referência por contrato (referenciasZap, em
+// agenda-contratos.js). Transferência entre obras e troca de contrato: uma linha de contato para
+// cada local (linhasContatoZap, agenda-transferencia-obras.js). Troca de contrato com algum cliente
+// pagando: o fim sai em dois blocos separados por "=====", um por contrato (o frete com quem paga,
+// o CARD se a parte é nossa, a referência e o financeiro se é do cliente;
+// agenda-troca-contrato-zap.js).
 
 // ======================================
 // COPIAR PARA O ZAP

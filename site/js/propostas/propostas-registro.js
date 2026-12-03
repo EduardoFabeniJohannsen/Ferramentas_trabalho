@@ -1,6 +1,11 @@
 // ======================================
 // PROPOSTAS - REGISTRO DA PROPOSTA ZAP
 // ======================================
+// Cada "Copiar Proposta Zap" grava na tabela propostas_copiadas o aparelho, a cidade aproximada, os
+// dados da proposta (cliente, período, frete, equipamentos com desconto e valores), as
+// configurações e o texto. Copiar de novo a mesma proposta em 10 min não repete. Falhar não
+// atrapalha a cópia.
+//
 // Cada "Copiar Proposta Zap" grava na tabela propostas_copiadas o aparelho, a
 // cidade aproximada, os dados da proposta, as configurações ativadas e o texto
 // copiado. Quem fez e o horário o próprio banco preenche. Lê o admin e quem tem o

@@ -2,7 +2,6 @@
 // AGENDA - ORDENAÇÃO
 // ======================================
 // Ordem dentro de cada data (horário, motorista, entregas/coletas).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
 
 // Sempre por data (sem data vem primeiro). Dentro de cada data vale a
 // ordem escolhida; o horário é sempre o desempate, então com

@@ -1,6 +1,11 @@
 // ======================================
 // CONFIGURAÇÃO DO SUPABASE
 // ======================================
+// Cria o supabaseClient. Sorteia e guarda a chave do aparelho (`dispositivoChave`, 64 hex) e manda
+// em toda chamada no cabeçalho `x-dispositivo` (trava de aparelhos). Quando o banco recusa o login
+// recém-renovado ("JWT issued at future", PGRST303), espera e repete a consulta (até 2 vezes).
+// Precisa vir DEPOIS do <script> do supabase-js (`js/vendor/`) e ANTES de todos os outros scripts.
+//
 // Precisa vir DEPOIS do <script> do supabase-js (js/vendor/) e
 // ANTES de auth-guard.js / propostas-dados.js / weg.js.
 

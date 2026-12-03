@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - MOTORISTAS (LEITURA)
 // ======================================
-// Carrega os motoristas e monta as opções do formulário. Cadastrar e
-// excluir motorista: só o admin, na página transportadoras.html.
+// Só leitura: carrega os motoristas e monta as opções do formulário. Cadastrar/excluir motorista:
+// só admin, em transportadoras.html. Sem internet: a cópia do aparelho (agenda-offline-dados.js).
 
 // ======================================
 // MOTORISTAS (cadastro por transportadora)

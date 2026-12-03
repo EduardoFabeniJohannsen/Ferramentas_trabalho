@@ -3,19 +3,7 @@
 // mesmo cliente). O local de entrega, com o contato, vira o local de coleta; o novo local de
 // entrega, o contato dele, a data, o motorista e o frete ficam em branco. Nada é salvo até
 // clicar em Salvar. Banco simulado: nada aqui toca o Supabase de produção.
-const { chromium } = require("playwright-core");
-const fs = require("fs");
-const path = require("path");
-
-const raiz = path.resolve(__dirname, "..", "site");
-const saida = path.join(__dirname, "capturas");
-fs.mkdirSync(saida, { recursive: true });
-
-const dia = (n) => {
-    const data = new Date();
-    data.setDate(data.getDate() + n);
-    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
-};
+const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const base = { status: "Confirmado", horario: "08:00", transportadora: "Trans A", frete_conta: "nossa", prazos_pagamento: [] };
 
@@ -37,98 +25,7 @@ const linhas = [
         cliente: "Gama", proposta: "713501", destino_endereco: "Rua W, Itajaí/SC", frete: 300 }
 ];
 
-const clienteFalso = `
-window.__gravados = [];
-window.supabase = { createClient(){
-    const linhas = ${JSON.stringify(linhas)};
-    const consulta = (tabela) => {
-        let inicio = 0;
-        let gravando = null;
-        let modo = "";
-        const q = new Proxy(function(){}, {
-            get(_, nome){
-                if(nome === "then"){
-                    if(gravando){
-                        const original = linhas.find(l => l.id === gravando.id) || {};
-                        const linha = { ...original, id: 99, ...gravando };
-                        if(gravando.id) linha.id = gravando.id;
-                        return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
-                    }
-                    const data = inicio !== 0 ? [] : tabela === "agendamentos" ? linhas : tabela === "transportadoras" ? [{ id: 1, nome: "Trans A" }] : [];
-                    return (ok) => ok({ data, error: null, count: data.length });
-                }
-                if(nome === "range") return (a) => { inicio = a; return q; };
-                if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };
-                if(nome === "eq") return (coluna, valor) => { if(gravando && coluna === "id") gravando.id = valor; return q; };
-                return () => q;
-            }
-        });
-        return q;
-    };
-    return {
-        from: consulta,
-        rpc: async () => ({ data: null, error: null }),
-        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
-        auth: {
-            getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
-            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
-        },
-        storage: { from: () => ({
-            remove: async () => ({ data: null, error: null }),
-            upload: async () => ({ data: null, error: null }),
-            createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null })
-        }) }
-    };
-}};`;
-
-const authFalso = `
-function ehAdmin(){ return Promise.resolve(false); }
-function temAcesso(){ return true; }
-function temFilial(){ return true; }
-function existeLoginSalvo(){ return true; }
-function carregarPerfil(){ return Promise.resolve({}); }
-function fazerLogout(){}
-function recursoDaPagina(){ return "agenda"; }
-function nomeArquivoAtual(){ return "agenda.html"; }`;
-
-const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2" };
-
-let falhas = 0;
-const confere = (nome, ok, extra) => {
-    if(!ok) falhas++;
-    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
-};
-
-let navegador = null;
-
-(async () => {
-
-    navegador = await chromium.launch({ channel: "chrome", headless: true });
-    const contexto = await navegador.newContext({ viewport: { width: 1500, height: 1000 } });
-    await contexto.route("**/*", (rota) => {
-        const url = new URL(rota.request().url());
-        if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso });
-        if(url.hostname !== "agenda.test") return rota.abort();
-        if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso });
-        const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
-        if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
-        return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
-    });
-    const pagina = await contexto.newPage();
-    const erros = [];
-    const dialogos = [];
-    pagina.on("pageerror", e => erros.push(e.message));
-    pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Valor salvo inválido/.test(m.text())) erros.push(m.text()); });
-    pagina.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
-    await pagina.goto("http://agenda.test/agenda.html");
-    await pagina.waitForSelector("tr.ag-item");
-    await pagina.waitForTimeout(50);
-
-    const ultimoGravado = () => pagina.evaluate(() => window.__gravados.filter(g => g.tabela === "agendamentos").pop());
-    const quantosGravados = () => pagina.evaluate(() => window.__gravados.filter(g => g.tabela === "agendamentos").length);
-    const visivel = (seletor) => pagina.isVisible(seletor);
-    const salvar = async () => { await pagina.click("#btnSalvarAgenda"); await pagina.waitForTimeout(200); };
-    const linhaDe = (id) => pagina.locator("tr.ag-item", { has: pagina.locator(`.ag-titulo:has-text("${id}")`) });
+abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, dialogos, ultimoGravado, quantosGravados, visivel, salvar, linhaDe }) => {
 
     // ---------- o botão ----------
     // depois de salvar a transferência nova, a WTE16 tem duas linhas: esta é a da entrega
@@ -143,7 +40,7 @@ let navegador = null;
     confere("coleta e troca técnica: o botão fica invisível (só para alinhar) e fora do Tab", naColeta[0] === "hidden" && naTroca[0] === "hidden" && naColeta[3] === -1, [naColeta, naTroca]);
     const ordem = await linhaEntrega.locator(".ag-botoes").evaluate(b => [...b.children].map(c => c.className).join("|"));
     confere("logo depois do ↩️ da coleta", ordem.includes("btn-coleta|btn-transferencia"), ordem);
-    await linhaEntrega.locator(".ag-botoes").screenshot({ path: path.join(saida, "agenda-botao-transferencia.png") });
+    await linhaEntrega.locator(".ag-botoes").screenshot({ path: captura("agenda-botao-transferencia.png") });
 
     // ---------- a partir da entrega ----------
     await linhaEntrega.locator(".btn-transferencia").click();
@@ -173,7 +70,7 @@ let navegador = null;
         await visivel("#agContatoOrigem") && await visivel("#agOrigemEndereco") && (await pagina.innerText("#textoTituloRetirada")).includes("Local de coleta"));
     confere("os locais da Alfa nos dois lados", await visivel("#blocoLocaisCliente") && await visivel("#blocoLocaisEntrega") && (await pagina.innerText("#chipsLocaisEntrega")).includes("Obra Alfa Norte"));
     confere("nada foi salvo ainda", (await quantosGravados()) === 0);
-    await pagina.screenshot({ path: path.join(saida, "agenda-transferencia-da-entrega.png") });
+    await pagina.screenshot({ path: captura("agenda-transferencia-da-entrega.png") });
 
     // escolhe a outra obra, a data e salva
     await pagina.locator("#chipsLocaisEntrega .chip-local", { hasText: "Obra Alfa Norte" }).click();
@@ -226,14 +123,4 @@ let navegador = null;
     confere("ligando, volta", (await linhaEntrega.locator(".btn-transferencia").count()) === 1);
     await pagina.mouse.click(5, 5);
 
-    confere("sem erros na página", erros.length === 0, erros);
-
-    await navegador.close();
-    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
-    process.exitCode = falhas ? 1 : 0;
-
-})().catch(async erro => {
-    console.error(erro);
-    await navegador?.close();
-    process.exitCode = 1;
 });

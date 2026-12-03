@@ -1,6 +1,9 @@
 // ======================================
 // AGENDA - ALERTA DE CONFLITO AO SALVAR
 // ======================================
+// Ao salvar, avisa se o patrimônio já está em outra demanda (só aviso, a pessoa decide). Ao editar,
+// só olha os patrimônios novos no agendamento. Carregar depois de agenda-estoque.js.
+//
 // Antes de gravar, avisa se o patrimônio já está em outra demanda. É só um
 // aviso: a pessoa decide se salva mesmo assim. Ao editar, só olha os patrimônios
 // novos no agendamento, pra não repetir o aviso a cada mudança.

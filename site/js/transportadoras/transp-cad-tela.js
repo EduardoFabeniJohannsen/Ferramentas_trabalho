@@ -1,6 +1,9 @@
 // ======================================
 // TRANSPORTADORAS - CADASTRO (TELA)
 // ======================================
+// Botões "+ Nova transportadora" e "Excluir transportadora" da barra (só exclui se não tiver
+// motorista, veículo nem agendamento). Carregar antes de transp-init.js.
+//
 // Botões "+ Nova transportadora" e "Excluir transportadora" da barra.
 // O acesso ao Supabase fica em transp-cad-banco.js. Carregar antes de
 // transp-init.js.

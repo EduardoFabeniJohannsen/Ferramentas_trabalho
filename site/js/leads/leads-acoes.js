@@ -1,7 +1,7 @@
 // ======================================
 // LEADS - AÇÕES
 // ======================================
-// Vou chamar (só um pega) e resultado do contato.
+// "Vou chamar" com condição no banco (só um pega) e resultado do contato (só quem marcou ou admin).
 
 // ======================================
 // AÇÕES

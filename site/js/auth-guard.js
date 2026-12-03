@@ -1,6 +1,15 @@
 // ======================================
 // AUTH GUARD
 // ======================================
+// Incluir em toda página que precisa de login (depois de supabase-config.js). Sem sessão ativa
+// manda pra login.html antes da página aparecer; depois confere perfil (com cache), acesso à página
+// e filial, e mostra os itens `.so-admin` para admin. Sair (fazerLogout): na agenda, com alteração
+// feita sem internet que ainda não subiu, pergunta antes e apaga a fila e a cópia do aparelho
+// (confirmarSaidaOffline). Ao abrir, a sessão vem de lerSessao(): com login salvo no aparelho,
+// espera no máximo 1,5 s sem internet (8 s com) e segue com o login salvo, porque sem internet o
+// login vencido ficaria até 30 s tentando renovar (supabase-js) com a página escondida; o admin e o
+// perfil guardado vêm do login salvo (usuarioSalvoNoAparelho).
+//
 // Inclui esse script em toda página que precisa de login
 // (depois de supabase-config.js). Se não tiver sessão ativa,
 // manda pra login.html antes da página aparecer. Depois do

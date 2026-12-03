@@ -1,6 +1,12 @@
 // ======================================
 // ARQUIVO QUE NÃO CARREGOU
 // ======================================
+// Em toda página menos o login, logo depois de registro-erros: se a página terminou de carregar com
+// algum arquivo faltando (falha de rede; o supabase-js de `js/vendor/` também conta), envia o
+// registro e recarrega sozinha uma vez. Faltou de novo em 5 min, o site não respondeu ou não dá
+// para guardar a marca no sessionStorage: mostra aviso com "Recarregar". Sem internet, recarrega
+// quando a conexão voltar. Não depende do helpers.js.
+//
 // Uma falha de rede na abertura deixa a página sem um script (e sem as funções
 // dele) ou sem o CSS, e ela fica quebrada até alguém recarregar. Aqui, se a página
 // terminou de carregar com algum arquivo faltando, ela recarrega sozinha uma vez,

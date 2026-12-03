@@ -1,9 +1,10 @@
 // ======================================
 // LOGIN
 // ======================================
-// Tela de login: se já tem sessão vai direto para as propostas; senão entra com
-// e-mail e senha do Supabase (Enter no campo de senha também entra).
-// Fica em arquivo (não dentro do HTML) por causa da política de segurança (CSP).
+// Tela de login: com sessão vai direto para as propostas; senão entra com e-mail e senha do
+// Supabase (Enter no campo de senha também entra), com o token do captcha (login-captcha.js). Avisa
+// quando o Supabase bloqueia por excesso de tentativas (429). Fica em arquivo, não dentro do HTML,
+// por causa da CSP.
 
 // pequeno helper local (helpers.js não é carregado aqui)
 const $ = (id) => document.getElementById(id);

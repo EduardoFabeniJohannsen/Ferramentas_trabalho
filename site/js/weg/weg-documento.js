@@ -1,8 +1,8 @@
 // ======================================
 // WEG - DOCUMENTO
 // ======================================
-// gerarDocumento(): área para print.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// gerarDocumento(): área para print. Só lista os equipamentos com quantidade maior que 0; a locação
+// complementar mostra a rota do frete (W Rental Itajaí x WEG unidade).
 
 // ======================================
 // GERAR DOCUMENTO (área pra print)

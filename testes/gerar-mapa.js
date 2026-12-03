@@ -1,12 +1,53 @@
 // Atualiza o ARQUIVOS.md a partir dos arquivos do projeto: `npm run mapa`.
-// Gera a ordem dos scripts de cada página, as linhas e funções de cada arquivo e a
-// lista dos arquivos grandes. As descrições e as outras seções são escritas à mão.
+// Gera a ordem dos scripts de cada página e, de cada arquivo, a descrição (o primeiro
+// parágrafo do comentário do cabeçalho, logo depois do título), as linhas e as funções,
+// e a lista dos arquivos grandes. As outras seções são escritas à mão.
 const fs = require("fs");
 const path = require("path");
 
+// limite de tamanho de um arquivo: só as linhas com código (linha em branco e
+// comentário não contam)
 const LIMITE_LINHAS = 300;
 
 const contarLinhas = (texto) => texto.split(/\r?\n/).length - (texto.endsWith("\n") ? 1 : 0);
+
+
+// o que sobra numa linha depois do fim de um comentário /* */ conta como código
+const temCodigoDepois = (linha) => {
+    const resto = linha.slice(linha.indexOf("*/") + 2).trim();
+    return resto !== "" && !resto.startsWith("//");
+};
+
+
+// linhas com código: sem as em branco e sem as só de comentário (// ou /* */)
+const contarLinhasCodigo = (texto) => {
+
+    let comentario = false;
+    let codigo = 0;
+
+    for(const linha of texto.split(/\r?\n/).map(l => l.trim())){
+
+        if(comentario){
+            if(linha.includes("*/")){
+                comentario = false;
+                if(temCodigoDepois(linha)) codigo++;
+            }
+            continue;
+        }
+
+        if(linha === "" || linha.startsWith("//")) continue;
+
+        if(linha.startsWith("/*")){
+            if(!linha.includes("*/")) comentario = true;
+            else if(temCodigoDepois(linha)) codigo++;
+            continue;
+        }
+
+        codigo++;
+    }
+
+    return codigo;
+};
 
 
 const lerScripts = (raiz) =>
@@ -26,12 +67,22 @@ const funcoesDoScript = (texto) =>
         .map(achou => achou[1]);
 
 
-// primeiro comentário depois do título do arquivo: descrição de arquivo novo
+// descrição do arquivo: o primeiro parágrafo do comentário logo depois do título
+// (// ====== / // TÍTULO / // ======), até uma linha só com "//" ou o fim do
+// comentário, com as linhas juntadas numa só. O que vem depois do "//" sozinho
+// fica só no arquivo (detalhes que não precisam ir para o mapa).
 const descricaoDoCabecalho = (texto) => {
     const linhas = texto.split(/\r?\n/);
     const titulo = linhas.findIndex((linha, i) => i > 0 && linha.startsWith("// ==="));
-    const proxima = linhas[titulo + 1] || "";
-    return proxima.startsWith("//") ? proxima.replace(/^\/\/\s*/, "") : "(sem descrição)";
+    const paragrafo = [];
+    for(let i = titulo + 1; titulo > 0 && i < linhas.length; i++){
+        const linha = linhas[i].trim();
+        if(!linha.startsWith("//") || linha.startsWith("// ===")) break;
+        const conteudo = linha.replace(/^\/\/\s*/, "");
+        if(!conteudo) break;
+        paragrafo.push(conteudo);
+    }
+    return paragrafo.join(" ").replace(/\s+/g, " ").trim() || "(sem descrição)";
 };
 
 
@@ -89,38 +140,33 @@ function gerarMapa(raiz, atual){
     const inicio = mapa.indexOf(marcaInicio) + marcaInicio.length;
     const fim = mapa.indexOf("\n## CSS");
 
-    const descricoes = {};
-
-    for(const achou of mapa.slice(inicio, fim).matchAll(/^- `([^`]+\.js)` \(\d+ linhas\): ([^\n]*)$/gm)){
-        descricoes[achou[1]] = achou[2].replace(/\s*⚠️ passa de ~300 linhas( \(sugerir divisão\))?/, "");
-    }
-
+    // a descrição vem sempre do cabeçalho do arquivo (para mudar, edite o cabeçalho)
     const entradas = scripts.map(({ nome, texto }) => {
         const funcoes = funcoesDoScript(texto);
-        const descricao = descricoes[nome] || descricaoDoCabecalho(texto);
-        return `- \`${nome}\` (${contarLinhas(texto)} linhas): ${descricao}` + (funcoes.length ? `\n  - ${funcoes.join(", ")}` : "");
+        const tamanho = `${contarLinhas(texto)} linhas, ${contarLinhasCodigo(texto)} de código`;
+        return `- \`${nome}\` (${tamanho}): ${descricaoDoCabecalho(texto)}` + (funcoes.length ? `\n  - ${funcoes.join(", ")}` : "");
     });
 
     mapa = mapa.slice(0, inicio) + "\n" + entradas.join("\n") + "\n" + mapa.slice(fim);
 
-    // ---------- arquivos grandes ----------
+    // ---------- arquivos grandes (só as linhas com código) ----------
     const grandes =
         scripts
-            .map(({ nome, texto }) => ({ nome, linhas: contarLinhas(texto) }))
+            .map(({ nome, texto }) => ({ nome, linhas: contarLinhasCodigo(texto) }))
             .filter(item => item.linhas > LIMITE_LINHAS)
             .sort((a, b) => b.linhas - a.linhas)
             .map(item => `\`${item.nome}\` (${item.linhas})`);
 
     mapa = mapa.replace(
-        /^- Arquivos acima de ~300 linhas[^\n]*$/m,
-        () => `- Arquivos acima de ~300 linhas (sugerir divisão antes de crescerem): ${grandes.join(", ")}.`
+        /^- Arquivos acima de ~?300 linhas[^\n]*$/m,
+        () => `- Arquivos acima de ${LIMITE_LINHAS} linhas de código (sem contar linhas em branco e comentários; sugerir divisão antes de crescerem): ${grandes.join(", ") || "nenhum"}.`
     );
 
     return mapa;
 }
 
 
-module.exports = { gerarMapa, lerScripts };
+module.exports = { gerarMapa, lerScripts, contarLinhasCodigo, descricaoDoCabecalho };
 
 
 if(require.main === module){

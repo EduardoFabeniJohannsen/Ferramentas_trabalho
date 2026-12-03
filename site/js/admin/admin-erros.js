@@ -1,6 +1,10 @@
 // ======================================
 // ADMIN - ERROS DO SISTEMA
 // ======================================
+// Seção "Erros do sistema": lista os erros da tabela erros_site dos últimos 30 dias, filtro por
+// página, limpar a lista, botão que grava um erro de teste e 📋 Copiar em cada erro
+// (admin-erros-copiar.js). Nada entra como HTML.
+//
 // Lista o que o registro-erros.js guardou na tabela erros_site. Só o admin lê e
 // apaga (quem protege é o RLS). As mensagens vêm do navegador de cada pessoa:
 // nada entra na tela como HTML. O mesmo erro (página, tipo e mensagem) gravado por

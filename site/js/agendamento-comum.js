@@ -1,7 +1,19 @@
 // ======================================
 // AGENDAMENTO - O QUE É COMUM
 // ======================================
-// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: os tipos (e o nome na tela), o status Concluído, o local "W Rental" (o pátio), a cor de cada dia da semana (a agenda pinta os dias e o mapa, os pinos), a cidade do endereço e as máquinas da plataforma (vários equipamentos e o modelo de cada um). Carregar antes de agenda-config.js.
+// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: os
+// tipos (e o nome na tela), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de
+// cada dia da semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), a cidade do
+// endereço e as máquinas da plataforma (vários equipamentos e o modelo de cada um). Carregar antes
+// de agenda-config.js. Fica direto em js/ porque mais de uma página usa (cidadeDoEndereco:
+// cidade/UF tirada do texto do endereço; modeloDaPlataforma: WAE18R001 -> WAE18). Tipo "Frete
+// frustrado" (TIPO_FRETE_FRUSTRADO): a entrega que carregou e voltou; não reserva a máquina nem vai
+// para a expedição. Tipo "Entrega/Coleta" (TIPO_ENTREGA_COLETA): o cliente troca de máquina; como a
+// troca técnica (TIPOS_COM_RECOLHA: leva uma e traz a outra, plataformaRecolha), mas com dois
+// contratos e faturamento. Tipo "Troca de contrato" (TIPO_TROCA_CONTRATO): a máquina sai do cliente
+// de antes direto para o cliente novo (agenda-troca-contrato.js). TIPOS_DOIS_LOCAIS_CLIENTE e
+// temDoisLocaisCliente: a transferência entre obras e a troca de contrato têm local de coleta e de
+// entrega, cada um com o seu contato (agenda, mapa e Minhas entregas).
 
 // ======================================
 // TIPOS E STATUS

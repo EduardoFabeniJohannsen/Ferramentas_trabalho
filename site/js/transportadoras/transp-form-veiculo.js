@@ -1,7 +1,8 @@
 // ======================================
 // TRANSPORTADORAS - FORMULÁRIO DO VEÍCULO
 // ======================================
-// Modal do veículo (prancha ou carreta), validação de placas e medidas, salvar e excluir.
+// Modal do veículo (prancha ou carreta), validação de placas e medidas, salvar e excluir (editando,
+// o veículo continua na transportadora dele).
 
 // carreta mostra o segundo campo de placa
 function atualizarCamposPlaca(){

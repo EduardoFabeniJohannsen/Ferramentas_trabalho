@@ -1,8 +1,7 @@
 // ======================================
 // PROPOSTAS - DESCONTO (blocos)
 // ======================================
-// Desenha e atualiza o bloco de desconto de cada equipamento.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Desenha e atualiza o bloco de desconto de cada equipamento (campos 2 a 2, com o nome em cima).
 
 // ======================================
 // DESCONTO POR EQUIPAMENTO

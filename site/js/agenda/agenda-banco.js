@@ -1,10 +1,10 @@
 // ======================================
 // AGENDA - SUPABASE (agendamentos)
 // ======================================
-// Leitura/gravação dos agendamentos e recarga geral (agendamentos, motoristas, transportadoras).
-// Sem internet a carga usa a cópia do aparelho (agenda-offline-dados.js). Gravar
-// (inserir e atualizar, com a fila sem internet) fica em agenda-banco-gravar.js.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Leitura dos agendamentos (só os fora da lixeira; inclui as colunas de faturamento em
+// CAMPOS_BANCO; sem internet, a cópia do aparelho e, por cima, o que está na fila:
+// agenda-offline-*.js), mensagem de erro ao salvar, apagar de vez e recarga geral (agendamentos,
+// motoristas, transportadoras). Gravar (inserir e atualizar) fica em agenda-banco-gravar.js.
 
 // ======================================
 // SUPABASE - AGENDAMENTOS

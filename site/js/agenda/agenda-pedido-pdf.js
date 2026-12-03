@@ -1,6 +1,10 @@
 // ======================================
 // AGENDA - PEDIDO DE COMPRA (PDF NO STORAGE)
 // ======================================
+// PDF do pedido no Storage (bucket privado `pedidos-compra`, link assinado de 120 s). Só
+// envia/apaga ao clicar em Salvar. Agendamento que ficou só no aparelho (servidor sem responder):
+// não mexe no Storage e pede para anexar de novo.
+//
 // Envio, abertura e exclusão do PDF do pedido de compra no Supabase
 // Storage. O PDF fica no bucket privado BUCKET_PEDIDOS e só abre por link
 // temporário. Ele só é enviado/apagado quando clica em Salvar (o caminho

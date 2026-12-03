@@ -1,8 +1,9 @@
 // ======================================
 // ESTOQUE - PARSER DO EXCEL
 // ======================================
-// Relatório bruto -> resumo (resumirEstoque).
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Relatório bruto -> resumo (resumirEstoque). Guarda também marca, modelo de fábrica e equipamento,
+// usados pela lupa da agenda. O aviso de patrimônio repetido diz quais são e em que linhas do
+// Excel.
 
 // ======================================
 // PARSER (relatório bruto -> resumo)

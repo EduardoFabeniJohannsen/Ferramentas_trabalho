@@ -1,9 +1,9 @@
 // ======================================
 // AGENDA - TRANSPORTADORAS (LEITURA)
 // ======================================
-// Carrega a lista de transportadoras para os campos e filtros da agenda.
-// Cadastrar e excluir transportadora: só o admin, na página
-// transportadoras.html.
+// Só leitura: carrega a lista de transportadoras para os campos e filtros da agenda.
+// Cadastrar/excluir transportadora: só admin, em transportadoras.html. Sem internet: a cópia do
+// aparelho (agenda-offline-dados.js).
 
 // ======================================
 // TRANSPORTADORAS

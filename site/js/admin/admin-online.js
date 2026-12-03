@@ -1,6 +1,10 @@
 // ======================================
 // ADMIN - ONLINE AGORA
 // ======================================
+// Painel "Online agora": quem está com o sistema aberto, em qual página e se está usando, parado ou
+// em segundo plano, e embaixo o aparelho (celular/tablet/computador, marca, navegador) e a cidade
+// aproximada (o texto vem de textoAparelhoOnline, em presenca.js). Sem histórico.
+//
 // Painel com quem está com o sistema aberto, em qual página e se está usando
 // (presenca.js manda esses dados). Atualiza sozinho. Quem não aparece está com o
 // sistema fechado: não fica histórico de acessos.

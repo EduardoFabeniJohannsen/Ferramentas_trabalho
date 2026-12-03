@@ -1,7 +1,15 @@
 // ======================================
 // PROPOSTAS - FORMA DE PAGAMENTO
 // ======================================
-// Boleto, depósito ou cliente novo e o prazo em dias (⚙️ Configurações), na mensagem da Proposta Zap. Cliente novo sai como Boleto, com o prazo pela regra do financeiro. Sem escolher a forma, sai com o texto padrão de sempre. O "mediante aprovação cadastral" pode ser desativado (cliente já cadastrado).
+// Boleto, depósito ou cliente novo e o prazo em dias (⚙️ Configurações) na mensagem da Proposta
+// Zap; sem escolher, sai o texto padrão. Cliente novo (regra do financeiro) sai como Boleto, com o
+// prazo pelo tamanho da locação: até 7 dias = 6, até 15 = 14, até 21 = 20, até 30 ou mais = 28.
+// Cliente novo é o padrão: aparelho novo já começa nele e a escolha salva antes da v16.52.0 passa
+// para ele uma vez (marca `pagamentoClienteNovoPadrao` no propostaCache); depois vale a escolha de
+// cada um. Botão "Mediante aprovação cadastral" (ativado por padrão): desativado, para cliente já
+// cadastrado, a forma de pagamento sai sem esse trecho (o texto padrão vira "28 dias."); fica salvo
+// com a proposta, o Limpar tudo ativa de novo e o registro guarda `aprovacaoCadastral` (tag "Sem
+// aprovação cadastral" nas Propostas Zap).
 
 const PRAZO_PAGAMENTO_PADRAO = "28";
 

@@ -1,6 +1,16 @@
 // ======================================
 // MENU (TOPBAR)
 // ======================================
+// Links entre as páginas, montados aqui, num lugar só (PAGINAS_MENU). Em cada página aparecem só os
+// das páginas que a pessoa pode abrir, menos o dela mesma: cada link fica escondido até confirmar o
+// acesso da página no perfil (`soAdmin`: até confirmar que é admin, só o admin.html). Sem nenhum
+// link (o motorista, na página dele), o ☰ Menu some. No computador a barra fica na lateral
+// esquerda, com o botão « Esconder no alto (deixa só uma faixa fina com o », que mostra de novo; a
+// escolha fica guardada no navegador em `barraLateralEscondida`). No celular ela continua em cima:
+// põe o botão ☰ Menu no começo da barra e os links só aparecem com ele aberto (tocar fora ou Esc
+// fecha). Também mede a altura da barra e guarda em `--altura-topbar`, que o `.container`
+// (style.css) usa no celular para começar abaixo dela.
+//
 // Links entre TODAS as páginas, montados aqui, num lugar só.
 // Em cada página aparecem os das páginas que a pessoa pode abrir (admin ou
 // acesso liberado no Admin), menos o dela mesma: sem o acesso, o auth-guard.js

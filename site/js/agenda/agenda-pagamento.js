@@ -1,6 +1,13 @@
 // ======================================
 // AGENDA - PAGAMENTO (FATURAMENTO)
 // ======================================
+// Faturamento no formulário (só entrega, entrega/coleta e troca de contrato, TIPOS_CONTRATO_NOVO):
+// forma de pagamento (Depósito/Boleto) e prazos em linhas (28 e 56 = 28/56). Botão 🧾 da linha
+// copia "Boleto – 28/56 DD - Enviar para:" com um e-mail por linha (pega só os e-mails do campo;
+// nomes, telefones e separadores ficam de fora). Frete frustrado: o faturamento da entrega fica
+// como está no banco (nada vai no salvar, sem perguntar e sem apagar o PDF do pedido). Carrega
+// depois de agenda-coleta.js e antes de agenda-init.js.
+//
 // Forma de pagamento e prazos do formulário (uma linha por vencimento, em
 // dias: 28 numa linha e 56 na outra = 28/56). Só as entregas têm essas
 // informações: é pra quem fatura saber onde procurar. O pedido de compra

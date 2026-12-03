@@ -1,7 +1,14 @@
 // ======================================
 // AGENDA - DEMANDA: AS CONTAS
 // ======================================
-// Só contas, sem tela, para o 📦 Demanda (agenda-demanda.js): por modelo, num período (pela data da entrega), quantas máquinas saem para os clientes (entrega e troca técnica, somando as quantidades: "2x WTE12" conta 2), quantas delas ainda estão sem patrimônio, quantas voltam nas coletas e quantas estão disponíveis no último estoque publicado. Cancelado não conta; concluído conta. Também os atalhos de período e o texto do 📋 Copiar (com ou sem o "sem patrimônio"). Carregar depois de agenda-patrimonio.js e js/mapa-paradas.js (chaveHorarioMapa).
+// Só contas, sem tela, para o 📦 Demanda (agenda-demanda.js): por modelo, num período (pela data da
+// entrega), quantas máquinas saem para os clientes (entrega, troca técnica e a máquina nova da
+// entrega/coleta, somando as quantidades: "2x WTE12" conta 2), quantas delas ainda estão sem
+// patrimônio, quantas voltam nas coletas (e a máquina que volta na entrega/coleta; a recolha da
+// troca técnica não, volta com defeito) e quantas estão disponíveis no último estoque publicado.
+// Cancelado não conta; concluído conta. Também os atalhos de período e o texto do 📋 Copiar (com ou
+// sem o "sem patrimônio"). Carregar depois de agenda-patrimonio.js e js/mapa-paradas.js
+// (chaveHorarioMapa).
 
 // a máquina sai do pátio para o cliente. Não entram: a transferência entre obras
 // (a mesma máquina muda de obra), a entre unidades (fica na W Rental) e o frete

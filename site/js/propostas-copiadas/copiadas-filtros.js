@@ -1,8 +1,10 @@
 // ======================================
 // PROPOSTAS ZAP COPIADAS - FILTROS
 // ======================================
-// Busca em qualquer campo (todas as palavras precisam aparecer, inclusive na mensagem), usuário, local de quem fez (cidade pelo IP), aparelho, modelo, prazo de pagamento (o que saiu na mensagem), faixa de desconto (o mesmo % da tabela; junto com o modelo vale para o mesmo equipamento) e faixa de data. As opções dos selects vêm das propostas carregadas.
-// Carregar depois de copiadas-dados.js.
+// Busca em qualquer campo (todas as palavras precisam aparecer, inclusive na mensagem), usuário,
+// local de quem fez (cidade pelo IP), aparelho, modelo, prazo de pagamento (o que saiu na
+// mensagem), faixa de desconto (o mesmo % da tabela; junto com o modelo vale para o mesmo
+// equipamento) e faixa de data. As opções dos selects vêm das propostas carregadas.
 
 const IDS_FILTROS_PROPOSTAS = [
     "buscaPropostas",

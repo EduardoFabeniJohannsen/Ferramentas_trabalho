@@ -1,7 +1,8 @@
 // ======================================
 // LEADS - CARDS
 // ======================================
-// Card de cada lead: contato, botões e observação.
+// Card de cada lead: contato, botões (WhatsApp, ligar, copiar mensagem, link para Propostas) e
+// observação. Dados vêm de fora: nada entra como HTML.
 
 function criarCardLead(lead){
 

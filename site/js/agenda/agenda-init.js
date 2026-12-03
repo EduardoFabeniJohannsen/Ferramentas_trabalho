@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - INIT
 // ======================================
-// Ligações de eventos e carga inicial. Sempre o ÚLTIMO script da página.
-// (Arquivo gerado da divisão dos arquivos grandes; ver ARQUIVOS.md.)
+// Ligações de eventos e carga inicial (modo, tema e ordem salvos). Sempre o ÚLTIMO script da
+// página.
 
 // ======================================
 // INIT

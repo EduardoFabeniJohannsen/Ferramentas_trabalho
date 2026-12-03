@@ -1,7 +1,10 @@
 // ======================================
 // AGENDA - CÉLULAS DA LINHA
 // ======================================
-// Monta o conteúdo de cada coluna de um agendamento.
+// Conteúdo de cada coluna de um agendamento. Coleta com mais de um contrato: os clientes juntos com
+// quantos contratos ("Alfa + Beta (2 contratos)") e as propostas "712804 / 713000"
+// (agenda-contratos.js). Coluna Contato da transferência entre obras e da troca de contrato:
+// "Coleta: … · Entrega: …" (textoContatoCelula, agenda-transferencia-obras.js).
 
 // entrega, troca e entrega/coleta saem da W Rental e coleta volta pra ela, quando
 // o local fica vazio (também usado para ordenar pela coluna, agenda-ordem-colunas.js)

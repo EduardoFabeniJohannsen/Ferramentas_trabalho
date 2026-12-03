@@ -174,14 +174,17 @@ let navegador = null;
     confere("Zap sem a referência da coleta: avisa", erroZap === "Informe a referência da coleta (mensagem do Zap)", erroZap);
     confere("Zap por nossa conta: o frete total", zap.includes("* FRETE POR NOSSA CONTA - R$ 350,00"), zap);
     const zapClientes = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "cliente" }).texto || "");
-    confere("Zap por conta dos clientes: a parte de cada um, as referências na mesma ordem e o financeiro de cada um (sem CARD)", zapClientes.endsWith([
+    confere("Zap por conta dos clientes: um bloco por contrato (frete, referência e o financeiro de cada um), sem CARD", zapClientes.endsWith([
+        "",
         "* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 200,00",
-        "* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ 150,00",
         `* ${REF_COLETA}`,
-        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
         "* Contatos: ⤵️",
         "📍Financeiro da coleta:",
         "fin@alfa.com",
+        "===============",
+        "* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ 150,00",
+        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
+        "* Contatos: ⤵️",
         "📍Financeiro da entrega:",
         "fin@beta.com"
     ].join("\n")) && !zapClientes.includes("CARD"), zapClientes);
@@ -189,24 +192,28 @@ let navegador = null;
     confere("Zap por conta dos clientes sem o frete da coleta: avisa", erroParte === "Informe o frete da coleta", erroParte);
     // coleta pelo cliente de antes e entrega por nossa conta (no banco: dividido, a nossa parte é a entrega)
     const zapColetaCliente = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "150,00", freteColetaConta: "cliente" }).texto || "");
-    confere("Zap: coleta pelo cliente e entrega por nossa conta (CARD e só o financeiro da coleta)", zapColetaCliente.endsWith([
+    confere("Zap: coleta pelo cliente (com o financeiro dela) e entrega por nossa conta (com o CARD)", zapColetaCliente.endsWith([
+        "",
         "* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 200,00",
-        "* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00",
         `* ${REF_COLETA}`,
-        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
-        "* CARD:CARD-1",
         "* Contatos: ⤵️",
         "📍Financeiro da coleta:",
-        "fin@alfa.com"
-    ].join("\n")), zapColetaCliente);
-    // e o contrário: a coleta por nossa conta e a entrega pelo cliente novo
-    const zapEntregaCliente = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "200,00", freteColetaConta: "nossa" }).texto || "");
-    confere("Zap: coleta por nossa conta e entrega pelo cliente (CARD e só o financeiro da entrega)", zapEntregaCliente.endsWith([
-        "* FRETE DA COLETA POR NOSSA CONTA - R$ 200,00",
-        "* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ 150,00",
-        `* ${REF_COLETA}`,
-        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
+        "fin@alfa.com",
+        "===============",
+        "* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00",
         "* CARD:CARD-1",
+        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000"
+    ].join("\n")), zapColetaCliente);
+    // e o contrário (o exemplo pedido): a coleta por nossa conta e a entrega pelo cliente novo
+    const zapEntregaCliente = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(a => a.id === 1), freteConta: "dividido", freteNossa: "200,00", freteColetaConta: "nossa", card: "" }).texto || "");
+    confere("Zap: coleta por nossa conta (CARD logo embaixo, depois a referência) e entrega pelo cliente (referência e o financeiro)", zapEntregaCliente.endsWith([
+        "",
+        "* FRETE DA COLETA POR NOSSA CONTA - R$ 200,00",
+        "* CARD:",
+        `* ${REF_COLETA}`,
+        "===============",
+        "* FRETE DA ENTREGA POR CONTA DO CLIENTE - R$ 150,00",
+        "* CONSTRUTORA BETA_WTE16_30 DIAS - Proposta: 714000",
         "* Contatos: ⤵️",
         "📍Financeiro da entrega:",
         "fin@beta.com"
@@ -303,7 +310,7 @@ let navegador = null;
     await pagina.evaluate(() => encerrarModalAgenda());
     await pagina.waitForTimeout(100);
     const zapSalvo = await pagina.evaluate(() => montarTextoZap(agendamentos.find(a => a.id === 1)).texto || "");
-    confere("Zap do que foi salvo: coleta pelo cliente, entrega por nossa conta", zapSalvo.includes("* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 220,00\n* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00"), zapSalvo);
+    confere("Zap do que foi salvo: coleta pelo cliente, entrega por nossa conta", zapSalvo.includes("* FRETE DA COLETA POR CONTA DO CLIENTE - R$ 220,00\n* ORÇAMENTO") && zapSalvo.includes("===============\n* FRETE DA ENTREGA POR NOSSA CONTA - R$ 150,00\n* CARD:CARD-1\n* CONSTRUTORA BETA"), zapSalvo);
     await pagina.evaluate(() => abrirModalAgenda(1));
     await pagina.fill("#agFreteColeta", "x");
     const antesInvalido = await quantosGravados();

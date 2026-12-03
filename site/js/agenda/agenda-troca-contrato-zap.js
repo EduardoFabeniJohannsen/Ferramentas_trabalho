@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - TROCA DE CONTRATO: O FRETE NA LISTA E NO ZAP
 // ======================================
-// Só textos do frete da troca de contrato (as partes e quem paga cada uma vêm de agenda-troca-contrato-frete.js). No Zap, com algum cliente pagando, saem as duas partes com quem paga ("FRETE DA COLETA POR CONTA DO CLIENTE", "FRETE DA ENTREGA POR NOSSA CONTA"), o CARD se pagamos alguma (agenda-zap.js) e o financeiro só de quem paga; sem uma das partes, o 📋 avisa. Só nós pagando, o Zap sai com um frete só, o total, como sempre. Na coluna "Frete por conta de", a parte de cada um. Carregar depois de agenda-troca-contrato-frete.js.
+// Só textos do frete da troca de contrato (as partes e quem paga cada uma vêm de agenda-troca-contrato-frete.js). No Zap, com algum cliente pagando, o fim sai em dois blocos separados por "=====", um por contrato (a coleta primeiro): o frete com quem paga ("FRETE DA COLETA POR NOSSA CONTA"), o CARD logo embaixo se a parte é nossa, a referência do contrato e, se a parte é do cliente, o financeiro dele; sem uma das partes, o 📋 avisa. Só nós pagando, o Zap sai com um frete só, o total, como sempre. Na coluna "Frete por conta de", a parte de cada um. Carregar depois de agenda-troca-contrato-frete.js.
 
 // coluna "Frete por conta de": "Coleta R$ 200,00 (cliente de antes) + entrega
 // R$ 150,00 (nossa conta)"; só nós pagando ou outro tipo, vazio (vale o de sempre)
@@ -33,9 +33,14 @@ function erroFreteTrocaZap(item){
 }
 
 
-// as linhas do frete no Zap: uma para cada parte, com quem paga (na ordem das
-// referências: a coleta primeiro); só nós pagando ou outro tipo, null
-function linhasFreteTrocaZap(item){
+// o que separa os dois contratos no Zap
+const SEPARADOR_TROCA_ZAP = "===============";
+
+// o fim do Zap com algum cliente pagando: um bloco para cada contrato (a coleta
+// primeiro), separados por "=====". Cada bloco: o frete com quem paga, o CARD
+// logo embaixo se a parte é nossa, a referência do contrato e, se a parte é do
+// cliente, os contatos do financeiro dele. Só nós pagando ou outro tipo, null
+function blocosFreteTrocaZap(item){
 
     if(!freteSeparadoTroca(item)) return null;
 
@@ -43,28 +48,19 @@ function linhasFreteTrocaZap(item){
 
     const contas = contasFreteTroca(item);
 
-    const quem = (conta) => conta === "cliente" ? "CONTA DO CLIENTE" : "NOSSA CONTA";
+    // a da coleta e a da entrega (agenda-entrega-coleta.js)
+    const [referenciaColeta, referenciaEntrega] = referenciasZap(item);
 
-    return [
-        `* FRETE DA COLETA POR ${quem(contas.coleta)} - R$ ${formatarMoedaBR(partes.coleta)}`,
-        `* FRETE DA ENTREGA POR ${quem(contas.entrega)} - R$ ${formatarMoedaBR(partes.entrega)}`
+    const bloco = (parte, valor, conta, referencia, emails) => [
+        `* FRETE DA ${parte.toUpperCase()} POR ${conta === "cliente" ? "CONTA DO CLIENTE" : "NOSSA CONTA"} - R$ ${formatarMoedaBR(valor)}`,
+        ...(conta === "nossa" ? [`* CARD:${item.card || ""}`.trimEnd()] : []),
+        `* ${referencia || ""}`.trimEnd(),
+        ...(conta === "cliente" ? ["* Contatos: ⤵️", `📍Financeiro da ${parte}:`, ...(emails ? [emails] : [])] : [])
     ];
-}
-
-
-// o financeiro no fim do Zap (por conta do cliente): na troca, o de cada
-// cliente que paga uma parte
-function linhasFinanceiroZap(item){
-
-    if(!freteSeparadoTroca(item)){
-
-        return ["📍Financeiro:", ...(item.emails ? [item.emails] : [])];
-    }
-
-    const contas = contasFreteTroca(item);
 
     return [
-        ...(contas.coleta === "cliente" ? ["📍Financeiro da coleta:", ...(item.emailsColeta ? [item.emailsColeta] : [])] : []),
-        ...(contas.entrega === "cliente" ? ["📍Financeiro da entrega:", ...(item.emails ? [item.emails] : [])] : [])
+        ...bloco("coleta", partes.coleta, contas.coleta, referenciaColeta, item.emailsColeta),
+        SEPARADOR_TROCA_ZAP,
+        ...bloco("entrega", partes.entrega, contas.entrega, referenciaEntrega, item.emails)
     ];
 }

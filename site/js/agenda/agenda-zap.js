@@ -271,12 +271,13 @@ function montarTextoZap(item){
 
     linhas.push("");
 
-    if(linhasFreteTrocaZap(item)){
+    // troca de contrato com algum cliente pagando: um bloco para cada contrato
+    // (frete, CARD ou financeiro e a referência; agenda-troca-contrato-zap.js)
+    const blocosTroca = blocosFreteTrocaZap(item);
 
-        // troca de contrato: o frete da coleta e o da entrega, cada um com quem paga
-        linhasFreteTrocaZap(item).forEach(linha => linhas.push(linha));
+    if(blocosTroca) return { texto: [...linhas, ...blocosTroca].join("\n") };
 
-    }else if(dividido){
+    if(dividido){
 
         // uma linha para cada parte, com as mesmas palavras de sempre
         linhas.push(`* FRETE POR CONTA DO CLIENTE - R$ ${formatarMoedaBR(dividido.cliente)}`);
@@ -303,8 +304,9 @@ function montarTextoZap(item){
 
         linhas.push("* Contatos: ⤵️");
 
-        // troca de contrato: o financeiro de cada cliente que paga (agenda-troca-contrato-zap.js)
-        linhasFinanceiroZap(item).forEach(linha => linhas.push(linha));
+        linhas.push("📍Financeiro:");
+
+        if(item.emails) linhas.push(item.emails);
     }
 
     return { texto: linhas.join("\n") };

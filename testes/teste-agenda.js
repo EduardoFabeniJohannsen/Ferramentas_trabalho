@@ -736,6 +736,35 @@ const confere = (nome, ok, extra) => {
         renderizarAgenda();
     });
     confere("entre obras não aparece na expedição", (await pagina.locator("tr.ag-item", { hasText: "Obra para Obra" }).count()) === 0);
+
+    // a expedição é a de Itajaí: só o que sai da W Rental Itajaí
+    const saidas = await pagina.evaluate(() => [
+        "", "W Rental", "W Rental Itajaí", "WR Itajaí", "W RENTAL - ITAJAI",
+        "W Rental Joinville", "W RENTAL - JOINVILLE", "W Rental Vale do Paraíba (Jacareí)", "Obra Antiga"
+    ].map(origemNome => saiDeItajai({ origemNome })));
+    confere("sai de Itajaí: vazio, W Rental e Itajaí sim; outra unidade e obra não", JSON.stringify(saidas) === JSON.stringify([true, true, true, true, true, false, false, false, false]), saidas);
+    await pagina.evaluate(() => {
+        const base = { ...agendamentos[0], status: "Confirmado" };
+        agendamentos.push(
+            { ...base, id: 96, tipo: "Transferência entre unidades", origemNome: "W Rental Joinville", destinoNome: "W Rental Itajaí", cliente: "W Rental Itajaí", plataforma: "WQ1202" },
+            { ...base, id: 95, tipo: "Entrega", origemNome: "Obra Retirada", cliente: "Entrega de Obra" },
+            { ...base, id: 94, tipo: "Entrega", origemNome: "W Rental", cliente: "Entrega da Base" }
+        );
+        renderizarAgenda();
+    });
+    const linhasCom = async (texto) => pagina.locator("tr.ag-item", { hasText: texto }).count();
+    confere("transferência de Joinville para Itajaí não aparece na expedição", (await linhasCom("WQ1202")) === 0);
+    confere("entrega retirada numa obra não aparece na expedição; a que sai da W Rental sim", (await linhasCom("Entrega de Obra")) === 0 && (await linhasCom("Entrega da Base")) === 1);
+    const avisoJoinville = await pagina.evaluate(() => avisoSalvoEscondido(agendamentos.find(ag => ag.id === 96)));
+    confere("salvar a de Joinville na expedição avisa onde ela aparece", avisoJoinville === " (não sai da W Rental Itajaí: aparece só no modo Transportador)", avisoJoinville);
+    confere("a dica da expedição diz que é só o que sai de Itajaí", (await pagina.innerText("#dicaModo")).startsWith("Só o que sai da W Rental Itajaí"));
+    await modo("transportador");
+    confere("no transportador aparecem a de Joinville e a retirada na obra", (await linhasCom("WQ1202")) === 1 && (await linhasCom("Entrega de Obra")) === 1);
+    await pagina.evaluate(() => {
+        agendamentos = agendamentos.filter(ag => ![94, 95, 96].includes(ag.id));
+        renderizarAgenda();
+    });
+    await modo("expedicao");
     await modo("transportador");
     const tagObras = await pagina.locator("tr.ag-item", { hasText: "Obra para Obra" }).locator('.tag[data-tipo="Transferência"]').innerText().catch(() => "");
     confere("no transportador aparece como Transferência entre obras", tagObras === "Transferência entre obras", tagObras);

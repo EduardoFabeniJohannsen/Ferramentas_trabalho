@@ -21,7 +21,8 @@
 // nomes das transportadoras (vêm da tabela "transportadoras" do Supabase)
 let TRANSPORTADORAS = [];
 
-// o que a expedição mostra: o que sai da W Rental
+// o que a expedição mostra: o que sai da W Rental (e só saindo de Itajaí:
+// saiDeItajai, em agenda-unidades.js)
 const TIPOS_EXPEDICAO = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES];
 
 // leva uma máquina num contrato novo: tem a etapa Faturamento (e o botão 🧾)

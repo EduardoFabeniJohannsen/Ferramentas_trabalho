@@ -7,8 +7,8 @@
 // ======================================
 // MODO DE VISUALIZAÇÃO
 // ======================================
-// Expedição: só entregas que ainda não saíram (inclui as sem
-// data, que já precisam de preparativos). Sem local nem valor.
+// Expedição: só o que sai da W Rental Itajaí e ainda não saiu (inclui
+// as sem data, que já precisam de preparativos). Sem local nem valor.
 // Transportador: todos os tipos, informação completa, mas só
 // o que já tem data definida.
 
@@ -35,9 +35,11 @@ function visivelNoModo(item){
 
     if(modoVisualizacao === "expedicao"){
 
-        // entrega, troca e transferência entre unidades (TIPOS_EXPEDICAO)
+        // entrega, troca e transferência entre unidades (TIPOS_EXPEDICAO),
+        // saindo de Itajaí (agenda-unidades.js)
         return (
             TIPOS_EXPEDICAO.includes(item.tipo) &&
+            saiDeItajai(item) &&
             !STATUS_OCULTOS_EXPEDICAO.includes(item.status)
         );
     }

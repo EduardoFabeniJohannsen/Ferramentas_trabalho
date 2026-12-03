@@ -127,7 +127,7 @@ function atualizarControlesModo(){
 
     $("dicaModo").innerText =
         expedicao
-            ? "Só entregas, trocas e transferências entre unidades que ainda não saíram. Inclui as sem data (preparar). Escolha as informações em ⚙️ Filtros. Arraste os títulos das colunas para mudar a ordem e a borda deles para mudar a largura."
+            ? "Só o que sai da W Rental Itajaí e ainda não saiu: entregas, trocas e transferências entre unidades (a que vem de outra unidade ou de uma obra fica só no Transportador). Inclui as sem data (preparar). Escolha as informações em ⚙️ Filtros. Arraste os títulos das colunas para mudar a ordem e a borda deles para mudar a largura."
             : "Informação completa. Só o que já tem data definida. Clique no título de uma coluna para ordenar por ela (de novo inverte). Arraste os títulos para mudar a ordem das colunas e a borda deles para mudar a largura.";
 }
 

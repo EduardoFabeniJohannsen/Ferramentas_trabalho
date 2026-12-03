@@ -25,6 +25,8 @@ const ROTULOS_CAMPOS_OFFLINE = {
     destinoNome: "Entrega",
     destinoEndereco: "Endereço de entrega",
     frete: "Frete",
+    freteColeta: "Frete da coleta",
+    emailsColeta: "E-mails do cliente de antes",
     contato: "Contato",
     contatoOrigem: "Contato no local de coleta",
     obsExpedicao: "Observação da expedição",

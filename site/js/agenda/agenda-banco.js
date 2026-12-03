@@ -60,6 +60,10 @@ const CAMPOS_BANCO = {
     contatoOrigem: "contato_origem",
     card: "card",
     emails: "emails",
+    // troca de contrato: a parte do frete paga pelo cliente de antes (frete é o
+    // total) e os e-mails do financeiro dele (agenda-troca-contrato.js)
+    freteColeta: "frete_coleta",
+    emailsColeta: "emails_coleta",
     obsExpedicao: "obs_expedicao",
     obsEntrega: "obs_entrega",
     // faturamento (só entregas): ver agenda-pagamento.js e agenda-pedido.js
@@ -101,6 +105,11 @@ function doBanco(linha){
             ? ""
             : formatarMoedaBR(linha.frete_nossa);
 
+    item.freteColeta =
+        (linha.frete_coleta === null || linha.frete_coleta === undefined)
+            ? ""
+            : formatarMoedaBR(linha.frete_coleta);
+
     // patrimônio sempre no formato certo (O minúsculo depois dos números)
     item.plataforma = plataformasFormatadas(item.plataforma);
 
@@ -137,7 +146,7 @@ function paraBanco(dados){
             // data vazia vira null (agendamento ainda sem data)
             linha[coluna] = valor || null;
 
-        }else if(campo === "frete" || campo === "freteNossa"){
+        }else if(campo === "frete" || campo === "freteNossa" || campo === "freteColeta"){
 
             const numero = brToNumber(valor);
 

@@ -215,7 +215,8 @@ function criarCelulasAgenda(item){
 
     celulas.referencia = celulaTexto("referencia", item.referencia);
 
-    // dividido: "Cliente R$ 300,00 + nossa R$ 200,00" (agenda-utils.js)
+    // dividido: "Cliente R$ 300,00 + nossa R$ 200,00" (agenda-utils.js); troca de
+    // contrato: a parte de cada cliente (agenda-troca-contrato.js)
     const partes = partesFrete(item);
 
     celulas.freteConta =
@@ -223,7 +224,7 @@ function criarCelulasAgenda(item){
             "freteConta",
             partes
                 ? `Cliente R$ ${formatarMoedaBR(partes.cliente)} + nossa R$ ${formatarMoedaBR(partes.nossa)}`
-                : item.freteConta === "cliente" ? "Conta do cliente" : "Nossa conta"
+                : textoContaFreteTroca(item) || (item.freteConta === "cliente" ? "Conta do cliente" : "Nossa conta")
         );
 
     celulas.card = celulaTexto("card", item.card);

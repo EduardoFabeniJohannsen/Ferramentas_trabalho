@@ -41,9 +41,11 @@ const CAMPOS_HISTORICO = {
     frete: "Frete",
     frete_conta: "Frete por conta de",
     frete_nossa: "Frete por nossa conta",
+    frete_coleta: "Frete da coleta (cliente de antes)",
     referencia: "Referência",
     card: "Card",
     emails: "E-mails do cliente",
+    emails_coleta: "E-mails do cliente de antes",
     obs_expedicao: "Observação",
     obs_entrega: "Obs. de entrega",
     forma_pagamento: "Forma de pagamento",
@@ -82,7 +84,7 @@ function valorHistorico(coluna, valor){
 
     if(coluna === "excluido_em") return dataHoraBR(valor);
 
-    if(coluna === "frete" || coluna === "frete_nossa"){
+    if(coluna === "frete" || coluna === "frete_nossa" || coluna === "frete_coleta"){
 
         const numero = Number(valor);
 

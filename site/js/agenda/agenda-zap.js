@@ -200,6 +200,9 @@ function montarTextoZap(item){
     const porCliente =
         item.freteConta === "cliente" || !!dividido;
 
+    // troca de contrato por conta dos clientes: as duas partes (agenda-troca-contrato.js)
+    if(erroFreteTrocaZap(item)) return { erro: erroFreteTrocaZap(item) };
+
     // nós pagamos algo: vai o CARD (no dividido também)
     const porNossa =
         item.freteConta !== "cliente";
@@ -274,6 +277,11 @@ function montarTextoZap(item){
 
         linhas.push(`* FRETE POR NOSSA CONTA - R$ ${formatarMoedaBR(dividido.nossa)}`);
 
+    }else if(linhasFreteTrocaZap(item)){
+
+        // troca de contrato: o frete da coleta e o da entrega, cada um de um cliente
+        linhasFreteTrocaZap(item).forEach(linha => linhas.push(linha));
+
     }else{
 
         linhas.push(
@@ -294,9 +302,8 @@ function montarTextoZap(item){
 
         linhas.push("* Contatos: ⤵️");
 
-        linhas.push("📍Financeiro:");
-
-        if(item.emails) linhas.push(item.emails);
+        // troca de contrato: o financeiro de cada cliente (agenda-troca-contrato.js)
+        linhasFinanceiroZap(item).forEach(linha => linhas.push(linha));
     }
 
     return { texto: linhas.join("\n") };

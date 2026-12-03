@@ -10,7 +10,7 @@
 // ======================================
 // A coleta volta pelo mesmo caminho: o local da entrega vira a retirada e
 // o que era a saída (W Rental) vira o local de entrega (na troca de contrato a
-// saída era o cliente de antes: volta para a W Rental). Data e motorista
+// saída era o cliente de antes: volta para a W Rental, com o frete da entrega). Data e motorista
 // ficam em branco (são novos); o resto é copiado.
 
 // "entrega" (também a entrega/coleta), "troca técnica" ou "troca de contrato"
@@ -40,7 +40,6 @@ function valoresColetaDaEntrega(item){
         origemNome: item.destinoNome,
         origemEndereco: item.destinoEndereco,
         linkOrigem: item.linkDestino,
-        ...destinoColetaDaTroca(item),
         frete: item.frete,
         freteConta: item.freteConta,
         freteNossa: item.freteNossa,
@@ -49,7 +48,9 @@ function valoresColetaDaEntrega(item){
         referencia: item.referencia,
         contato: item.contato,
         card: "",
-        emails: item.emails
+        emails: item.emails,
+        // o destino (e, na troca de contrato, o frete da entrega): agenda-troca-contrato.js
+        ...valoresColetaDaTroca(item)
     };
 }
 

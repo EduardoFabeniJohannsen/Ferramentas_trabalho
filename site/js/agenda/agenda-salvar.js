@@ -285,6 +285,11 @@ function avisoSalvoEscondido(item){
 
     if(!buscandoAgenda() && !visivelNoModo(item)){
 
+        if(modoVisualizacao === "expedicao" && TIPOS_EXPEDICAO.includes(item.tipo) && !saiDeItajai(item)){
+
+            return " (não sai da W Rental Itajaí: aparece só no modo Transportador)";
+        }
+
         return modoVisualizacao === "expedicao"
             ? " (não aparece no modo Expedição)"
             : " (sem data: não aparece no modo Transportador)";

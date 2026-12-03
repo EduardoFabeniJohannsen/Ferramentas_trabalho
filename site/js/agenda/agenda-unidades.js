@@ -1,11 +1,41 @@
 // ======================================
 // AGENDA - TRANSFERÊNCIA ENTRE UNIDADES
 // ======================================
-// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece na expedição como uma entrega, mas não tem faturamento. No formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. Carregar depois de js/unidades-wrental.js e antes de agenda-init.js.
+// Tipo "Transferência entre unidades": a máquina vai de uma unidade da W Rental para outra. Aparece na expedição como uma entrega (só a que sai de Itajaí: saiDeItajai, que vale para todos os tipos da expedição; a que vem de outra unidade fica só no Transportador), mas não tem faturamento. No formulário, saída (Itajaí por padrão) e destino viram duas caixas com as unidades; os campos de retirada, entrega e cliente são preenchidos sozinhos com o nome e o endereço da unidade. Carregar depois de js/unidades-wrental.js e antes de agenda-init.js.
 // (A transferência entre obras continua com o valor "Transferência" de sempre.)
 
 // A lista das unidades, a de saída padrão, nomeUnidade() e unidadePorCidade()
 // ficam em js/unidades-wrental.js (o mapa da Minhas entregas também usa).
+
+
+// A expedição é a da W Rental Itajaí: só entra o que sai de lá. A retirada
+// vazia ou só "W Rental" é Itajaí (a saída de sempre); outra unidade ("W Rental
+// Joinville") ou uma obra não: a transferência de Joinville para Itajaí e a
+// entrega retirada numa obra ficam só no Transportador
+function saiDeItajai(item){
+
+    const nome = String(item.origemNome || "").trim();
+
+    if(!nome || ehLocalWR(nome)) return true;
+
+    const unidade = unidadePorNome(nome);
+
+    if(unidade) return unidade.cidade === UNIDADE_SAIDA_PADRAO;
+
+    const texto = semAcentoMinusculo(nome);
+
+    // escrito à mão: "W Rental - Itajaí", "WR Joinville"...
+    if(/\bw\s*-?\s*rental\b|\bwrental\b|^wr\b/.test(texto)){
+
+        return !UNIDADES_WRENTAL.some(outra =>
+            outra.cidade !== UNIDADE_SAIDA_PADRAO &&
+            texto.includes(semAcentoMinusculo(outra.cidade).replace(/\s*\(.*\)/, ""))
+        );
+    }
+
+    // uma obra ou outro lugar: não sai da W Rental
+    return false;
+}
 
 
 // pelo nome salvo no agendamento ("W Rental Joinville", sem ligar pra acento

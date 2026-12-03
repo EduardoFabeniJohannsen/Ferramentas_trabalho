@@ -126,8 +126,8 @@ const confere = (nome, ok, extra) => {
     await pagina.click("#btnTipos");
     confere("a lista de tipos abre dentro do painel de filtros", await visivel("#painelTipos") && await visivel("#painelFiltros"));
     const nomes = await pagina.$$eval("#listaTiposFiltro .tag", l => l.map(e => `${e.textContent}|${e.dataset.tipo}`));
-    confere("os sete tipos, com o nome da tela e a cor da coluna Tipo", JSON.stringify(nomes) === JSON.stringify([
-        "Entrega|Entrega", "Coleta|Coleta", "Transferência entre obras|Transferência", "Transferência entre unidades|Transferência entre unidades", "Troca técnica|Troca técnica", "Entrega/Coleta|Entrega/Coleta", "Frete frustrado|Frete frustrado"
+    confere("os oito tipos, com o nome da tela e a cor da coluna Tipo", JSON.stringify(nomes) === JSON.stringify([
+        "Entrega|Entrega", "Coleta|Coleta", "Transferência entre obras|Transferência", "Transferência entre unidades|Transferência entre unidades", "Troca técnica|Troca técnica", "Entrega/Coleta|Entrega/Coleta", "Troca de contrato|Troca de contrato", "Frete frustrado|Frete frustrado"
     ]), nomes);
     confere("contagem de cada tipo", (await linhaTipo("Entrega")).includes("(2)") && (await linhaTipo("Coleta")).includes("(1)"), [await linhaTipo("Entrega"), await linhaTipo("Coleta")]);
     confere("tudo marcado", await pagina.isChecked("#marcarTodosTipos") && await caixa("Coleta").isChecked());
@@ -147,9 +147,9 @@ const confere = (nome, ok, extra) => {
     await pagina.screenshot({ path: path.join(saida, "tipos-1-entrega-e-coleta.png") });
 
     await caixa("Troca técnica").check();
-    confere("três tipos: N de 7 no botão", (await ordem()) === "R001,R002,R005,R006" && (await botao()) === "📦 Tipos: 3 de 7 ▾", [await ordem(), await botao()]);
+    confere("três tipos: N de 8 no botão", (await ordem()) === "R001,R002,R005,R006" && (await botao()) === "📦 Tipos: 3 de 8 ▾", [await ordem(), await botao()]);
     await caixa("Troca técnica").uncheck();
-    confere("fica salvo os desmarcados", (await salvo()) === JSON.stringify(["Entrega/Coleta", "Frete frustrado", "Transferência", "Transferência entre unidades", "Troca técnica"]), await salvo());
+    confere("fica salvo os desmarcados", (await salvo()) === JSON.stringify(["Entrega/Coleta", "Frete frustrado", "Transferência", "Transferência entre unidades", "Troca de contrato", "Troca técnica"]), await salvo());
 
     // a contagem respeita os outros filtros e acompanha com a lista aberta
     await pagina.locator("#chipsTransportadora .chip", { hasText: "Trans A" }).click();
@@ -191,7 +191,7 @@ const confere = (nome, ok, extra) => {
     await pagina.click("#btnLimparFiltros");
     await pagina.click("#btnModoTransportador");
     await pagina.waitForTimeout(50);
-    confere("limpar na expedição mantém os tipos do transportador", (await ordem()) === "R001,R002,R006" && (await salvo()) === JSON.stringify(["Entrega/Coleta", "Frete frustrado", "Transferência", "Transferência entre unidades", "Troca técnica"]), [await ordem(), await salvo()]);
+    confere("limpar na expedição mantém os tipos do transportador", (await ordem()) === "R001,R002,R006" && (await salvo()) === JSON.stringify(["Entrega/Coleta", "Frete frustrado", "Transferência", "Transferência entre unidades", "Troca de contrato", "Troca técnica"]), [await ordem(), await salvo()]);
 
     // ---------- (Selecionar tudo) e limpar ----------
     await pagina.click("#btnFiltros");

@@ -123,7 +123,7 @@ function enderecoParaBusca(endereco){
 
 // Os lados do agendamento que vão para o mapa: o local do cliente (entrega,
 // troca, frete frustrado e transferência entre unidades: o destino; coleta: a
-// origem) e, na transferência entre obras, os dois. O pátio da W Rental (de
+// origem) e, na transferência entre obras e na troca de contrato, os dois. O pátio da W Rental (de
 // onde a máquina sai) não entra. origem e destino: { nome, endereco, link }
 // (a agenda e a Minhas entregas guardam os campos com nomes diferentes)
 function ladosNoMapa(tipo, origemDoItem, destinoDoItem){
@@ -135,7 +135,7 @@ function ladosNoMapa(tipo, origemDoItem, destinoDoItem){
     const lados =
         tipo === "Coleta"
             ? [origem]
-            : tipo === "Transferência"
+            : TIPOS_DOIS_LOCAIS_CLIENTE.includes(tipo)
                 ? [origem, destino]
                 : [destino];
 

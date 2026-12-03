@@ -1,19 +1,13 @@
 // ======================================
-// AGENDA - TRANSFERÊNCIA ENTRE OBRAS
+// AGENDA - TRANSFERÊNCIA ENTRE OBRAS (E TROCA DE CONTRATO): OS DOIS CONTATOS
 // ======================================
-// A máquina vai de uma obra do cliente para outra: local de coleta (origem) e local de entrega (destino), cada um com o seu contato. O "contato" de sempre é o do local de entrega; o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar na transferência (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente para os dois lados ficam em agenda-clientes.js. Carregar antes de agenda-init.js.
+// A máquina vai de uma obra do cliente para outra (ou, na troca de contrato, do cliente A para o B): local de coleta (origem) e local de entrega (destino), cada um com o seu contato (temDoisLocaisCliente, em agendamento-comum.js). O "contato" de sempre é o do local de entrega; o do local de coleta fica na coluna contato_origem (contatoOrigem). Só vai no salvar nesses tipos (ou se o agendamento já teve), então a agenda funciona antes do SQL dela. Na tabela (coluna Contato) e no Zap saem os dois contatos com o nome do local. As sugestões dos locais do cliente ficam em agenda-clientes-locais.js. Carregar antes de agenda-init.js.
 
-function ehTransferenciaObras(item){
-
-    return item?.tipo === TIPO_TRANSFERENCIA_OBRAS;
-}
-
-
-// salvar: fora da transferência o contato da coleta não vale (e, vazio e sem ter
-// tido antes, nem vai para o banco)
+// salvar: fora da transferência e da troca de contrato o contato da coleta não
+// vale (e, vazio e sem ter tido antes, nem vai para o banco)
 function conferirContatoColeta(dados, anterior){
 
-    if(ehTransferenciaObras(dados) && dados.contatoOrigem) return;
+    if(temDoisLocaisCliente(dados) && dados.contatoOrigem) return;
 
     if(anterior?.contatoOrigem){
 
@@ -27,10 +21,10 @@ function conferirContatoColeta(dados, anterior){
 
 
 // coluna Contato: "Coleta: Ana 47 9999 · Entrega: Bia 47 8888" na transferência
-// (só o que tiver); nos outros tipos, o contato de sempre
+// e na troca de contrato (só o que tiver); nos outros tipos, o contato de sempre
 function textoContatoCelula(item){
 
-    if(!ehTransferenciaObras(item)) return item.contato;
+    if(!temDoisLocaisCliente(item)) return item.contato;
 
     return [
         item.contatoOrigem ? `Coleta: ${item.contatoOrigem}` : "",
@@ -47,7 +41,7 @@ function linhasContatoZap(item, vazio){
 
     const texto = (valor) => `${String(valor || "").trim() || vazio}`;
 
-    if(!ehTransferenciaObras(item)){
+    if(!temDoisLocaisCliente(item)){
 
         return [`Contato de quem vai receber: ${texto(item.contato)}`.trimEnd()];
     }

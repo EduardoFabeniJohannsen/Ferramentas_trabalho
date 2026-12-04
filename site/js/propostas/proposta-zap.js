@@ -9,30 +9,47 @@
 // ======================================
 
 // O texto sai do código do modelo: W + tipo + motor + altura de trabalho.
-// Tipo: A articulada, T tesoura, TL telescópica, M mastro (o mesmo padrão do
-// estoque-config.js; quick up não tem texto aqui). Motor: E elétrica, D diesel.
-// Ex: WAE18, WTD12, WTLD41. Fora do padrão devolve null.
+// Tipo: A articulada, T tesoura, TL telescópica, M mastro, Q quick up (o mesmo
+// padrão do estoque-config.js). Motor: E elétrica, D diesel; a quick up pode vir
+// sem a letra do motor (WQ8) e aí o texto sai sem ela. Ex: WAE18, WTD12, WTLD41,
+// WQ8, WQE8. Fora do padrão devolve null.
 const TIPOS_MODELO_ZAP = {
     TL: "Telescópica",
     A: "Articulada",
     T: "Tesoura",
-    M: "Mastro"
+    M: "Mastro",
+    Q: "Quick Up"
 };
+
+const ENERGIAS_MODELO_ZAP = { E: "elétrica", D: "diesel" };
 
 function partesDoModeloZap(modelo){
 
     // TL vem antes de T na busca: WTLD41 é telescópica, não tesoura
-    const partes = String(modelo || "").match(/^.(TL|A|T|M)([ED])/);
+    const partes = String(modelo || "").match(/^.(TL|A|T|M|Q)([ED]?)/);
 
     const altura = parseInt(String(modelo || "").replace(/[^\d]/g, ""), 10);
 
     if(!partes || !Number.isFinite(altura)) return null;
 
+    // só a quick up pode vir sem o motor
+    if(!partes[2] && partes[1] !== "Q") return null;
+
     return {
         tipo: TIPOS_MODELO_ZAP[partes[1]],
-        energia: partes[2] === "E" ? "elétrica" : "diesel",
+        energia: ENERGIAS_MODELO_ZAP[partes[2]] || "",
         altura
     };
+}
+
+
+// "WAE18 Articulada elétrica – 18 metros de altura de trabalho" (quick up sem o
+// motor: "WQ8 Quick Up – 8 metros de altura de trabalho")
+function textoModeloZap(modelo){
+
+    const { tipo, energia, altura } = partesDoModeloZap(modelo);
+
+    return `${[modelo, tipo, energia].filter(Boolean).join(" ")} – ${altura} metros de altura de trabalho`;
 }
 
 
@@ -271,7 +288,7 @@ function copiarPropostaZap(){
                 equipamento.quantidade;
 
 
-            const { tipo, energia, altura } =
+            const { altura } =
                 partesDoModeloZap(modelo);
 
 
@@ -349,7 +366,7 @@ function copiarPropostaZap(){
     quantidade > 1
         ? quantidade + " "
         : ""
-}${modelo} ${tipo} ${energia} – ${altura} metros de altura de trabalho*
+}${textoModeloZap(modelo)}*
 * Altura da plataforma: ${alturaPlataforma} metros
 * Altura de trabalho: ${altura} metros
 * Período de locação: ${periodoExibicao} dias${

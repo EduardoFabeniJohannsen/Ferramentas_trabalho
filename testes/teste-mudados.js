@@ -2,7 +2,7 @@
 // (testes/mudados.js). Não abre o navegador.
 const fs = require("fs");
 const path = require("path");
-const { testesDosMudados, abreNavegador } = require("./mudados.js");
+const { testesDosMudados, abreNavegador, soMudouAVersao } = require("./mudados.js");
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -51,6 +51,12 @@ confere("teste feito com o apoio conta como de navegador", tem(doNavegador, ...d
 const apoio = escolhe("testes/apoio-agenda.js");
 confere("apoio mudou: só os testes que usam ele", Array.isArray(apoio) && JSON.stringify(apoio) === JSON.stringify(doApoio), apoio);
 confere("teste feito com o apoio: ligado à página que ele abre", tem(escolhe("site/js/agenda/agenda-utils.js"), ...doApoio));
+
+// helpers.js com só a versão nova (toda entrega) não faz rodar tudo
+const diff = (...linhas) => ["diff --git a/site/js/helpers.js b/site/js/helpers.js", "--- a/site/js/helpers.js", "+++ b/site/js/helpers.js", "@@ -14 +14 @@", ...linhas];
+confere("helpers.js: só a VERSAO_SISTEMA mudou", soMudouAVersao(diff('-const VERSAO_SISTEMA = "16.102.0";', '+const VERSAO_SISTEMA = "16.102.1";')));
+confere("helpers.js: mudou a versão e mais alguma coisa (conta)", !soMudouAVersao(diff('-const VERSAO_SISTEMA = "16.102.0";', '+const VERSAO_SISTEMA = "16.102.1";', "+function nova(){}")));
+confere("helpers.js: sem mudança nenhuma não é só a versão", !soMudouAVersao([]));
 
 console.log(falhas ? `\n${falhas} falha(s)` : "\ntodos ok");
 process.exit(falhas ? 1 : 0);

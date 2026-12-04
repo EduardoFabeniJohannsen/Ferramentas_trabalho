@@ -416,18 +416,25 @@ const confere = (nome, ok, extra) => {
 
     // o tipo do Zap sai do código do modelo; TL é telescópica (WTLD41 era barrado como "fora do padrão")
     const modelos = await pagina.evaluate(() =>
-        ["WTLD41", "WTLE20", "WTE12", "WTD15", "WAE18", "WAD26", "WME10", "WQ12", "WXE10", "WAE"]
+        ["WTLD41", "WTLE20", "WTE12", "WTD15", "WAE18", "WAD26", "WME10", "WQ8", "WQE12", "WT12", "WXE10", "WAE"]
             .map(modelo => [modelo, partesDoModeloZap(modelo)]));
-    const textoModelo = (p) => p ? `${p.tipo} ${p.energia} ${p.altura}` : null;
+    const textoModelo = (p) => p ? [p.tipo, p.energia, p.altura].filter(Boolean).join(" ") : null;
     confere(
-        "Zap: tipo pelo código do modelo (telescópica, tesoura, articulada, mastro)",
+        "Zap: tipo pelo código do modelo (telescópica, tesoura, articulada, mastro, quick up; só a quick up pode vir sem o motor)",
         JSON.stringify(modelos.map(([m, p]) => [m, textoModelo(p)])) === JSON.stringify([
             ["WTLD41", "Telescópica diesel 41"], ["WTLE20", "Telescópica elétrica 20"], ["WTE12", "Tesoura elétrica 12"],
             ["WTD15", "Tesoura diesel 15"], ["WAE18", "Articulada elétrica 18"], ["WAD26", "Articulada diesel 26"],
-            ["WME10", "Mastro elétrica 10"], ["WQ12", null], ["WXE10", null], ["WAE", null]
+            ["WME10", "Mastro elétrica 10"], ["WQ8", "Quick Up 8"], ["WQE12", "Quick Up elétrica 12"],
+            ["WT12", null], ["WXE10", null], ["WAE", null]
         ]),
         modelos.map(([m, p]) => [m, textoModelo(p)])
     );
+    const titulos = await pagina.evaluate(() => ["WAE18", "WQ8", "WQE12"].map(textoModeloZap));
+    confere("Zap: linha do modelo (quick up sem o motor sai sem ele, sem espaço sobrando)", JSON.stringify(titulos) === JSON.stringify([
+        "WAE18 Articulada elétrica – 18 metros de altura de trabalho",
+        "WQ8 Quick Up – 8 metros de altura de trabalho",
+        "WQE12 Quick Up elétrica – 12 metros de altura de trabalho"
+    ]), titulos);
 
     // Resumo da proposta lido por seção: { periodo, vazio, eq: [...], frete, total },
     // cada seção com o título, as linhas { rótulo: valor } e as notas juntas

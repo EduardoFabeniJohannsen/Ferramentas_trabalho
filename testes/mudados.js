@@ -14,6 +14,8 @@
 //   - qualquer mudança no site: teste-paginas.
 //   - testes/apoio-x.js (o apoio dos testes de página): os testes que usam ele.
 //   - outro arquivo de testes/, package.json, .github/ ou .githooks/: roda tudo.
+//   - helpers.js com só a VERSAO_SISTEMA mudada não conta (toda entrega sobe a
+//     versão; sem isso, toda entrega rodaria tudo).
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
@@ -30,12 +32,20 @@ const git = (...args) =>
         .split(/\r?\n/)
         .filter(Boolean);
 
+const ARQUIVO_VERSAO = "site/js/helpers.js";
+
+// linhas de um `git diff -U0`: só a linha da VERSAO_SISTEMA trocou
+const soMudouAVersao = (linhasDiff) => {
+    const mudadas = linhasDiff.filter(linha => /^[+-]/.test(linha) && !/^(\+\+\+|---)/.test(linha));
+    return mudadas.length > 0 && mudadas.every(linha => /^[+-]const VERSAO_SISTEMA = "[\d.]+";\s*$/.test(linha));
+};
+
 const arquivosMudados = () => [
     ...new Set([
         ...git("diff", "--name-only", "HEAD"),
         ...git("ls-files", "--others", "--exclude-standard")
     ])
-];
+].filter(arquivo => arquivo !== ARQUIVO_VERSAO || !soMudouAVersao(git("diff", "-U0", "HEAD", "--", ARQUIVO_VERSAO)));
 
 // { agenda: "<html da agenda.html>", ... } com o nome da página em minúsculas
 const paginasDoSite = () =>
@@ -128,4 +138,4 @@ function testesDosMudados(testes, mudados = arquivosMudados()){
     return [...escolhidos].sort();
 }
 
-module.exports = { arquivosMudados, testesDosMudados, abreNavegador };
+module.exports = { arquivosMudados, testesDosMudados, abreNavegador, soMudouAVersao };

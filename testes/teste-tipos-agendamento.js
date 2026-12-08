@@ -1,7 +1,7 @@
 // O cadastro dos tipos de agendamento (TIPOS_INFO, em agendamento-comum.js):
 // as listas de cada assunto saem dele com os mesmos tipos de quando eram
 // digitadas à mão em cada arquivo. Tipo novo: acrescente-o aqui nas listas em
-// que ele entra.
+// que ele entra. No fim, confere que nenhum outro arquivo escreve o tipo à mão.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -57,6 +57,21 @@ confere("o que cada tipo movimenta (Análise de movimentações)", igual(valor("
 confere("todo tipo tem o que movimenta", valor("TIPOS_INFO").every(info => Array.isArray(info.movimentos) && info.movimentos.length));
 confere("as ordens não se repetem", new Set(valor("ORDEM_TIPOS_ENTREGAS").map(t => valor("TIPOS_INFO").find(i => i.tipo === t).ordem)).size === valor("ORDEM_TIPOS_ENTREGAS").length);
 confere("as constantes batem com o valor salvo", valor("[TIPO_ENTREGA, TIPO_COLETA, TIPO_TRANSFERENCIA_OBRAS, TIPO_TROCA_TECNICA]").join("|") === [ENTREGA, COLETA, OBRAS, TECNICA].join("|"));
+
+// nos outros arquivos o tipo vem das constantes TIPO_*: nada de "Coleta" escrito
+// à mão numa comparação ou num tipo: (o texto de tela, como titulo: "Entrega", pode)
+const valoresTipos = valor("TIPOS").map(t => t.replace(/[/]/g, "\\/")).join("|");
+const tipoAMao = new RegExp(`(tipo\\s*[!=]==?\\s*|tipos?:\\s*\\[?\\s*)"(${valoresTipos})"`);
+const arquivosJs = (pasta) => fs.readdirSync(pasta, { withFileTypes: true }).flatMap(item =>
+    item.isDirectory() ? (item.name === "vendor" ? [] : arquivosJs(path.join(pasta, item.name)))
+        : item.name.endsWith(".js") ? [path.join(pasta, item.name)] : []);
+const aMao = arquivosJs(path.join(raiz, "js"))
+    .filter(arquivo => !arquivo.endsWith("agendamento-comum.js"))
+    .flatMap(arquivo => fs.readFileSync(arquivo, "utf8").split(/\r?\n/)
+        .map((linha, i) => [linha, i + 1])
+        .filter(([linha]) => !/^\s*\/\//.test(linha) && tipoAMao.test(linha))
+        .map(([, n]) => `${path.relative(raiz, arquivo)}:${n}`));
+confere("nenhum tipo escrito à mão fora do cadastro (use TIPO_*)", !aMao.length, aMao);
 
 console.log(falhas ? `${falhas} falha(s)` : "todos ok");
 process.exitCode = falhas ? 1 : 0;

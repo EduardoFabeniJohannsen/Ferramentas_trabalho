@@ -16,9 +16,9 @@ const EMAILS_AGENDA = [
     { id: "confirmacao-entrega", rotulo: "📦 Confirmação de entrega", nome: "confirmação de entrega",
         tipos: TIPOS_GERAM_COLETA, abrir: (item) => abrirConfirmacaoAgenda(item, "entrega") },
     { id: "agendamento-coleta", rotulo: "📅 Agendamento da coleta", nome: "agendamento da coleta",
-        tipos: ["Coleta"], abrir: (item) => abrirEmailColetaAgenda(item) },
+        tipos: [TIPO_COLETA], abrir: (item) => abrirEmailColetaAgenda(item) },
     { id: "confirmacao-coleta", rotulo: "📸 Confirmação de coleta", nome: "confirmação de coleta",
-        tipos: ["Coleta", ...TIPOS_COM_RECOLHA], abrir: (item) => abrirConfirmacaoAgenda(item, "coleta") }
+        tipos: [TIPO_COLETA, ...TIPOS_COM_RECOLHA], abrir: (item) => abrirConfirmacaoAgenda(item, "coleta") }
 ];
 
 

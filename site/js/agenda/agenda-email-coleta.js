@@ -9,7 +9,7 @@ let itemEmailColeta = null;
 
 function abrirEmailColetaAgenda(item){
 
-    if(item.tipo !== "Coleta") return;
+    if(item.tipo !== TIPO_COLETA) return;
 
     itemEmailColeta = item;
 

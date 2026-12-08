@@ -95,10 +95,11 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     // outros contratos da coleta (vem do campo escondido agOutrosContratos)
     desenharOutrosContratos();
 
-    // agendamentos antigos (ou novos) sem valor ficam por nossa conta
+    // agendamento novo começa por conta do cliente (a maioria). Os salvos sem
+    // valor já chegam como nossa conta (doBanco, agenda-banco.js)
     if(!$("agFreteConta").value){
 
-        $("agFreteConta").value = "nossa";
+        $("agFreteConta").value = "cliente";
     }
 
     // faturamento (pagamento e pedido de compra): do agendamento ou do

@@ -839,6 +839,7 @@ const confere = (nome, ok, extra) => {
     });
     await pagina.waitForSelector(".modal-overlay.aberto");
     confere("frete dividido: a parte por nossa conta começa escondida", !(await pagina.isVisible("#agFreteNossa")));
+    confere("novo: o frete começa por conta do cliente (sem o Card)", (await pagina.inputValue("#agFreteConta")) === "cliente" && !(await pagina.isVisible("#agCard")));
     await pagina.locator(".ag-plataforma-item").first().fill("WAE18R010");
     await pagina.selectOption("#agTipo", "Coleta");
     await pagina.fill("#agCliente", "Cliente Dividido");

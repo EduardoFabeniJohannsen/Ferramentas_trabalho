@@ -11,8 +11,8 @@
 
 const LOCAL_W_RENTAL_MOTORISTA = "W Rental";
 
-// carregam num dia e entregam em outro (os TIPOS_EXPEDICAO da agenda, agenda-config.js)
-const TIPOS_CARREGAMENTO_MOTORISTA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES];
+// os que carregam num dia e entregam em outro: TIPOS_CARREGAMENTO_MOTORISTA
+// (agendamento-comum.js)
 
 // o horário da agenda também pode ser CONFIRMAR ou IMEDIATO
 const HORARIOS_TEXTO_MOTORISTA = { CONFIRMAR: "A confirmar", IMEDIATO: "Imediato" };

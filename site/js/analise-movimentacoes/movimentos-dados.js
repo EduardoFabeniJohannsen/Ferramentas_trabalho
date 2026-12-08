@@ -10,20 +10,9 @@
 const COLUNAS_ANALISE_MOVIMENTOS =
     "id, data, tipo, status, plataforma, plataforma_recolha, cliente";
 
-// o que cada tipo movimenta: [coluna da máquina, sentido]. "saida" = do pátio
-// para o cliente; "retorno" = do cliente para o pátio; "transferencia" (entre
-// obras, entre unidades ou troca de contrato) e "frustrado" (foi e voltou) não
-// mudam o que está nos clientes: aparecem só no resumo
-const MOVIMENTOS_DO_TIPO = {
-    "Entrega": [["plataforma", "saida"]],
-    "Coleta": [["plataforma", "retorno"]],
-    "Troca técnica": [["plataforma", "saida"], ["plataforma_recolha", "retorno"]],
-    [TIPO_ENTREGA_COLETA]: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]],
-    "Transferência": [["plataforma", "transferencia"]],
-    [TIPO_TRANSFERENCIA_UNIDADES]: [["plataforma", "transferencia"]],
-    [TIPO_TROCA_CONTRATO]: [["plataforma", "transferencia"]],
-    [TIPO_FRETE_FRUSTRADO]: [["plataforma", "frustrado"]]
-};
+// o que cada tipo movimenta (MOVIMENTOS_DO_TIPO: [coluna da máquina, sentido])
+// vem do cadastro dos tipos (agendamento-comum.js). "transferencia" e
+// "frustrado" não mudam o que está nos clientes: aparecem só no resumo
 
 // agendamento sem nada na coluna da máquina: conta 1, sem modelo
 const SEM_MAQUINA_MOVIMENTOS = "Sem máquina informada";

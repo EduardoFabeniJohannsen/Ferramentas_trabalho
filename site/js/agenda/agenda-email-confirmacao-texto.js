@@ -19,7 +19,7 @@ const CONFIRMACOES = {
 // na troca técnica e na entrega/coleta, a máquina que voltou
 function maquinasConfirmacao(item, tipo){
 
-    const plataforma = tipo === "coleta" && item.tipo !== "Coleta" ? item.plataformaRecolha : item.plataforma;
+    const plataforma = tipo === "coleta" && item.tipo !== TIPO_COLETA ? item.plataformaRecolha : item.plataforma;
 
     return equipamentosColeta(plataforma);
 }

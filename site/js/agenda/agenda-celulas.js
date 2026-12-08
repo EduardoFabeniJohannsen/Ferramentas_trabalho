@@ -13,7 +13,7 @@ function origemNomeDaTela(item){
     if(
         !item.origemNome &&
         !item.origemEndereco &&
-        (item.tipo === "Entrega" || TIPOS_COM_RECOLHA.includes(item.tipo))
+        (item.tipo === TIPO_ENTREGA || TIPOS_COM_RECOLHA.includes(item.tipo))
     ){
         return LOCAL_PADRAO;
     }
@@ -27,7 +27,7 @@ function destinoNomeDaTela(item){
     if(
         !item.destinoNome &&
         !item.destinoEndereco &&
-        item.tipo === "Coleta"
+        item.tipo === TIPO_COLETA
     ){
         return LOCAL_PADRAO;
     }

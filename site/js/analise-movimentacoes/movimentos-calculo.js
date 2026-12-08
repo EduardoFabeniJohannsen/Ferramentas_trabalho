@@ -42,11 +42,11 @@ function somarMovimentos(lista){
         saldo: saidas - retornos,
         transferidas: maquinasNoSentido(lista, "transferencia"),
         agendamentos: new Set(lista.map(movimento => movimento.id)).size,
-        entregas: agendamentosDoTipo(lista, "Entrega"),
-        coletas: agendamentosDoTipo(lista, "Coleta"),
-        trocas: agendamentosDoTipo(lista, "Troca técnica"),
+        entregas: agendamentosDoTipo(lista, TIPO_ENTREGA),
+        coletas: agendamentosDoTipo(lista, TIPO_COLETA),
+        trocas: agendamentosDoTipo(lista, TIPO_TROCA_TECNICA),
         entregasColetas: agendamentosDoTipo(lista, TIPO_ENTREGA_COLETA),
-        transferencias: agendamentosDoTipo(lista, "Transferência", TIPO_TRANSFERENCIA_UNIDADES, TIPO_TROCA_CONTRATO),
+        transferencias: agendamentosDoTipo(lista, TIPO_TRANSFERENCIA_OBRAS, TIPO_TRANSFERENCIA_UNIDADES, TIPO_TROCA_CONTRATO),
         frustrados: agendamentosDoTipo(lista, TIPO_FRETE_FRUSTRADO)
     };
 }

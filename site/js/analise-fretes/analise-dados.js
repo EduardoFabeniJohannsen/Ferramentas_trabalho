@@ -79,7 +79,7 @@ function freteDaLinha(linha){
             quantidade: parte.quantidade
         })),
         cidade: cidadeDoEndereco(
-            linha.tipo === "Coleta" ? linha.origem_endereco : linha.destino_endereco
+            linha.tipo === TIPO_COLETA ? linha.origem_endereco : linha.destino_endereco
         ),
         // só para o 📥 Excel (analise-excel.js)
         detalhe: {

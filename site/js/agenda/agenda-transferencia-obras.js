@@ -122,7 +122,7 @@ function criarTransferenciaDaObra(item){
 
     removerRascunho("novo");
 
-    const deOnde = item.tipo === "Entrega" ? "entrega" : "transferência";
+    const deOnde = item.tipo === TIPO_ENTREGA ? "entrega" : "transferência";
 
     abrirModalAgenda(
         null,

@@ -25,7 +25,7 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 ## Onde mexer
 
 ### Tipo de agendamento novo
-- `site/js/agendamento-comum.js`: a constante `TIPO_*` e um item em `TIPOS_INFO` (a ordem é a do formulário), com as marcas do que vale para o tipo: nome na tela, recolha, dois locais do cliente, expedição (e carregamento do motorista), contrato novo (faturamento), duas referências, ↩️, 🏗️, estoque, demanda, a ordem na tabela e o que movimenta na Análise de movimentações. As listas `TIPOS_*`, `ROTULOS_TIPO`, `ORDEM_TIPOS_*` e `MOVIMENTOS_DO_TIPO` saem dele sozinhas; nunca digite uma lista de tipos à mão em outro arquivo.
+- `site/js/agendamento-comum.js`: a constante `TIPO_*` e um item em `TIPOS_INFO` (a ordem é a do formulário), com as marcas do que vale para o tipo: nome na tela, recolha, dois locais do cliente, expedição (e carregamento do motorista), contrato novo (faturamento), duas referências, ↩️, 🏗️, estoque, demanda, a ordem na tabela e o que movimenta na Análise de movimentações. As listas `TIPOS_*`, `ROTULOS_TIPO`, `ORDEM_TIPOS_*` e `MOVIMENTOS_DO_TIPO` saem dele sozinhas; nunca digite uma lista de tipos à mão em outro arquivo, nem o nome do tipo: use as constantes `TIPO_*` (o `teste-tipos-agendamento.js` acusa `tipo === "Coleta"`).
 - Cor da etiqueta: `site/css/agenda-tabela.css` (`.tag[data-tipo="..."]`).
 - Formulário:
   - `agenda-form-campos.js` (`atualizarCamposTipo`: os campos e nomes de cada tipo);

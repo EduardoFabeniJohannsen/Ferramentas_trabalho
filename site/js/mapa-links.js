@@ -133,7 +133,7 @@ function ladosNoMapa(tipo, origemDoItem, destinoDoItem){
     const destino = { papel: "Entrega", ...destinoDoItem };
 
     const lados =
-        tipo === "Coleta"
+        tipo === TIPO_COLETA
             ? [origem]
             : TIPOS_DOIS_LOCAIS_CLIENTE.includes(tipo)
                 ? [origem, destino]

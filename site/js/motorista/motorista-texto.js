@@ -68,8 +68,8 @@ function localMotorista(entrega, lado){
 
     const vazioEhWRental =
         lado === "origem"
-            ? ["Entrega", ...TIPOS_COM_RECOLHA].includes(entrega.tipo)
-            : entrega.tipo === "Coleta";
+            ? [TIPO_ENTREGA, ...TIPOS_COM_RECOLHA].includes(entrega.tipo)
+            : entrega.tipo === TIPO_COLETA;
 
     if(ehLocalWR(nome) || (!nome && !endereco && !link && vazioEhWRental)){
 

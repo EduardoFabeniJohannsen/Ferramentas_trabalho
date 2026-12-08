@@ -17,7 +17,7 @@
 // "entrega" (também a entrega/coleta), "troca técnica" ou "troca de contrato"
 function nomeTipoDaColeta(item){
 
-    return item.tipo === "Troca técnica" || item.tipo === TIPO_TROCA_CONTRATO
+    return item.tipo === TIPO_TROCA_TECNICA || item.tipo === TIPO_TROCA_CONTRATO
         ? rotuloTipo(item.tipo).toLowerCase()
         : "entrega";
 }
@@ -28,7 +28,7 @@ function valoresColetaDaEntrega(item){
     return {
         data: "",
         horario: HORARIO_PADRAO,
-        tipo: "Coleta",
+        tipo: TIPO_COLETA,
         status: STATUS_PADRAO,
         plataforma: item.plataforma,
         plataformaRecolha: "",
@@ -108,7 +108,7 @@ function valoresDuplicados(item){
         card: "",
         formaPagamento: item.formaPagamento || "",
         prazosPagamento: [...(item.prazosPagamento || [])],
-        ...(item.tipo === TIPO_FRETE_FRUSTRADO ? { tipo: "Entrega", frete: "", freteNossa: "" } : {})
+        ...(item.tipo === TIPO_FRETE_FRUSTRADO ? { tipo: TIPO_ENTREGA, frete: "", freteNossa: "" } : {})
     };
 }
 

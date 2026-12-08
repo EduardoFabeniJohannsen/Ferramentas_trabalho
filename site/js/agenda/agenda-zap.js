@@ -78,7 +78,7 @@ function referenciaZap(item){
     const proposta =
         String(item.proposta || "").trim();
 
-    if(item.tipo === "Troca técnica") return manual;
+    if(item.tipo === TIPO_TROCA_TECNICA) return manual;
 
     if(manual){
 
@@ -228,7 +228,7 @@ function montarTextoZap(item){
 
     const linhas = [
 
-        `🚚 AGENDAMENTO DE ${item.tipo === "Troca técnica" ? "TROCA" : String(item.tipo).toUpperCase()}`,
+        `🚚 AGENDAMENTO DE ${item.tipo === TIPO_TROCA_TECNICA ? "TROCA" : String(item.tipo).toUpperCase()}`,
 
         "",
 
@@ -241,7 +241,7 @@ function montarTextoZap(item){
             item.origemNome,
             item.origemEndereco,
             item.linkOrigem,
-            item.tipo === "Entrega" || troca,
+            item.tipo === TIPO_ENTREGA || troca,
             troca
         ),
 
@@ -250,7 +250,7 @@ function montarTextoZap(item){
             item.destinoNome,
             item.destinoEndereco,
             item.linkDestino,
-            item.tipo === "Coleta",
+            item.tipo === TIPO_COLETA,
             troca
         )
     ];

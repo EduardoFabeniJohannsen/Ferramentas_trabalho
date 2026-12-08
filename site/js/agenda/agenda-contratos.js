@@ -10,7 +10,7 @@
 // contrato: no Zap saem as duas referências digitadas, a da coleta e a da entrega
 // (`agenda-entrega-coleta.js`).
 
-const TIPO_COM_OUTROS_CONTRATOS = "Coleta";
+const TIPO_COM_OUTROS_CONTRATOS = TIPO_COLETA;
 
 
 // { cliente, proposta, periodo } sem espaços sobrando

@@ -10,14 +10,8 @@
 // sem o "sem patrimônio"). Carregar depois de agenda-patrimonio.js e js/mapa-paradas.js
 // (chaveHorarioMapa).
 
-// a máquina sai do pátio para o cliente. Não entram: a transferência entre obras
-// (a mesma máquina muda de obra), a entre unidades (fica na W Rental) e o frete
-// frustrado (a máquina voltou)
-const TIPOS_SAEM_DEMANDA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA];
-
-// a máquina volta para o pátio (a recolha da troca técnica volta com defeito: não
-// conta; a da entrega/coleta conta, em maquinasDaDemanda)
-const TIPOS_VOLTAM_DEMANDA = ["Coleta"];
+// os tipos que saem e voltam (TIPOS_SAEM_DEMANDA e TIPOS_VOLTAM_DEMANDA) vêm
+// do cadastro dos tipos (agendamento-comum.js)
 
 // entrega sem nada na coluna plataforma
 const SEM_MODELO_DEMANDA = "Sem máquina informada";

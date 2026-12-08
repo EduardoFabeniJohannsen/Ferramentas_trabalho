@@ -1,0 +1,62 @@
+// O cadastro dos tipos de agendamento (TIPOS_INFO, em agendamento-comum.js):
+// as listas de cada assunto saem dele com os mesmos tipos de quando eram
+// digitadas à mão em cada arquivo. Tipo novo: acrescente-o aqui nas listas em
+// que ele entra.
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const raiz = path.resolve(__dirname, "..", "site");
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(raiz + "/js/agendamento-comum.js", "utf8"), ctx);
+const valor = (nome) => vm.runInContext(nome, ctx);
+
+const ENTREGA = "Entrega", COLETA = "Coleta", OBRAS = "Transferência", UNIDADES = "Transferência entre unidades";
+const TECNICA = "Troca técnica", ENTREGA_COLETA = "Entrega/Coleta", CONTRATO = "Troca de contrato", FRUSTRADO = "Frete frustrado";
+
+let falhas = 0;
+const confere = (nome, ok, detalhe) => {
+    if(!ok) falhas++;
+    console.log(ok ? "ok   " : "FALHA", nome, ok ? "" : JSON.stringify(detalhe));
+};
+const mesmos = (lista, esperado) => JSON.stringify([...lista].sort()) === JSON.stringify([...esperado].sort());
+const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+confere("TIPOS na ordem do formulário", igual(valor("TIPOS"), [ENTREGA, COLETA, OBRAS, UNIDADES, TECNICA, ENTREGA_COLETA, CONTRATO, FRUSTRADO]), valor("TIPOS"));
+
+// [lista, tipos que entram]
+const listas = [
+    ["TIPOS_COM_RECOLHA", [TECNICA, ENTREGA_COLETA]],
+    ["TIPOS_DOIS_LOCAIS_CLIENTE", [OBRAS, CONTRATO]],
+    ["TIPOS_EXPEDICAO", [ENTREGA, TECNICA, ENTREGA_COLETA, UNIDADES]],
+    ["TIPOS_CARREGAMENTO_MOTORISTA", [ENTREGA, TECNICA, ENTREGA_COLETA, UNIDADES]],
+    ["TIPOS_CONTRATO_NOVO", [ENTREGA, ENTREGA_COLETA, CONTRATO]],
+    ["TIPOS_DUAS_REFERENCIAS", [ENTREGA_COLETA, CONTRATO]],
+    ["TIPOS_GERAM_COLETA", [ENTREGA, TECNICA, ENTREGA_COLETA, CONTRATO]],
+    ["TIPOS_GERAM_TRANSFERENCIA", [ENTREGA, OBRAS]],
+    ["TIPOS_RESERVAM_MAQUINA", [ENTREGA, TECNICA, ENTREGA_COLETA, OBRAS, UNIDADES, CONTRATO]],
+    ["TIPOS_SAEM_DEMANDA", [ENTREGA, TECNICA, ENTREGA_COLETA]],
+    ["TIPOS_VOLTAM_DEMANDA", [COLETA]]
+];
+listas.forEach(([nome, esperado]) => confere(nome, mesmos(valor(nome), esperado), valor(nome)));
+
+confere("ordem Entregas primeiro (frete frustrado fica de fora: vai antes de todos)",
+    igual(valor("ORDEM_TIPOS_ENTREGAS"), [ENTREGA, TECNICA, ENTREGA_COLETA, UNIDADES, COLETA, OBRAS, CONTRATO]), valor("ORDEM_TIPOS_ENTREGAS"));
+confere("ordem Coletas primeiro",
+    igual(valor("ORDEM_TIPOS_COLETAS"), [COLETA, ENTREGA, TECNICA, ENTREGA_COLETA, UNIDADES, OBRAS, CONTRATO]), valor("ORDEM_TIPOS_COLETAS"));
+
+confere("nome na tela: só a transferência entre obras muda", igual(valor("ROTULOS_TIPO"), { [OBRAS]: "Transferência entre obras" }) &&
+    ctx.rotuloTipo(OBRAS) === "Transferência entre obras" && ctx.rotuloTipo(ENTREGA) === ENTREGA, valor("ROTULOS_TIPO"));
+
+const saida = [["plataforma", "saida"]], troca = [["plataforma", "saida"], ["plataforma_recolha", "retorno"]], transf = [["plataforma", "transferencia"]];
+confere("o que cada tipo movimenta (Análise de movimentações)", igual(valor("MOVIMENTOS_DO_TIPO"), {
+    [ENTREGA]: saida, [COLETA]: [["plataforma", "retorno"]], [OBRAS]: transf, [UNIDADES]: transf,
+    [TECNICA]: troca, [ENTREGA_COLETA]: troca, [CONTRATO]: transf, [FRUSTRADO]: [["plataforma", "frustrado"]]
+}), valor("MOVIMENTOS_DO_TIPO"));
+
+confere("todo tipo tem o que movimenta", valor("TIPOS_INFO").every(info => Array.isArray(info.movimentos) && info.movimentos.length));
+confere("as ordens não se repetem", new Set(valor("ORDEM_TIPOS_ENTREGAS").map(t => valor("TIPOS_INFO").find(i => i.tipo === t).ordem)).size === valor("ORDEM_TIPOS_ENTREGAS").length);
+confere("as constantes batem com o valor salvo", valor("[TIPO_ENTREGA, TIPO_COLETA, TIPO_TRANSFERENCIA_OBRAS, TIPO_TROCA_TECNICA]").join("|") === [ENTREGA, COLETA, OBRAS, TECNICA].join("|"));
+
+console.log(falhas ? `${falhas} falha(s)` : "todos ok");
+process.exitCode = falhas ? 1 : 0;

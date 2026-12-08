@@ -69,8 +69,7 @@ function linhasContatoZap(item, vazio){
 // do mesmo cliente. O local de entrega (com o contato) vira o local de coleta;
 // o novo local de entrega, o contato dele, a data, o motorista e o frete
 // ficam em branco. Máquina, cliente, contrato e faturamento são copiados.
-
-const TIPOS_GERAM_TRANSFERENCIA = ["Entrega", TIPO_TRANSFERENCIA_OBRAS];
+// Quem tem o 🏗️: TIPOS_GERAM_TRANSFERENCIA (agendamento-comum.js).
 
 
 function valoresTransferenciaDaObra(item){

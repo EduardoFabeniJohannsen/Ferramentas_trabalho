@@ -45,10 +45,9 @@ function ordenarAgendamentos(lista){
 
     const ordem = ordemEfetiva();
 
+    // a ordem dos tipos vem do cadastro (agendamento-comum.js)
     const ordemTipos =
-        ordem === "coletas"
-            ? ["Coleta", "Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES, "Transferência", TIPO_TROCA_CONTRATO]
-            : ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES, "Coleta", "Transferência", TIPO_TROCA_CONTRATO];
+        ordem === "coletas" ? ORDEM_TIPOS_COLETAS : ORDEM_TIPOS_ENTREGAS;
 
     // Horário ▼ no transportador: dias mais recentes primeiro (agenda-ordem-colunas.js)
     const sentido = sentidoDasDatas();

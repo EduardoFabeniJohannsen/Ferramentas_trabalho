@@ -25,20 +25,17 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 ## Onde mexer
 
 ### Tipo de agendamento novo
-- `site/js/agendamento-comum.js`: a constante `TIPO_*`, a lista `TIPOS` (a ordem é a do formulário), `ROTULOS_TIPO` (nome na tela), `TIPOS_COM_RECOLHA` e `TIPOS_DOIS_LOCAIS_CLIENTE`.
-- `agenda-config.js`: `TIPOS_EXPEDICAO` (sai da W Rental Itajaí), `TIPOS_CONTRATO_NOVO` (faturamento), `TIPOS_DUAS_REFERENCIAS`, `TIPOS_GERAM_COLETA` (↩️).
-- `agenda-transferencia-obras.js`: `TIPOS_GERAM_TRANSFERENCIA` (🏗️).
-- Estoque e demanda: `agenda-estoque-dados.js` (`TIPOS_RESERVAM_MAQUINA`) e `agenda-demanda-calculo.js` (`TIPOS_SAEM_DEMANDA`, `TIPOS_VOLTAM_DEMANDA`).
+- `site/js/agendamento-comum.js`: a constante `TIPO_*` e um item em `TIPOS_INFO` (a ordem é a do formulário), com as marcas do que vale para o tipo: nome na tela, recolha, dois locais do cliente, expedição (e carregamento do motorista), contrato novo (faturamento), duas referências, ↩️, 🏗️, estoque, demanda, a ordem na tabela e o que movimenta na Análise de movimentações. As listas `TIPOS_*`, `ROTULOS_TIPO`, `ORDEM_TIPOS_*` e `MOVIMENTOS_DO_TIPO` saem dele sozinhas; nunca digite uma lista de tipos à mão em outro arquivo.
 - Cor da etiqueta: `site/css/agenda-tabela.css` (`.tag[data-tipo="..."]`).
 - Formulário:
   - `agenda-form-campos.js` (`atualizarCamposTipo`: os campos e nomes de cada tipo);
   - `agenda.html` (campos e dicas só do tipo);
   - `agenda-clientes-locais.js` (`ladosLocalCliente`: em que lado aparecem os locais do cliente).
 - Zap: `agenda-zap.js` (título e locais).
-- Outros: `agenda-emails.js` (emails de cada tipo), `agenda-ordem.js`, `agenda-coleta.js`.
-- Outras páginas: `site/js/mapa-links.js` (mapa), `motorista/motorista-texto.js` (Minhas entregas, `TIPOS_CARREGAMENTO_MOTORISTA`), `analise-movimentacoes/movimentos-*.js` e `analise-movimentacoes.html`.
+- Outros: `agenda-emails.js` (emails de cada tipo) e `agenda-coleta.js`.
+- Outras páginas: `site/js/mapa-links.js` (mapa), `motorista/motorista-texto.js` (Minhas entregas: os locais), o resumo da Análise de movimentações (`movimentos-calculo.js` e `analise-movimentacoes.html`).
 - Banco: o tipo entra na regra `agendamentos_tipo_check`, por SQL. Sem o SQL, `mensagemErroSalvar` (`agenda-banco.js`) avisa.
-- Testes que listam os tipos: `teste-agenda.js`, `teste-agenda-tipos.js` e `teste-analise-movimentacoes.js`.
+- Testes que listam os tipos: `teste-tipos-agendamento.js` (as listas que saem do cadastro), `teste-agenda.js`, `teste-agenda-tipos.js` e `teste-analise-movimentacoes.js`.
 
 ### Campo novo no formulário da agenda (coluna nova no banco)
 - `agenda.html`: o campo.

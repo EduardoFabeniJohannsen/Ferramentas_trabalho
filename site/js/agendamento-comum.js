@@ -80,17 +80,22 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //   saiDemanda / voltaDemanda: a máquina sai do pátio para o cliente / volta para
 //     o pátio, no 📦 Demanda (agenda-demanda-calculo.js). A recolha da troca
 //     técnica volta com defeito e não conta; a da entrega/coleta conta
+//   patio: o lado ("origem" ou "destino") que é o pátio da W Rental quando o
+//     local fica vazio: a entrega sai dele, a coleta volta para ele. O local do
+//     cliente é o outro lado (tabela, Zap, mapa, Minhas entregas, locais do
+//     cliente e a cidade na Análise de fretes)
+//   tituloZap: o nome no título do Zap, quando não é o tipo ("AGENDAMENTO DE TROCA")
 //   ordem: a posição na ordem "Entregas primeiro" (agenda-ordem.js; "Coletas
 //     primeiro" põe a coleta na frente). Sem ordem: antes de todos
 //   movimentos: o que movimenta na Análise de movimentações, [coluna da máquina,
 //     sentido]: "saida" (do pátio para o cliente), "retorno" (do cliente para o
 //     pátio), "transferencia" e "frustrado" (não mudam o que está nos clientes)
 const TIPOS_INFO = [
-    { tipo: TIPO_ENTREGA, expedicao: true, contratoNovo: true, geraColeta: true, geraTransferencia: true,
+    { tipo: TIPO_ENTREGA, patio: "origem", expedicao: true, contratoNovo: true, geraColeta: true, geraTransferencia: true,
         reservaMaquina: true, saiDemanda: true, ordem: 1,
         movimentos: [["plataforma", "saida"]] },
 
-    { tipo: TIPO_COLETA, voltaDemanda: true, ordem: 5,
+    { tipo: TIPO_COLETA, patio: "destino", voltaDemanda: true, ordem: 5,
         movimentos: [["plataforma", "retorno"]] },
 
     { tipo: TIPO_TRANSFERENCIA_OBRAS, rotulo: "Transferência entre obras", doisLocaisCliente: true,
@@ -100,11 +105,11 @@ const TIPOS_INFO = [
     { tipo: TIPO_TRANSFERENCIA_UNIDADES, expedicao: true, reservaMaquina: true, ordem: 4,
         movimentos: [["plataforma", "transferencia"]] },
 
-    { tipo: TIPO_TROCA_TECNICA, comRecolha: true, expedicao: true, geraColeta: true, reservaMaquina: true,
-        saiDemanda: true, ordem: 2,
+    { tipo: TIPO_TROCA_TECNICA, tituloZap: "Troca", patio: "origem", comRecolha: true, expedicao: true, geraColeta: true,
+        reservaMaquina: true, saiDemanda: true, ordem: 2,
         movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
 
-    { tipo: TIPO_ENTREGA_COLETA, comRecolha: true, expedicao: true, contratoNovo: true, duasReferencias: true,
+    { tipo: TIPO_ENTREGA_COLETA, patio: "origem", comRecolha: true, expedicao: true, contratoNovo: true, duasReferencias: true,
         geraColeta: true, reservaMaquina: true, saiDemanda: true, ordem: 3,
         movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
 
@@ -121,6 +126,20 @@ const TIPOS_INFO = [
 function tiposCom(marca){
 
     return TIPOS_INFO.filter(info => info[marca]).map(info => info.tipo);
+}
+
+
+// o item do cadastro do tipo ({} se o tipo não existe)
+function infoDoTipo(tipo){
+
+    return TIPOS_INFO.find(info => info.tipo === tipo) || {};
+}
+
+
+// "origem", "destino" ou "": o lado que é o pátio da W Rental (marca patio)
+function ladoDoPatio(tipo){
+
+    return infoDoTipo(tipo).patio || "";
 }
 
 

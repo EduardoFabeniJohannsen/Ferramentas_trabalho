@@ -2,14 +2,8 @@
 // AGENDA - CONFIGURAÇÃO E ESTADO
 // ======================================
 // Constantes (status, colunas, cores), chaves do localStorage e variáveis de estado da agenda. Os
-// tipos (TIPOS, ROTULOS_TIPO: "Transferência" é a entre obras; TIPO_TRANSFERENCIA_UNIDADES) e
-// STATUS_CONCLUIDO ficam em `agendamento-comum.js`; aqui, TIPOS_EXPEDICAO leva a transferência
-// entre unidades (sem faturamento) e a entrega/coleta pra expedição, TIPOS_CONTRATO_NOVO (entrega,
-// entrega/coleta e troca de contrato) diz quem tem a etapa Faturamento e o 🧾,
-// TIPOS_DUAS_REFERENCIAS (entrega/coleta e troca de contrato) quem tem a referência da coleta, e
-// TIPOS_GERAM_COLETA (entrega, troca técnica, entrega/coleta e troca de contrato) quem tem o ↩️
-// (coleta da máquina que ficou no cliente). TIPO_TRANSFERENCIA_OBRAS = "Transferência" (a entre
-// obras).
+// tipos e o que vale para cada um (TIPOS_INFO e as listas TIPOS_EXPEDICAO, TIPOS_CONTRATO_NOVO,
+// TIPOS_GERAM_COLETA...) e o STATUS_CONCLUIDO ficam em `agendamento-comum.js`.
 
 // ======================================
 // AGENDA
@@ -27,27 +21,6 @@
 
 // nomes das transportadoras (vêm da tabela "transportadoras" do Supabase)
 let TRANSPORTADORAS = [];
-
-// o que a expedição mostra: o que sai da W Rental (e só saindo de Itajaí:
-// saiDeItajai, em agenda-unidades.js). A transferência entre obras e a troca de
-// contrato vão de um cliente para outro: só no Transportador
-const TIPOS_EXPEDICAO = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TRANSFERENCIA_UNIDADES];
-
-// leva uma máquina num contrato novo: tem a etapa Faturamento (e o botão 🧾)
-const TIPOS_CONTRATO_NOVO = ["Entrega", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
-
-// dois contratos, cada um com a sua referência do Zap digitada inteira: a da
-// coleta (coluna referencia_recolha, sai primeiro) e a de sempre, da entrega
-// (agenda-entrega-coleta.js)
-const TIPOS_DUAS_REFERENCIAS = [TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
-
-// transferência entre obras (o valor salvo de sempre; aparece como "Transferência
-// entre obras"): os dois lados são locais do cliente, cada um com o seu contato
-const TIPO_TRANSFERENCIA_OBRAS = "Transferência";
-
-// deixa uma máquina no cliente: dá para criar a coleta dela depois (botão ↩️,
-// agenda-coleta.js). Na troca técnica, a máquina que foi no lugar da outra
-const TIPOS_GERAM_COLETA = ["Entrega", "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO];
 
 // quem vendeu (campo Vendedor do formulário)
 const VENDEDORES = ["Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie"];

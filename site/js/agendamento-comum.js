@@ -1,11 +1,14 @@
 // ======================================
 // AGENDAMENTO - O QUE É COMUM
 // ======================================
-// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: os
-// tipos (e o nome na tela), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de
-// cada dia da semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), a cidade do
-// endereço e as máquinas da plataforma (vários equipamentos e o modelo de cada um). Carregar antes
-// de agenda-config.js. Fica direto em js/ porque mais de uma página usa (cidadeDoEndereco:
+// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: o
+// cadastro dos tipos (TIPOS_INFO: o que vale para cada tipo, e as listas TIPOS_* de cada assunto
+// saem dele), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de cada dia da
+// semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), a cidade do endereço e
+// as máquinas da plataforma (vários equipamentos e o modelo de cada um). Tipo novo começa pelo
+// cadastro daqui. Carregar antes de agenda-config.js.
+//
+// Fica direto em js/ porque mais de uma página usa (cidadeDoEndereco:
 // cidade/UF tirada do texto do endereço; modeloDaPlataforma: WAE18R001 -> WAE18). Tipo "Frete
 // frustrado" (TIPO_FRETE_FRUSTRADO): a entrega que carregou e voltou; não reserva a máquina nem vai
 // para a expedição. Tipo "Entrega/Coleta" (TIPO_ENTREGA_COLETA): o cliente troca de máquina; como a
@@ -42,19 +45,121 @@ const TIPO_ENTREGA_COLETA = "Entrega/Coleta";
 // obras (local de coleta e local de entrega, cada um com o seu contato)
 const TIPO_TROCA_CONTRATO = "Troca de contrato";
 
-const TIPOS = ["Entrega", "Coleta", "Transferência", TIPO_TRANSFERENCIA_UNIDADES, "Troca técnica", TIPO_ENTREGA_COLETA, TIPO_TROCA_CONTRATO, TIPO_FRETE_FRUSTRADO];
+const TIPO_ENTREGA = "Entrega";
 
-// leva uma máquina e traz outra na mesma viagem (a que volta: plataformaRecolha)
-const TIPOS_COM_RECOLHA = ["Troca técnica", TIPO_ENTREGA_COLETA];
+const TIPO_COLETA = "Coleta";
 
-// os dois lados são locais de cliente, cada um com o seu contato: a
-// transferência entre obras ("Transferência") e a troca de contrato. Nada sai
-// nem volta para a W Rental (na agenda, o mapa e a Minhas entregas)
-const TIPOS_DOIS_LOCAIS_CLIENTE = ["Transferência", TIPO_TROCA_CONTRATO];
+// transferência entre obras do mesmo cliente: o valor salvo é o de sempre
+// ("Transferência"); na tela aparece "Transferência entre obras" (rotulo)
+const TIPO_TRANSFERENCIA_OBRAS = "Transferência";
 
-// como o tipo aparece na tela ("Transferência" é a entre obras: o valor salvo
-// continua o de sempre, então os agendamentos antigos não mudam)
-const ROTULOS_TIPO = { "Transferência": "Transferência entre obras" };
+// leva uma máquina e traz a outra, com defeito, no mesmo contrato
+const TIPO_TROCA_TECNICA = "Troca técnica";
+
+
+// ======================================
+// CADASTRO DOS TIPOS
+// ======================================
+// Um item por tipo, na ordem do formulário. Tipo novo entra aqui (o resto do
+// que mexer está no CLAUDE.md, "Tipo de agendamento novo"). O que cada marca quer dizer:
+//   rotulo: o nome na tela, quando não é o valor salvo
+//   comRecolha: leva uma máquina e traz outra na mesma viagem (plataformaRecolha)
+//   doisLocaisCliente: os dois lados são locais do cliente, cada um com o seu
+//     contato; nada sai nem volta para a W Rental (agenda, mapa e Minhas entregas)
+//   expedicao: sai da W Rental e aparece na expedição (saindo de Itajaí:
+//     saiDeItajai, em agenda-unidades.js). Também é o que carrega num dia e
+//     entrega em outro (agenda-carregamento.js e Minhas entregas)
+//   contratoNovo: leva uma máquina num contrato novo: etapa Faturamento e o 🧾
+//   duasReferencias: dois contratos, cada um com a sua referência do Zap; a da
+//     coleta sai primeiro (agenda-entrega-coleta.js)
+//   geraColeta: deixa uma máquina no cliente: o ↩️ cria a coleta dela (agenda-coleta.js)
+//   geraTransferencia: a máquina está numa obra: o 🏗️ cria a transferência entre
+//     obras (agenda-transferencia-obras.js)
+//   reservaMaquina: a máquina sai do pátio ou vai para outro lugar: o estoque
+//     a mostra numa demanda (agenda-estoque-dados.js)
+//   saiDemanda / voltaDemanda: a máquina sai do pátio para o cliente / volta para
+//     o pátio, no 📦 Demanda (agenda-demanda-calculo.js). A recolha da troca
+//     técnica volta com defeito e não conta; a da entrega/coleta conta
+//   ordem: a posição na ordem "Entregas primeiro" (agenda-ordem.js; "Coletas
+//     primeiro" põe a coleta na frente). Sem ordem: antes de todos
+//   movimentos: o que movimenta na Análise de movimentações, [coluna da máquina,
+//     sentido]: "saida" (do pátio para o cliente), "retorno" (do cliente para o
+//     pátio), "transferencia" e "frustrado" (não mudam o que está nos clientes)
+const TIPOS_INFO = [
+    { tipo: TIPO_ENTREGA, expedicao: true, contratoNovo: true, geraColeta: true, geraTransferencia: true,
+        reservaMaquina: true, saiDemanda: true, ordem: 1,
+        movimentos: [["plataforma", "saida"]] },
+
+    { tipo: TIPO_COLETA, voltaDemanda: true, ordem: 5,
+        movimentos: [["plataforma", "retorno"]] },
+
+    { tipo: TIPO_TRANSFERENCIA_OBRAS, rotulo: "Transferência entre obras", doisLocaisCliente: true,
+        geraTransferencia: true, reservaMaquina: true, ordem: 6,
+        movimentos: [["plataforma", "transferencia"]] },
+
+    { tipo: TIPO_TRANSFERENCIA_UNIDADES, expedicao: true, reservaMaquina: true, ordem: 4,
+        movimentos: [["plataforma", "transferencia"]] },
+
+    { tipo: TIPO_TROCA_TECNICA, comRecolha: true, expedicao: true, geraColeta: true, reservaMaquina: true,
+        saiDemanda: true, ordem: 2,
+        movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
+
+    { tipo: TIPO_ENTREGA_COLETA, comRecolha: true, expedicao: true, contratoNovo: true, duasReferencias: true,
+        geraColeta: true, reservaMaquina: true, saiDemanda: true, ordem: 3,
+        movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
+
+    { tipo: TIPO_TROCA_CONTRATO, doisLocaisCliente: true, contratoNovo: true, duasReferencias: true,
+        geraColeta: true, reservaMaquina: true, ordem: 7,
+        movimentos: [["plataforma", "transferencia"]] },
+
+    { tipo: TIPO_FRETE_FRUSTRADO,
+        movimentos: [["plataforma", "frustrado"]] }
+];
+
+
+// os tipos com a marca, na ordem do formulário: tiposCom("geraColeta")
+function tiposCom(marca){
+
+    return TIPOS_INFO.filter(info => info[marca]).map(info => info.tipo);
+}
+
+
+// ======================================
+// AS LISTAS DE CADA ASSUNTO (saem do cadastro)
+// ======================================
+
+const TIPOS = TIPOS_INFO.map(info => info.tipo);
+
+const TIPOS_COM_RECOLHA = tiposCom("comRecolha");
+
+const TIPOS_DOIS_LOCAIS_CLIENTE = tiposCom("doisLocaisCliente");
+
+const TIPOS_EXPEDICAO = tiposCom("expedicao");
+
+const TIPOS_CARREGAMENTO_MOTORISTA = TIPOS_EXPEDICAO;
+
+const TIPOS_CONTRATO_NOVO = tiposCom("contratoNovo");
+
+const TIPOS_DUAS_REFERENCIAS = tiposCom("duasReferencias");
+
+const TIPOS_GERAM_COLETA = tiposCom("geraColeta");
+
+const TIPOS_GERAM_TRANSFERENCIA = tiposCom("geraTransferencia");
+
+const TIPOS_RESERVAM_MAQUINA = tiposCom("reservaMaquina");
+
+const TIPOS_SAEM_DEMANDA = tiposCom("saiDemanda");
+
+const TIPOS_VOLTAM_DEMANDA = tiposCom("voltaDemanda");
+
+// "Entregas primeiro" e "Coletas primeiro" (agenda-ordem.js)
+const ORDEM_TIPOS_ENTREGAS = TIPOS_INFO.filter(info => info.ordem).sort((a, b) => a.ordem - b.ordem).map(info => info.tipo);
+
+const ORDEM_TIPOS_COLETAS = [TIPO_COLETA, ...ORDEM_TIPOS_ENTREGAS.filter(tipo => tipo !== TIPO_COLETA)];
+
+const ROTULOS_TIPO = Object.fromEntries(TIPOS_INFO.filter(info => info.rotulo).map(info => [info.tipo, info.rotulo]));
+
+const MOVIMENTOS_DO_TIPO = Object.fromEntries(TIPOS_INFO.map(info => [info.tipo, info.movimentos]));
 
 // o botão ✅ da linha marca este (agenda-salvar.js)
 const STATUS_CONCLUIDO = "Concluído";

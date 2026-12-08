@@ -6,14 +6,15 @@
 // (agenda-contratos.js). Coluna Contato da transferência entre obras e da troca de contrato:
 // "Coleta: … · Entrega: …" (textoContatoCelula, agenda-transferencia-obras.js).
 
-// entrega, troca e entrega/coleta saem da W Rental e coleta volta pra ela, quando
-// o local fica vazio (também usado para ordenar pela coluna, agenda-ordem-colunas.js)
+// no lado do pátio (ladoDoPatio, agendamento-comum.js: a entrega sai dele, a
+// coleta volta para ele), o local vazio é a W Rental (também usado para
+// ordenar pela coluna, agenda-ordem-colunas.js)
 function origemNomeDaTela(item){
 
     if(
         !item.origemNome &&
         !item.origemEndereco &&
-        (item.tipo === TIPO_ENTREGA || TIPOS_COM_RECOLHA.includes(item.tipo))
+        ladoDoPatio(item.tipo) === "origem"
     ){
         return LOCAL_PADRAO;
     }
@@ -27,7 +28,7 @@ function destinoNomeDaTela(item){
     if(
         !item.destinoNome &&
         !item.destinoEndereco &&
-        item.tipo === TIPO_COLETA
+        ladoDoPatio(item.tipo) === "destino"
     ){
         return LOCAL_PADRAO;
     }

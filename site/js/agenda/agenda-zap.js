@@ -228,7 +228,7 @@ function montarTextoZap(item){
 
     const linhas = [
 
-        `🚚 AGENDAMENTO DE ${item.tipo === TIPO_TROCA_TECNICA ? "TROCA" : String(item.tipo).toUpperCase()}`,
+        `🚚 AGENDAMENTO DE ${String(infoDoTipo(item.tipo).tituloZap || item.tipo).toUpperCase()}`,
 
         "",
 
@@ -241,7 +241,7 @@ function montarTextoZap(item){
             item.origemNome,
             item.origemEndereco,
             item.linkOrigem,
-            item.tipo === TIPO_ENTREGA || troca,
+            ladoDoPatio(item.tipo) === "origem",
             troca
         ),
 
@@ -250,7 +250,7 @@ function montarTextoZap(item){
             item.destinoNome,
             item.destinoEndereco,
             item.linkDestino,
-            item.tipo === TIPO_COLETA,
+            ladoDoPatio(item.tipo) === "destino",
             troca
         )
     ];

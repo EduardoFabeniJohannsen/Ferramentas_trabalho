@@ -54,6 +54,12 @@ confere("o que cada tipo movimenta (Análise de movimentações)", igual(valor("
     [TECNICA]: troca, [ENTREGA_COLETA]: troca, [CONTRATO]: transf, [FRUSTRADO]: [["plataforma", "frustrado"]]
 }), valor("MOVIMENTOS_DO_TIPO"));
 
+confere("pátio na saída: entrega, troca técnica e entrega/coleta", mesmos(valor("TIPOS").filter(t => ctx.ladoDoPatio(t) === "origem"), [ENTREGA, TECNICA, ENTREGA_COLETA]));
+confere("pátio na chegada: coleta", mesmos(valor("TIPOS").filter(t => ctx.ladoDoPatio(t) === "destino"), [COLETA]));
+confere("sem pátio: transferências, troca de contrato, frete frustrado e tipo que não existe",
+    mesmos(valor("TIPOS").filter(t => !ctx.ladoDoPatio(t)), [OBRAS, UNIDADES, CONTRATO, FRUSTRADO]) && ctx.ladoDoPatio("Outro") === "" && ctx.ladoDoPatio(undefined) === "");
+confere("título do Zap: só a troca técnica muda (TROCA)",
+    igual(valor("TIPOS_INFO").filter(i => i.tituloZap).map(i => [i.tipo, i.tituloZap]), [[TECNICA, "Troca"]]));
 confere("todo tipo tem o que movimenta", valor("TIPOS_INFO").every(info => Array.isArray(info.movimentos) && info.movimentos.length));
 confere("as ordens não se repetem", new Set(valor("ORDEM_TIPOS_ENTREGAS").map(t => valor("TIPOS_INFO").find(i => i.tipo === t).ordem)).size === valor("ORDEM_TIPOS_ENTREGAS").length);
 confere("as constantes batem com o valor salvo", valor("[TIPO_ENTREGA, TIPO_COLETA, TIPO_TRANSFERENCIA_OBRAS, TIPO_TROCA_TECNICA]").join("|") === [ENTREGA, COLETA, OBRAS, TECNICA].join("|"));

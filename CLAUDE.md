@@ -25,13 +25,13 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 ## Onde mexer
 
 ### Tipo de agendamento novo
-- `site/js/agendamento-comum.js`: a constante `TIPO_*` e um item em `TIPOS_INFO` (a ordem é a do formulário), com as marcas do que vale para o tipo: nome na tela, recolha, dois locais do cliente, expedição (e carregamento do motorista), contrato novo (faturamento), duas referências, ↩️, 🏗️, estoque, demanda, a ordem na tabela e o que movimenta na Análise de movimentações. As listas `TIPOS_*`, `ROTULOS_TIPO`, `ORDEM_TIPOS_*` e `MOVIMENTOS_DO_TIPO` saem dele sozinhas; nunca digite uma lista de tipos à mão em outro arquivo, nem o nome do tipo: use as constantes `TIPO_*` (o `teste-tipos-agendamento.js` acusa `tipo === "Coleta"`).
+- `site/js/agendamento-comum.js`: a constante `TIPO_*` e um item em `TIPOS_INFO` (a ordem é a do formulário), com as marcas do que vale para o tipo: nome na tela, título do Zap, o lado do pátio (`patio`: o local vazio vira W Rental e o cliente fica do outro lado, na tabela, no Zap, no mapa, na Minhas entregas e nos locais do cliente), recolha, dois locais do cliente, expedição (e carregamento do motorista), contrato novo (faturamento), duas referências, ↩️, 🏗️, estoque, demanda, a ordem na tabela e o que movimenta na Análise de movimentações. As listas `TIPOS_*`, `ROTULOS_TIPO`, `ORDEM_TIPOS_*` e `MOVIMENTOS_DO_TIPO` saem dele sozinhas; nunca digite uma lista de tipos à mão em outro arquivo, nem o nome do tipo: use as constantes `TIPO_*` (o `teste-tipos-agendamento.js` acusa `tipo === "Coleta"`).
 - Cor da etiqueta: `site/css/agenda-tabela.css` (`.tag[data-tipo="..."]`).
 - Formulário:
   - `agenda-form-campos.js` (`atualizarCamposTipo`: os campos e nomes de cada tipo);
   - `agenda.html` (campos e dicas só do tipo);
-  - `agenda-clientes-locais.js` (`ladosLocalCliente`: em que lado aparecem os locais do cliente).
-- Zap: `agenda-zap.js` (título e locais).
+  - `agenda-clientes-locais.js` (`ladosLocalCliente`): só se o tipo não tem pátio (os dois lados são do cliente, como a transferência entre obras e a troca de contrato).
+- Zap: `agenda-zap.js`, só se o tipo tem algo próprio (referência, frete em partes); título e locais saem do cadastro.
 - Outros: `agenda-emails.js` (emails de cada tipo) e `agenda-coleta.js`.
 - Outras páginas: `site/js/mapa-links.js` (mapa), `motorista/motorista-texto.js` (Minhas entregas: os locais), o resumo da Análise de movimentações (`movimentos-calculo.js` e `analise-movimentacoes.html`).
 - Banco: o tipo entra na regra `agendamentos_tipo_check`, por SQL. Sem o SQL, `mensagemErroSalvar` (`agenda-banco.js`) avisa.

@@ -23,9 +23,9 @@ function locaisDoItem(item){
     const destino = { nome: item.destinoNome, endereco: item.destinoEndereco, link: item.linkDestino };
 
     const lados =
-        item.tipo === TIPO_COLETA
+        ladoDoPatio(item.tipo) === "destino"
             ? [{ ...origem, contato: item.contato }]
-            : (item.tipo === TIPO_ENTREGA || TIPOS_COM_RECOLHA.includes(item.tipo) || item.tipo === TIPO_TROCA_CONTRATO)
+            : (ladoDoPatio(item.tipo) === "origem" || item.tipo === TIPO_TROCA_CONTRATO)
                 ? [{ ...destino, contato: item.contato }]
                 : item.tipo === TIPO_TRANSFERENCIA_OBRAS
                     ? [{ ...destino, contato: item.contato }, { ...origem, contato: item.contatoOrigem }]
@@ -71,9 +71,9 @@ function ladosLocalCliente(){
 
     const botoesEntrega = { bloco: "blocoLocaisEntrega", titulo: "tituloLocaisEntrega", chips: "chipsLocaisEntrega" };
 
-    if(tipo === TIPO_COLETA) return [{ ...botoesCima, ...retirada, contato: "agContato" }];
+    if(ladoDoPatio(tipo) === "destino") return [{ ...botoesCima, ...retirada, contato: "agContato" }];
 
-    if(tipo === TIPO_ENTREGA || TIPOS_COM_RECOLHA.includes(tipo)){
+    if(ladoDoPatio(tipo) === "origem"){
 
         return [{ ...botoesCima, ...entrega, contato: "agContato" }];
     }

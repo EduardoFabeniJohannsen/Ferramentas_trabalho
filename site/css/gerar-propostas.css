@@ -78,6 +78,17 @@
     font-weight:bold;
 }
 
+/* a observação de quem mandou: em destaque, antes de tudo */
+.observacao-gerar{
+    padding:8px 10px;
+    white-space:pre-wrap;
+    word-break:break-word;
+    font-size:14px;
+    background:rgba(245,158,11,.12);
+    border:1px solid rgba(245,158,11,.55);
+    border-radius:8px;
+}
+
 .tabela-gerar{
     width:100%;
     border-collapse:collapse;

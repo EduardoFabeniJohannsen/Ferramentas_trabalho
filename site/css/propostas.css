@@ -379,3 +379,21 @@
     opacity:.6;
     cursor:default;
 }
+
+/* observação do 📤 Mandar para gerar: o mesmo visual dos campos (style.css) */
+#observacaoGerar{
+    display:block;
+    width:100%;
+    padding:10px;
+    margin-bottom:8px;
+    font-size:16px;
+    border-radius:8px;
+    border:1px solid #334155;
+    background:#0f172a;
+    color:#e5e7eb;
+    box-sizing:border-box;
+    resize:vertical;
+}
+#observacaoGerar::placeholder{
+    color:#94a3b8;
+}

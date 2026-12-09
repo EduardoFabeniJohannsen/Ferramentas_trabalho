@@ -95,6 +95,9 @@ const FILA = [
     proposta(3, "Gama", "2026-12-08T10:00:00Z", { gerada_em: "2026-12-08T11:00:00Z", gerada_por: "bia@exemplo.com" })
 ];
 
+// a Alfa veio com o nome da pessoa e uma observação
+Object.assign(FILA[1].dados, { contato: "Maria Souza", observacao: "Cliente quer para segunda.\nLigar antes." });
+
 let falhas = 0;
 const confere = (nome, ok, extra) => {
     if(!ok) falhas++;
@@ -185,6 +188,15 @@ let navegador = null;
         };
         await pagina.evaluate(() => { window.__inseridos = []; window.__avisos = []; });
 
+        // os dois campos em cima do botão
+        confere("nome da pessoa e observação logo acima do botão", await pagina.evaluate(() => {
+            const botao = document.getElementById("btnMandarGerar");
+            const campos = [...document.querySelectorAll("#contatoGerar, #observacaoGerar")];
+            return campos.length === 2 && campos.every(campo => campo.compareDocumentPosition(botao) & Node.DOCUMENT_POSITION_FOLLOWING) && document.getElementById("observacaoGerar").tagName === "TEXTAREA";
+        }));
+        await pagina.fill("#contatoGerar", "  Maria Souza ");
+        await pagina.fill("#observacaoGerar", "Cliente quer para segunda.\nLigar antes.");
+
         await pagina.click("#btnMandarGerar");
         await esperar(pagina, () => window.__inseridos.length === 1);
         const mandada = await pagina.evaluate(() => window.__inseridos[0]);
@@ -193,6 +205,7 @@ let navegador = null;
         confere("grava na propostas_gerar o cliente, a cidade e o total", mandada?.tabela === "propostas_gerar" && linha.cliente === "Construtora Delta" && linha.cidade === "Brusque" && linha.valor_total === 1070, linha);
         confere("os textos são os mesmos dos botões de copiar", JSON.stringify(linha.textos) === JSON.stringify(esperado) && linha.textos.oportunidade === `CONSTRUTORA DELTA_${hoje}` && linha.textos.frete.includes("Frete entrega: R$ 500,00"), linha.textos);
         confere("os dados da proposta: equipamento com tabela e valor, período e frete", linha.dados?.equipamentos?.[0]?.modelo === "WAE18" && linha.dados.equipamentos[0].valorTabela === 1100 && linha.dados.equipamentos[0].valorFinal === 1000 && linha.dados.diasTotal === 28 && linha.dados.frete === 500, linha.dados);
+        confere("o nome da pessoa e a observação vão nos dados", linha.dados?.contato === "Maria Souza" && linha.dados.observacao === "Cliente quer para segunda.\nLigar antes.", [linha.dados?.contato, linha.dados?.observacao]);
         confere("quem mandou o banco preenche (não vai do navegador)", !("usuario_email" in linha) && !("usuario_id" in linha) && !("aparelho" in linha), Object.keys(linha));
         confere("avisa que mandou e avisa a fila", (await toast(pagina)) === "Proposta mandada para gerar no Zoho" && JSON.stringify(await pagina.evaluate(() => window.__avisos)) === JSON.stringify([["propostas-gerar", "mudou"]]), await pagina.evaluate(() => window.__avisos));
         await esperar(pagina, (seletor) => document.querySelector(seletor)?.innerText.includes("(3)"), link);
@@ -208,6 +221,14 @@ let navegador = null;
         await pagina.click("#btnMandarGerar");
         await esperar(pagina, () => window.__inseridos.length === 2);
         confere("confirmar manda de novo", (await pagina.evaluate(() => window.__inseridos.length)) === 2);
+        let perguntou = false;
+        const perguntaObservacao = () => { perguntou = true; };
+        pagina.once("dialog", perguntaObservacao);
+        await pagina.fill("#observacaoGerar", "Cliente quer para terça.");
+        await pagina.click("#btnMandarGerar");
+        await esperar(pagina, () => window.__inseridos.length === 3);
+        pagina.off("dialog", perguntaObservacao);
+        confere("outra observação: manda sem perguntar", !perguntou && (await pagina.evaluate(() => window.__inseridos[2].linha.dados.observacao)) === "Cliente quer para terça.");
 
         // sem a tabela (SQL não rodado)
         await pagina.fill("#nomeCliente", "Construtora Épsilon");
@@ -218,9 +239,19 @@ let navegador = null;
             window.__erroInsert = { code: "PGRST205", message: "tabela não existe" };
         });
         await pagina.click("#btnMandarGerar");
-        await esperar(pagina, () => window.__inseridos.length === 3);
+        await esperar(pagina, () => window.__inseridos.length === 4);
         await pagina.waitForTimeout(60);
         confere("sem a tabela: avisa para rodar o SQL e o botão volta", (await toast(pagina)).includes("rode o SQL") && !(await pagina.isDisabled("#btnMandarGerar")), await toast(pagina));
+
+        // os dois campos ficam guardados com a proposta; o Limpar tudo apaga
+        await pagina.reload();
+        await pagina.waitForSelector("#formaPagamento", { state: "attached" });
+        await pagina.waitForTimeout(150);
+        confere("recarregar: o nome da pessoa e a observação continuam", (await pagina.inputValue("#contatoGerar")) === "  Maria Souza " && (await pagina.inputValue("#observacaoGerar")) === "Cliente quer para terça.", [await pagina.inputValue("#contatoGerar"), await pagina.inputValue("#observacaoGerar")]);
+        pagina.once("dialog", d => d.accept());
+        await pagina.click(".btn-limpar-tudo");
+        await pagina.waitForTimeout(60);
+        confere("🗑️ Limpar tudo apaga os dois", (await pagina.inputValue("#contatoGerar")) === "" && (await pagina.inputValue("#observacaoGerar")) === "");
 
         confere("propostas.html: sem erros na página", erros.length === 0, erros);
         await contexto.close();
@@ -245,7 +276,11 @@ let navegador = null;
 
         // 📋 Copiar
         const rotulos = await alfa.locator(".texto-gerar .rotulo-gerar").allTextContents();
-        confere("os textos na ordem do Zoho, a Proposta Zap fechada", JSON.stringify(rotulos) === JSON.stringify(["Oportunidade ZOHO", "Proposta ZOHO", "Frete", "Faturamento", "Proposta Zap"]) && !(await alfa.locator(".zap-gerar pre").isVisible()), rotulos);
+        confere("os textos na ordem do Zoho, a Proposta Zap fechada", JSON.stringify(rotulos) === JSON.stringify(["Nome da pessoa", "Oportunidade ZOHO", "Proposta ZOHO", "Frete", "Faturamento", "Proposta Zap"]) && !(await alfa.locator(".zap-gerar pre").isVisible()), rotulos);
+        confere("observação em destaque, antes dos equipamentos; sem ela, nada", (await alfa.locator(".observacao-gerar").innerText()) === "📝 Cliente quer para segunda.\nLigar antes." && await alfa.evaluate(cartao => cartao.querySelector(".observacao-gerar").compareDocumentPosition(cartao.querySelector(".tabela-gerar")) === Node.DOCUMENT_POSITION_FOLLOWING) && (await beta.locator(".observacao-gerar").count()) === 0 && (await beta.locator(".rotulo-gerar", { hasText: "Nome da pessoa" }).count()) === 0, await alfa.locator(".observacao-gerar").innerText());
+        await alfa.locator(".texto-gerar", { hasText: "Nome da pessoa" }).locator("button").click();
+        await pagina.waitForTimeout(60);
+        confere("📋 copia o nome da pessoa", (await pagina.evaluate(() => window.__copiado)) === "Maria Souza" && (await toast(pagina)) === "Copiado: Nome da pessoa", await pagina.evaluate(() => window.__copiado));
         await alfa.locator(".texto-gerar", { hasText: "Oportunidade ZOHO" }).locator("button").click();
         await pagina.waitForTimeout(60);
         confere("📋 copia a Oportunidade ZOHO", (await pagina.evaluate(() => window.__copiado)) === "CONSTRUTORA ALFA_09/12/2026" && (await toast(pagina)) === "Copiado: Oportunidade ZOHO", await pagina.evaluate(() => window.__copiado));

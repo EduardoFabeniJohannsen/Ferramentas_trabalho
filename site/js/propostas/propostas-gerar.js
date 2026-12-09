@@ -4,7 +4,8 @@
 // O botão 📤 Mandar para gerar: põe a proposta na fila (tabela propostas_gerar) de quem gera no Zoho
 // (gerar-propostas.html), com os textos prontos (Oportunidade, Proposta ZOHO, frete, faturamento e a
 // Proposta Zap) e os dados da proposta (os mesmos do registro do admin: equipamentos com tabela e
-// desconto, período, frete e configurações). Pede o que falta como o Copiar Proposta Zap, mais o
+// desconto, período, frete e configurações), mais o nome da pessoa (contato no cliente) e a
+// observação, os dois opcionais, dos campos em cima do botão. Pede o que falta como o Copiar Proposta Zap, mais o
 // nome do cliente; mandar de novo a mesma proposta pergunta antes. Sem a tabela (SQL não rodado),
 // avisa.
 //
@@ -56,10 +57,15 @@ async function mandarParaGerar(){
         cidade: registro.cidade,
         valor_total: registro.valor_total,
         textos: textosParaGerar(proposta),
-        dados: registro.dados
+        // o contato e a observação vão nos dados: sem coluna nova no banco
+        dados: {
+            ...registro.dados,
+            contato: $("contatoGerar")?.value.trim() || "",
+            observacao: $("observacaoGerar")?.value.trim() || ""
+        }
     };
 
-    const chave = JSON.stringify([linha.cliente, linha.textos]);
+    const chave = JSON.stringify([linha.cliente, linha.textos, linha.dados.contato, linha.dados.observacao]);
 
     if(
         chave === ultimaPropostaMandada &&

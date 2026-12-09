@@ -150,6 +150,6 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, u
     await pagina.evaluate(() => fecharModalAgenda?.());
     await pagina.waitForTimeout(100);
     confere("↩️ da troca: nada salvo sem clicar em Salvar", (await quantosGravados()) === antesTroca);
-    confere("↩️ não aparece na coleta nem na transferência", await pagina.evaluate(() => !TIPOS_GERAM_COLETA.includes("Coleta") && !TIPOS_GERAM_COLETA.includes("Transferência") && !TIPOS_GERAM_COLETA.includes(TIPO_TRANSFERENCIA_UNIDADES)));
+    confere("↩️ não aparece na coleta nem na transferência entre unidades (a entre obras tem: teste-agenda-transferencia-obras)", await pagina.evaluate(() => !TIPOS_GERAM_COLETA.includes("Coleta") && !TIPOS_GERAM_COLETA.includes(TIPO_TRANSFERENCIA_UNIDADES)));
 
 });

@@ -14,7 +14,7 @@ const EMAILS_AGENDA = [
     { id: "renovacao", rotulo: "🔁 Renovação da locação", nome: "renovação",
         tipos: TIPOS_CONTRATO_NOVO, abrir: (item) => abrirRenovacaoAgenda(item) },
     { id: "confirmacao-entrega", rotulo: "📦 Confirmação de entrega", nome: "confirmação de entrega",
-        tipos: TIPOS_GERAM_COLETA, abrir: (item) => abrirConfirmacaoAgenda(item, "entrega") },
+        tipos: TIPOS_CONFIRMAM_ENTREGA, abrir: (item) => abrirConfirmacaoAgenda(item, "entrega") },
     { id: "agendamento-coleta", rotulo: "📅 Agendamento da coleta", nome: "agendamento da coleta",
         tipos: [TIPO_COLETA], abrir: (item) => abrirEmailColetaAgenda(item) },
     { id: "confirmacao-coleta", rotulo: "📸 Confirmação de coleta", nome: "confirmação de coleta",

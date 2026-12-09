@@ -3,7 +3,8 @@
 // ======================================
 // Versão do sistema (VERSAO_SISTEMA), $, criar() (cria elemento com classe e texto), semAcento()
 // (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
-// salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), formatadores,
+// salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), a fila de propostas para gerar no Zoho
+// (tabela, canal de avisos e contarPropostasParaGerar, para o menu), formatadores,
 // copiar() e mostrarToast().
 
 // ======================================
@@ -11,7 +12,7 @@
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.105.0";
+const VERSAO_SISTEMA = "16.106.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -85,6 +86,65 @@ const avisarAgendaMudou = async () => {
         console.error("Erro ao avisar a mudança na agenda:", erro);
     }
 };
+
+
+// Fila de propostas para gerar no Zoho: propostas.html manda (propostas-gerar.js),
+// gerar-propostas.html mostra e o menu conta as pendentes no link. Avisos sem
+// dado nenhum, como os da agenda: cada um lê do banco o que pode ver. self: quem
+// manda também recebe (o contador do menu da própria tela atualiza).
+const TABELA_PROPOSTAS_GERAR = "propostas_gerar";
+
+const EVENTO_PROPOSTAS_GERAR = "mudou";
+
+let canalPropostasGerarAberto = null;
+
+const canalPropostasGerar = () => {
+
+    if(!canalPropostasGerarAberto){
+
+        canalPropostasGerarAberto =
+            supabaseClient.channel("propostas-gerar", { config: { broadcast: { self: true } } });
+    }
+
+    return canalPropostasGerarAberto;
+};
+
+
+const avisarPropostasGerarMudou = async () => {
+
+    try{
+
+        await canalPropostasGerar().send({
+            type: "broadcast",
+            event: EVENTO_PROPOSTAS_GERAR,
+            payload: {}
+        });
+
+    }catch(erro){
+
+        console.error("Erro ao avisar a fila de propostas:", erro);
+    }
+};
+
+
+// quantas faltam gerar (0 sem a tabela, antes do SQL, ou sem acesso)
+async function contarPropostasParaGerar(){
+
+    try{
+
+        const { count, error } =
+            await supabaseClient
+                .from(TABELA_PROPOSTAS_GERAR)
+                .select("id", { count: "exact", head: true })
+                .is("gerada_em", null);
+
+        return error ? 0 : (count || 0);
+
+    }catch(erro){
+
+        return 0;
+    }
+}
 
 
 const formatarData = (data) => {

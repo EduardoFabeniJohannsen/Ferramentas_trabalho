@@ -1,8 +1,9 @@
 // ======================================
 // PROPOSTAS - PROPOSTA ZAP
 // ======================================
-// copiarPropostaZap(): mensagem completa para WhatsApp. Depois de copiar, manda os dados para o
-// registro do admin (propostas-registro.js).
+// montarPropostaZap(): a mensagem completa para WhatsApp e os valores de cada item (ou o erro do que
+// falta preencher). copiarPropostaZap() copia e manda os dados para o registro do admin
+// (propostas-registro.js); o 📤 Mandar para gerar (propostas-gerar.js) usa a mesma montagem.
 
 // ======================================
 // PROPOSTA ZAP
@@ -53,7 +54,7 @@ function textoModeloZap(modelo){
 }
 
 
-function copiarPropostaZap(){
+function montarPropostaZap(){
 
     const equipamentos =
         obterEquipamentos();
@@ -79,19 +80,13 @@ function copiarPropostaZap(){
 
     if(!equipamentos.length){
 
-        return mostrarToast(
-            "Informe o modelo",
-            true
-        );
+        return { erro: "Informe o modelo" };
     }
 
 
     if(!periodo){
 
-        return mostrarToast(
-            "Informe período",
-            true
-        );
+        return { erro: "Informe período" };
     }
 
 
@@ -102,19 +97,13 @@ function copiarPropostaZap(){
 
     if(infoPeriodo.erro){
 
-        return mostrarToast(
-            infoPeriodo.erro,
-            true
-        );
+        return { erro: infoPeriodo.erro };
     }
 
 
     if(!cidade){
 
-        return mostrarToast(
-            "Informe a cidade",
-            true
-        );
+        return { erro: "Informe a cidade" };
     }
 
 
@@ -125,10 +114,7 @@ function copiarPropostaZap(){
 
     if(!valorFreteTexto && !semFrete){
 
-        return mostrarToast(
-            "Informe o frete",
-            true
-        );
+        return { erro: "Informe o frete" };
     }
 
 
@@ -138,10 +124,7 @@ function copiarPropostaZap(){
 
     if(!Number.isFinite(valorFreteNumero) && !semFrete){
 
-        return mostrarToast(
-            "Frete inválido",
-            true
-        );
+        return { erro: "Frete inválido" };
     }
 
 
@@ -152,10 +135,7 @@ function copiarPropostaZap(){
 
     if(modeloForaPadrao){
 
-        return mostrarToast(
-            `Modelo ${modeloForaPadrao.modelo} fora do padrão`,
-            true
-        );
+        return { erro: `Modelo ${modeloForaPadrao.modelo} fora do padrão` };
     }
 
 
@@ -194,10 +174,7 @@ function copiarPropostaZap(){
 
     if(semValor){
 
-        return mostrarToast(
-            `Confira o valor de ${semValor.modelo} em Calcular Desconto`,
-            true
-        );
+        return { erro: `Confira o valor de ${semValor.modelo} em Calcular Desconto` };
     }
 
 
@@ -454,14 +431,26 @@ ${linhaNotaFrete}
 ${marca("🎁")}Cortesia: Entrega técnica (mediante solicitação)${separadorFinal}${marca("📄")}Forma de pagamento: ${textoPagamento}`;
 
 
-    copiar(textoFinal, "Proposta Zap copiada");
-
-    // o admin vê quem fez e o que foi proposto
-    registrarPropostaCopiada({
+    // os nomes que registrarPropostaCopiada e montarRegistroProposta esperam
+    return {
         texto: textoFinal,
         itens: itensRegistro,
         infoPeriodo,
         frete: valorFreteNumero,
         valorComplementar
-    });
+    };
+}
+
+
+// o botão Copiar Proposta Zap: copia e manda para o registro do admin
+function copiarPropostaZap(){
+
+    const proposta = montarPropostaZap();
+
+    if(proposta.erro) return mostrarToast(proposta.erro, true);
+
+    copiar(proposta.texto, "Proposta Zap copiada");
+
+    // o admin vê quem fez e o que foi proposto
+    registrarPropostaCopiada(proposta);
 }

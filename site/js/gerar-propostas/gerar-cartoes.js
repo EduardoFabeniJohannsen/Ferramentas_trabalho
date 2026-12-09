@@ -2,8 +2,8 @@
 // GERAR NO ZOHO - CARTÕES
 // ======================================
 // As abas (Para gerar, a mais antiga primeiro; Geradas, a mais recente primeiro) e o cartão de cada
-// proposta: cliente, cidade, quem mandou e quando, equipamentos (tabela, valor de 1 período e o
-// desconto ou acréscimo), período, frete, total, os textos com 📋 Copiar (Oportunidade ZOHO,
+// proposta: cliente, cidade, quem mandou e quando, a observação (em destaque), equipamentos (tabela, valor de 1 período e o
+// desconto ou acréscimo), período, frete, total, os textos com 📋 Copiar (o nome da pessoa, Oportunidade ZOHO,
 // Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸) e o ✅ Gerada (nas geradas:
 // quem gerou e ↩️ Voltar para gerar). O título da aba do navegador mostra quantas faltam. Dados
 // vêm de fora: nada entra como HTML.
@@ -159,9 +159,19 @@ function cartaoGerar(proposta){
         cartao.appendChild(criar("div", "gerada-gerar", `✅ Gerada por ${proposta.gerada_por || "?"} em ${dataHoraBR(proposta.gerada_em)}`));
     }
 
+    if(proposta.dados?.observacao){
+
+        cartao.appendChild(criar("div", "observacao-gerar", `📝 ${proposta.dados.observacao}`));
+    }
+
     cartao.appendChild(tabelaEquipamentosGerar(proposta.dados?.equipamentos));
 
     cartao.appendChild(criar("div", "resumo-gerar", resumoGerar(proposta)));
+
+    if(proposta.dados?.contato){
+
+        cartao.appendChild(linhaTextoGerar("Nome da pessoa", proposta.dados.contato));
+    }
 
     TEXTOS_GERAR.forEach(([chave, rotulo]) => {
 

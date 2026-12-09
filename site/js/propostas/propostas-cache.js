@@ -64,6 +64,9 @@ function salvarCache(){
         periodos: $("periodos")?.value || "",
         cidade: $("cidade")?.value || "",
         valorFrete: $("valorFrete")?.value || "",
+        // os dois campos do 📤 Mandar para gerar (propostas-gerar.js)
+        contatoGerar: $("contatoGerar")?.value || "",
+        observacaoGerar: $("observacaoGerar")?.value || "",
         freteBonificado: obterFreteBonificado(),
         formaPagamento: $("formaPagamento")?.value || "",
         prazoPagamento: $("prazoPagamento")?.value || "",
@@ -97,6 +100,8 @@ function restaurarCache(){
     if($("periodos")) $("periodos").value = dados.periodos || "";
     if($("cidade")) $("cidade").value = dados.cidade || "";
     if($("valorFrete")) $("valorFrete").value = dados.valorFrete || "";
+    if($("contatoGerar")) $("contatoGerar").value = dados.contatoGerar || "";
+    if($("observacaoGerar")) $("observacaoGerar").value = dados.observacaoGerar || "";
 
     if($("freteBonificado")){
 
@@ -291,6 +296,8 @@ function limparTudo(){
     if($("periodos")) $("periodos").value = "";
     if($("cidade")) $("cidade").value = "";
     if($("valorFrete")) $("valorFrete").value = "";
+    if($("contatoGerar")) $("contatoGerar").value = "";
+    if($("observacaoGerar")) $("observacaoGerar").value = "";
     if($("freteBonificado")) $("freteBonificado").value = "";
 
     // remove as linhas extras de equipamento, deixa só a primeira,

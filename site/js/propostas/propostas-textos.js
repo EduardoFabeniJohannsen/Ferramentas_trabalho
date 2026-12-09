@@ -99,10 +99,11 @@ function gerarTextos(){
     // OPORTUNIDADE
     // ==================================
 
+    // só o cliente e a data: SG PINTURAS_09/12/2026
     if(nome){
 
         $("textoOportunidade").innerText =
-            `OPORTUNIDADE DE LOCAÇÃO_${nome}_${hoje}`;
+            `${nome}_${hoje}`;
 
     }else{
 

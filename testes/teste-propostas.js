@@ -365,6 +365,8 @@ const confere = (nome, ok, extra) => {
         supabaseClient.from = (tabela) => ({ insert: async (linha) => { window.__registros.push({ tabela, linha }); return { error: null }; } });
     });
     await pagina.fill("#nomeCliente", "Cliente Teste");
+    const oportunidade = await pagina.evaluate(() => [document.getElementById("textoOportunidade").innerText, formatarData(new Date())]);
+    confere("Oportunidade ZOHO: só o cliente e a data", oportunidade[0] === `CLIENTE TESTE_${oportunidade[1]}`, oportunidade[0]);
     const copiado = await mensagem();
     let registros = await pagina.evaluate(() => window.__registros);
     const r = registros[0]?.linha || {};

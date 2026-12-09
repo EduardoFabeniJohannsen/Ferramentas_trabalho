@@ -402,7 +402,7 @@ O site continua sem build: `package.json` e `node_modules` servem só para os te
   - processarLinhasFretes, carregarFretes
 - `propostas-tabelas-precos.js` (160 linhas, 91 de código): Cópia offline (localStorage, de preços e de fretes) e carregamento de tabela_precos.
   - salvarCopiaTabela, lerCopiaTabela, processarLinhasPrecos, carregarTabela
-- `propostas-textos.js` (192 linhas, 93 de código): Oportunidade e proposta ZOHO, copiarTexto(), e os botões embaixo do Copiar Proposta Zap: Copiar frete (normal ou locação complementar, pela escolha do ⚙️; no lugar dos botões de frete da barra de cima) e Copiar faturamento (a forma de pagamento, igual à da Proposta Zap).
+- `propostas-textos.js` (193 linhas, 93 de código): Oportunidade e proposta ZOHO, copiarTexto(), e os botões embaixo do Copiar Proposta Zap: Copiar frete (normal ou locação complementar, pela escolha do ⚙️; no lugar dos botões de frete da barra de cima) e Copiar faturamento (a forma de pagamento, igual à da Proposta Zap).
   - gerarTextos, copiarTexto, copiarFrete, copiarFaturamento
 - `propostas-valor-tabela.js` (196 linhas, 121 de código): Período da proposta (campos Período e Períodos) e busca do valor de tabela de cada equipamento.
   - obterPeriodoProposta, preencherValorTabela

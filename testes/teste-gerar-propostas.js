@@ -10,7 +10,7 @@ const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
 fs.mkdirSync(saida, { recursive: true });
 
-// window.__fila: a tabela propostas_gerar; window.__inseridos e __updates: o que o site gravou;
+// window.__fila: a tabela propostas_gerar; window.__inseridos, __updates e __exclusoes: o que o site gravou;
 // __erroInsert e __erroFila: o erro que o banco devolve. O canal repete o aviso para quem
 // escuta (como o self: true), e guarda em __avisos.
 const clienteFalso = `
@@ -18,6 +18,7 @@ window.supabase = { createClient(){
     window.__fila = window.__fila || [];
     window.__inseridos = [];
     window.__updates = [];
+    window.__exclusoes = [];
     window.__avisos = [];
     const consulta = (tabela) => {
         const estado = {};
@@ -29,6 +30,13 @@ window.supabase = { createClient(){
                         if(window.__erroInsert) return ok({ data: null, error: window.__erroInsert });
                         if(tabela === "propostas_gerar") window.__fila.push({ ...estado.insert, id: 100 + window.__inseridos.length, criado_em: new Date().toISOString(), usuario_email: "eu@t", gerada_em: null });
                         return ok({ data: null, error: null });
+                    }
+                    if(estado.excluir){
+                        window.__exclusoes.push({ tabela, id: estado.id });
+                        // __semExcluir: sem a policy de excluir, o banco não apaga nada (e não dá erro)
+                        const indice = window.__semExcluir ? -1 : window.__fila.findIndex(item => item.id === estado.id);
+                        if(indice >= 0) window.__fila.splice(indice, 1);
+                        return ok({ data: indice >= 0 ? [{ id: estado.id }] : [], error: null });
                     }
                     if(estado.update){
                         window.__updates.push({ tabela, valores: estado.update, id: estado.id });
@@ -42,6 +50,7 @@ window.supabase = { createClient(){
                 };
                 if(nome === "insert") return (valor) => { estado.insert = valor; return q; };
                 if(nome === "update") return (valor) => { estado.update = valor; return q; };
+                if(nome === "delete") return () => { estado.excluir = true; return q; };
                 if(nome === "eq") return (coluna, valor) => { estado.id = valor; return q; };
                 return () => q;
             }
@@ -315,6 +324,27 @@ let navegador = null;
         await esperar(pagina, () => document.querySelectorAll(".cartao-gerar").length === 3);
         confere("proposta mandada chega na hora, com aviso", (await clientes()).at(-1) === "Delta Obras" && (await toast(pagina)) === "📝 Nova proposta para gerar: Delta Obras" && (await pagina.title()) === "(3) Gerar no Zoho", [await clientes(), await toast(pagina)]);
         confere("sem texto: 📋 desligado e um traço", await pagina.locator(".cartao-gerar", { hasText: "Delta Obras" }).locator(".texto-gerar button").first().isDisabled());
+
+        // 🗑️ Excluir
+        const delta = pagina.locator(".cartao-gerar", { hasText: "Delta Obras" });
+        let pergunta = "";
+        pagina.once("dialog", d => { pergunta = d.message(); d.dismiss(); });
+        await delta.locator(".btn-excluir-gerar").click();
+        await pagina.waitForTimeout(100);
+        confere("🗑️ pergunta antes, e cancelar não exclui", pergunta === "Excluir a proposta de Delta Obras? Não dá para desfazer." && (await pagina.evaluate(() => window.__exclusoes.length)) === 0 && (await delta.count()) === 1, pergunta);
+        confere("🗑️ à esquerda e ✅ à direita", await delta.evaluate(cartao => { const a = cartao.querySelector(".btn-excluir-gerar").getBoundingClientRect(); const b = cartao.querySelector(".btn-gerada").getBoundingClientRect(); return a.right < b.left && Math.abs(a.top - b.top) < 4; }));
+        await pagina.evaluate(() => { window.__avisos = []; });
+        pagina.once("dialog", d => d.accept());
+        await delta.locator(".btn-excluir-gerar").click();
+        await esperar(pagina, () => document.querySelectorAll(".cartao-gerar").length === 2);
+        confere("confirmar exclui a proposta certa, avisa e tira da fila", JSON.stringify(await pagina.evaluate(() => window.__exclusoes)) === JSON.stringify([{ tabela: "propostas_gerar", id: 9 }]) && (await toast(pagina)) === "Proposta excluída" && (await delta.count()) === 0 && (await pagina.title()) === "(2) Gerar no Zoho" && (await pagina.evaluate(() => window.__avisos)).some(([canal]) => canal === "propostas-gerar"), await toast(pagina));
+        // sem a policy de excluir (SQL não rodado): o banco não apaga e o site avisa
+        await pagina.evaluate(() => { window.__semExcluir = true; });
+        pagina.once("dialog", d => d.accept());
+        await pagina.locator(".cartao-gerar", { hasText: "Gama" }).locator(".btn-excluir-gerar").click();
+        await esperar(pagina, () => window.__exclusoes.length === 2);
+        await pagina.waitForTimeout(100);
+        confere("sem a permissão no banco: avisa para rodar o SQL e a proposta fica", (await toast(pagina)).includes("falta rodar o SQL") && (await pagina.locator(".cartao-gerar", { hasText: "Gama" }).count()) === 1, await toast(pagina));
 
         confere("gerar-propostas.html: sem erros na página", erros.length === 0, erros);
         await contexto.close();

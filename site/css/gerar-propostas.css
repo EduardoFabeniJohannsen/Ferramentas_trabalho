@@ -167,8 +167,30 @@
     max-height:320px;
 }
 
+/* 🗑️ Excluir à esquerda, ✅ Gerada (ou ↩️) à direita */
+.acoes-gerar{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+}
+
+.acoes-gerar button{
+    margin:0;
+}
+
+.cartao-gerar .btn-excluir-gerar{
+    background:transparent;
+    border:1px solid #7f1d1d;
+    color:#fca5a5;
+}
+
+.cartao-gerar .btn-excluir-gerar:hover{
+    background:#7f1d1d;
+    color:#fff;
+}
+
 .cartao-gerar .btn-gerada{
-    align-self:flex-end;
     background:#16a34a;
 }
 
@@ -177,7 +199,6 @@
 }
 
 .cartao-gerar .btn-voltar-gerar{
-    align-self:flex-end;
     background:#475569;
 }
 

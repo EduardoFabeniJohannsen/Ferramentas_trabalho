@@ -442,12 +442,14 @@ tr.ag-item td.ag-proposta:first-child{
     right:0;
 }
 
-/* ===== Patrimônio ainda não definido (só o modelo, ex: WAE15) ===== */
+/* ===== Patrimônio ainda não definido (só o modelo, ex: WAE15) =====
+   com várias máquinas, só a parte sem patrimônio (agenda-celula-partes.js) */
 .ag-patr-incompleto{
     padding:0 6px;
     border-radius:6px;
     background:#facc15;
     color:#422006;
+    white-space:nowrap;
 }
 /* feito sem internet e ainda não subiu (agenda-offline-tela.js) */
 .ag-offline-marca{

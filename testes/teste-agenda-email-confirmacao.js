@@ -161,13 +161,13 @@ let navegador = null;
         "Boa tarde Iago, tudo bem?",
         "",
         "Segue abaixo confirmação de entrega do equipamento solicitado WAE16L022",
-        "Referente a nota de remessa 000019125 em anexo"
+        "Referente a nota de remessa 000019125 abaixo"
     ].join("\n");
     confere("entrega: o modelo do email real", exemplo.texto === esperado, exemplo.texto);
     confere("entrega: o assunto do email real, com os marcadores do contrato e do cliente", exemplo.assunto === "Confirmação de Entrega -> NÚMEROCONTRATO ( WAE16L022 ) -> NÚMERO - WEG TINTAS LTDA", exemplo.assunto);
     confere("de manhã: Bom dia", exemplo.manha === "Bom dia Iago, tudo bem?", exemplo.manha);
     confere("entrega com mais de uma máquina: no plural, com a quantidade junto", exemplo.varias === "Segue abaixo confirmação de entrega dos equipamentos solicitados WTE14L039 / 2x WTE12", exemplo.varias);
-    confere("contato e NF em branco: saem os marcadores", exemplo.marcadores === "Boa tarde NOMECONTATO, tudo bem?\n\nSegue abaixo confirmação de entrega do equipamento solicitado WAE16L022\nReferente a nota de remessa NÚMERONF em anexo" && exemplo.quaisMarcadores.join() === "NOMECONTATO,NÚMERONF" && exemplo.nenhumMarcador.length === 0, exemplo.marcadores);
+    confere("contato e NF em branco: saem os marcadores", exemplo.marcadores === "Boa tarde NOMECONTATO, tudo bem?\n\nSegue abaixo confirmação de entrega do equipamento solicitado WAE16L022\nReferente a nota de remessa NÚMERONF abaixo" && exemplo.quaisMarcadores.join() === "NOMECONTATO,NÚMERONF" && exemplo.nenhumMarcador.length === 0, exemplo.marcadores);
     confere("HTML: Calibri 11, máquina em negrito", exemplo.html.includes("font-family:Calibri,sans-serif;font-size:11pt") && exemplo.html.includes("solicitado <b>WAE16L022</b>"), exemplo.html);
     confere("HTML: o que vem da agenda entra como texto", exemplo.perigoso);
     // o HTML tem as mesmas linhas do texto (a em branco também)
@@ -255,12 +255,12 @@ let navegador = null;
     await abrirConfirmacao("Weg Tintas", "entrega");
     let jan = await janela();
     confere("entrega: abre preenchida pelas máquinas, com a NF; contato e NF em branco", jan.titulo.includes("confirmação de entrega") && jan.rotulo === "Equipamentos entregues" && jan.maquinas === "WAE16L022" && jan.contato === "" && jan.nf === "" && jan.comNf, jan);
-    confere("entrega: prévia com os marcadores; sem alertas; dica da NF", jan.previa.includes("NOMECONTATO, tudo bem?") && jan.previa.includes("nota de remessa NÚMERONF em anexo") && jan.alertas === "" && jan.assunto === "Confirmação de Entrega -> NÚMEROCONTRATO ( WAE16L022 ) -> NÚMERO - WEG TINTAS LTDA" && jan.dica.includes("anexe a NF de remessa"), jan);
+    confere("entrega: prévia com os marcadores; sem alertas; dica da NF", jan.previa.includes("NOMECONTATO, tudo bem?") && jan.previa.includes("nota de remessa NÚMERONF abaixo") && jan.alertas === "" && jan.assunto === "Confirmação de Entrega -> NÚMEROCONTRATO ( WAE16L022 ) -> NÚMERO - WEG TINTAS LTDA" && jan.dica.includes("anexe a NF de remessa"), jan);
 
     await pagina.fill("#confirmacaoContato", "Iago");
     await pagina.fill("#confirmacaoNf", "000019125");
     const previa = await pagina.innerText("#previaConfirmacao");
-    confere("contato e NF digitados entram no email", previa.includes("Iago, tudo bem?") && previa.includes("nota de remessa 000019125 em anexo"), previa);
+    confere("contato e NF digitados entram no email", previa.includes("Iago, tudo bem?") && previa.includes("nota de remessa 000019125 abaixo"), previa);
     await pagina.screenshot({ path: path.join(saida, "agenda-email-confirmacao-entrega.png") });
 
     await pagina.click("#btnCopiarAssuntoConfirmacao");
@@ -278,7 +278,7 @@ let navegador = null;
     await pagina.click("#btnCopiarEmailConfirmacao");
     await pagina.waitForTimeout(100);
     toast = await pagina.innerText("#toast");
-    confere("NF em branco: copia com NÚMERONF e avisa para trocar", (await pagina.evaluate(() => window.__copiado)).includes("nota de remessa NÚMERONF em anexo") && toast.includes("troque NÚMERONF,") && !toast.includes("NOMECONTATO"), toast);
+    confere("NF em branco: copia com NÚMERONF e avisa para trocar", (await pagina.evaluate(() => window.__copiado)).includes("nota de remessa NÚMERONF abaixo") && toast.includes("troque NÚMERONF,") && !toast.includes("NOMECONTATO"), toast);
 
     await pagina.fill("#confirmacaoMaquinas", "");
     confere("sem máquina: pede o equipamento e não copia", await pagina.isDisabled("#btnCopiarEmailConfirmacao") && await pagina.isDisabled("#btnCopiarAssuntoConfirmacao") && (await pagina.innerText("#previaConfirmacao")).includes("Informe o equipamento") && (await pagina.innerText("#alertasConfirmacao")).includes("Informe o equipamento entregue"));

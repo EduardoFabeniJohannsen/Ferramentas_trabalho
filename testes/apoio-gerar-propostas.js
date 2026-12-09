@@ -30,8 +30,9 @@ const ERROS_IGNORADOS = /404|ERR_FAILED/;
 // window.__fila: a tabela propostas_gerar. O que o site fez: __inseridos, __updates, __exclusoes,
 // __consultas (os filtros de cada leitura da tabela) e __avisos (o canal, que repete o aviso para
 // quem escuta, como o self: true). O banco: __login (quem está logado), __erroInsert e __erroFila
-// (o erro que devolve), __semExcluir (sem a policy de excluir: não apaga e não dá erro) e
-// __semColunasNovas (antes do SQL do Nº do Zoho e do ✋: gravar essas colunas dá erro).
+// (o erro que devolve), __semExcluir (sem a policy de excluir: não apaga e não dá erro),
+// __semColunasNovas (antes do SQL do Nº do Zoho e do ✋: gravar essas colunas dá erro) e
+// __semEditar (antes do SQL do ✏️ Editar: mudar cliente, textos ou dados dá erro de permissão).
 const clienteFalso = `
 window.supabase = { createClient(){
     window.__fila = window.__fila || [];
@@ -55,6 +56,8 @@ window.supabase = { createClient(){
             linha.gerando_por = valores.gerando_em ? window.__login.email : null;
         }
         if("numero_zoho" in valores) linha.numero_zoho = String(valores.numero_zoho || "").trim() || null;
+        // a correção do ✏️ Editar
+        ["cliente", "textos", "dados"].filter(coluna => coluna in valores).forEach(coluna => { linha[coluna] = valores[coluna]; });
     };
     const consulta = (tabela) => {
         const estado = { filtros: [] };
@@ -80,6 +83,8 @@ window.supabase = { createClient(){
                         window.__updates.push({ tabela, valores: JSON.parse(JSON.stringify(estado.update)), id });
                         const nova = Object.keys(estado.update).find(coluna => COLUNAS_NOVAS.includes(coluna));
                         if(window.__semColunasNovas && nova) return ok({ data: null, error: { code: "PGRST204", message: "Could not find the '" + nova + "' column of 'propostas_gerar' in the schema cache" } });
+                        const correcao = ["cliente", "textos", "dados"].some(coluna => coluna in estado.update);
+                        if(window.__semEditar && correcao) return ok({ data: null, error: { code: "42501", message: "permission denied for table propostas_gerar" } });
                         const linha = window.__fila.find(item => item.id === id);
                         if(linha) gatilho(linha, estado.update);
                         return ok({ data: null, error: null });

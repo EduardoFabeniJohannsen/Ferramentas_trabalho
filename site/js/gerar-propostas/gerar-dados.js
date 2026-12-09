@@ -3,10 +3,11 @@
 // ======================================
 // Carrega a fila (tabela propostas_gerar): todas as que faltam gerar e as geradas nos últimos 30
 // dias. Grava o ✋ Estou gerando (e o soltar), o ✅ Gerada com o Nº do Zoho (e o voltar), o ✏️ Nº do
-// Zoho depois de gerada e exclui (🗑️). Quem fez e quando o banco preenche. Antes do SQL das colunas
-// novas, o ✅ Gerada continua funcionando (o Nº só vai se foi digitado) e o resto avisa. Tempo real:
-// cada mudança na fila avisa pelo canal (helpers.js) e a lista recarrega, com aviso quando chega
-// proposta nova; espera quem está digitando o Nº; a cada 5 min recarrega por segurança.
+// Zoho depois de gerada, a correção do ✏️ Editar (cliente, textos e nome da pessoa) e exclui (🗑️).
+// Quem fez e quando o banco preenche. Antes do SQL das colunas novas, o ✅ Gerada continua funcionando
+// (o Nº só vai se foi digitado) e o resto avisa. Tempo real: cada mudança na fila avisa pelo canal
+// (helpers.js) e a lista recarrega, com aviso quando chega proposta nova; espera quem está digitando
+// (o Nº ou a correção); a cada 5 min recarrega por segurança.
 //
 // Lê quem tem o acesso "gerar-propostas" (policy com tem_acesso). Lê todas as
 // colunas ("*"): as novas aparecem sozinhas quando o SQL delas rodar.
@@ -246,6 +247,34 @@ async function salvarNumeroZoho(id, numero){
 }
 
 
+// ✏️ a correção do cartão (gerar-editar.js): só o que mudou (cliente, textos, dados).
+// Não gravou: o que foi digitado continua nos campos
+async function salvarEdicaoGerar(id, valores){
+
+    const erro = await atualizarPropostaGerar(id, valores);
+
+    if(erro){
+
+        registrarFalhaGerar("Falha ao salvar a correção", erro);
+
+        mostrarToast(
+            faltaSqlGerar(erro)
+                ? "Corrigir a proposta precisa do SQL novo: rode o SQL no Supabase"
+                : "Não foi possível salvar a correção (verifique a conexão)",
+            true
+        );
+
+    }else{
+
+        delete edicoesGerar[id];
+
+        mostrarToast("Correção salva");
+    }
+
+    await concluirAcaoGerar();
+}
+
+
 // apaga de vez. Sem permissão no banco (SQL do excluir não rodado), o Supabase
 // não dá erro, só não apaga nada: por isso pede de volta o que apagou
 async function excluirPropostaGerar(id){
@@ -284,12 +313,13 @@ async function excluirPropostaGerar(id){
 }
 
 
-// cursor num campo da lista (o Nº do Zoho): redesenhar tiraria o cursor de lá
+// cursor num campo da lista (o Nº do Zoho, a correção do ✏️ Editar): redesenhar
+// tiraria o cursor de lá
 function digitandoNaFila(){
 
     const emFoco = document.activeElement;
 
-    return !!emFoco && emFoco.tagName === "INPUT" && $("listaGerar").contains(emFoco);
+    return !!emFoco && ["INPUT", "TEXTAREA"].includes(emFoco.tagName) && $("listaGerar").contains(emFoco);
 }
 
 

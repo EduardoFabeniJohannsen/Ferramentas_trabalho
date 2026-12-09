@@ -89,9 +89,16 @@
     font-size:17px;
 }
 
+/* ✏️ Editar e o ⏳ à direita do cliente */
+.topo-gerar .btn-editar-gerar{
+    margin:0 0 0 auto;
+    padding:3px 10px;
+    font-size:12px;
+    background:#334155;
+}
+
 /* ⏳ há quanto tempo espera: amarelo depois de 30 min, vermelho depois de 2 h (fila-propostas.js) */
 .espera-gerar{
-    margin-left:auto;
     padding:2px 8px;
     border-radius:999px;
     font-size:12px;
@@ -278,6 +285,57 @@
     background:#334155;
 }
 
+/* corrigindo (✏️ Editar, gerar-editar.js): borda azul, o cliente e os textos em campos */
+.cartao-gerar.editando-gerar{
+    border-color:#3b82f6;
+}
+
+.editando-gerar .topo-gerar{
+    align-items:center;
+}
+
+.campo-cliente-gerar{
+    flex:1;
+    width:auto;
+    min-width:180px;
+    margin:0;
+    padding:6px 8px;
+    font-size:16px;
+    font-weight:bold;
+}
+
+.campos-editar-gerar{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+}
+
+.texto-gerar.editar-gerar{
+    grid-template-columns:120px 1fr;
+}
+
+.campo-editar-gerar{
+    width:100%;
+    box-sizing:border-box;
+    margin:0;
+    padding:6px 8px;
+    font-family:inherit;
+    font-size:14px;
+    color:#e2e8f0;
+    background:#1e293b;
+    border:1px solid #475569;
+    border-radius:6px;
+    resize:vertical;
+}
+
+.cartao-gerar .btn-salvar-editar{
+    background:#16a34a;
+}
+
+.cartao-gerar .btn-cancelar-editar{
+    background:#475569;
+}
+
 .cartao-gerar .btn-excluir-gerar{
     background:transparent;
     border:1px solid #7f1d1d;
@@ -320,5 +378,14 @@
     .rotulo-gerar{
         grid-column:1 / -1;
         padding-top:0;
+    }
+
+    .texto-gerar.editar-gerar{
+        grid-template-columns:1fr;
+    }
+
+    /* 16px: o iPhone não dá zoom ao tocar no campo */
+    .campo-editar-gerar{
+        font-size:16px;
     }
 }

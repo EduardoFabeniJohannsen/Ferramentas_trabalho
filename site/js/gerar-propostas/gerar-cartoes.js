@@ -4,8 +4,8 @@
 // As abas (Para gerar, a mais antiga primeiro; Geradas, a mais recente primeiro) e o cartão de cada
 // proposta: cliente, cidade, quem mandou e quando, a observação (em destaque), equipamentos (tabela, valor de 1 período e o
 // desconto ou acréscimo), período, frete, total, os textos com 📋 Copiar (o nome da pessoa, Oportunidade ZOHO,
-// Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸) e o ✅ Gerada (nas geradas:
-// quem gerou e ↩️ Voltar para gerar). O título da aba do navegador mostra quantas faltam. Dados
+// Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸), o ✅ Gerada (nas geradas:
+// quem gerou e ↩️ Voltar para gerar) e o 🗑️ Excluir (pergunta antes). O título da aba do navegador mostra quantas faltam. Dados
 // vêm de fora: nada entra como HTML.
 
 const TITULO_GERAR = "Gerar no Zoho";
@@ -198,7 +198,25 @@ function cartaoGerar(proposta){
         marcarPropostaGerada(proposta.id, !proposta.gerada_em);
     });
 
-    cartao.appendChild(marcar);
+    const excluir = criar("button", "btn-excluir-gerar", "🗑️ Excluir");
+
+    excluir.type = "button";
+
+    excluir.addEventListener("click", () => {
+
+        if(!confirm(`Excluir a proposta de ${proposta.cliente}? Não dá para desfazer.`)) return;
+
+        excluir.disabled = true;
+
+        excluirPropostaGerar(proposta.id);
+    });
+
+    // 🗑️ à esquerda, longe do ✅
+    const acoes = criar("div", "acoes-gerar");
+
+    acoes.append(excluir, marcar);
+
+    cartao.appendChild(acoes);
 
     return cartao;
 }

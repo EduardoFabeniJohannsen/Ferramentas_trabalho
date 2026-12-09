@@ -2,7 +2,7 @@
 // GERAR NO ZOHO - DADOS
 // ======================================
 // Carrega a fila (tabela propostas_gerar): todas as que faltam gerar e as geradas nos últimos 30
-// dias. Marca e desmarca ✅ Gerada (só a coluna gerada_em; quem gerou o banco preenche). Tempo real:
+// dias. Marca e desmarca ✅ Gerada (só a coluna gerada_em; quem gerou o banco preenche) e exclui (🗑️; sem a permissão no banco, avisa). Tempo real:
 // cada 📤 Mandar para gerar ou ✅ Gerada avisa pelo canal da fila (helpers.js) e a lista recarrega,
 // com um aviso quando chega proposta nova; a cada 5 min recarrega por segurança. Sem a tabela (SQL
 // não rodado), avisa.
@@ -135,6 +135,46 @@ async function marcarPropostaGerada(id, gerada){
         console.error("[gerar] Falha ao marcar a proposta:", erro?.message || erro);
 
         mostrarToast("Não foi possível marcar a proposta (verifique a conexão)", true);
+    }
+
+    await carregarPropostasGerar();
+
+    avisarPropostasGerarMudou();
+}
+
+
+// apaga de vez. Sem permissão no banco (SQL do excluir não rodado), o Supabase
+// não dá erro, só não apaga nada: por isso pede de volta o que apagou
+async function excluirPropostaGerar(id){
+
+    try{
+
+        const { data, error } =
+            await supabaseClient
+                .from(TABELA_PROPOSTAS_GERAR)
+                .delete()
+                .eq("id", id)
+                .select("id");
+
+        if(error) throw error;
+
+        mostrarToast(
+            data?.length
+                ? "Proposta excluída"
+                : "Não foi excluída: falta rodar o SQL no Supabase (ou alguém já tinha excluído)",
+            !data?.length
+        );
+
+    }catch(erro){
+
+        console.error("[gerar] Falha ao excluir a proposta:", erro?.message || erro);
+
+        mostrarToast(
+            erro?.code === "42501"
+                ? "O banco ainda não deixa excluir: rode o SQL no Supabase"
+                : "Não foi possível excluir a proposta (verifique a conexão)",
+            true
+        );
     }
 
     await carregarPropostasGerar();

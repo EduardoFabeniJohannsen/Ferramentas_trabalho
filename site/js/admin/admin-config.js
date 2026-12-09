@@ -23,6 +23,11 @@ const ACESSOS_ADMIN = [
 
     { chave: "propostas", rotulo: "Propostas" },
 
+    // a fila do 📤 Mandar para gerar (gerar-propostas.html): ver e marcar como
+    // gerada, pelas policies com tem_acesso('gerar-propostas'). Mandar é de quem
+    // tem Propostas
+    { chave: "gerar-propostas", rotulo: "Gerar no Zoho" },
+
     { chave: "agenda", rotulo: "Agenda" },
 
     { chave: "estoque", rotulo: "Estoque" },

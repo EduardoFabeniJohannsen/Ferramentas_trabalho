@@ -402,6 +402,7 @@ const PAGINAS_DESTINO = [
     "leads.html",
     "transportadoras.html",
     "propostas-copiadas.html",
+    "gerar-propostas.html",
     "analise-fretes.html",
     "analise-movimentacoes.html",
     "motorista.html"

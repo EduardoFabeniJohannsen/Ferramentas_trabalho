@@ -6,6 +6,8 @@ const raiz = path.resolve(__dirname, "..", "site");
 
 const clienteFalso = `window.supabase = { createClient(){ return {
     from: () => new Proxy(function(){}, { get(t, n, q){ return n === "then" ? (ok) => ok({ data: [], error: null }) : () => q; } }),
+    // o canal da fila de propostas (o contador do menu)
+    channel: () => ({ on(){ return this; }, subscribe(){ return this; }, send: async () => "ok" }),
     auth: { getSession: async () => ({ data: { session: { user: { id: "u1" } } } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }) }
 }; } };`;
 

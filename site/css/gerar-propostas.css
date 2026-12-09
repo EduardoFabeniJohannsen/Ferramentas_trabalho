@@ -1,0 +1,193 @@
+/* Gerar no Zoho (gerar-propostas.html): o card largo, as abas e os cartões da fila
+   (gerar-cartoes.js). */
+
+.card-gerar{
+    width:100%;
+    max-width:none;
+    text-align:left;
+}
+
+.dica-gerar{
+    color:#94a3b8;
+    font-size:13px;
+}
+
+.abas-gerar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    margin:12px 0;
+}
+
+.abas-gerar button{
+    margin:0;
+}
+
+.abas-gerar .aba-ativa{
+    background:#1d4ed8;
+    box-shadow:inset 0 -3px 0 #93c5fd;
+}
+
+.abas-gerar .btn-atualizar-gerar{
+    margin-left:auto;
+    background:#334155;
+}
+
+.lista-gerar{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(min(420px, 100%), 1fr));
+    gap:14px;
+    align-items:start;
+}
+
+.vazio-gerar{
+    color:#94a3b8;
+}
+
+.cartao-gerar{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:14px;
+    background:#0f172a;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.topo-gerar{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:8px;
+}
+
+.cliente-gerar{
+    font-size:17px;
+}
+
+.cidade-gerar,
+.quem-gerar{
+    color:#94a3b8;
+    font-size:13px;
+}
+
+.gerada-gerar{
+    color:#4ade80;
+    font-size:13px;
+    font-weight:bold;
+}
+
+.tabela-gerar{
+    width:100%;
+    border-collapse:collapse;
+    font-size:13px;
+}
+
+.tabela-gerar th,
+.tabela-gerar td{
+    padding:4px 6px;
+    border-bottom:1px solid #334155;
+    text-align:left;
+}
+
+.tabela-gerar th{
+    color:#94a3b8;
+    font-weight:normal;
+}
+
+.resumo-gerar{
+    font-size:13px;
+}
+
+.texto-gerar{
+    display:grid;
+    grid-template-columns:120px 1fr auto;
+    gap:8px;
+    align-items:start;
+}
+
+.rotulo-gerar{
+    color:#94a3b8;
+    font-size:13px;
+    padding-top:6px;
+}
+
+.texto-gerar pre{
+    margin:0;
+    padding:6px 8px;
+    max-height:160px;
+    overflow:auto;
+    white-space:pre-wrap;
+    word-break:break-word;
+    font-family:inherit;
+    font-size:13px;
+    background:#1e293b;
+    border-radius:6px;
+}
+
+.texto-gerar button{
+    margin:0;
+    padding:6px 10px;
+    font-size:13px;
+}
+
+.texto-gerar button:disabled{
+    opacity:.4;
+    cursor:default;
+}
+
+.zap-gerar summary{
+    cursor:pointer;
+    color:#94a3b8;
+    font-size:13px;
+}
+
+.zap-gerar .texto-gerar{
+    margin-top:6px;
+}
+
+/* o ▸ Proposta Zap já diz o que é */
+.zap-gerar .rotulo-gerar{
+    visibility:hidden;
+}
+
+.zap-gerar .texto-gerar pre{
+    max-height:320px;
+}
+
+.cartao-gerar .btn-gerada{
+    align-self:flex-end;
+    background:#16a34a;
+}
+
+.cartao-gerar .btn-gerada:hover{
+    background:#15803d;
+}
+
+.cartao-gerar .btn-voltar-gerar{
+    align-self:flex-end;
+    background:#475569;
+}
+
+.cartao-gerar button:disabled{
+    opacity:.6;
+    cursor:default;
+}
+
+/* celular: um cartão por linha e o rótulo em cima do texto */
+@media(max-width:700px){
+
+    .lista-gerar{
+        grid-template-columns:1fr;
+    }
+
+    .texto-gerar{
+        grid-template-columns:1fr auto;
+    }
+
+    .rotulo-gerar{
+        grid-column:1 / -1;
+        padding-top:0;
+    }
+}

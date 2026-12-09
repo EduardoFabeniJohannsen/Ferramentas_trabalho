@@ -120,7 +120,8 @@ function nomeArquivoAtual(){ return "agenda.html"; }`;
     };
 
     confere("as duas abas entram no canal", await esperar(() => (inscritos.get("realtime:agenda-mudancas") || new Set()).size === 2), entradas.map(e => e.topic));
-    const config = entradas[0]?.payload?.config?.broadcast;
+    // o canal da agenda (o menu também entra no da fila de propostas)
+    const config = entradas.find(entrada => entrada.topic === "realtime:agenda-mudancas")?.payload?.config?.broadcast;
     confere("o canal não devolve o aviso a quem enviou", config && config.self === false, config);
 
     await new Promise(r => setTimeout(r, 300));

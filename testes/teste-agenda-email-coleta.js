@@ -143,6 +143,12 @@ let navegador = null;
             semIe: textoEmailColeta(semIe), semIeHtml: htmlEmailColeta(semIe),
             uma: textoEmailColeta(uma).split("\n").slice(2, 4),
             varias: equipamentosColeta("2x WTE12 + WAE18R001"),
+            // bateria (🔋) e diesel (⛽) conforme o motor das máquinas
+            motor: Object.fromEntries(["WTE14L039 / WAE18R009", "WAD16060", "2x WTLD25", "WTE12 / WAD16060", "WQ8", "WTE12 / máquina", ""].map(equipamentos => {
+                const texto = textoEmailColeta(camposEmailColeta({ ...dados, equipamentos }));
+                return [equipamentos, (texto.includes("🔋 Equipamentos elétricos") ? "🔋" : "") + (texto.includes("⛽ Equipamentos a diesel") ? "⛽" : "")];
+            })),
+            dieselHtml: htmlEmailColeta(camposEmailColeta({ ...dados, equipamentos: "WAD16060" })),
             perigoso: perigoso.includes("&lt;b&gt;Obra&lt;/b&gt;") && !perigoso.includes("<b>Obra</b>")
         };
     });
@@ -168,9 +174,6 @@ let navegador = null;
         "🔋 Equipamentos elétricos",
         "• Devem ser devolvidos com carga na bateria.",
         "",
-        "⛽ Equipamentos a diesel",
-        "• Devem ser devolvidos com, no mínimo, meio tanque de combustível.",
-        "",
         "O não atendimento das orientações acima poderá gerar atrasos e custos adicionais por reprogramação.",
         "",
         "⚠️ Instruções para Emissão de Nota Fiscal",
@@ -189,6 +192,9 @@ let navegador = null;
     const fimSemIe = "\n\n⚠️ Nota Fiscal de Retorno\n• Como o cliente não possui Inscrição Estadual, a NF de Retorno será emitida pela W Rental: não é necessário emitir a NF de devolução.";
     confere("sem Inscrição Estadual: no lugar das instruções da NF, a W Rental emite", exemplo.semIe === esperado.slice(0, esperado.indexOf("\n\n⚠️ Instruções para Emissão")) + fimSemIe && !exemplo.semIeHtml.includes("CFOP"), exemplo.semIe.slice(-400));
     confere("uma máquina: Equipamento; CONFIRMAR vira A confirmar", JSON.stringify(exemplo.uma) === JSON.stringify(["🕒 Horário previsto: A confirmar", "🚜Equipamento: WAE18R009"]), exemplo.uma);
+    confere("bateria e diesel: só elétricas, só a bateria; só a diesel, só o diesel; misturadas ou desconhecidas, as duas",
+        JSON.stringify(exemplo.motor) === JSON.stringify({ "WTE14L039 / WAE18R009": "🔋", "WAD16060": "⛽", "2x WTLD25": "⛽", "WTE12 / WAD16060": "🔋⛽", "WQ8": "🔋⛽", "WTE12 / máquina": "🔋⛽", "": "🔋⛽" }), exemplo.motor);
+    confere("HTML: só a diesel, sem a da bateria", exemplo.dieselHtml.includes("<b>⛽ Equipamentos a diesel</b>") && !exemplo.dieselHtml.includes("Equipamentos elétricos"));
     confere("quantidade fica junto da máquina", exemplo.varias === "2x WTE12 / WAE18R001", exemplo.varias);
     confere("HTML: Calibri 11, data e horário em amarelo, títulos em negrito", exemplo.html.includes("font-family:Calibri,sans-serif;font-size:11pt") && exemplo.html.includes('<span style="background:yellow">18/11/2026 – Quarta-feira</span>') && exemplo.html.includes('<span style="background:yellow">23:00</span>') && exemplo.html.includes("<b>🚛 Acesso para o caminhão</b>") && exemplo.html.includes("<b>📎 NF DE REMESSA EM ANEXO</b>"));
     confere("HTML: o que vem da agenda entra como texto", exemplo.perigoso);
@@ -240,6 +246,11 @@ let navegador = null;
     await pagina.fill("#emailColetaLocal", "Balneário Shopping - Doca 2");
     const previaEditada = await pagina.innerText("#previaEmailColeta");
     confere("horário e local digitados entram no email", previaEditada.includes("Horário previsto: 14:00") && previaEditada.includes("Local: Balneário Shopping - Doca 2"), previaEditada.split("\n").slice(0, 7));
+    confere("coleta de tesouras elétricas: sem a orientação do diesel", previaEditada.includes("Equipamentos elétricos") && !previaEditada.includes("Equipamentos a diesel"));
+    await pagina.fill("#emailColetaEquipamentos", "WTE14L039 / WAD16060");
+    const previaMisturada = await pagina.innerText("#previaEmailColeta");
+    confere("máquina a diesel digitada junto: as duas orientações", previaMisturada.includes("Equipamentos elétricos") && previaMisturada.includes("Equipamentos a diesel"));
+    await pagina.fill("#emailColetaEquipamentos", "WTE14L039 / WTE14L060");
 
     // copiar
     await pagina.click("#btnCopiarAssuntoEmailColeta");

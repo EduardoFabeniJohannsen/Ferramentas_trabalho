@@ -4,7 +4,8 @@
 // Links entre as páginas, montados aqui, num lugar só (PAGINAS_MENU). Em cada página aparecem só os
 // das páginas que a pessoa pode abrir, menos o dela mesma: cada link fica escondido até confirmar o
 // acesso da página no perfil (`soAdmin`: até confirmar que é admin, só o admin.html). Sem nenhum
-// link (o motorista, na página dele), o ☰ Menu some. No computador a barra fica na lateral
+// link (o motorista, na página dele), o ☰ Menu some. O link 📝 Gerar no Zoho mostra quantas propostas
+// faltam gerar, e atualiza a cada aviso da fila. No computador a barra fica na lateral
 // esquerda, com o botão « Esconder no alto (deixa só uma faixa fina com o », que mostra de novo; a
 // escolha fica guardada no navegador em `barraLateralEscondida`). No celular ela continua em cima:
 // põe o botão ☰ Menu no começo da barra e os links só aparecem com ele aberto (tocar fora ou Esc
@@ -27,6 +28,9 @@
         { arquivo: "index.html", rotulo: "🏠 Página inicial" },
 
         { arquivo: "propostas.html", rotulo: "📄 Propostas" },
+
+        // pendentes: o link mostra quantas faltam gerar, e atualiza na hora
+        { arquivo: "gerar-propostas.html", rotulo: "📝 Gerar no Zoho", pendentes: true },
 
         { arquivo: "agenda.html", rotulo: "📅 Agenda" },
 
@@ -125,11 +129,44 @@
 
                 if(pode) link.style.display = "";
 
+                if(pode && pagina.pendentes) acompanharPendentes(link, pagina.rotulo);
+
                 mostrarBotaoMenu();
             });
 
             topbar.insertBefore(link, referencia);
         });
+
+
+    // "📝 Gerar no Zoho (2)": quantas propostas faltam gerar (helpers.js), de
+    // novo a cada aviso de proposta mandada ou gerada
+    function acompanharPendentes(link, rotulo){
+
+        const atualizar = async () => {
+
+            const quantas = await contarPropostasParaGerar();
+
+            link.innerText = quantas ? `${rotulo} (${quantas})` : rotulo;
+
+            link.classList.toggle("tem-pendentes", quantas > 0);
+        };
+
+        atualizar();
+
+        let jaConectou = false;
+
+        canalPropostasGerar()
+            .on("broadcast", { event: EVENTO_PROPOSTAS_GERAR }, atualizar)
+            .subscribe(estado => {
+
+                if(estado !== "SUBSCRIBED") return;
+
+                // reconectou: pode ter perdido avisos enquanto estava fora
+                if(jaConectou) atualizar();
+
+                jaConectou = true;
+            });
+    }
 
 
     // Celular: os links ficam atrás do ☰ Menu (style.css esconde e mostra),

@@ -3,7 +3,8 @@
 // ======================================
 // obterCidadeSaida(), obterFreteBonificado() (a caixa Frete bonificado, embaixo do Valor frete em
 // propostas.html: entrega, retirada ou as duas de graça; sai "Bonificado" nas mensagens e as contas
-// usam um frete só, ou nenhum) e gerarStatus() (Autorizado e ICMS na página inicial; FreteZOHO ou
+// usam um frete só, ou nenhum), textoStatus() (o texto de cada mensagem, sem copiar; o 📤 Mandar
+// para gerar guarda o do frete) e gerarStatus() (Autorizado e ICMS na página inicial; FreteZOHO ou
 // FreteZOHOLocComp pelo botão Copiar frete da proposta, conforme a locação complementar do ⚙️. Na
 // locação complementar, entrega e retirada saem uma em cada linha, recuadas embaixo do "FRETE
 // INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR").
@@ -93,7 +94,8 @@ const NOMES_STATUS = {
 };
 
 
-function gerarStatus(tipo){
+// o texto de cada mensagem: { texto, aviso } ou { erro } (falta cidade ou frete)
+function textoStatus(tipo){
 
     const cidade =
         $("cidade")
@@ -121,20 +123,14 @@ function gerarStatus(tipo){
         (!cidade || (!frete.trim() && !semFrete))
     ){
 
-        return mostrarToast(
-            semFrete ? "Informe a cidade" : "Informe cidade e frete",
-            true
-        );
+        return { erro: semFrete ? "Informe a cidade" : "Informe cidade e frete" };
     }
 
 
     // locação complementar: a mensagem diz a rota, precisa da cidade
     if(tipo === "FreteZOHOLocComp" && !cidade){
 
-        return mostrarToast(
-            "Informe a cidade",
-            true
-        );
+        return { erro: "Informe a cidade" };
     }
 
 
@@ -160,7 +156,7 @@ function gerarStatus(tipo){
     // sem locação complementar (sem boleto, valores nem transportadores)
     if(semFrete && (tipo === "FreteZOHO" || tipo === "FreteZOHOLocComp")){
 
-        return copiar(linhasFreteZoho, "Frete bonificado copiado");
+        return { texto: linhasFreteZoho, aviso: "Frete bonificado copiado" };
     }
 
 
@@ -208,8 +204,21 @@ RR Guinchos:
         mensagens[tipo];
 
 
-    if(!texto) return;
+    if(!texto) return null;
 
 
-    copiar(texto, `${NOMES_STATUS[tipo] || tipo} copiado`);
+    return { texto, aviso: `${NOMES_STATUS[tipo] || tipo} copiado` };
+}
+
+
+// os botões: copia a mensagem (ou avisa o que falta)
+function gerarStatus(tipo){
+
+    const status = textoStatus(tipo);
+
+    if(!status) return;
+
+    if(status.erro) return mostrarToast(status.erro, true);
+
+    copiar(status.texto, status.aviso);
 }

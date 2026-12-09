@@ -103,6 +103,15 @@ TOPBAR
     background:#1d4ed8;
 }
 
+/* 📝 Gerar no Zoho com proposta esperando (menu.js) */
+.botao-topbar.tem-pendentes{
+    background:#d97706;
+}
+
+.botao-topbar.tem-pendentes:hover{
+    background:#b45309;
+}
+
 .versao{
 
     margin-left:auto;

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- já abre a conexão com o banco enquanto os arquivos baixam -->
+<link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
+
+<title>Gerar no Zoho</title>
+
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="icon.png">
+
+<link rel="stylesheet" href="css/gerar-propostas.css">
+
+</head>
+
+<body>
+
+<!-- =========================
+TOPBAR
+========================= -->
+
+<div class="topbar">
+
+    <!-- links das outras páginas: montados pelo js/menu.js -->
+
+    <button data-clique="fazerLogout">Sair</button>
+
+    <div class="versao" id="versaoSistema"></div>
+
+</div>
+
+
+<!-- =========================
+CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
+========================= -->
+
+<div class="container">
+
+    <div class="card card-gerar">
+
+        <h2>📝 Propostas para gerar no Zoho</h2>
+
+        <p class="dica-gerar">
+            Cada 📤 Mandar para gerar da tela de Propostas chega aqui na hora, com os textos
+            prontos para copiar. Depois de gerar no Zoho, clique em ✅ Gerada: a proposta
+            vai para Geradas (últimos 30 dias), de onde dá para voltar.
+        </p>
+
+        <!-- abas (gerar-cartoes.js) -->
+        <div class="abas-gerar">
+
+            <button type="button" id="abaGerarPendentes" data-clique="trocarAbaGerar" data-arg="pendentes">
+                Para gerar
+            </button>
+
+            <button type="button" id="abaGerarGeradas" data-clique="trocarAbaGerar" data-arg="geradas">
+                Geradas
+            </button>
+
+            <button type="button" class="btn-atualizar-gerar" data-clique="carregarPropostasGerar">
+                ↻ Atualizar
+            </button>
+
+        </div>
+
+        <div id="listaGerar" class="lista-gerar"></div>
+
+    </div>
+
+</div>
+
+
+<div id="toast"></div>
+
+
+<script src="js/vendor/supabase-2.45.0.js" defer></script>
+<script src="js/acoes.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/registro-erros.js" defer></script>
+<script src="js/arquivo-faltando.js" defer></script>
+<script src="js/dispositivo.js" defer></script>
+<script src="js/auth-guard.js" defer></script>
+
+<script src="js/helpers.js" defer></script>
+<script src="js/atualizacao-sistema.js" defer></script>
+<script src="js/presenca.js" defer></script>
+<script src="js/menu.js" defer></script>
+<script src="js/gerar-propostas/gerar-dados.js" defer></script>
+<script src="js/gerar-propostas/gerar-cartoes.js" defer></script>
+<script src="js/gerar-propostas/gerar-init.js" defer></script>
+
+</body>
+
+</html>

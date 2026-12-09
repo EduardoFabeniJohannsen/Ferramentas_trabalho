@@ -367,3 +367,15 @@
 .resumo-card .resumo-vazio{
     text-align:center;
 }
+
+/* 📤 Mandar para gerar (propostas-gerar.js): verde, a última ação da proposta */
+#btnMandarGerar{
+    background:#16a34a;
+}
+#btnMandarGerar:hover{
+    background:#15803d;
+}
+#btnMandarGerar:disabled{
+    opacity:.6;
+    cursor:default;
+}

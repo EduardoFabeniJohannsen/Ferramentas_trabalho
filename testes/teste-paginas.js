@@ -18,6 +18,7 @@ const PAGINAS = {
     "WEG.html": "weg",
     "admin.html": "admin",
     "propostas-copiadas.html": "propostas-copiadas",
+    "gerar-propostas.html": "gerar-propostas",
     "analise-fretes.html": "analise-fretes",
     "analise-movimentacoes.html": "analise-movimentacoes",
     "leads.html": "leads",

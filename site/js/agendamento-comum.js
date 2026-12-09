@@ -73,6 +73,8 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //   duasReferencias: dois contratos, cada um com a sua referência do Zap; a da
 //     coleta sai primeiro (agenda-entrega-coleta.js)
 //   geraColeta: deixa uma máquina no cliente: o ↩️ cria a coleta dela (agenda-coleta.js)
+//   confirmaEntrega: a máquina chega a um cliente (na transferência entre obras ela
+//     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js)
 //   geraTransferencia: a máquina está numa obra: o 🏗️ cria a transferência entre
 //     obras (agenda-transferencia-obras.js)
 //   reservaMaquina: a máquina sai do pátio ou vai para outro lugar: o estoque
@@ -92,29 +94,29 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //     pátio), "transferencia" e "frustrado" (não mudam o que está nos clientes)
 const TIPOS_INFO = [
     { tipo: TIPO_ENTREGA, patio: "origem", expedicao: true, contratoNovo: true, geraColeta: true, geraTransferencia: true,
-        reservaMaquina: true, saiDemanda: true, ordem: 1,
+        confirmaEntrega: true, reservaMaquina: true, saiDemanda: true, ordem: 1,
         movimentos: [["plataforma", "saida"]] },
 
     { tipo: TIPO_COLETA, patio: "destino", voltaDemanda: true, ordem: 5,
         movimentos: [["plataforma", "retorno"]] },
 
     { tipo: TIPO_TRANSFERENCIA_OBRAS, rotulo: "Transferência entre obras", doisLocaisCliente: true,
-        geraTransferencia: true, reservaMaquina: true, ordem: 6,
+        geraColeta: true, geraTransferencia: true, reservaMaquina: true, ordem: 6,
         movimentos: [["plataforma", "transferencia"]] },
 
     { tipo: TIPO_TRANSFERENCIA_UNIDADES, expedicao: true, reservaMaquina: true, ordem: 4,
         movimentos: [["plataforma", "transferencia"]] },
 
     { tipo: TIPO_TROCA_TECNICA, tituloZap: "Troca", patio: "origem", comRecolha: true, expedicao: true, geraColeta: true,
-        reservaMaquina: true, saiDemanda: true, ordem: 2,
+        confirmaEntrega: true, reservaMaquina: true, saiDemanda: true, ordem: 2,
         movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
 
     { tipo: TIPO_ENTREGA_COLETA, patio: "origem", comRecolha: true, expedicao: true, contratoNovo: true, duasReferencias: true,
-        geraColeta: true, reservaMaquina: true, saiDemanda: true, ordem: 3,
+        geraColeta: true, confirmaEntrega: true, reservaMaquina: true, saiDemanda: true, ordem: 3,
         movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
 
     { tipo: TIPO_TROCA_CONTRATO, doisLocaisCliente: true, contratoNovo: true, duasReferencias: true,
-        geraColeta: true, reservaMaquina: true, ordem: 7,
+        geraColeta: true, confirmaEntrega: true, reservaMaquina: true, ordem: 7,
         movimentos: [["plataforma", "transferencia"]] },
 
     { tipo: TIPO_FRETE_FRUSTRADO,
@@ -162,6 +164,8 @@ const TIPOS_CONTRATO_NOVO = tiposCom("contratoNovo");
 const TIPOS_DUAS_REFERENCIAS = tiposCom("duasReferencias");
 
 const TIPOS_GERAM_COLETA = tiposCom("geraColeta");
+
+const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
 
 const TIPOS_GERAM_TRANSFERENCIA = tiposCom("geraTransferencia");
 

@@ -116,7 +116,7 @@ function criarItemAgenda(item){
 
     if(botaoLigado("faturamento")) botoes.appendChild(botaoFaturamento);
 
-    // entrega, troca técnica, entrega/coleta e troca de contrato (da máquina que ficou no cliente):
+    // entrega, troca técnica, entrega/coleta, troca de contrato e transferência entre obras (da máquina que ficou no cliente):
     // cria uma coleta a partir dela. Nos outros tipos fica um botão invisível,
     // só pra os botões da direita ficarem alinhados.
     const botaoColeta = criar("button", "btn-coleta", "↩️");

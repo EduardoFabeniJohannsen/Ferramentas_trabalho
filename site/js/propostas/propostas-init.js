@@ -1,7 +1,8 @@
 // ======================================
 // PROPOSTAS - INIT
 // ======================================
-// Carrega tabelas e liga eventos. Sempre o ÚLTIMO script da página. Lê ?cliente= e ?cidade= (vindos
+// Carrega tabelas e liga eventos (as Minhas mandadas começam antes, sem esperar as tabelas). Sempre o
+// ÚLTIMO script da página. Lê ?cliente= e ?cidade= (vindos
 // de leads.html) depois do cache e limpa o endereço.
 
 // ======================================
@@ -9,6 +10,10 @@
 // ======================================
 
 (async function init(){
+
+    // as que eu mandei para o Gerar no Zoho: não depende das tabelas
+    iniciarMinhasMandadas();
+
 
     // ==================================
     // CARREGAR TABELAS (Supabase)

@@ -5,7 +5,8 @@
 // (gerar-propostas.html), com os textos prontos (Oportunidade, Proposta ZOHO, frete, faturamento e a
 // Proposta Zap) e os dados da proposta (os mesmos do registro do admin: equipamentos com tabela e
 // desconto, período, frete e configurações), mais o nome da pessoa (contato no cliente) e a
-// observação, os dois opcionais, dos campos em cima do botão. Pede o que falta como o Copiar Proposta Zap, mais o
+// observação, os dois opcionais, dos campos em cima do botão, e a tela inteira (dadosDaTelaProposta,
+// para o 📄 Abrir na tela de propostas). Pede o que falta como o Copiar Proposta Zap, mais o
 // nome do cliente; mandar de novo a mesma proposta pergunta antes. Sem a tabela (SQL não rodado),
 // avisa.
 //
@@ -57,11 +58,13 @@ async function mandarParaGerar(){
         cidade: registro.cidade,
         valor_total: registro.valor_total,
         textos: textosParaGerar(proposta),
-        // o contato e a observação vão nos dados: sem coluna nova no banco
+        // o contato, a observação e a tela inteira (para o 📄 Abrir) vão nos
+        // dados: sem coluna nova no banco
         dados: {
             ...registro.dados,
             contato: $("contatoGerar")?.value.trim() || "",
-            observacao: $("observacaoGerar")?.value.trim() || ""
+            observacao: $("observacaoGerar")?.value.trim() || "",
+            tela: dadosDaTelaProposta()
         }
     };
 
@@ -93,9 +96,13 @@ async function mandarParaGerar(){
 
         avisarPropostasGerarMudou();
 
+        // sem o canal conectado o aviso não volta para esta tela
+        agendarMinhasMandadas();
+
     }catch(erro){
 
-        console.error("[propostas] Falha ao mandar para gerar:", erro?.message || erro);
+        // sem a tabela (SQL não rodado) é esperado: não vai para os erros do Admin
+        (semTabelaParaGerar(erro) ? console.warn : console.error)("[propostas] Falha ao mandar para gerar:", erro?.message || erro);
 
         mostrarToast(
             semTabelaParaGerar(erro)

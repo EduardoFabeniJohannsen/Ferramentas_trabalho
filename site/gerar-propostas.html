@@ -47,11 +47,14 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
 
         <p class="dica-gerar">
             Cada 📤 Mandar para gerar da tela de Propostas chega aqui na hora, com os textos
-            prontos para copiar. Depois de gerar no Zoho, clique em ✅ Gerada: a proposta
-            vai para Geradas (últimos 30 dias), de onde dá para voltar. 🗑️ Excluir apaga de vez.
+            prontos para copiar. Vai gerar? Clique em ✋ Estou gerando: os outros veem que é
+            sua. Depois de gerar no Zoho, ponha o Nº da proposta (opcional) e clique em
+            ✅ Gerada: quem mandou fica sabendo na hora, e a proposta vai para Geradas
+            (últimos 30 dias), de onde dá para voltar. 📄 Abrir leva a proposta para a tela de
+            Propostas, para conferir ou corrigir. 🗑️ Excluir apaga de vez.
         </p>
 
-        <!-- abas (gerar-cartoes.js) -->
+        <!-- abas (gerar-lista.js) -->
         <div class="abas-gerar">
 
             <button type="button" id="abaGerarPendentes" data-clique="trocarAbaGerar" data-arg="pendentes">
@@ -65,6 +68,16 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
             <button type="button" class="btn-atualizar-gerar" data-clique="carregarPropostasGerar">
                 ↻ Atualizar
             </button>
+
+        </div>
+
+        <!-- busca nas Geradas (gerar-lista.js) -->
+        <div id="buscaGerarCaixa" class="busca-gerar" hidden>
+
+            <input type="search" id="buscaGerar" data-entrada="buscarGerar" autocomplete="off"
+                   placeholder="🔍 Buscar nas geradas: cliente, quem mandou, quem gerou, Nº do Zoho, data (09/12)...">
+
+            <span id="contagemGerar" class="contagem-gerar"></span>
 
         </div>
 
@@ -90,8 +103,11 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
 <script src="js/atualizacao-sistema.js" defer></script>
 <script src="js/presenca.js" defer></script>
 <script src="js/menu.js" defer></script>
+<script src="js/fila-propostas.js" defer></script>
 <script src="js/gerar-propostas/gerar-dados.js" defer></script>
 <script src="js/gerar-propostas/gerar-cartoes.js" defer></script>
+<script src="js/gerar-propostas/gerar-acoes.js" defer></script>
+<script src="js/gerar-propostas/gerar-lista.js" defer></script>
 <script src="js/gerar-propostas/gerar-init.js" defer></script>
 
 </body>

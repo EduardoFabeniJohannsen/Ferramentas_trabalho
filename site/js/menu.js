@@ -153,19 +153,7 @@
 
         atualizar();
 
-        let jaConectou = false;
-
-        canalPropostasGerar()
-            .on("broadcast", { event: EVENTO_PROPOSTAS_GERAR }, atualizar)
-            .subscribe(estado => {
-
-                if(estado !== "SUBSCRIBED") return;
-
-                // reconectou: pode ter perdido avisos enquanto estava fora
-                if(jaConectou) atualizar();
-
-                jaConectou = true;
-            });
+        ouvirPropostasGerar(atualizar);
     }
 
 

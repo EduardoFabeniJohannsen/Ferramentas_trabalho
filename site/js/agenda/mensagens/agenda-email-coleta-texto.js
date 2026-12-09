@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE AGENDAMENTO DA COLETA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para o ✉️ da coleta (agenda-email-coleta.js): as instruções da coleta (data com o dia da semana, horário, equipamentos, local e endereço, acesso do caminhão, bateria e diesel) e as da NF de devolução (referência da NF de remessa, CFOPs, NF de remessa em anexo). Cliente sem Inscrição Estadual não emite a NF: no lugar das instruções dela vai o aviso de que a W Rental emite. Assunto no padrão do da renovação (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11, para colar no Outlook).
+// Só textos, sem tela, para o ✉️ da coleta (agenda-email-coleta.js): as instruções da coleta (data com o dia da semana, horário, equipamentos, local e endereço, acesso do caminhão, e a da bateria e a do diesel conforme o motor das máquinas pelo patrimônio: só elétricas, só a da bateria; só a diesel, só a do diesel; misturadas ou desconhecidas, as duas) e as da NF de devolução (referência da NF de remessa, CFOPs, NF de remessa em anexo). Cliente sem Inscrição Estadual não emite a NF: no lugar das instruções dela vai o aviso de que a W Rental emite. Assunto no padrão do da renovação (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11, para colar no Outlook).
 
 
 // as orientações da retirada: [título, [itens]]
@@ -12,14 +12,17 @@ const ORIENTACOES_COLETA = [
     ["📍 Localização clara dentro da obra", [
         "Informar previamente o ponto exato onde o equipamento estará disponível.",
         "Em obras de grande porte, é indispensável que a equipe responsável saiba indicar corretamente a localização da máquina."
-    ]],
-    ["🔋 Equipamentos elétricos", [
-        "Devem ser devolvidos com carga na bateria."
-    ]],
-    ["⛽ Equipamentos a diesel", [
-        "Devem ser devolvidos com, no mínimo, meio tanque de combustível."
     ]]
 ];
+
+// a da bateria e a do diesel vão conforme o motor das máquinas (orientacoesColeta)
+const ORIENTACAO_ELETRICOS_COLETA = ["🔋 Equipamentos elétricos", [
+    "Devem ser devolvidos com carga na bateria."
+]];
+
+const ORIENTACAO_DIESEL_COLETA = ["⛽ Equipamentos a diesel", [
+    "Devem ser devolvidos com, no mínimo, meio tanque de combustível."
+]];
 
 // a NF de devolução que o cliente emite (quem tem Inscrição Estadual)
 const NOTA_FISCAL_COLETA = [
@@ -66,6 +69,35 @@ function equipamentosColeta(plataforma){
 }
 
 
+// motor pela 3ª letra do patrimônio, como no estoque (estoque-config.js):
+// "WTE14L039" -> "eletrico", "WAD16060" -> "diesel"; fora do padrão (quick up
+// sem o motor, SUBWAD20, texto digitado) -> ""
+function motorColeta(patrimonio){
+
+    const partes = String(patrimonio || "").trim().toUpperCase().match(/^W(TL|A|T|M|Q)([ED])/);
+
+    if(!partes) return "";
+
+    return partes[2] === "E" ? "eletrico" : "diesel";
+}
+
+
+// só elétricas: sem a do diesel; só a diesel: sem a da bateria. As duas juntas,
+// ou alguma máquina de motor desconhecido: as duas orientações
+function orientacoesColeta(equipamentos){
+
+    const motores = new Set(separarPlataformas(equipamentos).map(parte => motorColeta(parte.patrimonio)));
+
+    const soUm = motores.size === 1 ? [...motores][0] : "";
+
+    return [
+        ...ORIENTACOES_COLETA,
+        ...(soUm === "diesel" ? [] : [ORIENTACAO_ELETRICOS_COLETA]),
+        ...(soUm === "eletrico" ? [] : [ORIENTACAO_DIESEL_COLETA])
+    ];
+}
+
+
 // tudo o que o email usa. dados: { cliente, data (iso), horario, equipamentos
 // ("WTE14L039 / WTE14L060"), local, endereco, semIe }
 function camposEmailColeta(dados){
@@ -80,6 +112,7 @@ function camposEmailColeta(dados){
         horario: HORARIOS_TEXTO_COLETA[String(dados.horario || "").trim().toUpperCase()] || String(dados.horario || "").trim(),
         rotuloEquipamentos: quantos > 1 ? "Equipamentos" : "Equipamento",
         equipamentos,
+        orientacoes: orientacoesColeta(equipamentos),
         cliente: String(dados.cliente || "").trim().toUpperCase(),
         local: String(dados.local || "").trim(),
         endereco: String(dados.endereco || "").trim(),
@@ -128,7 +161,7 @@ function textoEmailColeta(campos){
         `📍Endereço: ${campos.endereco}`,
         "",
         "• Para garantir agilidade, segurança e evitar contratempos no momento da retirada, solicitamos atenção às orientações abaixo:",
-        ...linhasDosGrupos(ORIENTACOES_COLETA),
+        ...linhasDosGrupos(campos.orientacoes),
         "",
         "O não atendimento das orientações acima poderá gerar atrasos e custos adicionais por reprogramação.",
         "",
@@ -166,7 +199,7 @@ function htmlEmailColeta(campos){
         p(`<b>📍Endereço:</b> ${e(campos.endereco)}`),
         vazio,
         p("•&nbsp;Para garantir agilidade, segurança e evitar contratempos no momento da retirada, solicitamos atenção às orientações abaixo:"),
-        ...grupos(ORIENTACOES_COLETA),
+        ...grupos(campos.orientacoes),
         vazio,
         p("<b>O não atendimento das orientações acima poderá gerar atrasos e custos adicionais por reprogramação.</b>"),
         vazio,

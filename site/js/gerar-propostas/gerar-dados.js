@@ -2,20 +2,24 @@
 // GERAR NO ZOHO - DADOS
 // ======================================
 // Carrega a fila (tabela propostas_gerar): todas as que faltam gerar e as geradas nos últimos 30
-// dias. Marca e desmarca ✅ Gerada (só a coluna gerada_em; quem gerou o banco preenche) e exclui (🗑️; sem a permissão no banco, avisa). Tempo real:
-// cada 📤 Mandar para gerar ou ✅ Gerada avisa pelo canal da fila (helpers.js) e a lista recarrega,
-// com um aviso quando chega proposta nova; a cada 5 min recarrega por segurança. Sem a tabela (SQL
-// não rodado), avisa.
+// dias. Grava o ✋ Estou gerando (e o soltar), o ✅ Gerada com o Nº do Zoho (e o voltar), o ✏️ Nº do
+// Zoho depois de gerada e exclui (🗑️). Quem fez e quando o banco preenche. Antes do SQL das colunas
+// novas, o ✅ Gerada continua funcionando (o Nº só vai se foi digitado) e o resto avisa. Tempo real:
+// cada mudança na fila avisa pelo canal (helpers.js) e a lista recarrega, com aviso quando chega
+// proposta nova; espera quem está digitando o Nº; a cada 5 min recarrega por segurança.
 //
-// Lê quem tem o acesso "gerar-propostas" (policy com tem_acesso). O aviso do
-// canal não leva dado nenhum: cada um lê do banco o que pode ver.
+// Lê quem tem o acesso "gerar-propostas" (policy com tem_acesso). Lê todas as
+// colunas ("*"): as novas aparecem sozinhas quando o SQL delas rodar.
 
 const DIAS_GERADAS = 30;
 
-const LIMITE_PROPOSTAS_GERAR = 300;
+const LIMITE_PROPOSTAS_GERAR = 500;
 
 // junta vários avisos seguidos numa recarga só
 const ATRASO_RECARGA_GERAR_MS = 500;
+
+// digitando o Nº do Zoho: tenta de novo depois disso
+const RETENTAR_RECARGA_GERAR_MS = 2000;
 
 const RECARGA_SEGURANCA_GERAR_MS = 5 * 60 * 1000;
 
@@ -31,6 +35,19 @@ let pendentesConhecidas = null;
 let timerRecargaGerar = null;
 
 
+// tabela que não existe, coluna nova que falta ou sem a permissão dela: falta rodar o SQL
+const semTabelaGerar = (erro) => ["42P01", "PGRST205"].includes(erro?.code);
+
+const faltaSqlGerar = (erro) => semTabelaGerar(erro) || ["PGRST204", "42703", "42501"].includes(erro?.code);
+
+
+// o que falta SQL é esperado: não vai para os erros do Admin
+function registrarFalhaGerar(texto, erro){
+
+    (faltaSqlGerar(erro) ? console.warn : console.error)(`[gerar] ${texto}:`, erro?.message || erro);
+}
+
+
 async function carregarPropostasGerar(){
 
     const limite =
@@ -38,12 +55,13 @@ async function carregarPropostasGerar(){
 
     try{
 
+        // a mais nova primeiro: passando do limite, saem as mais antigas
         const { data, error } =
             await supabaseClient
                 .from(TABELA_PROPOSTAS_GERAR)
-                .select("id, criado_em, usuario_email, cliente, cidade, valor_total, textos, dados, gerada_em, gerada_por")
+                .select("*")
                 .or(`gerada_em.is.null,gerada_em.gte.${limite}`)
-                .order("criado_em", { ascending: true })
+                .order("criado_em", { ascending: false })
                 .limit(LIMITE_PROPOSTAS_GERAR);
 
         if(error) throw error;
@@ -54,10 +72,10 @@ async function carregarPropostasGerar(){
 
     }catch(erro){
 
-        console.error("[gerar] Falha ao carregar a fila:", erro?.message || erro);
+        registrarFalhaGerar("Falha ao carregar a fila", erro);
 
         falhaGerar =
-            (erro?.code === "42P01" || erro?.code === "PGRST205")
+            semTabelaGerar(erro)
                 ? "A fila de propostas ainda não existe: rode o SQL no Supabase."
                 : "Não foi possível carregar a fila (verifique a conexão).";
     }
@@ -112,34 +130,119 @@ function avisarPropostasNovas(){
 }
 
 
-// gerada = true marca agora; false volta para a fila
-async function marcarPropostaGerada(id, gerada){
+// muda colunas de uma proposta; devolve o erro (ou null)
+async function atualizarPropostaGerar(id, valores){
 
     try{
 
         const { error } =
             await supabaseClient
                 .from(TABELA_PROPOSTAS_GERAR)
-                .update({ gerada_em: gerada ? new Date().toISOString() : null })
+                .update(valores)
                 .eq("id", id);
 
-        if(error) throw error;
-
-        // a que voltou para a fila não é proposta nova
-        if(!gerada) pendentesConhecidas?.add(id);
-
-        mostrarToast(gerada ? "Marcada como gerada" : "Voltou para a fila");
+        return error || null;
 
     }catch(erro){
 
-        console.error("[gerar] Falha ao marcar a proposta:", erro?.message || erro);
-
-        mostrarToast("Não foi possível marcar a proposta (verifique a conexão)", true);
+        return erro;
     }
+}
+
+
+// depois de cada ação: a lista desta tela e o aviso para as outras
+async function concluirAcaoGerar(){
 
     await carregarPropostasGerar();
 
     avisarPropostasGerarMudou();
+}
+
+
+// gerada = true marca agora (com o Nº do Zoho, se digitado); false volta para a fila
+async function marcarPropostaGerada(id, gerada, numero = ""){
+
+    const valores = { gerada_em: gerada ? new Date().toISOString() : null };
+
+    // o Nº só vai se foi digitado: antes do SQL dele, marcar continua funcionando
+    if(gerada && numero) valores.numero_zoho = numero;
+
+    let erro = await atualizarPropostaGerar(id, valores);
+
+    let aviso = gerada ? "Marcada como gerada" : "Voltou para a fila";
+
+    if(erro && valores.numero_zoho && faltaSqlGerar(erro)){
+
+        erro = await atualizarPropostaGerar(id, { gerada_em: valores.gerada_em });
+
+        aviso = "Marcada como gerada, mas o Nº do Zoho não foi guardado: falta rodar o SQL no Supabase";
+    }
+
+    if(erro){
+
+        registrarFalhaGerar("Falha ao marcar a proposta", erro);
+
+        mostrarToast("Não foi possível marcar a proposta (verifique a conexão)", true);
+
+    }else{
+
+        // a que voltou para a fila não é proposta nova
+        if(!gerada) pendentesConhecidas?.add(id);
+
+        if(gerada) delete numerosDigitadosGerar[id];
+
+        // gerada sem o Nº (falta o SQL): o aviso sai como alerta
+        mostrarToast(aviso, aviso.includes("SQL"));
+    }
+
+    await concluirAcaoGerar();
+}
+
+
+// ✋ Estou gerando (gerando = false solta)
+async function marcarGerando(id, gerando){
+
+    const erro =
+        await atualizarPropostaGerar(id, { gerando_em: gerando ? new Date().toISOString() : null });
+
+    if(erro){
+
+        registrarFalhaGerar("Falha ao marcar quem está gerando", erro);
+
+        mostrarToast(
+            faltaSqlGerar(erro)
+                ? "O ✋ Estou gerando precisa do SQL novo: rode o SQL no Supabase"
+                : "Não foi possível marcar (verifique a conexão)",
+            true
+        );
+    }
+
+    await concluirAcaoGerar();
+}
+
+
+// ✏️ o Nº do Zoho depois de gerada (vazio apaga)
+async function salvarNumeroZoho(id, numero){
+
+    const erro = await atualizarPropostaGerar(id, { numero_zoho: numero || null });
+
+    if(erro){
+
+        registrarFalhaGerar("Falha ao guardar o Nº do Zoho", erro);
+
+        mostrarToast(
+            faltaSqlGerar(erro)
+                ? "Guardar o Nº do Zoho precisa do SQL novo: rode o SQL no Supabase"
+                : "Não foi possível guardar o Nº (verifique a conexão)",
+            true
+        );
+
+    }else{
+
+        mostrarToast(numero ? "Nº do Zoho guardado" : "Nº do Zoho apagado");
+    }
+
+    await concluirAcaoGerar();
 }
 
 
@@ -167,7 +270,7 @@ async function excluirPropostaGerar(id){
 
     }catch(erro){
 
-        console.error("[gerar] Falha ao excluir a proposta:", erro?.message || erro);
+        registrarFalhaGerar("Falha ao excluir a proposta", erro);
 
         mostrarToast(
             erro?.code === "42501"
@@ -177,13 +280,20 @@ async function excluirPropostaGerar(id){
         );
     }
 
-    await carregarPropostasGerar();
-
-    avisarPropostasGerarMudou();
+    await concluirAcaoGerar();
 }
 
 
-function agendarRecargaGerar(){
+// cursor num campo da lista (o Nº do Zoho): redesenhar tiraria o cursor de lá
+function digitandoNaFila(){
+
+    const emFoco = document.activeElement;
+
+    return !!emFoco && emFoco.tagName === "INPUT" && $("listaGerar").contains(emFoco);
+}
+
+
+function agendarRecargaGerar(atraso = ATRASO_RECARGA_GERAR_MS){
 
     if(timerRecargaGerar) return;
 
@@ -191,28 +301,21 @@ function agendarRecargaGerar(){
 
         timerRecargaGerar = null;
 
+        if(digitandoNaFila()) return agendarRecargaGerar(RETENTAR_RECARGA_GERAR_MS);
+
         carregarPropostasGerar();
 
-    }, ATRASO_RECARGA_GERAR_MS);
+    }, atraso);
 }
 
 
 function iniciarTempoRealGerar(){
 
-    let jaConectou = false;
-
-    canalPropostasGerar()
-        .on("broadcast", { event: EVENTO_PROPOSTAS_GERAR }, agendarRecargaGerar)
-        .subscribe(estado => {
-
-            if(estado !== "SUBSCRIBED") return;
-
-            // reconectou: pode ter perdido avisos enquanto estava fora
-            if(jaConectou) agendarRecargaGerar();
-
-            jaConectou = true;
-        });
+    ouvirPropostasGerar(() => agendarRecargaGerar());
 
     // aba escondida também recarrega (o aviso de proposta nova aparece ao voltar)
-    setInterval(agendarRecargaGerar, RECARGA_SEGURANCA_GERAR_MS);
+    setInterval(() => agendarRecargaGerar(), RECARGA_SEGURANCA_GERAR_MS);
+
+    // "há 25 min" a cada minuto, sem redesenhar
+    iniciarRelogioTempos();
 }

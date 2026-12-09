@@ -1,16 +1,12 @@
 // ======================================
 // GERAR NO ZOHO - CARTÕES
 // ======================================
-// As abas (Para gerar, a mais antiga primeiro; Geradas, a mais recente primeiro) e o cartão de cada
-// proposta: cliente, cidade, quem mandou e quando, a observação (em destaque), equipamentos (tabela, valor de 1 período e o
-// desconto ou acréscimo), período, frete, total, os textos com 📋 Copiar (o nome da pessoa, Oportunidade ZOHO,
-// Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸), o ✅ Gerada (nas geradas:
-// quem gerou e ↩️ Voltar para gerar) e o 🗑️ Excluir (pergunta antes). O título da aba do navegador mostra quantas faltam. Dados
-// vêm de fora: nada entra como HTML.
-
-const TITULO_GERAR = "Gerar no Zoho";
-
-let abaGerar = "pendentes";
+// O cartão de cada proposta: cliente, cidade, há quanto tempo espera (⏳, amarelo depois de 30 min e
+// vermelho depois de 2 h), quem mandou e quando, quem está gerando (✋), quem gerou e quanto esperou,
+// a observação (em destaque), equipamentos (tabela, valor de 1 período e o desconto ou acréscimo),
+// período, frete, total e os textos com 📋 Copiar (Nº do Zoho, nome da pessoa, Oportunidade ZOHO,
+// Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸ e continua aberta quando a lista
+// recarrega). Os botões ficam em gerar-acoes.js. Dados vêm de fora: nada entra como HTML.
 
 // os textos do cartão, na ordem do Zoho: [chave em textos, rótulo]
 const TEXTOS_GERAR = [
@@ -26,13 +22,8 @@ const FRETE_BONIFICADO_GERAR = {
     ambas: "entrega e retirada bonificadas"
 };
 
-
-function trocarAbaGerar(aba){
-
-    abaGerar = aba;
-
-    desenharPropostasGerar();
-}
+// as Propostas Zap abertas (▸): continuam abertas quando a lista recarrega
+const zapsAbertosGerar = new Set();
 
 
 const moedaGerar = (valor) =>
@@ -136,13 +127,8 @@ function linhaTextoGerar(rotulo, texto){
 }
 
 
-function cartaoGerar(proposta){
-
-    const textos = proposta.textos || {};
-
-    const cartao = criar("article", "cartao-gerar");
-
-    cartao.dataset.id = proposta.id;
+// cliente, cidade e, na fila, há quanto tempo espera
+function topoCartaoGerar(proposta){
 
     const topo = criar("div", "topo-gerar");
 
@@ -150,112 +136,92 @@ function cartaoGerar(proposta){
 
     if(proposta.cidade) topo.appendChild(criar("span", "cidade-gerar", proposta.cidade));
 
-    cartao.appendChild(topo);
+    if(!proposta.gerada_em){
+
+        const espera = elementoTempo("span", "espera-gerar", proposta.criado_em, "⏳ ", true);
+
+        espera.title = "Esperando desde que foi mandada";
+
+        topo.appendChild(espera);
+    }
+
+    return topo;
+}
+
+
+// ✅ Gerada por bia@... em 09/12/2026 15:00 · esperou 40 min
+function textoGeradaGerar(proposta){
+
+    const esperou = new Date(proposta.gerada_em) - new Date(proposta.criado_em);
+
+    return `✅ Gerada por ${proposta.gerada_por || "?"} em ${dataHoraBR(proposta.gerada_em)}` +
+        (Number.isFinite(esperou) ? ` · esperou ${textoDuracao(esperou)}` : "");
+}
+
+
+function zapCartaoGerar(proposta){
+
+    // a Proposta Zap é grande: fica fechada
+    const zap = criar("details", "zap-gerar");
+
+    zap.open = zapsAbertosGerar.has(proposta.id);
+
+    zap.addEventListener("toggle", () => {
+
+        if(zap.open) zapsAbertosGerar.add(proposta.id);
+
+        else zapsAbertosGerar.delete(proposta.id);
+    });
+
+    zap.appendChild(criar("summary", "", "Proposta Zap"));
+
+    zap.appendChild(linhaTextoGerar("Proposta Zap", proposta.textos?.zap));
+
+    return zap;
+}
+
+
+function cartaoGerar(proposta){
+
+    const textos = proposta.textos || {};
+
+    const dados = proposta.dados || {};
+
+    const cartao = criar("article", "cartao-gerar");
+
+    cartao.dataset.id = proposta.id;
+
+    cartao.appendChild(topoCartaoGerar(proposta));
 
     cartao.appendChild(criar("div", "quem-gerar", `Mandada por ${proposta.usuario_email || "?"} em ${dataHoraBR(proposta.criado_em)}`));
 
     if(proposta.gerada_em){
 
-        cartao.appendChild(criar("div", "gerada-gerar", `✅ Gerada por ${proposta.gerada_por || "?"} em ${dataHoraBR(proposta.gerada_em)}`));
+        cartao.appendChild(criar("div", "gerada-gerar", textoGeradaGerar(proposta)));
+
+    }else{
+
+        cartao.appendChild(linhaGerandoGerar(proposta));
     }
 
-    if(proposta.dados?.observacao){
+    if(dados.observacao) cartao.appendChild(criar("div", "observacao-gerar", `📝 ${dados.observacao}`));
 
-        cartao.appendChild(criar("div", "observacao-gerar", `📝 ${proposta.dados.observacao}`));
-    }
-
-    cartao.appendChild(tabelaEquipamentosGerar(proposta.dados?.equipamentos));
+    cartao.appendChild(tabelaEquipamentosGerar(dados.equipamentos));
 
     cartao.appendChild(criar("div", "resumo-gerar", resumoGerar(proposta)));
 
-    if(proposta.dados?.contato){
+    if(proposta.numero_zoho) cartao.appendChild(linhaTextoGerar("Nº no Zoho", proposta.numero_zoho));
 
-        cartao.appendChild(linhaTextoGerar("Nome da pessoa", proposta.dados.contato));
-    }
+    if(dados.contato) cartao.appendChild(linhaTextoGerar("Nome da pessoa", dados.contato));
 
     TEXTOS_GERAR.forEach(([chave, rotulo]) => {
 
         cartao.appendChild(linhaTextoGerar(rotulo, textos[chave]));
     });
 
-    // a Proposta Zap é grande: fica fechada
-    const zap = criar("details", "zap-gerar");
+    cartao.appendChild(zapCartaoGerar(proposta));
 
-    zap.appendChild(criar("summary", "", "Proposta Zap"));
-
-    zap.appendChild(linhaTextoGerar("Proposta Zap", textos.zap));
-
-    cartao.appendChild(zap);
-
-    const marcar = criar("button", proposta.gerada_em ? "btn-voltar-gerar" : "btn-gerada", proposta.gerada_em ? "↩️ Voltar para gerar" : "✅ Gerada");
-
-    marcar.type = "button";
-
-    marcar.addEventListener("click", () => {
-
-        marcar.disabled = true;
-
-        marcarPropostaGerada(proposta.id, !proposta.gerada_em);
-    });
-
-    const excluir = criar("button", "btn-excluir-gerar", "🗑️ Excluir");
-
-    excluir.type = "button";
-
-    excluir.addEventListener("click", () => {
-
-        if(!confirm(`Excluir a proposta de ${proposta.cliente}? Não dá para desfazer.`)) return;
-
-        excluir.disabled = true;
-
-        excluirPropostaGerar(proposta.id);
-    });
-
-    // 🗑️ à esquerda, longe do ✅
-    const acoes = criar("div", "acoes-gerar");
-
-    acoes.append(excluir, marcar);
-
-    cartao.appendChild(acoes);
+    cartao.appendChild(acoesCartaoGerar(proposta));
 
     return cartao;
-}
-
-
-function desenharPropostasGerar(){
-
-    const pendentes = pendentesGerar();
-
-    const geradas = geradasGerar();
-
-    $("abaGerarPendentes").innerText = `Para gerar (${pendentes.length})`;
-
-    $("abaGerarGeradas").innerText = `Geradas (${geradas.length})`;
-
-    $("abaGerarPendentes").classList.toggle("aba-ativa", abaGerar === "pendentes");
-
-    $("abaGerarGeradas").classList.toggle("aba-ativa", abaGerar === "geradas");
-
-    document.title = pendentes.length ? `(${pendentes.length}) ${TITULO_GERAR}` : TITULO_GERAR;
-
-    const lista = $("listaGerar");
-
-    lista.replaceChildren();
-
-    const mostrar = abaGerar === "geradas" ? geradas : pendentes;
-
-    if(carregandoGerar || falhaGerar || !mostrar.length){
-
-        const vazio =
-            carregandoGerar ? "Carregando..."
-            : falhaGerar ? falhaGerar
-            : abaGerar === "geradas" ? `Nenhuma proposta gerada nos últimos ${DIAS_GERADAS} dias`
-            : "Nenhuma proposta esperando 🎉";
-
-        lista.appendChild(criar("p", "vazio-gerar", vazio));
-
-        return;
-    }
-
-    mostrar.forEach(proposta => lista.appendChild(cartaoGerar(proposta)));
 }

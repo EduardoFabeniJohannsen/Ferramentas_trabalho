@@ -4,7 +4,7 @@
 // Versão do sistema (VERSAO_SISTEMA), $, criar() (cria elemento com classe e texto), semAcento()
 // (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
 // salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), a fila de propostas para gerar no Zoho
-// (tabela, canal de avisos e contarPropostasParaGerar, para o menu), formatadores,
+// (tabela, canal de avisos com ouvirPropostasGerar e contarPropostasParaGerar, para o menu), formatadores,
 // copiar() e mostrarToast().
 
 // ======================================
@@ -12,7 +12,7 @@
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.108.0";
+const VERSAO_SISTEMA = "16.109.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -125,6 +125,34 @@ const avisarPropostasGerarMudou = async () => {
         console.error("Erro ao avisar a fila de propostas:", erro);
     }
 };
+
+
+// Quem quer saber de cada mudança na fila (o menu, a fila e as Minhas mandadas da
+// tela de propostas) se inscreve aqui: o canal só pode ser assinado uma vez por
+// página. Ao reconectar, avisa todos (pode ter perdido avisos enquanto estava fora).
+const ouvintesPropostasGerar = [];
+
+function ouvirPropostasGerar(funcao){
+
+    ouvintesPropostasGerar.push(funcao);
+
+    if(ouvintesPropostasGerar.length > 1) return;
+
+    const avisarTodos = () => ouvintesPropostasGerar.forEach(ouvinte => ouvinte());
+
+    let jaConectou = false;
+
+    canalPropostasGerar()
+        .on("broadcast", { event: EVENTO_PROPOSTAS_GERAR }, avisarTodos)
+        .subscribe(estado => {
+
+            if(estado !== "SUBSCRIBED") return;
+
+            if(jaConectou) avisarTodos();
+
+            jaConectou = true;
+        });
+}
 
 
 // quantas faltam gerar (0 sem a tabela, antes do SQL, ou sem acesso)

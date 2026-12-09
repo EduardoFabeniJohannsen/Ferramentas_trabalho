@@ -397,3 +397,67 @@
 #observacaoGerar::placeholder{
     color:#94a3b8;
 }
+
+/* 📤 Minhas mandadas (propostas-minhas.js): embaixo do Mandar para gerar */
+.minhas-mandadas{
+    margin-top:12px;
+    text-align:left;
+    font-size:13px;
+}
+.minhas-mandadas summary{
+    cursor:pointer;
+    color:#cbd5e1;
+    font-weight:bold;
+}
+.minha-mandada{
+    margin-top:8px;
+    padding:6px 8px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#0f172a;
+}
+.minha-topo{
+    display:flex;
+    align-items:center;
+    gap:6px;
+}
+.minha-topo strong{
+    flex:1;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+.minha-quando{
+    color:#94a3b8;
+    font-size:12px;
+}
+.minha-mandada button{
+    margin:0;
+    padding:3px 8px;
+    font-size:12px;
+}
+.minha-status{
+    margin-top:4px;
+    color:#94a3b8;
+}
+.minha-gerada{
+    color:#4ade80;
+}
+.minha-numero{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-top:2px;
+    color:#e2e8f0;
+}
+.minha-gerando{
+    color:#fbbf24;
+}
+/* a espera muda de cor com o tempo (fila-propostas.js) */
+.minha-status.espera-atencao{
+    color:#fbbf24;
+}
+.minha-status.espera-atrasada{
+    color:#f87171;
+}

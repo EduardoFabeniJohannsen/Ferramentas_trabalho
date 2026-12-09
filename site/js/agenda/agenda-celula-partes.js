@@ -129,25 +129,47 @@ function criarCelula(coluna, ...filhos){
 
 // patrimônio em negrito. Só o modelo (ex: WAE15) = patrimônio ainda não
 // definido: fica em destaque (fundo amarelo e aviso) pra manutenção ver
-// quais máquinas faltam.
+// quais máquinas faltam. Com várias ("WTE14L015 + WTE14L039 + 3x WTE14"),
+// só as que estão sem patrimônio ficam em destaque.
 function criarMaquina(patrimonio){
 
     const maquina = criar("span", "ag-maquina");
 
-    const texto = criar("strong", "ag-patrimonio", patrimonio);
+    if(!patrimonioIncompleto(patrimonio)){
+
+        maquina.appendChild(criar("strong", "ag-patrimonio", patrimonio));
+
+        return maquina;
+    }
+
+    const texto = criar("strong", "ag-patrimonio");
+
+    separarPlataformas(patrimonio).forEach((item, indice) => {
+
+        if(indice) texto.appendChild(document.createTextNode(" + "));
+
+        // "3x WTE14" ou "WTE14L015"
+        const parte = juntarPlataformas([item]);
+
+        if(!patrimonioIncompleto(item.patrimonio)){
+
+            texto.appendChild(document.createTextNode(parte));
+
+            return;
+        }
+
+        const destaque = criar("span", "ag-patr-incompleto", parte);
+
+        destaque.title = "Patrimônio ainda não definido (só o modelo)";
+
+        texto.appendChild(destaque);
+    });
 
     maquina.appendChild(texto);
 
-    if(patrimonioIncompleto(patrimonio)){
-
-        texto.classList.add("ag-patr-incompleto");
-
-        texto.title = "Patrimônio ainda não definido (só o modelo)";
-
-        maquina.appendChild(
-            criar("span", "ag-patr-aviso", "definir patrimônio")
-        );
-    }
+    maquina.appendChild(
+        criar("span", "ag-patr-aviso", "definir patrimônio")
+    );
 
     return maquina;
 }

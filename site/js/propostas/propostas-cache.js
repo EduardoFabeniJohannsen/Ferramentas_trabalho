@@ -3,7 +3,8 @@
 // ======================================
 // Salva/restaura o preenchimento no navegador e limpa a tela. Só salva depois de repor o que estava
 // salvo (o init carrega as tabelas antes): digitar enquanto carrega não grava a tela vazia por cima
-// da proposta.
+// da proposta. dadosDaTelaProposta() é o que a tela tem: o 📤 Mandar para gerar guarda junto, e o
+// 📄 Abrir da fila põe de volta no lugar do cache.
 
 // ======================================
 // CACHE (Gerar Textos + Calcular Desconto)
@@ -12,7 +13,8 @@
 // nada se a página recarregar ou o navegador travar.
 // Só cobre "Gerar Textos" e "Calcular Desconto".
 
-const CHAVE_CACHE_PROPOSTA = "propostaCache";
+// a chave (CHAVE_CACHE_PROPOSTA) fica em fila-propostas.js: a fila do Gerar no
+// Zoho também grava nela (📄 Abrir na tela de propostas)
 
 // o init repõe o que estava salvo só depois de carregar as tabelas: salvar
 // antes disso (alguém digitando enquanto carrega) gravaria a tela ainda vazia
@@ -20,9 +22,8 @@ const CHAVE_CACHE_PROPOSTA = "propostaCache";
 let cacheRestaurado = false;
 
 
-function salvarCache(){
-
-    if(!cacheRestaurado) return;
+// tudo o que a tela tem (o que o cache guarda; o 📤 Mandar para gerar manda junto)
+function dadosDaTelaProposta(){
 
     const equipamentos = [];
 
@@ -83,7 +84,15 @@ function salvarCache(){
         equipamentos: equipamentos
     };
 
-    gravarLocalJSON(CHAVE_CACHE_PROPOSTA, dados);
+    return dados;
+}
+
+
+function salvarCache(){
+
+    if(!cacheRestaurado) return;
+
+    gravarLocalJSON(CHAVE_CACHE_PROPOSTA, dadosDaTelaProposta());
 }
 
 

@@ -1,5 +1,5 @@
-/* Gerar no Zoho (gerar-propostas.html): o card largo, as abas e os cartões da fila
-   (gerar-cartoes.js). */
+/* Gerar no Zoho (gerar-propostas.html): o card largo, as abas, a busca e os cartões da fila
+   (gerar-lista.js, gerar-cartoes.js e gerar-acoes.js). */
 
 .card-gerar{
     width:100%;
@@ -34,6 +34,29 @@
     background:#334155;
 }
 
+/* busca (só nas Geradas) */
+.busca-gerar{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0 0 12px;
+}
+
+.busca-gerar[hidden]{
+    display:none;
+}
+
+.busca-gerar input{
+    flex:1;
+    margin:0;
+}
+
+.contagem-gerar{
+    color:#94a3b8;
+    font-size:13px;
+    white-space:nowrap;
+}
+
 .lista-gerar{
     display:grid;
     grid-template-columns:repeat(auto-fill, minmax(min(420px, 100%), 1fr));
@@ -64,6 +87,62 @@
 
 .cliente-gerar{
     font-size:17px;
+}
+
+/* ⏳ há quanto tempo espera: amarelo depois de 30 min, vermelho depois de 2 h (fila-propostas.js) */
+.espera-gerar{
+    margin-left:auto;
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:12px;
+    white-space:nowrap;
+    color:#cbd5e1;
+    background:#334155;
+}
+
+.espera-gerar.espera-atencao{
+    color:#1c1917;
+    background:#fbbf24;
+}
+
+.espera-gerar.espera-atrasada{
+    color:#fff;
+    background:#dc2626;
+}
+
+/* ✋ quem está gerando */
+.gerando-gerar{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    font-size:13px;
+}
+
+.gerando-gerar button{
+    margin:0;
+    padding:5px 10px;
+    font-size:13px;
+}
+
+.gerando-eu .quem-gerando{
+    color:#93c5fd;
+    font-weight:bold;
+}
+
+.gerando-outro .quem-gerando{
+    color:#fbbf24;
+    font-weight:bold;
+}
+
+.cartao-gerar .btn-gerando{
+    background:#334155;
+}
+
+.cartao-gerar .btn-soltar-gerar{
+    background:transparent;
+    border:1px solid #475569;
+    color:#cbd5e1;
 }
 
 .cidade-gerar,
@@ -167,16 +246,36 @@
     max-height:320px;
 }
 
-/* 🗑️ Excluir à esquerda, ✅ Gerada (ou ↩️) à direita */
+/* 🗑️ Excluir e 📄 Abrir à esquerda; o Nº e o ✅ Gerada (ou ✏️ e ↩️) à direita */
 .acoes-gerar{
     display:flex;
+    flex-wrap:wrap;
     justify-content:space-between;
+    align-items:center;
+    gap:8px;
+}
+
+.acoes-lado-gerar{
+    display:flex;
+    flex-wrap:wrap;
     align-items:center;
     gap:8px;
 }
 
 .acoes-gerar button{
     margin:0;
+}
+
+.acoes-gerar .numero-zoho-gerar{
+    width:130px;
+    margin:0;
+    padding:8px;
+    font-size:14px;
+}
+
+.cartao-gerar .btn-abrir-gerar,
+.cartao-gerar .btn-numero-gerar{
+    background:#334155;
 }
 
 .cartao-gerar .btn-excluir-gerar{

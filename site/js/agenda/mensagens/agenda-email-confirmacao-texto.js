@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa em anexo. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"). Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
 
 
 // o número da NF de remessa, quando não foi escrito na janela
@@ -85,7 +85,7 @@ function linhasConfirmacao(campos){
                 : "Segue abaixo confirmação de entrega do equipamento solicitado ",
             campos.equipamentos
         ],
-        [`Referente a nota de remessa ${campos.nf} em anexo`, ""]
+        [`Referente a nota de remessa ${campos.nf} abaixo`, ""]
     ];
 }
 

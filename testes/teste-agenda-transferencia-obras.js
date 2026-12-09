@@ -2,7 +2,8 @@
 // transferência entre obras (a máquina está na obra onde foi entregue e vai para outra obra do
 // mesmo cliente). O local de entrega, com o contato, vira o local de coleta; o novo local de
 // entrega, o contato dele, a data, o motorista e o frete ficam em branco. Nada é salvo até
-// clicar em Salvar. Banco simulado: nada aqui toca o Supabase de produção.
+// clicar em Salvar. O ↩️ da transferência cria a coleta na obra para onde a máquina foi, de
+// volta para a W Rental, com o frete em branco. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const base = { status: "Confirmado", horario: "08:00", transportadora: "Trans A", frete_conta: "nossa", prazos_pagamento: [] };
@@ -17,7 +18,8 @@ const linhas = [
     // a WAE18 já foi da obra Centro para a obra Norte da Alfa
     { ...base, id: 2, tipo: "Transferência", data: dia(0), horario: "10:00", plataforma: "WAE18R030", cliente: "Construtora Alfa", proposta: "714100",
         origem_nome: "Obra Alfa Centro", origem_endereco: "Rua X, 10, Brusque/SC", contato_origem: "Ana",
-        destino_nome: "Obra Alfa Norte", destino_endereco: "Rua Y, 20, Gaspar/SC", contato: "Bia 47 98888-0000", frete: 200 },
+        destino_nome: "Obra Alfa Norte", destino_endereco: "Rua Y, 20, Gaspar/SC", link_destino: "https://maps.app/norte", contato: "Bia 47 98888-0000", frete: 200,
+        referencia: "FICHA ALFA NORTE", obs_entrega: "portaria da Norte", emails: "fin@alfa.com" },
     // coleta e troca técnica não criam transferência
     { ...base, id: 3, tipo: "Coleta", data: dia(0), horario: "11:00", plataforma: "WTE12R040", cliente: "Gama", proposta: "713500",
         origem_endereco: "Rua W, Itajaí/SC", frete: 300 },
@@ -122,5 +124,35 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     await caixa.check();
     confere("ligando, volta", (await linhaEntrega.locator(".btn-transferencia").count()) === 1);
     await pagina.mouse.click(5, 5);
+
+    // ---------- ↩️ coleta a partir da transferência ----------
+    // a WAE18 está na obra Norte: a coleta é lá, com o contato de lá, e volta para a W Rental
+    const coletaNaTransf = await linhaTransf.locator(".btn-coleta").evaluate(b => [b.style.visibility, b.title, b.tabIndex]);
+    confere("↩️ na transferência entre obras, com a dica", coletaNaTransf[0] !== "hidden" && coletaNaTransf[1] === "Criar uma coleta a partir desta transferência entre obras" && coletaNaTransf[2] !== -1, coletaNaTransf);
+    const antesColeta = dialogos.length;
+    await linhaTransf.locator(".btn-coleta").click();
+    await pagina.waitForSelector(".modal-overlay.aberto");
+    confere("o rascunho de antes: pergunta antes de substituir pela coleta", dialogos.slice(antesColeta).some(m => m.includes("Substituir por esta coleta?")), dialogos.slice(antesColeta));
+    f = await form();
+    confere("abre como coleta, com a máquina, o cliente e o contrato da transferência",
+        f.tipo === "Coleta" && f.plataforma === "WAE18R030" && f.cliente === "Construtora Alfa" && f.proposta === "714100" && f.referencia === "FICHA ALFA NORTE", f);
+    confere("a coleta é na obra para onde a máquina foi, com o contato de lá",
+        f.coletaNome === "Obra Alfa Norte" && f.coletaEndereco === "Rua Y, 20, Gaspar/SC" && f.coletaLink === "https://maps.app/norte" && f.contato === "Bia 47 98888-0000" && !f.contatoColeta, f);
+    confere("volta para a W Rental, não para a obra de antes", !f.entregaNome && !f.entregaEndereco && !f.entregaLink, f);
+    confere("data, motorista e frete em branco; quem paga, a observação da obra e os e-mails vêm junto",
+        !f.data && !f.motorista && !f.frete && f.freteConta === "nossa" && f.obsEntrega === "portaria da Norte" && f.emails === "fin@alfa.com" && !f.card, f);
+    confere("o aviso diz de onde veio e pede o frete", f.aviso.includes("Coleta criada a partir da transferência entre obras de WAE18R030") && f.aviso.includes("o motorista e o frete"), f.aviso);
+    confere("o formulário fica no jeito da coleta (sem o contato do local de coleta da transferência)", !(await visivel("#agContatoOrigem")));
+    await pagina.screenshot({ path: captura("agenda-coleta-da-transferencia.png") });
+    const gravadosAntes = await quantosGravados();
+    await pagina.fill("#agData", dia(3));
+    await pagina.fill("#agFrete", "250,00");
+    await salvar();
+    const coleta = (await ultimoGravado())?.dados || {};
+    confere("salva a coleta na obra Norte, de volta para a W Rental",
+        (await quantosGravados()) === gravadosAntes + 1 && coleta.tipo === "Coleta" && coleta.plataforma === "WAE18R030" && coleta.origem_nome === "Obra Alfa Norte" &&
+        coleta.contato === "Bia 47 98888-0000" && !coleta.destino_nome && !coleta.destino_endereco && !coleta.contato_origem && Number(coleta.frete) === 250, coleta);
+    confere("o ✉️ da transferência continua sem emails (o 📦 Confirmação de entrega não vale para ela)",
+        await pagina.evaluate(() => emailsDoAgendamento({ tipo: TIPO_TRANSFERENCIA_OBRAS }).length === 0 && emailsDoAgendamento({ tipo: TIPO_ENTREGA }).some(e => e.id === "confirmacao-entrega")));
 
 });

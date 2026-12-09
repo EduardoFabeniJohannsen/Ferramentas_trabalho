@@ -10,7 +10,8 @@
 // ficam em agenda-clientes-locais.js. O 🏗️ da linha (entrega e transferência entre obras) abre uma
 // transferência nova já preenchida: o local de entrega, com o contato, vira o local de coleta (a
 // obra onde a máquina está); o novo local de entrega, a data, o motorista e o frete ficam em
-// branco. Carregar antes de agenda-init.js.
+// branco. O ↩️ da transferência cria a coleta na obra para onde a máquina foi, de volta para a W
+// Rental e com o frete em branco (agenda-coleta.js). Carregar antes de agenda-init.js.
 
 // salvar: fora da transferência e da troca de contrato o contato da coleta não
 // vale (e, vazio e sem ter tido antes, nem vai para o banco)
@@ -129,4 +130,19 @@ function criarTransferenciaDaObra(item){
         valoresTransferenciaDaObra(item),
         `🏗️ Transferência entre obras criada a partir da ${deOnde} de ${item.plataforma}: a coleta é na obra onde a máquina está. Informe o local de entrega, a data, o horário e o motorista.`
     );
+}
+
+
+// ======================================
+// COLETA A PARTIR DE UMA TRANSFERÊNCIA
+// ======================================
+// O ↩️ da linha (agenda-coleta.js): a coleta é na obra para onde a máquina foi
+// (o local de entrega, com o contato, como na entrega) e volta para a W Rental,
+// não para a obra de antes. O frete fica em branco: o da transferência é o de
+// uma obra para a outra. Nos outros tipos não muda nada.
+function valoresColetaDaTransferencia(item){
+
+    if(item?.tipo !== TIPO_TRANSFERENCIA_OBRAS) return {};
+
+    return { destinoNome: "", destinoEndereco: "", linkDestino: "", frete: "", freteNossa: "" };
 }

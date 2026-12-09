@@ -1,25 +1,28 @@
 // ======================================
 // AGENDA - COLETA A PARTIR DE ENTREGA E DUPLICAR
 // ======================================
-// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica, entrega/coleta ou troca
-// de contrato: a máquina que ficou no cliente; na troca de contrato a coleta volta para a W Rental,
-// não para o cliente de antes) e duplica um agendamento para outro dia. Duplicar um frete frustrado
-// abre a entrega remarcada (tipo Entrega, frete em branco: o do frustrado é ida + volta).
+// Cria uma coleta já preenchida a partir de uma entrega (ou troca técnica, entrega/coleta, troca
+// de contrato ou transferência entre obras: a máquina que ficou no cliente; na troca de contrato e
+// na transferência a coleta volta para a W Rental, não para o cliente ou a obra de antes) e duplica
+// um agendamento para outro dia. Duplicar um frete frustrado abre a entrega remarcada (tipo
+// Entrega, frete em branco: o do frustrado é ida + volta).
 
 // ======================================
 // COLETA A PARTIR DE UMA ENTREGA
 // ======================================
 // A coleta volta pelo mesmo caminho: o local da entrega vira a retirada e
-// o que era a saída (W Rental) vira o local de entrega (na troca de contrato a
-// saída era o cliente de antes: volta para a W Rental, com o frete da entrega). Data e motorista
-// ficam em branco (são novos); o resto é copiado.
+// o que era a saída (W Rental) vira o local de entrega. Na troca de contrato e
+// na transferência entre obras a saída era um local do cliente: a coleta volta
+// para a W Rental (agenda-troca-contrato.js e agenda-transferencia-obras.js).
+// Data e motorista ficam em branco (são novos); o resto é copiado.
 
-// "entrega" (também a entrega/coleta), "troca técnica" ou "troca de contrato"
+// "entrega" (também a entrega/coleta), "troca técnica", "troca de contrato" ou
+// "transferência entre obras"
 function nomeTipoDaColeta(item){
 
-    return item.tipo === TIPO_TROCA_TECNICA || item.tipo === TIPO_TROCA_CONTRATO
-        ? rotuloTipo(item.tipo).toLowerCase()
-        : "entrega";
+    return item.tipo === TIPO_ENTREGA || item.tipo === TIPO_ENTREGA_COLETA
+        ? "entrega"
+        : rotuloTipo(item.tipo).toLowerCase();
 }
 
 
@@ -41,6 +44,9 @@ function valoresColetaDaEntrega(item){
         origemNome: item.destinoNome,
         origemEndereco: item.destinoEndereco,
         linkOrigem: item.linkDestino,
+        destinoNome: item.origemNome,
+        destinoEndereco: item.origemEndereco,
+        linkDestino: item.linkOrigem,
         frete: item.frete,
         freteConta: item.freteConta,
         freteNossa: item.freteNossa,
@@ -50,15 +56,19 @@ function valoresColetaDaEntrega(item){
         contato: item.contato,
         card: "",
         emails: item.emails,
-        // o destino (e, na troca de contrato, o frete da entrega): agenda-troca-contrato.js
-        ...valoresColetaDaTroca(item)
+        // volta para a W Rental: na troca de contrato com o frete da entrega
+        // (agenda-troca-contrato.js), na transferência com o frete em branco
+        // (agenda-transferencia-obras.js)
+        ...valoresColetaDaTroca(item),
+        ...valoresColetaDaTransferencia(item)
     };
 }
 
 
 // abre o formulário de novo agendamento já preenchido como coleta (da entrega,
-// da troca técnica ou da entrega/coleta: a máquina que ficou no cliente; a
-// que voltou não entra). Nada é salvo até clicar em Salvar.
+// da troca técnica, da entrega/coleta, da troca de contrato ou da transferência
+// entre obras: a máquina que ficou no cliente; a que voltou não entra). Nada é
+// salvo até clicar em Salvar.
 function copiarEntregaParaColeta(item){
 
     if(!TIPOS_GERAM_COLETA.includes(item.tipo)) return;
@@ -73,10 +83,15 @@ function copiarEntregaParaColeta(item){
 
     removerRascunho("novo");
 
+    const valores = valoresColetaDaEntrega(item);
+
+    // sem frete (o da transferência é de uma obra para a outra): pede junto
+    const falta = valores.frete ? "a data, o horário e o motorista" : "a data, o horário, o motorista e o frete";
+
     abrirModalAgenda(
         null,
-        valoresColetaDaEntrega(item),
-        `📋 Coleta criada a partir da ${nomeTipoDaColeta(item)} de ${item.plataforma}. Informe a data, o horário e o motorista.`
+        valores,
+        `📋 Coleta criada a partir da ${nomeTipoDaColeta(item)} de ${item.plataforma}. Informe ${falta}.`
     );
 }
 

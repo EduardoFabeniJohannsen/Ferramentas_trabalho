@@ -1,7 +1,8 @@
 // Fila "Gerar no Zoho" (gerar-propostas.html): cartões, ⏳ há quanto tempo espera (e a cor), ✋ Estou
 // gerando (Soltar, Assumir), 📋 Copiar, o Nº do Zoho no ✅ Gerada (e guardado enquanto recarrega), ✏️
 // Nº depois, ↩️ Voltar, a busca nas Geradas, proposta nova chegando na hora, 🗑️ Excluir, 📄 Abrir na
-// tela de propostas, antes do SQL das colunas novas, sem a tabela e celular. O lado da tela de
+// tela de propostas, ✏️ Editar (corrigir o cliente e os textos), antes do SQL das colunas novas e do
+// ✏️, sem a tabela e celular. O lado da tela de
 // propostas (📤 Mandar e Minhas mandadas) fica em teste-propostas-mandar.js.
 // Banco simulado (apoio-gerar-propostas.js): nada aqui toca o Supabase de produção.
 const { iniciar, proposta, telaDe, semColunasNovas } = require("./apoio-gerar-propostas.js");
@@ -222,6 +223,74 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await esperar(pagina, () => document.getElementById("toast").innerText.includes("Guardar"));
         confere("✏️ sem o SQL: avisa", (await toast(pagina)) === "Guardar o Nº do Zoho precisa do SQL novo: rode o SQL no Supabase", await toast(pagina));
         confere("sem o SQL: nada vai para os erros do Admin (só aviso no console)", erros.length === 0 && avisos.some(aviso => aviso.includes("[gerar]")), [erros, avisos]);
+        await contexto.close();
+    }
+
+    // =============== ✏️ Editar: corrigir o nome ou um texto ===============
+    {
+        const { contexto, pagina, erros } = await abrir("gerar-propostas.html", FILA);
+        await pagina.waitForSelector(".cartao-gerar");
+        const beta = pagina.locator('.cartao-gerar[data-id="2"]');
+        const updates = () => pagina.evaluate(() => window.__updates);
+        const campoBeta = (chave) => `.cartao-gerar[data-id="2"] .campo-editar-gerar[data-campo="${chave}"]`;
+        const clienteBeta = '.cartao-gerar[data-id="2"] .campo-cliente-gerar';
+        const editando = () => beta.evaluate(c => c.classList.contains("editando-gerar"));
+
+        await beta.locator(".btn-editar-gerar").click();
+        await pagina.waitForSelector(clienteBeta);
+        const campos = await beta.evaluate(c => [c.querySelector(".campo-cliente-gerar").value, [...c.querySelectorAll(".campo-editar-gerar")].map(campo => [campo.dataset.campo, campo.value])]);
+        confere("✏️ Editar: o cliente e cada texto viram campos, com o que está", campos[0] === "Beta Ltda" && JSON.stringify(campos[1].map(([chave]) => chave)) === JSON.stringify(["contato", "oportunidade", "propostaZoho", "frete", "faturamento", "zap"]) && campos[1][0][1] === "" && campos[1][1][1] === "BETA LTDA_09/12/2026", campos);
+        confere("corrigindo: sem os 📋, com 💾 Salvar e Cancelar, e o cursor no cliente", (await beta.locator(".btn-copiar-gerar").count()) === 0 && await beta.locator(".btn-salvar-editar").isVisible() && await beta.locator(".btn-cancelar-editar").isVisible() && await pagina.evaluate(() => document.activeElement.classList.contains("campo-cliente-gerar")));
+
+        await pagina.fill(clienteBeta, "Outro Nome");
+        await beta.locator(".btn-cancelar-editar").click();
+        confere("Cancelar: volta como estava, sem gravar", (await beta.locator(".cliente-gerar").innerText()) === "Beta Ltda" && !(await editando()) && (await updates()).length === 0);
+        await beta.locator(".btn-editar-gerar").click();
+        await beta.locator(".btn-salvar-editar").click();
+        await pagina.waitForTimeout(60);
+        confere("💾 sem mudar nada: só fecha", (await toast(pagina)) === "Nada mudou" && !(await editando()) && (await updates()).length === 0, await toast(pagina));
+
+        // corrigir o cliente, a Oportunidade e o nome da pessoa
+        await beta.locator(".btn-editar-gerar").click();
+        await pagina.fill(clienteBeta, "  Beta Comércio Ltda ");
+        await pagina.fill(campoBeta("oportunidade"), "BETA COMERCIO LTDA_09/12/2026");
+        await pagina.fill(campoBeta("contato"), "João");
+        await pagina.evaluate(() => { document.activeElement.blur(); return carregarPropostasGerar(); });
+        confere("a lista recarregou: a correção continua nos campos", await editando() && (await pagina.inputValue(clienteBeta)) === "  Beta Comércio Ltda " && (await pagina.inputValue(campoBeta("oportunidade"))) === "BETA COMERCIO LTDA_09/12/2026");
+        await pagina.focus(campoBeta("frete"));
+        await pagina.evaluate(() => { document.querySelector('.cartao-gerar[data-id="2"]').__marca = 1; avisarPropostasGerarMudou(); });
+        await pagina.waitForTimeout(900);
+        confere("digitando a correção: a lista espera para recarregar", await beta.evaluate(c => c.__marca === 1));
+
+        await pagina.evaluate(() => { window.__avisos = []; });
+        await beta.locator(".btn-salvar-editar").click();
+        await esperar(pagina, () => !document.querySelector('.cartao-gerar[data-id="2"]').classList.contains("editando-gerar"));
+        const correcao = (await updates()).at(-1);
+        confere("💾 grava só o que mudou: o cliente (sem os espaços), os textos e os dados inteiros", correcao?.id === 2 && JSON.stringify(Object.keys(correcao.valores).sort()) === JSON.stringify(["cliente", "dados", "textos"]) && correcao.valores.cliente === "Beta Comércio Ltda" && correcao.valores.textos.oportunidade === "BETA COMERCIO LTDA_09/12/2026" && correcao.valores.textos.propostaZoho === "BETA LTDA_WAE18_28 DIAS" && correcao.valores.dados.contato === "João" && correcao.valores.dados.equipamentos?.[0]?.modelo === "WTE12", correcao);
+        confere("salvo: o cartão volta corrigido, e avisa", (await beta.locator(".cliente-gerar").innerText()) === "Beta Comércio Ltda" && (await toast(pagina)) === "Correção salva" && (await pagina.evaluate(() => window.__avisos)).some(([canal]) => canal === "propostas-gerar"), await toast(pagina));
+        await beta.locator(".texto-gerar", { hasText: "Oportunidade ZOHO" }).locator("button").click();
+        await pagina.waitForTimeout(60);
+        confere("📋 copia o texto corrigido, e o nome da pessoa aparece", (await pagina.evaluate(() => window.__copiado)) === "BETA COMERCIO LTDA_09/12/2026" && (await beta.locator(".texto-gerar", { hasText: "Nome da pessoa" }).locator("pre").innerText()) === "João", await pagina.evaluate(() => window.__copiado));
+
+        await beta.locator(".btn-editar-gerar").click();
+        await pagina.fill(clienteBeta, " ");
+        await beta.locator(".btn-salvar-editar").click();
+        await pagina.waitForTimeout(60);
+        confere("sem o nome do cliente: pede e não grava", (await toast(pagina)) === "Informe o nome do cliente" && (await updates()).length === 1 && await editando(), await toast(pagina));
+        await pagina.screenshot({ path: captura("gerar-propostas-editar.png"), fullPage: true });
+        confere("✏️ Editar: sem erros na página", erros.length === 0, erros);
+        await contexto.close();
+    }
+    {
+        const { contexto, pagina, erros, avisos } = await abrir("gerar-propostas.html", FILA, { extra: { __semEditar: true } });
+        await pagina.waitForSelector(".cartao-gerar");
+        const beta = pagina.locator('.cartao-gerar[data-id="2"]');
+        await beta.locator(".btn-editar-gerar").click();
+        await pagina.fill('.cartao-gerar[data-id="2"] .campo-cliente-gerar', "Beta Comércio Ltda");
+        await beta.locator(".btn-salvar-editar").click();
+        await esperar(pagina, () => document.getElementById("toast").innerText.includes("SQL"));
+        confere("✏️ sem o SQL: avisa, e a correção continua nos campos", (await toast(pagina)) === "Corrigir a proposta precisa do SQL novo: rode o SQL no Supabase" && await esperar(pagina, () => document.querySelector('.cartao-gerar[data-id="2"] .campo-cliente-gerar')?.value === "Beta Comércio Ltda"), await toast(pagina));
+        confere("✏️ sem o SQL: só aviso no console", erros.length === 0 && avisos.some(aviso => aviso.includes("Falha ao salvar a correção")), [erros, avisos]);
         await contexto.close();
     }
 

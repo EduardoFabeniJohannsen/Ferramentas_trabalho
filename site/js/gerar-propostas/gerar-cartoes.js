@@ -6,7 +6,8 @@
 // a observação (em destaque), equipamentos (tabela, valor de 1 período e o desconto ou acréscimo),
 // período, frete, total e os textos com 📋 Copiar (Nº do Zoho, nome da pessoa, Oportunidade ZOHO,
 // Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸ e continua aberta quando a lista
-// recarrega). Os botões ficam em gerar-acoes.js. Dados vêm de fora: nada entra como HTML.
+// recarrega). Os botões ficam em gerar-acoes.js; com o ✏️ Editar aberto, o cartão mostra os campos de
+// gerar-editar.js no lugar dos textos. Dados vêm de fora: nada entra como HTML.
 
 // os textos do cartão, na ordem do Zoho: [chave em textos, rótulo]
 const TEXTOS_GERAR = [
@@ -127,14 +128,16 @@ function linhaTextoGerar(rotulo, texto){
 }
 
 
-// cliente, cidade e, na fila, há quanto tempo espera
-function topoCartaoGerar(proposta){
+// cliente, cidade, o ✏️ Editar e, na fila, há quanto tempo espera. Corrigindo: o campo do cliente
+function topoCartaoGerar(proposta, editando){
 
     const topo = criar("div", "topo-gerar");
 
-    topo.appendChild(criar("strong", "cliente-gerar", proposta.cliente));
+    topo.appendChild(editando ? campoClienteGerar(proposta) : criar("strong", "cliente-gerar", proposta.cliente));
 
     if(proposta.cidade) topo.appendChild(criar("span", "cidade-gerar", proposta.cidade));
+
+    if(!editando) topo.appendChild(botaoEditarGerar(proposta));
 
     if(!proposta.gerada_em){
 
@@ -187,11 +190,14 @@ function cartaoGerar(proposta){
 
     const dados = proposta.dados || {};
 
-    const cartao = criar("article", "cartao-gerar");
+    // ✏️ Editar aberto (gerar-editar.js)
+    const editando = !!edicoesGerar[proposta.id];
+
+    const cartao = criar("article", editando ? "cartao-gerar editando-gerar" : "cartao-gerar");
 
     cartao.dataset.id = proposta.id;
 
-    cartao.appendChild(topoCartaoGerar(proposta));
+    cartao.appendChild(topoCartaoGerar(proposta, editando));
 
     cartao.appendChild(criar("div", "quem-gerar", `Mandada por ${proposta.usuario_email || "?"} em ${dataHoraBR(proposta.criado_em)}`));
 
@@ -211,6 +217,13 @@ function cartaoGerar(proposta){
     cartao.appendChild(criar("div", "resumo-gerar", resumoGerar(proposta)));
 
     if(proposta.numero_zoho) cartao.appendChild(linhaTextoGerar("Nº no Zoho", proposta.numero_zoho));
+
+    if(editando){
+
+        cartao.append(camposEditarGerar(proposta), acoesEditarGerar(proposta));
+
+        return cartao;
+    }
 
     if(dados.contato) cartao.appendChild(linhaTextoGerar("Nome da pessoa", dados.contato));
 

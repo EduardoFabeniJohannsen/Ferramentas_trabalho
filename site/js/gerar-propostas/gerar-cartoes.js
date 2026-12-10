@@ -9,13 +9,9 @@
 // recarrega). Os botões ficam em gerar-acoes.js; com o ✏️ Editar aberto, o cartão mostra os campos de
 // gerar-editar.js no lugar dos textos. Dados vêm de fora: nada entra como HTML.
 
-// os textos do cartão, na ordem do Zoho: [chave em textos, rótulo]
-const TEXTOS_GERAR = [
-    ["oportunidade", "Oportunidade ZOHO"],
-    ["propostaZoho", "Proposta ZOHO"],
-    ["frete", "Frete"],
-    ["faturamento", "Faturamento"]
-];
+// os textos do cartão, na ordem do Zoho: [chave em textos, rótulo] (fila-propostas.js).
+// A Proposta Zap fica fora: ela abre no ▸ (zapCartaoGerar)
+const TEXTOS_GERAR = TEXTOS_FILA.filter(([chave]) => chave !== "zap");
 
 const FRETE_BONIFICADO_GERAR = {
     entrega: "entrega bonificada",

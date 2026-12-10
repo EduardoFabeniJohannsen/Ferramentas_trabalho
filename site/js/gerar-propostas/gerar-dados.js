@@ -6,8 +6,8 @@
 // Zoho depois de gerada, a correção do ✏️ Editar (cliente, textos e nome da pessoa) e exclui (🗑️).
 // Quem fez e quando o banco preenche. Antes do SQL das colunas novas, o ✅ Gerada continua funcionando
 // (o Nº só vai se foi digitado) e o resto avisa. Tempo real: cada mudança na fila avisa pelo canal
-// (helpers.js) e a lista recarrega, com aviso quando chega proposta nova; espera quem está digitando
-// (o Nº ou a correção); a cada 5 min recarrega por segurança.
+// (helpers.js) e a lista recarrega, com aviso escrito e sonoro (gerar-som.js) quando chega proposta
+// nova; espera quem está digitando (o Nº ou a correção); a cada 5 min recarrega por segurança.
 //
 // Lê quem tem o acesso "gerar-propostas" (policy com tem_acesso). Lê todas as
 // colunas ("*"): as novas aparecem sozinhas quando o SQL delas rodar.
@@ -107,7 +107,8 @@ function geradasGerar(){
 }
 
 
-// chegou proposta que não estava na fila: avisa (na primeira carga, não)
+// chegou proposta que não estava na fila: avisa, escrito e com o som (na
+// primeira carga, não)
 function avisarPropostasNovas(){
 
     if(falhaGerar) return;
@@ -128,6 +129,8 @@ function avisarPropostasNovas(){
             ? `📝 Nova proposta para gerar: ${novas[0].cliente}`
             : `📝 ${novas.length} propostas novas para gerar`
     );
+
+    tocarSomGerar();
 }
 
 

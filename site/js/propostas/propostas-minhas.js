@@ -3,11 +3,15 @@
 // ======================================
 // Embaixo do 📤 Mandar para gerar: as últimas propostas que eu mandei para a fila e como está cada uma
 // (⏳ esperando há quanto tempo, ✋ quem está gerando, ✅ gerada por quem, com o Nº do Zoho e 📋), com
-// o 📄 Abrir para trazer a proposta de volta para a tela. Quando uma das minhas é gerada, avisa na
-// hora (canal da fila). Some sem nenhuma, e antes do SQL que deixa cada um ver as suas.
+// o 📄 Abrir para trazer a proposta de volta para a tela. Corrigida na fila (✏️ Editar): por quem,
+// quando e o que era antes (cliente e nome da pessoa) e quais textos mudaram. Quando uma das minhas é
+// gerada ou corrigida, avisa na hora (canal da fila). Some sem nenhuma, e antes do SQL que deixa
+// cada um ver as suas.
 //
-// Lê pela policy "ver as minhas" (usuario_id = o login). Os tempos e o 📄
-// Abrir vêm de fila-propostas.js.
+// Lê pela policy "ver as minhas" (usuario_id = o login). Os tempos, o 📄 Abrir
+// e os nomes dos textos vêm de fila-propostas.js. A correção (corrigida_em,
+// corrigida_por e correcao) o gatilho do banco preenche; antes do SQL dela,
+// não aparece nada.
 
 const LIMITE_MINHAS_MANDADAS = 10;
 
@@ -15,7 +19,8 @@ const ATRASO_MINHAS_MS = 500;
 
 let minhasMandadas = [];
 
-// id -> gerada_em da última carga: a que estava esperando e agora foi gerada ganha o aviso
+// id -> { gerada, corrigida } da última carga: a que foi gerada ou corrigida
+// desde então ganha o aviso
 let estadoMinhasMandadas = null;
 
 let timerMinhasMandadas = null;
@@ -49,7 +54,7 @@ async function carregarMinhasMandadas(){
         minhasMandadas = [];
     }
 
-    avisarMinhasGeradas();
+    avisarMinhasMudancas();
 
     desenharMinhasMandadas();
 }
@@ -69,31 +74,100 @@ function agendarMinhasMandadas(){
 }
 
 
-// estava esperando e foi gerada: avisa (na primeira carga, não)
-function avisarMinhasGeradas(){
+// o que a correção mudou: [rótulo, antes, agora] do cliente e do nome da pessoa (o que voltou a ser
+// como era não conta) e os nomes dos textos corrigidos
+function correcaoMinha(proposta){
 
-    const geradasAgora =
-        estadoMinhasMandadas
-            ? minhasMandadas.filter(proposta =>
-                proposta.gerada_em &&
-                estadoMinhasMandadas.has(proposta.id) &&
-                !estadoMinhasMandadas.get(proposta.id)
-            )
-            : [];
+    const correcao = proposta.correcao || {};
 
-    estadoMinhasMandadas =
-        new Map(minhasMandadas.map(proposta => [proposta.id, proposta.gerada_em || ""]));
+    const campos = [
+        ["Cliente", correcao.cliente, proposta.cliente],
+        ["Nome da pessoa", correcao.contato, proposta.dados?.contato || ""]
+    ].filter(([, antes, agora]) => antes !== undefined && antes !== agora);
 
-    if(!geradasAgora.length) return;
+    const textos =
+        TEXTOS_FILA.filter(([chave]) => (correcao.textos || []).includes(chave)).map(([, rotulo]) => rotulo);
 
-    const [primeira] = geradasAgora;
+    return { campos, textos };
+}
 
-    mostrarToast(
-        geradasAgora.length > 1
-            ? `✅ ${geradasAgora.length} propostas suas foram geradas no Zoho`
-            : `✅ Sua proposta da ${primeira.cliente} foi gerada por ${primeira.gerada_por || "?"}` +
-              (primeira.numero_zoho ? ` (Nº ${primeira.numero_zoho})` : "")
-    );
+
+// para o aviso: ["cliente", "nome da pessoa", "Frete"...]
+function itensCorrecaoMinha(proposta){
+
+    const { campos, textos } = correcaoMinha(proposta);
+
+    return [...campos.map(([rotulo]) => rotulo.toLowerCase()), ...textos];
+}
+
+
+function textoMinhasGeradas(geradas){
+
+    const [primeira] = geradas;
+
+    return geradas.length > 1
+        ? `✅ ${geradas.length} propostas suas foram geradas no Zoho`
+        : `✅ Sua proposta da ${primeira.cliente} foi gerada por ${primeira.gerada_por || "?"}` +
+          (primeira.numero_zoho ? ` (Nº ${primeira.numero_zoho})` : "");
+}
+
+
+function textoMinhasCorrigidas(corrigidas){
+
+    const [primeira] = corrigidas;
+
+    if(corrigidas.length > 1) return `✏️ ${corrigidas.length} propostas suas foram corrigidas na fila`;
+
+    const itens = itensCorrecaoMinha(primeira);
+
+    return `✏️ Sua proposta da ${primeira.cliente} foi corrigida por ${primeira.corrigida_por || "?"}` +
+        (itens.length ? `: ${itens.join(", ")}` : "");
+}
+
+
+// foi gerada ou corrigida desde a última carga: avisa (na primeira carga, não;
+// as duas coisas juntas saem no mesmo aviso)
+function avisarMinhasMudancas(){
+
+    const antes = estadoMinhasMandadas;
+
+    estadoMinhasMandadas = new Map(minhasMandadas.map(proposta => [
+        proposta.id,
+        { gerada: proposta.gerada_em || "", corrigida: proposta.corrigida_em || "" }
+    ]));
+
+    if(!antes) return;
+
+    const conhecidas = minhasMandadas.filter(proposta => antes.has(proposta.id));
+
+    const geradas = conhecidas.filter(proposta => proposta.gerada_em && !antes.get(proposta.id).gerada);
+
+    const corrigidas =
+        conhecidas.filter(proposta => proposta.corrigida_em && proposta.corrigida_em !== antes.get(proposta.id).corrigida);
+
+    const avisos = [
+        geradas.length ? textoMinhasGeradas(geradas) : "",
+        corrigidas.length ? textoMinhasCorrigidas(corrigidas) : ""
+    ].filter(Boolean);
+
+    if(avisos.length) mostrarToast(avisos.join(" · "));
+}
+
+
+// ✏️ corrigida na fila: por quem, quando, o que era antes e quais textos mudaram
+function correcaoMinhaMandada(proposta){
+
+    const { campos, textos } = correcaoMinha(proposta);
+
+    const bloco =
+        criar("div", "minha-corrigida", `✏️ Corrigida por ${proposta.corrigida_por || "?"} em ${dataHoraBR(proposta.corrigida_em)}`);
+
+    campos.forEach(([rotulo, antes, agora]) =>
+        bloco.appendChild(criar("div", "minha-correcao", `${rotulo}: ${antes || "(vazio)"} → ${agora || "(vazio)"}`)));
+
+    if(textos.length) bloco.appendChild(criar("div", "minha-correcao", `Textos corrigidos: ${textos.join(", ")}`));
+
+    return bloco;
 }
 
 
@@ -154,6 +228,8 @@ function itemMinhaMandada(proposta){
     topo.appendChild(abrir);
 
     item.append(topo, statusMinhaMandada(proposta));
+
+    if(proposta.corrigida_em) item.appendChild(correcaoMinhaMandada(proposta));
 
     return item;
 }

@@ -1,11 +1,14 @@
 // ======================================
 // GERAR NO ZOHO - INIT
 // ======================================
-// A primeira carga (depois de saber quem está logado, para o ✋ "Você está gerando") e o tempo real
-// da fila. Sempre o ÚLTIMO script da página. Quem não tem o acesso "gerar-propostas" já foi mandado
-// embora pelo auth-guard.js.
+// A primeira carga (depois de saber quem está logado, para o ✋ "Você está gerando"), o tempo real
+// da fila e o 🔔 do aviso sonoro. Sempre o ÚLTIMO script da página. Quem não tem o acesso
+// "gerar-propostas" já foi mandado embora pelo auth-guard.js.
 
 (async function init(){
+
+    // o 🔔 e o som destravado no primeiro clique (gerar-som.js)
+    prepararSomGerar();
 
     // "Carregando..."
     desenharPropostasGerar();

@@ -31,6 +31,12 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         const updates = () => pagina.evaluate(() => window.__updates);
         const [alfa, beta, gama, zeta] = [cartao(1), cartao(2), cartao(3), cartao(4)];
 
+        // 🔔 o aviso sonoro (as notas tocadas ficam em window.__notas)
+        const som = () => pagina.innerText("#btnSomGerar");
+        const notas = () => pagina.evaluate(() => window.__notas);
+        confere("🔔 antes de clicar na página: pede o clique (o navegador só deixa tocar depois) e a primeira carga não toca",
+            (await som()) === "🔔 Clique para ativar o som" && await pagina.locator("#btnSomGerar.som-travado-gerar").count() === 1 && (await notas()).length === 0, await som());
+
         confere("Para gerar: só as que faltam, a mais antiga primeiro", JSON.stringify(await clientes()) === JSON.stringify(["Construtora Alfa", "Beta Ltda", "Zeta"]), await clientes());
         confere("abas com quantas e o título com quantas faltam", JSON.stringify((await abas()).slice(0, 2)) === JSON.stringify(["Para gerar (3)", "Geradas (1)"]) && (await pagina.title()) === "(3) Gerar no Zoho", [await abas(), await pagina.title()]);
         confere("cartão: quem mandou, equipamento com tabela, valor e desconto", (await alfa.innerText()).includes("Mandada por ana@exemplo.com em 09/12/2026 09:00") && (await alfa.locator(".tabela-gerar tbody td").allInnerTexts()).join("|") === "WAE18|1|R$ 1.100,00|R$ 1.000,00|−9,09%", await alfa.locator(".tabela-gerar tbody td").allInnerTexts());
@@ -153,12 +159,21 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await pagina.click("#abaGerarPendentes");
 
         // proposta nova chegando
+        confere("🔔 depois do primeiro clique na página: som ligado", (await som()) === "🔔 Som ligado" && (await notas()).length === 0, await som());
         await pagina.evaluate(() => {
             window.__fila.push({ id: 9, criado_em: "2026-12-09T16:58:00Z", usuario_email: "bia@exemplo.com", cliente: "Delta Obras", cidade: "Itajaí", valor_total: 500, gerada_em: null, textos: {}, dados: {} });
             avisarPropostasGerarMudou();
         });
         await esperar(pagina, () => document.querySelectorAll(".cartao-gerar").length === 4);
         confere("proposta mandada chega na hora, com aviso", (await clientes()).at(-1) === "Delta Obras" && (await toast(pagina)) === "📝 Nova proposta para gerar: Delta Obras" && (await pagina.title()) === "(4) Gerar no Zoho", [await clientes(), await toast(pagina)]);
+        confere("e com o aviso sonoro (duas notas)", JSON.stringify(await notas()) === "[880,1320]", await notas());
+
+        // 🔔 desliga e liga
+        await pagina.click("#btnSomGerar");
+        await pagina.evaluate(() => tocarSomGerar());
+        confere("🔔 desliga: guardado no navegador e não toca mais", (await som()) === "🔕 Som desligado" && (await pagina.evaluate(() => localStorage.getItem("gerarSomDesligado"))) === "1" && (await notas()).length === 2, [await som(), await notas()]);
+        await pagina.click("#btnSomGerar");
+        confere("🔔 liga de novo e toca para ouvir como é", (await som()) === "🔔 Som ligado" && (await pagina.evaluate(() => localStorage.getItem("gerarSomDesligado"))) === null && (await notas()).length === 4, [await som(), await notas()]);
         const delta = cartao(9);
         confere("sem texto: 📋 desligado e um traço", await delta.locator(".texto-gerar button").first().isDisabled());
 

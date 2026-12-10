@@ -6,13 +6,23 @@
 // min, vermelha depois de 2 h), os tempos que se atualizam sozinhos a cada minuto e o 📄 Abrir na
 // tela de propostas (põe a tela guardada no 📤 Mandar para gerar no lugar da que está preenchida,
 // perguntando antes, e abre a propostas.html). A chave da tela guardada no navegador
-// (CHAVE_CACHE_PROPOSTA) fica aqui porque as duas páginas gravam nela.
+// (CHAVE_CACHE_PROPOSTA) fica aqui porque as duas páginas gravam nela, e os nomes dos textos da
+// proposta (TEXTOS_FILA) porque a fila mostra e as Minhas mandadas dizem quais foram corrigidos.
 //
 // O canal de avisos e a tabela ficam no helpers.js (o menu de todas as páginas
 // conta as pendentes).
 
 // a tela da proposta guardada no navegador (propostas-cache.js)
 const CHAVE_CACHE_PROPOSTA = "propostaCache";
+
+// os textos de cada proposta, na ordem do Zoho: [chave em textos, rótulo]
+const TEXTOS_FILA = [
+    ["oportunidade", "Oportunidade ZOHO"],
+    ["propostaZoho", "Proposta ZOHO"],
+    ["frete", "Frete"],
+    ["faturamento", "Faturamento"],
+    ["zap", "Proposta Zap"]
+];
 
 // a espera fica amarela e depois vermelha (em minutos)
 const ESPERA_ATENCAO_MIN = 30;

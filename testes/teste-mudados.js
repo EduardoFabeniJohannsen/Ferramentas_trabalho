@@ -29,7 +29,7 @@ confere("CSS da agenda (carregado pela agenda.html)", tem(escolhe("site/css/agen
 
 const erros = escolhe("site/js/admin/admin-erros.js");
 confere("assunto no nome: admin-erros.js chama teste-erros", tem(erros, "teste-erros.js", "teste-paginas.js"), erros);
-confere("assunto no nome: agenda-conflitos.js chama teste-conflitos", tem(escolhe("site/js/agenda/agenda-conflitos.js"), "teste-conflitos.js"));
+confere("assunto no nome: agenda-conflitos.js chama teste-conflitos", tem(escolhe("site/js/agenda/formulario/agenda-conflitos.js"), "teste-conflitos.js"));
 
 confere("admin.css: também a página que carrega ele (Propostas Zap)", tem(escolhe("site/css/admin.css"), "teste-propostas-copiadas.js"));
 

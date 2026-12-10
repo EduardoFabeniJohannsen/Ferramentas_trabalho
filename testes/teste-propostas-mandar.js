@@ -1,7 +1,8 @@
 // Tela de propostas e a fila "Gerar no Zoho" (propostas.html): o 📤 Mandar para gerar (o que pede, o que
 // grava, a tela inteira para o 📄 Abrir, mandar de novo, sem a tabela), o contador do link 📝 Gerar no
-// Zoho no menu e as 📤 Minhas mandadas (⏳ esperando, ✋ quem está gerando, ✅ gerada com o Nº, o
-// aviso na hora quando uma é gerada e o 📄 Abrir). E a volta: mandada daqui, o 📄 Abrir da fila
+// Zoho no menu e as 📤 Minhas mandadas (⏳ esperando, ✋ quem está gerando, ✅ gerada com o Nº, ✏️
+// corrigida na fila com o que era antes, o aviso na hora quando uma é gerada ou corrigida e o 📄
+// Abrir). E a volta: mandada daqui, o 📄 Abrir da fila
 // (gerar-propostas.html) traz de novo para a tela. A fila em si fica em teste-gerar-propostas.js.
 // Banco simulado (apoio-gerar-propostas.js): nada aqui toca o Supabase de produção.
 const { iniciar, proposta, telaDe } = require("./apoio-gerar-propostas.js");
@@ -13,13 +14,16 @@ const FILA = [
     proposta(3, "Gama", "2026-12-08T10:00:00Z", { gerada_em: "2026-12-08T11:00:00Z", gerada_por: "bia@exemplo.com" })
 ];
 
-// as minhas (u1): esperando, sendo gerada pela Bia, gerada com o Nº e outra esperando
+// as minhas (u1): esperando, sendo gerada pela Bia, corrigida e gerada com o Nº e outra esperando
 const minha = (id, cliente, criado, extra = {}) => proposta(id, cliente, criado, { usuario_id: "u1", usuario_email: "eu@t", ...extra });
 
 const MINHAS = [
     minha(11, "Obra Um", "2026-12-09T16:20:00Z", { dados: { tela: telaDe("Obra Um") } }),
     minha(12, "Obra Dois", "2026-12-09T16:50:00Z", { gerando_em: "2026-12-09T16:50:00Z", gerando_por: "bia@exemplo.com" }),
-    minha(13, "Obra Três", "2026-12-08T15:00:00Z", { gerada_em: "2026-12-08T16:00:00Z", gerada_por: "bia@exemplo.com", numero_zoho: "PZ-7", dados: { tela: telaDe("Obra Três") } }),
+    minha(13, "Obra Três", "2026-12-08T15:00:00Z", {
+        gerada_em: "2026-12-08T16:00:00Z", gerada_por: "bia@exemplo.com", numero_zoho: "PZ-7", dados: { tela: telaDe("Obra Três") },
+        corrigida_em: "2026-12-08T15:30:00Z", corrigida_por: "bia@exemplo.com", correcao: { cliente: "Obra 3", textos: ["zap"] }
+    }),
     minha(14, "Obra Quatro", "2026-12-09T16:40:00Z")
 ];
 
@@ -36,6 +40,10 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         item.querySelector(".minha-status").childNodes[0].textContent,
         item.querySelector(".minha-numero")?.childNodes[0].textContent || ""
     ]));
+
+    // ✏️ corrigida: o título e as linhas de cada uma das Minhas mandadas ([] na que não foi corrigida)
+    const corrigidas = (pagina) => pagina.$$eval("#listaMinhasMandadas .minha-mandada", l => l.map(item =>
+        [...item.querySelectorAll(".minha-corrigida, .minha-correcao")].map(linha => linha.childNodes[0].textContent)));
 
     let filaDepoisDeMandar = [];
 
@@ -181,6 +189,10 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
             ["Obra Um", "⏳ Esperando · há 40 min", ""],
             ["Obra Três", "✅ Gerada por bia@exemplo.com", "Nº no Zoho: PZ-7"]
         ]), lista);
+        const correcoes = await corrigidas(pagina);
+        confere("✏️ corrigida na fila: por quem, quando, o cliente de antes e os textos (sem aviso ao abrir)", JSON.stringify(correcoes) === JSON.stringify([[], [], [], [
+            "✏️ Corrigida por bia@exemplo.com em 08/12/2026 12:30", "Cliente: Obra 3 → Obra Três", "Textos corrigidos: Proposta Zap"
+        ]]) && !(await toast(pagina)).includes("corrigida"), [correcoes, await toast(pagina)]);
         confere("lê pelo login (usuario_id), não a fila inteira", (await pagina.evaluate(() => window.__consultas)).some(filtros => JSON.stringify(filtros) === JSON.stringify([["usuario_id", "u1"]])));
         confere("o resumo diz quantas estão esperando", (await pagina.innerText("#resumoMinhasMandadas")) === "📤 Minhas mandadas (3 esperando)", await pagina.innerText("#resumoMinhasMandadas"));
         confere("esperando há mais de 30 min: amarela", await pagina.evaluate(() => [...document.querySelectorAll(".minha-status")].map(status => status.classList.contains("espera-atencao")).join()) === "false,false,true,false");
@@ -189,7 +201,7 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         confere("📋 copia o Nº do Zoho", (await pagina.evaluate(() => window.__copiado)) === "PZ-7" && (await toast(pagina)) === "Copiado: Nº do Zoho", await pagina.evaluate(() => window.__copiado));
         await pagina.locator("#minhasMandadas").screenshot({ path: captura("propostas-minhas-mandadas.png") });
 
-        // alguém mexe na fila: só a que foi gerada avisa
+        // alguém mexe na fila: só a que foi gerada ou corrigida avisa
         const mudarNaFila = (id, valores) => pagina.evaluate(([id, valores]) => {
             document.getElementById("toast").innerText = "";
             Object.assign(window.__fila.find(item => item.id === id), valores);
@@ -202,6 +214,14 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await mudarNaFila(11, { gerada_em: "2026-12-09T17:00:00Z", gerada_por: "bia@exemplo.com", numero_zoho: "PZ-8", gerando_em: null, gerando_por: null });
         await esperar(pagina, () => document.getElementById("toast").innerText !== "");
         confere("gerada: avisa na hora quem gerou e o Nº", (await toast(pagina)) === "✅ Sua proposta da Obra Um foi gerada por bia@exemplo.com (Nº PZ-8)" && JSON.stringify((await minhas(pagina))[2]) === JSON.stringify(["Obra Um", "✅ Gerada por bia@exemplo.com", "Nº no Zoho: PZ-8"]) && (await pagina.innerText("#resumoMinhasMandadas")) === "📤 Minhas mandadas (2 esperando)", [await toast(pagina), await minhas(pagina)]);
+        await mudarNaFila(14, {
+            cliente: "Obra 4 Ltda", dados: { ...MINHAS[3].dados, contato: "João" }, corrigida_em: "2026-12-09T17:00:00Z", corrigida_por: "bia@exemplo.com",
+            correcao: { cliente: "Obra Quatro", contato: "", textos: ["frete"] }
+        });
+        await esperar(pagina, () => document.getElementById("toast").innerText !== "");
+        confere("corrigida: avisa na hora quem corrigiu e o quê, e mostra o que era antes", (await toast(pagina)) === "✏️ Sua proposta da Obra 4 Ltda foi corrigida por bia@exemplo.com: cliente, nome da pessoa, Frete" && JSON.stringify((await corrigidas(pagina))[1]) === JSON.stringify([
+            "✏️ Corrigida por bia@exemplo.com em 09/12/2026 14:00", "Cliente: Obra Quatro → Obra 4 Ltda", "Nome da pessoa: (vazio) → João", "Textos corrigidos: Frete"
+        ]), [await toast(pagina), await corrigidas(pagina)]);
         await pagina.evaluate(() => {
             document.getElementById("toast").innerText = "";
             window.__fila.filter(item => item.id === 12 || item.id === 14).forEach(item => Object.assign(item, { gerada_em: "2026-12-09T17:00:00Z", gerada_por: "eu@t", gerando_em: null }));

@@ -34,6 +34,21 @@
     background:#334155;
 }
 
+/* 🔔 o aviso sonoro de proposta nova (gerar-som.js): desligado fica apagado;
+   esperando o clique que o navegador pede, fica amarelo */
+.abas-gerar .btn-som-gerar{
+    background:#334155;
+}
+
+.abas-gerar .btn-som-gerar.som-desligado-gerar{
+    color:#94a3b8;
+}
+
+.abas-gerar .btn-som-gerar.som-travado-gerar{
+    background:#854d0e;
+    color:#fef3c7;
+}
+
 /* busca (só nas Geradas) */
 .busca-gerar{
     display:flex;

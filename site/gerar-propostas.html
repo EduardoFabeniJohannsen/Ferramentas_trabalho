@@ -51,8 +51,9 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
             sua. Depois de gerar no Zoho, ponha o Nº da proposta (opcional) e clique em
             ✅ Gerada: quem mandou fica sabendo na hora, e a proposta vai para Geradas
             (últimos 30 dias), de onde dá para voltar. Nome ou texto errado? ✏️ Editar corrige
-            aqui mesmo. 📄 Abrir leva a proposta para a tela de Propostas, para refazer as contas.
-            🗑️ Excluir apaga de vez.
+            aqui mesmo, e quem mandou vê o que foi corrigido. 📄 Abrir leva a proposta para a tela
+            de Propostas, para refazer as contas. 🗑️ Excluir apaga de vez. Chegou proposta nova,
+            toca um aviso (🔔 liga e desliga).
         </p>
 
         <!-- abas (gerar-lista.js) -->
@@ -68,6 +69,11 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
 
             <button type="button" class="btn-atualizar-gerar" data-clique="carregarPropostasGerar">
                 ↻ Atualizar
+            </button>
+
+            <!-- o aviso sonoro de proposta nova (gerar-som.js): o texto sai de lá -->
+            <button type="button" id="btnSomGerar" class="btn-som-gerar" data-clique="alternarSomGerar">
+                🔔 Som
             </button>
 
         </div>
@@ -110,6 +116,7 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
 <script src="js/gerar-propostas/gerar-editar.js" defer></script>
 <script src="js/gerar-propostas/gerar-acoes.js" defer></script>
 <script src="js/gerar-propostas/gerar-lista.js" defer></script>
+<script src="js/gerar-propostas/gerar-som.js" defer></script>
 <script src="js/gerar-propostas/gerar-init.js" defer></script>
 
 </body>

@@ -220,7 +220,7 @@ details.modelo-linha[open] > summary{
 }
 .barra-busca input{
     margin:0;
-    max-width:360px;
+    max-width:460px;
 }
 .card-status.busca{
     border-left-color:#3b82f6;
@@ -259,4 +259,58 @@ details.modelo-linha[open] > summary{
 .lista-busca .cli,
 .lista-busca .ret{
     flex-basis:100%;
+}
+
+/* ===== Folder das plataformas e ficha do patrimônio ===== */
+.folder-atualizado{
+    margin:8px 0 0;
+    font-size:13px;
+}
+.faixa-previa-folder{
+    background:#164e63;
+    color:#cffafe;
+}
+.detalhes-previa-folder{
+    flex-basis:100%;
+    font-size:13px;
+}
+.detalhes-previa-folder ul{
+    margin:4px 0 8px;
+    padding-left:18px;
+}
+.card-status.ficha{
+    border-left-color:#22d3ee;
+}
+.ficha-maquina{
+    margin:0 0 4px;
+    font-size:14px;
+    font-weight:bold;
+}
+.ficha-local{
+    margin:0 0 10px;
+    color:#94a3b8;
+    font-size:13px;
+}
+.ficha-medidas{
+    display:grid;
+    grid-template-columns:max-content 1fr;
+    gap:4px 14px;
+    margin:0 0 10px;
+    font-size:14px;
+}
+.ficha-medidas dt{
+    color:#94a3b8;
+}
+.ficha-medidas dd{
+    margin:0;
+    color:#e5e7eb;
+    font-weight:bold;
+}
+.ficha-origem{
+    margin:0 0 10px;
+    color:#64748b;
+    font-size:12px;
+}
+.btn-copiar-ficha{
+    margin:0;
 }

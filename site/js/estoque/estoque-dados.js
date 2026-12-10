@@ -38,6 +38,9 @@ async function carregarResumoPublicado(silencioso){
 
     resumoPublicado = data;
 
+    // a ficha do patrimônio procura também nas outras filiais (a desta guardada para quando trocar)
+    estoqueDasFiliais[filial] = data?.dados || null;
+
     // não troca a tela se tem uma prévia aberta
     if(!previaAtual) mostrarPublicado();
 }

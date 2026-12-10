@@ -52,7 +52,7 @@ const contarLinhasCodigo = (texto) => {
 
 const lerScripts = (raiz) =>
     fs.readdirSync(path.join(raiz, "js"), { recursive: true })
-        // js/vendor/: bibliotecas de terceiros (Supabase, SheetJS), não entram no mapa
+        // js/vendor/: bibliotecas de terceiros (Supabase, SheetJS, pdf.js), não entram no mapa
         .filter(nome => nome.endsWith(".js") && !nome.split(/[\\/]/).includes("vendor"))
         .map(nome => {
             const texto = fs.readFileSync(path.join(raiz, "js", nome), "utf8");

@@ -1,5 +1,5 @@
 // Fila "Gerar no Zoho" (gerar-propostas.html): cartões, ⏳ há quanto tempo espera (e a cor), ✋ Estou
-// gerando (Soltar, Assumir), 📋 Copiar, o Nº do Zoho no ✅ Gerada (e guardado enquanto recarrega), ✏️
+// gerando (Soltar, Assumir), 📋 Copiar (e o desconto e a locação complementar no formato do Zoho), o Nº do Zoho no ✅ Gerada (e guardado enquanto recarrega), ✏️
 // Nº depois, ↩️ Voltar, a busca nas Geradas, proposta nova chegando na hora, 🗑️ Excluir, 📄 Abrir na
 // tela de propostas, ✏️ Editar (corrigir o cliente e os textos), antes do SQL das colunas novas e do
 // ✏️, sem a tabela e celular. O lado da tela de
@@ -9,7 +9,7 @@ const { iniciar, proposta, telaDe, semColunasNovas } = require("./apoio-gerar-pr
 
 // agora = 09/12/2026 14:00 (17:00Z)
 const FILA = [
-    proposta(2, "Beta Ltda", "2026-12-09T16:15:00Z", { dados: { dias: 28, multiplicador: 3, frete: 300, freteBonificado: "entrega", cidadeSaida: "Joinville", configuracoes: { locacaoComplementar: true, bitributacao: true }, equipamentos: [{ modelo: "WTE12", quantidade: 2, valorTabela: 1000, valorFinal: 1050 }] } }),
+    proposta(2, "Beta Ltda", "2026-12-09T16:15:00Z", { dados: { dias: 28, multiplicador: 3, frete: 300, freteBonificado: "entrega", cidadeSaida: "Joinville", configuracoes: { locacaoComplementar: true, bitributacao: true }, equipamentos: [{ modelo: "WTE12", quantidade: 2, valorTabela: 1000, valorFinal: 1050 }], valorComplementar: 360 } }),
     proposta(1, "Construtora Alfa", "2026-12-09T12:00:00Z"),
     proposta(3, "Gama", "2026-12-08T10:00:00Z", { cidade: "Itajaí", gerada_em: "2026-12-08T11:00:00Z", gerada_por: "bia@exemplo.com", numero_zoho: "PZ-0099" }),
     proposta(4, "Zeta", "2026-12-09T16:50:00Z", { gerando_em: "2026-12-09T16:55:00Z", gerando_por: "bia@exemplo.com" })
@@ -49,7 +49,7 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
 
         // 📋 Copiar
         const rotulos = await alfa.locator(".texto-gerar .rotulo-gerar").allTextContents();
-        confere("os textos na ordem do Zoho, a Proposta Zap fechada", JSON.stringify(rotulos) === JSON.stringify(["Nome da pessoa", "Oportunidade ZOHO", "Proposta ZOHO", "Frete", "Faturamento", "Proposta Zap"]) && !(await alfa.locator(".zap-gerar pre").isVisible()), rotulos);
+        confere("os textos na ordem do Zoho, a Proposta Zap fechada", JSON.stringify(rotulos) === JSON.stringify(["Nome da pessoa", "Oportunidade ZOHO", "Proposta ZOHO", "Desconto WAE18", "Frete", "Faturamento", "Proposta Zap"]) && !(await alfa.locator(".zap-gerar pre").isVisible()), rotulos);
         confere("observação em destaque, antes dos equipamentos; sem ela, nada", (await alfa.locator(".observacao-gerar").innerText()) === "📝 Cliente quer para segunda.\nLigar antes." && await alfa.evaluate(c => c.querySelector(".observacao-gerar").compareDocumentPosition(c.querySelector(".tabela-gerar")) === Node.DOCUMENT_POSITION_FOLLOWING) && (await beta.locator(".observacao-gerar").count()) === 0 && (await beta.locator(".rotulo-gerar", { hasText: "Nome da pessoa" }).count()) === 0, await alfa.locator(".observacao-gerar").innerText());
         await alfa.locator(".texto-gerar", { hasText: "Nome da pessoa" }).locator("button").click();
         await pagina.waitForTimeout(60);
@@ -57,6 +57,21 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await alfa.locator(".texto-gerar", { hasText: "Oportunidade ZOHO" }).locator("button").click();
         await pagina.waitForTimeout(60);
         confere("📋 copia a Oportunidade ZOHO", (await pagina.evaluate(() => window.__copiado)) === "CONSTRUTORA ALFA_09/12/2026" && (await toast(pagina)) === "Copiado: Oportunidade ZOHO", await pagina.evaluate(() => window.__copiado));
+
+        // os valores dos itens no formato do Zoho (os mesmos 📋 do Resumo da proposta): [rótulo, valor]
+        const valoresZoho = (cartaoDe) => cartaoDe.locator(".texto-gerar").evaluateAll(l => l
+            .map(linha => [linha.querySelector(".rotulo-gerar").textContent, linha.querySelector("pre").textContent])
+            .filter(([rotulo]) => /^(Desconto|Acréscimo|Locação complementar)/.test(rotulo)));
+        confere("desconto no formato do Zoho (1 máquina, 1 período: o da linha)", JSON.stringify(await valoresZoho(alfa)) === JSON.stringify([["Desconto WAE18", "100.00"]]), await valoresZoho(alfa));
+        confere("acréscimo com menos, de 1 período e por máquina, e a locação complementar", JSON.stringify(await valoresZoho(beta)) === JSON.stringify([
+            ["Acréscimo WTE12 (1 período, por máquina)", "-25.00"], ["Locação complementar", "360.00"]
+        ]), await valoresZoho(beta));
+        await beta.locator(".texto-gerar", { hasText: "Locação complementar" }).locator("button").click();
+        await pagina.waitForTimeout(60);
+        confere("📋 copia a locação complementar", (await pagina.evaluate(() => window.__copiado)) === "360.00" && (await toast(pagina)) === "Copiado: Locação complementar", await pagina.evaluate(() => window.__copiado));
+        await beta.locator(".texto-gerar", { hasText: "Acréscimo WTE12" }).locator("button").click();
+        await pagina.waitForTimeout(60);
+        confere("📋 copia o acréscimo (no Zoho, desconto negativo)", (await pagina.evaluate(() => window.__copiado)) === "-25.00", await pagina.evaluate(() => window.__copiado));
         await alfa.locator(".zap-gerar summary").click();
         await alfa.locator(".zap-gerar button").click();
         await pagina.waitForTimeout(60);

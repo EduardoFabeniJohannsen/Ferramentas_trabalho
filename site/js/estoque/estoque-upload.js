@@ -109,6 +109,8 @@ async function publicarResumo(){
 
         resumoPublicado = data;
 
+        estoqueDasFiliais[filial] = data.dados;
+
         mostrarPublicado();
 
         mostrarToast(`Resumo publicado (${FILIAIS[filial].nome})`);

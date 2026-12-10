@@ -190,6 +190,18 @@ const confere = (nome, ok, extra) => {
     }).map(([script]) => script);
     confere("cada script está na pasta certa", foraDoLugar.length === 0, foraDoLugar.length ? foraDoLugar : undefined);
 
+    // js/agenda/ é dividida por assunto: na raiz ficam só os de base, que as subpastas usam.
+    // Script novo da agenda vai para a subpasta do assunto (regra no CLAUDE.md)
+    const BASE_AGENDA = ["agenda-carregamento.js", "agenda-config.js", "agenda-init.js", "agenda-patrimonio.js", "agenda-tema.js", "agenda-utils.js"];
+    const itensAgenda = fs.readdirSync(path.join(raiz, "js", "agenda"), { withFileTypes: true });
+    const soltosAgenda = itensAgenda.filter(item => item.isFile() && !BASE_AGENDA.includes(item.name)).map(item => "js/agenda/" + item.name);
+    confere("js/agenda/: na raiz só os de base (script novo vai para a subpasta do assunto)", soltosAgenda.length === 0, soltosAgenda.length ? soltosAgenda : undefined);
+
+    // e cada subpasta explicada no ARQUIVOS.md (a frase das pastas é escrita à mão)
+    const textoMapa = fs.readFileSync(path.resolve(__dirname, "..", "ARQUIVOS.md"), "utf8");
+    const pastasSemExplicacao = itensAgenda.filter(item => item.isDirectory() && !textoMapa.includes("`" + item.name + "/`")).map(item => item.name);
+    confere("js/agenda/: cada subpasta explicada no ARQUIVOS.md", pastasSemExplicacao.length === 0, pastasSemExplicacao.length ? pastasSemExplicacao : undefined);
+
     const navegador = await chromium.launch({ channel: "chrome", headless: true });
 
     const novoContexto = async (usuario) => {

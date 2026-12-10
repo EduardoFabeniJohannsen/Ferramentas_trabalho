@@ -113,7 +113,9 @@ servidor.listen(0, "127.0.0.1", async () => {
     const versaoDa = async (p) => { for(let i = 0; i < 30; i++){ try{ return await p.evaluate(() => VERSAO_SISTEMA); }catch(e){ await p.waitForTimeout(100); } } return null; };
     const marcaDa = async (p) => { for(let i = 0; i < 30; i++){ try{ return await p.evaluate(() => window.__marca); }catch(e){ await p.waitForTimeout(100); } } return null; };
     const verificar = (p) => p.evaluate(() => verificarVersaoSistema()).catch(() => {});
-    const esperarVersao = async (p, v, ms = 6000) => {
+    // até 15 s: com todos os testes rodando juntos, a página demora mais para recarregar
+    // (atualizou, segue na hora; o limite só pesa quando falha)
+    const esperarVersao = async (p, v, ms = 15000) => {
         const fim = Date.now() + ms;
         while(Date.now() < fim){ try{ if(await p.evaluate(() => VERSAO_SISTEMA) === v){ await p.waitForLoadState("networkidle"); return true; } }catch(e){} await new Promise(r => setTimeout(r, 100)); }
         return false;

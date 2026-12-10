@@ -31,7 +31,7 @@ const carregarFuncao = (arquivo, nome) => {
     vm.runInContext(texto.slice(inicio, fim), ctx);
 };
 
-carregarFuncao("agenda/agenda-filtro-datas.js", "semAcentoMinusculo");
+carregarFuncao("agenda/filtros/agenda-filtro-datas.js", "semAcentoMinusculo");
 carregarFuncao("agenda/mensagens/agenda-zap.js", "textoPeriodoReferencia");
 carregarFuncao("estoque/estoque-parser.js", "normalizarTexto");
 carregarFuncao("leads/leads-contato.js", "semAcentoLeads");

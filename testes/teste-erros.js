@@ -452,7 +452,7 @@ const confere = (nome, ok, extra) => {
     // o navegador mostra a página enquanto baixa os primeiros scripts; o acoes.js
     // já escuta os cliques, mas a função vem num script que ainda não chegou
     {
-        const segurado = "/js/agenda/agenda-filtros.js";
+        const segurado = "/js/agenda/filtros/agenda-filtros.js";
         const { contexto, pagina, servidor, errosPagina } = await abrir("agenda.html", { segurar: [segurado] });
 
         await pagina.waitForFunction(() => typeof enviarErrosPendentes === "function" && !!document.querySelector('[data-clique="definirModo"][data-arg="expedicao"]'));

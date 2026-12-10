@@ -88,19 +88,34 @@ CONTAINER
                     class="oculto"
                 >
 
+                <button type="button" id="btnEnviarFolder" data-clique="escolherFolder">
+                    📄 Atualizar folder
+                </button>
+
+                <input
+                    type="file"
+                    id="arquivoFolder"
+                    accept=".pdf,application/pdf"
+                    class="oculto"
+                    data-mudanca="lerArquivoFolder"
+                >
+
                 <span class="dica">
-                    Suba o Excel bruto do estoque. Você confere a prévia antes de publicar.
+                    Suba o Excel bruto do estoque ou o PDF do folder das plataformas. Você confere a prévia antes de publicar.
                 </span>
 
             </div>
+
+            <p class="estoque-atualizado folder-atualizado" id="folderAtualizado"></p>
 
             <div class="barra-busca">
 
                 <input
                     type="text"
                     id="buscaModelo"
-                    placeholder="🔍 Buscar modelo (ex: WAD26)"
+                    placeholder="🔍 Buscar modelo ou patrimônio (ex: WAD26 ou WTE14046)"
                     autocomplete="off"
+                    data-entrada="buscarNoEstoque"
                 >
 
             </div>
@@ -132,6 +147,31 @@ CONTAINER
 
         </div>
 
+        <div class="faixa-previa faixa-previa-folder oculto" id="faixaPreviaFolder">
+
+            <span id="textoPreviaFolder"></span>
+
+            <button
+                type="button"
+                class="btn-publicar"
+                id="btnPublicarFolder"
+                data-clique="publicarFolder"
+            >
+                ✅ Publicar folder
+            </button>
+
+            <button
+                type="button"
+                class="btn-cancelar"
+                data-clique="cancelarPreviaFolder"
+            >
+                Cancelar
+            </button>
+
+            <div class="detalhes-previa-folder" id="detalhesPreviaFolder"></div>
+
+        </div>
+
         <div class="grade-estoque" id="resumoEstoque"></div>
 
     </div>
@@ -160,6 +200,10 @@ CONTAINER
 <script src="js/estoque/estoque-grupos.js" defer></script>
 <script src="js/estoque/estoque-render.js" defer></script>
 <script src="js/estoque/estoque-busca.js" defer></script>
+<script src="js/estoque/estoque-folder-leitura.js" defer></script>
+<script src="js/estoque/estoque-folder-pdf.js" defer></script>
+<script src="js/estoque/estoque-ficha.js" defer></script>
+<script src="js/estoque/estoque-folder.js" defer></script>
 <script src="js/estoque/estoque-dados.js" defer></script>
 <script src="js/estoque/estoque-upload.js" defer></script>
 <script src="js/estoque/estoque-init.js" defer></script>

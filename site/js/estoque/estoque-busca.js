@@ -1,7 +1,8 @@
 // ======================================
 // ESTOQUE - BUSCA POR MODELO
 // ======================================
-// Barra de pesquisa: mostra só o modelo digitado, num card.
+// Barra de pesquisa: mostra só o modelo digitado, num card; um patrimônio mostra a ficha dele
+// (estoque-ficha.js). Redesenha enquanto digita (buscarNoEstoque).
 // (Usa compararMaquinas, escaparHtml e STATUS_COM_PREVISAO do estoque-render.js.)
 
 // ======================================
@@ -98,6 +99,10 @@ function htmlCardBusca(modelo, dados){
 
 
 function htmlBusca(dados, busca){
+
+    const ficha = htmlFichaDaBusca(busca);
+
+    if(ficha) return ficha;
 
     const modelos = modelosDaBusca(dados, busca);
 

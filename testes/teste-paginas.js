@@ -162,6 +162,15 @@ const confere = (nome, ok, extra) => {
         confere(`${arquivo}: nenhum script de fora (CDN)`, scripts.every(atributos => /\bsrc="js\//.test(atributos)), scripts.filter(atributos => !/\bsrc="js\//.test(atributos)));
     }
 
+    // biblioteca de js/vendor/ que um script do site só baixa quando precisa (o leitor de PDF do
+    // folder, no estoque): conta como usada pelas páginas desse script
+    for(const [script, paginas] of Object.entries(paginasDoScript)){
+        if(script.startsWith("js/vendor/")) continue;
+        for(const achou of fs.readFileSync(path.join(raiz, script), "utf8").matchAll(/"(js\/vendor\/[^"]+\.js)"/g)){
+            (paginasDoScript[achou[1]] = paginasDoScript[achou[1]] || []).push(...paginas);
+        }
+    }
+
     // a biblioteca do Supabase fica no site: tem que ser a do pacote (mesma versão do package.json)
     const pacote = path.resolve(__dirname, "..", "node_modules", "@supabase", "supabase-js");
     const versaoPacote = require(path.join(pacote, "package.json")).version;

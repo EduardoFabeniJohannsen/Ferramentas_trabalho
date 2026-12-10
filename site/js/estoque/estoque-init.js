@@ -62,15 +62,23 @@
 
     await carregarResumoPublicado(false);
 
-    // ao voltar pra aba, puxa o resumo mais novo de quem publicou
+    // para a ficha do patrimônio: o estoque das outras filiais e as medidas do folder
+    carregarEstoqueDasFiliais();
+
+    carregarFolderPublicado();
+
+    // ao voltar pra aba, puxa o resumo (e o folder) mais novo de quem publicou
     document.addEventListener(
         "visibilitychange",
         () => {
 
-            if(!document.hidden && !previaAtual){
+            if(document.hidden) return;
 
-                carregarResumoPublicado(true);
-            }
+            if(!previaAtual) carregarResumoPublicado(true);
+
+            carregarEstoqueDasFiliais();
+
+            carregarFolderPublicado();
         }
     );
 

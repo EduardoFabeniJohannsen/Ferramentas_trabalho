@@ -151,6 +151,9 @@
     // cliente: sugere os anteriores e puxa endereço, contato e e-mails
     ligarSugestoesClientes();
 
+    // frete: o último usado para o local do cliente (agenda-frete-local.js)
+    ligarSugestaoFrete();
+
     // período: sugestões enquanto digita e formato certo ao sair do campo
     $("agPeriodo").addEventListener("input", atualizarSugestoesPeriodo);
 

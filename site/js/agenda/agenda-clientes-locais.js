@@ -104,6 +104,9 @@ function rotuloLocal(local){
 // endereço)
 function desenharLocaisCliente(){
 
+    // o frete sugerido pelo local também muda com o cliente e o tipo (agenda-frete-local.js)
+    atualizarSugestaoFrete();
+
     const cliente = clienteDoFormulario();
 
     const lados = ladosLocalCliente();
@@ -195,6 +198,8 @@ function usarLocalCliente(local, lado){
     marcarLocalAtivo();
 
     atualizarRetirada();
+
+    atualizarSugestaoFrete();
 
     agendarRascunho();
 }

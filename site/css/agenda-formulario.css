@@ -152,6 +152,20 @@
 #textoFreteTroca{
     margin:0 0 8px;
 }
+/* o último frete para o local do cliente, com o "Usar" (agenda-frete-local.js) */
+.dica-frete-local{
+    margin:-4px 0 8px;
+    font-size:12px;
+    color:#94a3b8;
+}
+.dica-frete-local[hidden]{
+    display:none;
+}
+.dica-frete-local .btn-usar-frete{
+    margin:0 0 0 8px;
+    padding:2px 10px;
+    font-size:12px;
+}
 
 /* ===== Etapas do formulário (demanda → local → faturamento) ===== */
 .etapa{

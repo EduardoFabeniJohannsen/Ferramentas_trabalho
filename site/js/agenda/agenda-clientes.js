@@ -6,7 +6,8 @@
 // agenda-offline-dados.js). Escolhido um cliente, puxa os e-mails, o pagamento (em entrega) e, com
 // um local só, o local (na transferência entre obras, no local de coleta). Busca a coluna
 // contato_origem junto; sem ela no banco (SQL não aplicado), busca sem. Os locais e os botões ficam
-// em agenda-clientes-locais.js.
+// em agenda-clientes-locais.js; o frete sugerido pelo local, em agenda-frete-local.js (por isso o
+// histórico traz também o status, o frete e a transportadora).
 //
 // Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos
 // anteriores (inclusive os de antes dos 30 dias da agenda, buscados uma vez).
@@ -24,11 +25,13 @@ const LIMITE_HISTORICO_CLIENTES = 3000;
 // depois disso, abrir o formulário busca de novo
 const VALIDADE_HISTORICO_CLIENTES_MS = 10 * 60 * 1000;
 
+// status, frete e transportadora: o frete sugerido pelo local (agenda-frete-local.js)
 const COLUNAS_HISTORICO_CLIENTES = [
-    "id", "data", "tipo", "cliente",
+    "id", "data", "tipo", "status", "cliente",
     "origem_nome", "origem_endereco", "link_origem",
     "destino_nome", "destino_endereco", "link_destino",
-    "contato", "emails", "forma_pagamento", "prazos_pagamento"
+    "contato", "emails", "forma_pagamento", "prazos_pagamento",
+    "frete", "transportadora"
 ].join(", ");
 
 // transferência entre obras: o contato do local de coleta (sem a coluna no

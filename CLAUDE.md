@@ -5,6 +5,7 @@ Antes de mexer, leia o `ARQUIVOS.md`: o que cada arquivo faz, a ordem dos script
 ## Regras do projeto
 
 - Site estático (GitHub Pages, pasta `site/`), sem build e sem módulos. Os scripts são `defer` e globais, na ordem do `.html`, e o `*-init.js` é sempre o último. Script novo entra no `.html` na ordem certa.
+- Script novo da agenda vai para a subpasta do assunto em `site/js/agenda/`: `tipos/`, `mensagens/`, `offline/`, `dados/`, `filtros/`, `tabela/`, `paineis/` ou `formulario/` (o que cada uma guarda está na frase das pastas do `ARQUIVOS.md`). Na raiz ficam só os 6 de base (config, utils, patrimonio, carregamento, tema e init), e o `teste-paginas.js` acusa arquivo solto ali. Assunto novo: crie a subpasta e explique-a nessa frase (o teste também confere).
 - CSP: nada de `onclick` nem `<script>` com código dentro. Use `data-clique`, `data-mudanca` e `data-entrada` (`acoes.js`).
 - Uma ligação feita ao carregar o script (IIFE) não pode citar direto uma função de script que carrega depois. Use `() => funcao()`.
 - O repositório é público, então o SQL nunca entra nele. O SQL vai para um arquivo fora do repositório e o usuário roda no SQL Editor do Supabase.

@@ -461,3 +461,13 @@
 .minha-status.espera-atrasada{
     color:#f87171;
 }
+/* ✏️ corrigida na fila: por quem, quando e o que mudou (propostas-minhas.js) */
+.minha-corrigida{
+    margin-top:4px;
+    color:#c4b5fd;
+}
+.minha-correcao{
+    margin-top:2px;
+    color:#e2e8f0;
+    overflow-wrap:anywhere;
+}

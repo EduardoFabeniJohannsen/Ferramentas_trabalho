@@ -33,6 +33,7 @@ const ERROS_IGNORADOS = /404|ERR_FAILED/;
 // (o erro que devolve), __semExcluir (sem a policy de excluir: não apaga e não dá erro),
 // __semColunasNovas (antes do SQL do Nº do Zoho e do ✋: gravar essas colunas dá erro) e
 // __semEditar (antes do SQL do ✏️ Editar: mudar cliente, textos ou dados dá erro de permissão).
+// O som (Web Audio) também é de mentira: cada nota tocada vai para window.__notas (a frequência).
 const clienteFalso = `
 window.supabase = { createClient(){
     window.__fila = window.__fila || [];
@@ -210,6 +211,18 @@ function iniciar(corpo){
                 Object.assign(window, extra);
                 window.__copiado = null;
                 Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (texto) => { window.__copiado = texto; } } });
+                // o som de mentira (gerar-som.js): cada nota tocada entra em __notas
+                window.__notas = [];
+                window.AudioContext = class {
+                    constructor(){ this.state = "running"; this.currentTime = 0; this.destination = {}; }
+                    resume(){ return Promise.resolve(); }
+                    createOscillator(){
+                        const nota = { type: "", frequency: { setValueAtTime: (valor) => { nota.hz = valor; } }, connect: (no) => no, stop(){} };
+                        nota.start = () => window.__notas.push(nota.hz);
+                        return nota;
+                    }
+                    createGain(){ return { gain: { setValueAtTime(){}, exponentialRampToValueAtTime(){} }, connect: (no) => no }; }
+                };
             }, [fila, extra]);
             const pagina = await contexto.newPage();
             const erros = [];

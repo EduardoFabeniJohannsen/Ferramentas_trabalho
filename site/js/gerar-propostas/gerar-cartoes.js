@@ -5,9 +5,10 @@
 // vermelho depois de 2 h), quem mandou e quando, quem está gerando (✋), quem gerou e quanto esperou,
 // a observação (em destaque), equipamentos (tabela, valor de 1 período e o desconto ou acréscimo),
 // período, frete, total e os textos com 📋 Copiar (Nº do Zoho, nome da pessoa, Oportunidade ZOHO,
-// Proposta ZOHO, frete, faturamento e a Proposta Zap, que abre no ▸ e continua aberta quando a lista
-// recarrega). Os botões ficam em gerar-acoes.js; com o ✏️ Editar aberto, o cartão mostra os campos de
-// gerar-editar.js no lugar dos textos. Dados vêm de fora: nada entra como HTML.
+// Proposta ZOHO, o desconto de cada equipamento e a locação complementar no formato do Zoho, frete,
+// faturamento e a Proposta Zap, que abre no ▸ e continua aberta quando a lista recarrega). Os botões
+// ficam em gerar-acoes.js; com o ✏️ Editar aberto, o cartão mostra os campos de gerar-editar.js no
+// lugar dos textos. Dados vêm de fora: nada entra como HTML.
 
 // os textos do cartão, na ordem do Zoho: [chave em textos, rótulo] (fila-propostas.js).
 // A Proposta Zap fica fora: ela abre no ▸ (zapCartaoGerar)
@@ -43,6 +44,42 @@ function descontoGerar(equipamento){
     if(Math.abs(percentual) < 0.005) return "sem desconto";
 
     return percentual > 0 ? `−${texto}%` : `+${texto}% (acréscimo)`;
+}
+
+
+// os valores dos itens no Zoho, no formato de lá ("840.00": sem o ponto do milhar e com ponto nos
+// centavos), os mesmos dos 📋 do Resumo da proposta (propostas-resumo.js): o desconto de cada
+// equipamento, de 1 período e por máquina (o acréscimo vai como desconto negativo), e a locação
+// complementar (o frete x 2, +20% com a bitributação), como saiu na Proposta Zap
+function valoresZohoGerar(dados){
+
+    const valores = (dados.equipamentos || []).map(equipamento => {
+
+        const tabela = Number(equipamento.valorTabela);
+
+        const final = Number(equipamento.valorFinal);
+
+        const quantidade = Math.max(1, Number(equipamento.quantidade) || 1);
+
+        // sem tabela ou "sem desconto" na tabela do cartão (descontoGerar): nada
+        if(!(tabela > 0) || !Number.isFinite(final) || Math.abs((tabela - final) / tabela * 100) < 0.005) return null;
+
+        const detalhes = [dados.multiplicador > 1 ? "1 período" : "", quantidade > 1 ? "por máquina" : ""].filter(Boolean);
+
+        return [
+            `${tabela > final ? "Desconto" : "Acréscimo"} ${equipamento.modelo}` + (detalhes.length ? ` (${detalhes.join(", ")})` : ""),
+            formatarNumeroPonto((tabela - final) / quantidade)
+        ];
+    }).filter(Boolean);
+
+    const complementar = Number(dados.valorComplementar);
+
+    if(dados.configuracoes?.locacaoComplementar && complementar > 0){
+
+        valores.push(["Locação complementar", formatarNumeroPonto(complementar)]);
+    }
+
+    return valores;
 }
 
 
@@ -226,6 +263,12 @@ function cartaoGerar(proposta){
     TEXTOS_GERAR.forEach(([chave, rotulo]) => {
 
         cartao.appendChild(linhaTextoGerar(rotulo, textos[chave]));
+
+        // os valores dos itens vêm depois da Proposta ZOHO, antes do frete e do faturamento
+        if(chave === "propostaZoho"){
+
+            valoresZohoGerar(dados).forEach(([rotuloValor, valor]) => cartao.appendChild(linhaTextoGerar(rotuloValor, valor)));
+        }
     });
 
     cartao.appendChild(zapCartaoGerar(proposta));

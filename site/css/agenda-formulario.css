@@ -166,6 +166,30 @@
     padding:2px 10px;
     font-size:12px;
 }
+/* o veículo do motorista carrega as máquinas? Uma linha por aviso (agenda-carga-veiculo.js) */
+.aviso-carga{
+    margin:-4px 0 8px;
+    font-size:12px;
+    color:#94a3b8;
+}
+.aviso-carga[hidden]{
+    display:none;
+}
+.aviso-carga span{
+    display:block;
+}
+.aviso-carga .carga-aviso{
+    color:#fbbf24;
+}
+.aviso-carga .carga-ok{
+    color:#86efac;
+}
+/* contrato BID: o que vai no Zap, embaixo da ficha de locação (agenda-ficha-locacao.js) */
+.dica-ficha{
+    margin:-4px 0 12px;
+    font-size:12px;
+    color:#94a3b8;
+}
 
 /* ===== Etapas do formulário (demanda → local → faturamento) ===== */
 .etapa{

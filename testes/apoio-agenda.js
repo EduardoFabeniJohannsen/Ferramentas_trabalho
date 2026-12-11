@@ -43,7 +43,8 @@ const captura = (nome) => path.join(saida, nome);
 
 // o supabase-js trocado por este: select devolve as linhas da tabela (a 2ª página vem
 // vazia), insert/update devolvem a linha gravada e guardam tudo em window.__gravados
-// ({ tabela, modo, dados }); o que o storage apaga vai para window.__removidos
+// ({ tabela, modo, dados }); o que o storage apaga vai para window.__removidos. Função do
+// banco (rpc) devolve tabelas["rpc:<nome>"] (sem ela, null)
 const clienteFalso = (tabelas) => `
 window.__gravados = [];
 window.__removidos = [];
@@ -75,7 +76,7 @@ window.supabase = { createClient(){
     };
     return {
         from: consulta,
-        rpc: async () => ({ data: null, error: null }),
+        rpc: async (nome) => ({ data: tabelas["rpc:" + nome] ?? null, error: null }),
         channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
         auth: {
             getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),

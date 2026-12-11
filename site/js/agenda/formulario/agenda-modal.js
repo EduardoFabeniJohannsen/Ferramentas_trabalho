@@ -64,12 +64,10 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     $("tituloModalAgenda").innerText =
         item ? "Editar agendamento" : "Novo agendamento";
 
+    // lista (outros contratos) vai em JSON; caixa de marcar, marcada ou não (agenda-form-campos.js)
     CAMPOS_AGENDA.forEach(([campo, idCampo]) => {
 
-        const valor = origem ? origem[campo] : "";
-
-        // lista (outros contratos) vai para o campo escondido em JSON
-        $(idCampo).value = Array.isArray(valor) ? (valor.length ? JSON.stringify(valor) : "") : (valor || "");
+        preencherCampoAgenda(idCampo, origem ? origem[campo] : "");
     });
 
     // troca de contrato: o Frete vira o da entrega (agenda-troca-contrato.js)
@@ -110,6 +108,9 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
 
     atualizarCamposTipo();
 
+    // contrato BID: a ficha de locação (agenda-ficha-locacao.js)
+    atualizarCamposFicha();
+
     // carrega em outro dia: marcado se já tem carregamento (agenda-carregamento.js)
     prepararCamposCarregamento();
 
@@ -119,6 +120,9 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     prepararSugestoesClientes();
 
     atualizarAvisoPatrimonio();
+
+    // o veículo do motorista carrega as máquinas? (agenda-carga-veiculo.js)
+    atualizarCargaVeiculo();
 
     // etapas recolhidas como o usuário deixou
     aplicarEtapasSalvas();

@@ -154,6 +154,12 @@
     // frete: o último usado para o local do cliente (agenda-frete-local.js)
     ligarSugestaoFrete();
 
+    // motorista: o veículo dele carrega as máquinas? (agenda-carga-veiculo.js)
+    ligarCargaVeiculo();
+
+    // contrato BID: a ficha de locação aparece e diz o que vai no Zap (agenda-ficha-locacao.js)
+    ligarFichaLocacao();
+
     // período: sugestões enquanto digita e formato certo ao sair do campo
     $("agPeriodo").addEventListener("input", atualizarSugestoesPeriodo);
 

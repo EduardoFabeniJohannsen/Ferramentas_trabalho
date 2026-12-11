@@ -6,7 +6,7 @@
 // excluir) e excluirAgendamento() (manda para a lixeira; o PDF do pedido fica até apagar de vez).
 // Sem internet: fica no aparelho e o aviso diz (textoSalvoOffline); anexar ou apagar o PDF do
 // pedido só com internet. Contato no local de coleta: só na transferência entre obras
-// (conferirContatoColeta).
+// (conferirContatoColeta). A ficha de locação só vale no contrato BID (conferirFichaLocacao).
 
 async function salvarAgendamento(){
 
@@ -14,15 +14,20 @@ async function salvarAgendamento(){
 
     const dados = {};
 
-    // contato e obs. para a entrega guardam as quebras de linha (CAMPOS_VARIAS_LINHAS)
+    // contato e obs. para a entrega guardam as quebras de linha (CAMPOS_VARIAS_LINHAS);
+    // caixa de marcar (o Contrato BID) vale true/false
     CAMPOS_AGENDA.forEach(([campo, idCampo]) => {
 
+        const valor = valorCampoAgenda(idCampo);
+
         dados[campo] =
-            CAMPOS_VARIAS_LINHAS.includes(campo)
-                ? textoVariasLinhas($(idCampo).value)
-                : $(idCampo).value
-                    .trim()
-                    .replace(/\s+/g, " ");
+            typeof valor === "boolean"
+                ? valor
+                : CAMPOS_VARIAS_LINHAS.includes(campo)
+                    ? textoVariasLinhas(valor)
+                    : valor
+                        .trim()
+                        .replace(/\s+/g, " ");
     });
 
     // plataforma e horário sempre em maiúsculas (como na planilha); no
@@ -132,6 +137,9 @@ async function salvarAgendamento(){
 
     // transferência entre obras: o contato no local de coleta (agenda-transferencia-obras.js)
     conferirContatoColeta(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
+
+    // contrato BID: a ficha de locação (agenda-ficha-locacao.js)
+    conferirFichaLocacao(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
     // troca de contrato: o frete da coleta soma no total (agenda-troca-contrato.js)
     const erroFreteTroca = conferirFreteTroca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);

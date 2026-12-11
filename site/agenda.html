@@ -93,7 +93,7 @@ CONTAINER
                     id="buscaAgenda"
                     placeholder="🔍 Pesquisar: endereço, cliente ou patrimônio"
                     autocomplete="off"
-                    title="Procura também nos agendamentos antigos. Pesquisando, os filtros de data e status ficam de lado."
+                    title="Procura também nos agendamentos antigos. Pesquisando, os filtros de data e status ficam de lado. Contrato BID: bid, o nº da ficha ou aguardando csc."
                 >
 
                 <button
@@ -573,7 +573,7 @@ MODAL (novo / editar)
                     <!-- troca de contrato: o que é de cada contrato (agenda-troca-contrato.js) -->
                     <p class="largo dica-tipo-form" id="dicaTrocaContrato" style="display:none">
                         A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental.
-                        Cliente, proposta, período, a referência da entrega e o faturamento são do contrato novo;
+                        Cliente, proposta, período, o contrato BID com a ficha, a referência da entrega e o faturamento são do contrato novo;
                         a referência da coleta é a do contrato que termina.
                     </p>
 
@@ -640,6 +640,10 @@ MODAL (novo / editar)
                         <input type="text" id="agProposta">
                     </div>
 
+                    <!-- o veículo do motorista carrega as máquinas? Depois da Proposta, para não
+                         desmanchar os pares de campos (agenda-carga-veiculo.js) -->
+                    <p class="largo aviso-carga" id="avisoCargaVeiculo" hidden></p>
+
                     <div>
                         <label for="agPeriodo">Período</label>
                         <input
@@ -654,6 +658,28 @@ MODAL (novo / editar)
                     <div>
                         <label for="agVendedor">Vendedor</label>
                         <select id="agVendedor"></select>
+                    </div>
+
+                    <!-- contrato BID: a ficha de locação (o número, ou AGUARDANDO CSC se o
+                         contrato ainda não migrou) vai na referência do Zap no lugar da
+                         proposta (agenda-ficha-locacao.js) -->
+                    <div class="largo esconde-entre-unidades">
+                        <label class="opcao-carregar">
+                            <input type="checkbox" id="agContratoBid">
+                            📑 Contrato BID
+                        </label>
+                    </div>
+
+                    <div class="largo esconde-entre-unidades" id="blocoFichaLocacao" style="display:none">
+                        <label for="agFichaLocacao">Ficha de locação</label>
+                        <input
+                            type="text"
+                            id="agFichaLocacao"
+                            list="listaFichaLocacao"
+                            autocomplete="off"
+                            placeholder="Nº da ficha, ou AGUARDANDO CSC se ainda não migrou"
+                        >
+                        <p class="dica-ficha" id="dicaFichaLocacao"></p>
                     </div>
 
                     <!-- coleta de mais de uma proposta no mesmo lugar (agenda-contratos.js):
@@ -1453,6 +1479,11 @@ DEMANDA (botão 📦 Demanda)
     <option value="IMEDIATO">
 </datalist>
 
+<!-- ficha de locação do contrato BID que ainda não migrou (agenda-ficha-locacao.js) -->
+<datalist id="listaFichaLocacao">
+    <option value="AGUARDANDO CSC">Não migrado</option>
+</datalist>
+
 <datalist id="listaPeriodos"></datalist>
 <!-- clientes e locais dos agendamentos anteriores (agenda-clientes.js) -->
 <datalist id="listaClientesAgenda"></datalist>
@@ -1475,6 +1506,8 @@ DEMANDA (botão 📦 Demanda)
 <!-- tipos, cidade do endereço e máquinas: também na Análise de fretes -->
 <script src="js/agendamento-comum.js" defer></script>
 <script src="js/unidades-wrental.js" defer></script>
+<!-- o folder das plataformas (publicado no Estoque): o aviso de carga do veículo -->
+<script src="js/folder-plataformas.js" defer></script>
 <script src="js/agenda/agenda-config.js" defer></script>
 <script src="js/agenda/agenda-utils.js" defer></script>
 <script src="js/agenda/agenda-carregamento.js" defer></script>
@@ -1502,6 +1535,7 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/mensagens/agenda-zap.js" defer></script>
 <script src="js/agenda/dados/agenda-transportadoras.js" defer></script>
 <script src="js/agenda/dados/agenda-motoristas.js" defer></script>
+<script src="js/agenda/dados/agenda-veiculos.js" defer></script>
 <script src="js/agenda/formulario/agenda-form-campos.js" defer></script>
 <script src="js/agenda/tipos/agenda-unidades.js" defer></script>
 <script src="js/agenda/formulario/agenda-plataformas.js" defer></script>
@@ -1520,6 +1554,8 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/formulario/agenda-clientes.js" defer></script>
 <script src="js/agenda/formulario/agenda-clientes-locais.js" defer></script>
 <script src="js/agenda/formulario/agenda-frete-local.js" defer></script>
+<script src="js/agenda/formulario/agenda-carga-veiculo.js" defer></script>
+<script src="js/agenda/formulario/agenda-ficha-locacao.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido-pdf.js" defer></script>
 <script src="js/agenda/paineis/agenda-lixeira.js" defer></script>

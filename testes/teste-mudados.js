@@ -46,7 +46,7 @@ confere("ARQUIVOS.md: nenhum de navegador (o teste-mapa é rápido)", JSON.strin
 confere("caminho com barra invertida (Windows)", tem(escolhe("site\\js\\leads\\leads-cards.js"), "teste-leads.js"));
 
 // testes feitos com o apoio (testes/apoio-agenda.js): abrem o navegador sem citar o Chrome
-const doApoio = ["teste-agenda-entrega-coleta.js", "teste-agenda-frete-frustrado.js", "teste-agenda-frete-local.js", "teste-agenda-patrimonio.js", "teste-agenda-transferencia-obras.js", "teste-agenda-troca-contrato.js"];
+const doApoio = ["teste-agenda-carga-veiculo.js", "teste-agenda-entrega-coleta.js", "teste-agenda-ficha-locacao.js", "teste-agenda-frete-frustrado.js", "teste-agenda-frete-local.js", "teste-agenda-patrimonio.js", "teste-agenda-transferencia-obras.js", "teste-agenda-troca-contrato.js"];
 confere("teste feito com o apoio conta como de navegador", tem(doNavegador, ...doApoio), doNavegador);
 const apoio = escolhe("testes/apoio-agenda.js");
 confere("apoio mudou: só os testes que usam ele", Array.isArray(apoio) && JSON.stringify(apoio) === JSON.stringify(doApoio), apoio);

@@ -27,6 +27,8 @@ const CAMPOS_HISTORICO = {
     proposta: "Proposta",
     periodo: "Período",
     outros_contratos: "Outros contratos",
+    contrato_bid: "Contrato BID",
+    ficha_locacao: "Ficha de locação",
     transportadora: "Transportadora",
     motorista: "Motorista",
     vendedor: "Vendedor",

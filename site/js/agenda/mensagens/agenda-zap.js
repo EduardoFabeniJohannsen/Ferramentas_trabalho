@@ -2,7 +2,9 @@
 // AGENDA - MENSAGEM DO ZAP
 // ======================================
 // Texto de agendamento copiado para o grupo da transportadora. A referência digitada à mão sem o
-// número da proposta ganha " - Proposta: N" no fim. Frete dividido: uma linha "FRETE POR CONTA DO
+// número da proposta ganha " - Proposta: N" no fim; no contrato BID com a ficha de locação, a ficha
+// vai no lugar da proposta (" - Ficha: N"; sem a ficha, o aviso do 📋 diz: agenda-ficha-locacao.js).
+// Frete dividido: uma linha "FRETE POR CONTA DO
 // CLIENTE" e outra "FRETE POR NOSSA CONTA", cada uma com a sua parte, e vão o CARD e os contatos do
 // financeiro. Coleta com mais de um contrato: uma referência por contrato (referenciasZap, em
 // agenda-contratos.js). Transferência entre obras e troca de contrato: uma linha de contato para
@@ -68,24 +70,35 @@ function textoPeriodoReferencia(periodo){
 // Linha de referência da mensagem. Se a referência (ficha) foi digitada
 // à mão, vale ela. Senão monta o nome da proposta:
 // CLIENTE_MODELO_PERÍODO - Proposta: 712804
-// (troca técnica não monta sozinha: tem a ficha própria, digitada à mão)
-// Referência digitada sem o número da proposta ganha o " - Proposta: N".
+// Contrato BID com a ficha de locação: a ficha no lugar da proposta
+// (CLIENTE_MODELO_PERÍODO - Ficha: 4521; agenda-ficha-locacao.js).
+// Referência digitada sem o número ganha o " - Proposta: N" (ou " - Ficha: N").
+// Troca técnica não monta sozinha (tem a ficha própria, digitada à mão): só
+// ganha a ficha do contrato BID.
 function referenciaZap(item){
 
     const manual =
         String(item.referencia || "").trim();
 
-    const proposta =
-        String(item.proposta || "").trim();
+    const ficha = fichaDaReferencia(item);
 
-    if(item.tipo === TIPO_TROCA_TECNICA) return manual;
+    const [rotulo, numero] =
+        ficha
+            ? ["Ficha", ficha]
+            : ["Proposta", String(item.proposta || "").trim()];
 
-    if(manual){
+    // a referência digitada ganha o número que ainda não tem
+    const comNumero = (texto) =>
+        !numero || texto.includes(numero) ? texto : `${texto} - ${rotulo}: ${numero}`;
 
-        if(!proposta || manual.includes(proposta)) return manual;
+    if(item.tipo === TIPO_TROCA_TECNICA){
 
-        return `${manual} - Proposta: ${proposta}`;
+        if(!ficha) return manual;
+
+        return manual ? comNumero(manual) : `Ficha: ${ficha}`;
     }
+
+    if(manual) return comNumero(manual);
 
     const nome =
         [
@@ -97,9 +110,9 @@ function referenciaZap(item){
             .join("_");
 
     // entre unidades não tem proposta: só "W RENTAL JOINVILLE_WAE18"
-    if(item.tipo === TIPO_TRANSFERENCIA_UNIDADES && !proposta) return nome;
+    if(item.tipo === TIPO_TRANSFERENCIA_UNIDADES && !numero) return nome;
 
-    return `${nome} - Proposta: ${proposta}`.trimEnd();
+    return `${nome} - ${rotulo}: ${numero}`.trimEnd();
 }
 
 
@@ -329,5 +342,6 @@ function copiarAgendamentoZap(item){
         return mostrarToast(resultado.erro, true);
     }
 
-    copiar(resultado.texto, "Agendamento copiado");
+    // contrato BID sem a ficha de locação: copia e avisa (agenda-ficha-locacao.js)
+    copiar(resultado.texto, "Agendamento copiado" + avisoFichaZap(item));
 }

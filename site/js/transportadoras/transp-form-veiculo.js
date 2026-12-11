@@ -243,7 +243,18 @@ async function excluirVeiculoTransp(id){
 
     if(!veiculo) return;
 
-    if(!confirm(`Excluir o veículo ${placasDoVeiculo(veiculo)} e os documentos dele?`)) return;
+    // os motoristas dele ficam sem veículo (o banco esvazia o campo)
+    const motoristas =
+        motoristasTransp
+            .filter(motorista => motorista.veiculo_id === id)
+            .map(motorista => motorista.nome);
+
+    const semVeiculo =
+        motoristas.length
+            ? `\n\n${motoristas.join(", ")} ${motoristas.length > 1 ? "ficam" : "fica"} sem veículo.`
+            : "";
+
+    if(!confirm(`Excluir o veículo ${placasDoVeiculo(veiculo)} e os documentos dele?${semVeiculo}`)) return;
 
     try{
 

@@ -129,7 +129,7 @@ const confere = (nome, ok, extra) => {
 
     // transportador também escolhe qualquer coluna no 👁️ Colunas
     await abreOpcao("#btnColunas");
-    confere("transportador: botão Colunas com a contagem", (await pagina.innerText("#btnColunas")).includes("11 de 22"), await pagina.innerText("#btnColunas"));
+    confere("transportador: botão Colunas com a contagem", (await pagina.innerText("#btnColunas")).includes("11 de 23"), await pagina.innerText("#btnColunas"));
     const marcarColuna = (nome, ligar) => pagina.locator("#listaColunasVisiveis label").filter({ hasText: new RegExp("^" + nome + "$") }).locator("input").setChecked(ligar);
     for(const nome of ["Cidade de entrega", "Vendedor", "Período"]) await marcarColuna(nome, true);
     await marcarColuna("Tipo", false);
@@ -148,8 +148,9 @@ const confere = (nome, ok, extra) => {
     // ---------- expedição: padrão ----------
     await modo("expedicao");
     t = await titulos();
-    confere("expedição: colunas padrão", t.join() === "Horário,Plataforma / Cliente,Transportadora,Motorista,Período,Status,Observação,Proposta,", t);
-    confere("botão mostra contagem", (await pagina.innerText("#btnColunas")).includes("8 de 22"), await pagina.innerText("#btnColunas"));
+    // a Ficha (contrato BID) aparece na expedição; no transportador começa oculta
+    confere("expedição: colunas padrão", t.join() === "Horário,Plataforma / Cliente,Transportadora,Motorista,Período,Status,Observação,Ficha,Proposta,", t);
+    confere("botão mostra contagem", (await pagina.innerText("#btnColunas")).includes("9 de 23"), await pagina.innerText("#btnColunas"));
     confere("traço de corte na proposta", (await borda("tr.ag-item td.ag-proposta")) === "2px");
     confere("colunas padrão oculto de início", !(await pagina.isVisible("#btnColunasPadrao")));
     await pagina.screenshot({ path: path.join(saida, "1-expedicao-padrao.png") });
@@ -250,7 +251,7 @@ const confere = (nome, ok, extra) => {
     // ---------- padrão ----------
     await abreOpcao("#btnColunasPadrao");
     t = await titulos();
-    confere("Colunas padrão restaura tudo", t.join() === "Horário,Plataforma / Cliente,Transportadora,Motorista,Período,Status,Observação,Proposta,", t);
+    confere("Colunas padrão restaura tudo", t.join() === "Horário,Plataforma / Cliente,Transportadora,Motorista,Período,Status,Observação,Ficha,Proposta,", t);
     confere("botão padrão some de novo", !(await pagina.isVisible("#btnColunasPadrao")));
 
     // ---------- ordem/largura salvas antes desta versão ----------

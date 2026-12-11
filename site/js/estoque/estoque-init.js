@@ -65,12 +65,15 @@
 
     await carregarResumoPublicado(false);
 
-    // para a ficha do patrimônio: o estoque das outras filiais e as medidas do folder
+    // para a ficha do patrimônio: o estoque das outras filiais, as medidas do folder e os veículos
+    // das transportadoras (o 🚚 Quem carrega)
     carregarEstoqueDasFiliais();
 
     carregarFolderPublicado();
 
-    // ao voltar pra aba, puxa o resumo (e o folder) mais novo de quem publicou
+    carregarFrotaEstoque();
+
+    // ao voltar pra aba, puxa o resumo (e o folder e os veículos) mais novo
     document.addEventListener(
         "visibilitychange",
         () => {
@@ -82,6 +85,8 @@
             carregarEstoqueDasFiliais();
 
             carregarFolderPublicado();
+
+            carregarFrotaEstoque();
         }
     );
 

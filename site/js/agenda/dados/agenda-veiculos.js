@@ -7,11 +7,9 @@
 // com a agenda, sem atrasar a lista; o folder, só na primeira vez e no ↻ Atualizar. Sem o SQL do
 // veículo do motorista, sem acesso aos veículos ou sem folder publicado, o formulário fica sem o
 // aviso e nada quebra.
-
-const TABELA_VEICULOS = "veiculos";
-
-const CAMPOS_VEICULO_CARGA =
-    "id, transportadora, tipo, placa, placa2, largura, comprimento, altura_com_patola, altura_sem_patola, capacidade_carga";
+//
+// A tabela e as colunas dos veículos (TABELA_VEICULOS e CAMPOS_VEICULO_CARGA) ficam em
+// carga-veiculo.js, que o estoque também usa.
 
 // as linhas da tabela veiculos (CAMPOS_VEICULO_CARGA)
 let veiculosCadastrados = [];

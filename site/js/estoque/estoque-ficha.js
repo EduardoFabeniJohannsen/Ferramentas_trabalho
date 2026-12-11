@@ -4,7 +4,8 @@
 // Digitou um patrimônio na busca: o cartão com o que o estoque sabe dele (modelo, marca e modelo de
 // fábrica, ano, situação, filial, cliente e, se está locado, a obra e o endereço dela, com o Abrir
 // no Maps) e as medidas do folder (altura de trabalho, alcance, carga, pessoas, comprimento ×
-// largura, altura retraída e peso), com o 📋 Copiar (sem o cliente e sem a obra).
+// largura, altura retraída e peso), com o 📋 Copiar (sem o cliente e sem a obra), e embaixo o 🚚
+// Quem carrega (estoque-carga.js): os veículos das transportadoras que levam a máquina.
 // Procura nas filiais que a pessoa vê. A versão da máquina no folder sai do modelo de fábrica do
 // relatório do estoque; sem ele, da marca (se o modelo só tem uma dela); sem nenhum dos dois, as
 // medidas de todas as versões do modelo W Rental (de ... a ...).
@@ -165,7 +166,9 @@ function montarFicha(patrimonio, achado){
     // fora do folder: o modelo que o estoque calculou (WTE8 em vez de WTE8O)
     const modelo = versao.codigo || achado?.modelo || "";
 
-    const medidas = medidasFicha(versao.maquina ? [versao.maquina] : versao.versoes);
+    const versoes = versao.maquina ? [versao.maquina] : versao.versoes;
+
+    const medidas = medidasFicha(versoes);
 
     const doEstoque = [item.m, item.f].filter(Boolean).join(" ");
 
@@ -178,7 +181,9 @@ function montarFicha(patrimonio, achado){
         titulo: [tipoDoCodigo(modelo), modelo].filter(Boolean).join(" "),
         fabrica: fabrica + (item.a ? ` (${item.a})` : ""),
         medidas,
-        origem: origemFicha(versao, doEstoque)
+        origem: origemFicha(versao, doEstoque),
+        // o 🚚 Quem carrega (estoque-carga.js): a versão da máquina, ou a maior das versões
+        carga: versoes.length ? medidasParaCarga(patrimonio, versoes) : null
     };
 }
 
@@ -223,6 +228,7 @@ function htmlFicha(ficha){
             ${medidas ? `<dl class="ficha-medidas">${medidas}</dl>` : ""}
             <p class="ficha-origem">${escaparHtml(ficha.origem)}</p>
             ${medidas ? `<button type="button" class="btn-copiar-ficha" data-clique="copiarFicha">📋 Copiar</button>` : ""}
+            ${htmlQuemCarrega(ficha.carga, "ficha")}
         </div>
     `;
 }

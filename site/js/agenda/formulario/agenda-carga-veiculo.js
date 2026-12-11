@@ -10,19 +10,11 @@
 // motorista sem veículo, avisa quando nenhum veículo da transportadora carrega (ou só alguns). Só
 // avisa: salvar continua livre.
 //
-// As medidas são as da versão da máquina quando o patrimônio está no pátio (a marca e o modelo de
-// fábrica vêm da função estoque_disponiveis, lida uma vez); só com o modelo, ou com a máquina fora
-// do pátio, as maiores das versões do modelo no folder ("até"). Os veículos, o veículo de cada
-// motorista e o folder vêm de agenda-veiculos.js.
-
-// altura máxima do veículo com a carga, na estrada (resolução do Contran)
-const ALTURA_MAXIMA_ESTRADA = 4.4;
-
-// as contas com metros deixam resto (1,3 + 3,1 dá 4,4000000000000004)
-const FOLGA_CARGA = 0.001;
-
-// as medidas do folder que entram na conta
-const CAMPOS_MAQUINA_CARGA = ["peso", "comprimento", "largura", "alturaRetraida"];
+// A conta (o que passa em cada veículo) fica em carga-veiculo.js, que o 🚚 Quem carrega do estoque
+// também usa. As medidas são as da versão da máquina quando o patrimônio está no pátio (a marca e o
+// modelo de fábrica vêm da função estoque_disponiveis, lida uma vez); só com o modelo, ou com a
+// máquina fora do pátio, as maiores das versões do modelo no folder ("até"). Os veículos, o veículo
+// de cada motorista e o folder vêm de agenda-veiculos.js.
 
 // quem carrega: os nomes antes do "e mais"
 const LIMITE_QUEM_CARREGA = 5;
@@ -33,43 +25,8 @@ let estoqueDaCarga = null;
 let lendoEstoqueDaCarga = false;
 
 
-const numeroCarga = (valor) => Number(valor) || 0;
-
-const somaCarga = (valores) => valores.reduce((total, valor) => total + numeroCarga(valor), 0);
-
-const maiorCarga = (valores) => Math.max(0, ...valores.map(numeroCarga));
-
-const placasDoVeiculoAgenda = (veiculo) => [veiculo.placa, veiculo.placa2].filter(Boolean).join(" + ");
-
-const primeiraMaiuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
-
-// "a, b e c"
-const juntarComE = (partes) =>
-    partes.length > 1 ? `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}` : partes[0] || "";
-
 const maquinasNoTexto = (maquinas) =>
     maquinas.length === 1 ? `o ${maquinas[0].nome}` : `as ${maquinas.length} máquinas`;
-
-const ateNaCarga = (maquinas) => maquinas.some(maquina => maquina.ate) ? "até " : "";
-
-
-// só veículo com alguma medida entra na conta
-function veiculoComMedidas(veiculo){
-
-    return ["capacidade_carga", "comprimento", "largura", "altura_com_patola", "altura_sem_patola"]
-        .some(campo => numeroCarga(veiculo[campo]) > 0);
-}
-
-
-// Prancha e Carreta; outro tipo vira "o veículo"
-function nomeDoVeiculo(veiculo){
-
-    const tipo = String(veiculo.tipo || "").toLowerCase();
-
-    return ["prancha", "carreta"].includes(tipo)
-        ? { artigo: "a", de: "da", nome: tipo }
-        : { artigo: "o", de: "do", nome: "veículo" };
-}
 
 
 // as máquinas do pátio, para a versão certa de cada patrimônio (lê uma vez)
@@ -113,41 +70,15 @@ function medidasDaCarga(texto){
 
     const nome = String(texto || "").trim();
 
-    const patrimonio = nome.toUpperCase().replace(/^(SUB|INUTI)/, "");
-
-    const maquinas = maquinasFolderAgenda;
-
-    const codigo = codigoFolderDoPatrimonio(patrimonio, maquinas);
-
-    // só o modelo, mais curto que o do folder (WTE8: o WTE8O e o WTE8C)
-    const versoes =
-        codigo
-            ? maquinas.filter(maquina => maquina.modelo === codigo)
-            : /^[A-Z]+\d+$/.test(patrimonio)
-                ? maquinas.filter(maquina => maquina.modelo.startsWith(patrimonio))
-                : [];
+    const versoes = versoesParaCarga(nome, maquinasFolderAgenda);
 
     if(!versoes.length) return null;
 
-    const doPatio = estoqueDaCarga?.[patrimonio];
+    const doPatio = estoqueDaCarga?.[nome.toUpperCase().replace(/^(SUB|INUTI)/, "")];
 
-    const exata = doPatio ? versaoNoFolder(doPatio, maquinas).maquina : null;
+    const exata = doPatio ? versaoNoFolder(doPatio, maquinasFolderAgenda).maquina : null;
 
-    const lista = exata ? [exata] : versoes;
-
-    const medidas = { nome };
-
-    CAMPOS_MAQUINA_CARGA.forEach(campo => {
-
-        const valores = lista.map(maquina => maquina[campo]).filter(valor => valor != null);
-
-        medidas[campo] = valores.length ? Math.max(...valores) : null;
-    });
-
-    // versões com medidas diferentes: a conta vai com a maior ("até")
-    medidas.ate = CAMPOS_MAQUINA_CARGA.some(campo => new Set(lista.map(maquina => maquina[campo])).size > 1);
-
-    return medidas;
+    return medidasParaCarga(nome, exata ? [exata] : versoes);
 }
 
 
@@ -188,87 +119,6 @@ function cargasDoFormulario(){
 }
 
 
-// o comprimento que as máquinas ocupam: as estreitas dividem a fila (lado a lado) quando cabem na
-// largura do veículo; as outras vão uma atrás da outra
-function comprimentoDaCarga(maquinas, largura){
-
-    const filas = [];
-
-    [...maquinas]
-        .sort((a, b) => numeroCarga(b.largura) - numeroCarga(a.largura))
-        .forEach(maquina => {
-
-            const larga = numeroCarga(maquina.largura);
-
-            const fila = larga && largura && filas.find(item => item.largura + larga <= largura + FOLGA_CARGA);
-
-            if(fila){
-
-                fila.largura += larga;
-
-                fila.comprimento = Math.max(fila.comprimento, numeroCarga(maquina.comprimento));
-
-            }else{
-
-                filas.push({ largura: larga || Infinity, comprimento: numeroCarga(maquina.comprimento) });
-            }
-        });
-
-    return somaCarga(filas.map(fila => fila.comprimento));
-}
-
-
-// o que não deixa o veículo levar as máquinas: [texto] (vazio = carrega)
-function problemasDaCarga(veiculo, maquinas){
-
-    const uma = maquinas.length === 1;
-
-    const ate = ateNaCarga(maquinas);
-
-    const { artigo, de, nome } = nomeDoVeiculo(veiculo);
-
-    const problemas = [];
-
-    const capacidade = numeroCarga(veiculo.capacidade_carga);
-
-    const peso = somaCarga(maquinas.map(maquina => maquina.peso));
-
-    if(capacidade && peso > capacidade + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "pesa" : "pesam juntas"} ${ate}${textoQuilos(peso)} kg (${artigo} ${nome} carrega ${textoQuilos(capacidade)} kg)`);
-    }
-
-    const larguraVeiculo = numeroCarga(veiculo.largura);
-
-    const largura = maiorCarga(maquinas.map(maquina => maquina.largura));
-
-    if(larguraVeiculo && largura > larguraVeiculo + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "tem" : "a mais larga tem"} ${ate}${textoMetros(largura)} m de largura (${artigo} ${nome} tem ${textoMetros(larguraVeiculo)} m)`);
-    }
-
-    const comprimentoVeiculo = numeroCarga(veiculo.comprimento);
-
-    const comprimento = comprimentoDaCarga(maquinas, larguraVeiculo);
-
-    if(comprimentoVeiculo && comprimento > comprimentoVeiculo + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "tem" : "precisam de"} ${ate}${textoMetros(comprimento)} m de comprimento (${artigo} ${nome} tem ${textoMetros(comprimentoVeiculo)} m)`);
-    }
-
-    const prancha = maiorCarga([veiculo.altura_com_patola, veiculo.altura_sem_patola]);
-
-    const alta = maiorCarga(maquinas.map(maquina => maquina.alturaRetraida));
-
-    if(prancha && alta && prancha + alta > ALTURA_MAXIMA_ESTRADA + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "fica" : "a mais alta fica"} com ${ate}${textoMetros(prancha + alta)} m de altura em cima ${de} ${nome} (o limite da estrada é ${textoMetros(ALTURA_MAXIMA_ESTRADA)} m)`);
-    }
-
-    return problemas;
-}
-
-
 const carregaTudo = (veiculo, cargas) => cargas.every(carga => !problemasDaCarga(veiculo, carga.maquinas).length);
 
 
@@ -300,7 +150,7 @@ function quemCarrega(veiculos, transportadora, motoristaAtual){
 
     veiculos.forEach(veiculo => {
 
-        const descricao = `${nomeDoVeiculo(veiculo).nome} ${placasDoVeiculoAgenda(veiculo)}`;
+        const descricao = `${nomeDoVeiculo(veiculo).nome} ${placasDoVeiculoCarga(veiculo)}`;
 
         const motoristas = motoristasCadastrados.filter(motorista =>
             motorista.transportadora === transportadora &&
@@ -345,7 +195,7 @@ function linhasDoVeiculo(veiculo, cargas, carregam, transportadora){
 
     const { artigo, nome } = nomeDoVeiculo(veiculo);
 
-    const frase = `${artigo} ${nome} ${placasDoVeiculoAgenda(veiculo)}, de ${motorista},`;
+    const frase = `${artigo} ${nome} ${placasDoVeiculoCarga(veiculo)}, de ${motorista},`;
 
     const avisos = cargas
         .map(carga => ({ carga, problemas: problemasDaCarga(veiculo, carga.maquinas) }))

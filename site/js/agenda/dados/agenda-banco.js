@@ -43,6 +43,10 @@ const CAMPOS_BANCO = {
     periodo: "periodo",
     // coleta com mais de um contrato: [{ cliente, proposta, periodo }] (agenda-contratos.js)
     outrosContratos: "outros_contratos",
+    // contrato BID (sim/não) e a ficha de locação: o número, ou "AGUARDANDO CSC"
+    // enquanto o contrato não migrou (agenda-ficha-locacao.js)
+    contratoBid: "contrato_bid",
+    fichaLocacao: "ficha_locacao",
     vendedor: "vendedor",
     origemNome: "origem_nome",
     origemEndereco: "origem_endereco",
@@ -125,6 +129,9 @@ function doBanco(linha){
 
     item.pedidoCompra = linha.pedido_compra === true;
 
+    // sem a coluna (SQL ainda não aplicado): não é BID
+    item.contratoBid = linha.contrato_bid === true;
+
     // sem a coluna (SQL ainda não aplicado) ou vazia: nenhum
     item.outrosContratos = listaOutrosContratos(linha.outros_contratos);
 
@@ -165,7 +172,7 @@ function paraBanco(dados){
 
             linha[coluna] = listaOutrosContratos(valor);
 
-        }else if(campo === "pedidoCompra"){
+        }else if(campo === "pedidoCompra" || campo === "contratoBid"){
 
             linha[coluna] = valor === true;
 
@@ -342,6 +349,9 @@ async function excluirAgendamentoBanco(id){
 // recarrega agendamentos e motoristas (botão ↻ Atualizar, abertura
 // da página e volta pra aba). manual = mostra aviso de atualizado.
 async function recarregarAgenda(manual){
+
+    // veículos e folder do aviso de carga (agenda-veiculos.js): sem esperar, não atrasa a lista
+    carregarVeiculosAgenda(manual);
 
     await Promise.all([
         carregarAgenda(),

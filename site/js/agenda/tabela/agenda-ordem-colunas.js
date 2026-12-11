@@ -50,6 +50,7 @@ const CHAVES_ORDEM_COLUNA = {
     pagamento: (item) => item.formaPagamento,
     pedido: (item) => item.pedidoCompra ? (item.pedidoNumero || "Sim") : "",
     vendedor: (item) => item.vendedor,
+    ficha: (item) => textoFichaLocacao(item),
     proposta: (item) => textoPropostasAgendamento(item)
 };
 

@@ -3,7 +3,8 @@
 // ======================================
 // Seleção da transportadora (inclui "Todas as transportadoras": lista tudo com o nome da
 // transportadora no cartão; cadastrar novo e excluir transportadora ficam desativados), abas,
-// cartões de veículos e motoristas (admin: editar/excluir; só leitura: 👁 ver) e recarga.
+// cartões de veículos (com 👤 quem dirige) e motoristas (com 🚚 o veículo dele) (admin:
+// editar/excluir; só leitura: 👁 ver) e recarga.
 
 function criarBotao(texto, titulo, classe, aoClicar){
 
@@ -234,6 +235,17 @@ function criarItemVeiculo(veiculo){
         )
     );
 
+    // quem dirige este veículo (o campo Veículo do motorista)
+    const motoristas =
+        motoristasTransp
+            .filter(motorista => motorista.veiculo_id === veiculo.id)
+            .map(motorista => motorista.nome);
+
+    if(motoristas.length){
+
+        info.appendChild(criar("div", "item-transp-detalhe", `👤 ${motoristas.join(", ")}`));
+    }
+
     info.appendChild(
         criar(
             "div",
@@ -308,6 +320,13 @@ function criarItemMotorista(motorista){
                 : "Sem dados cadastrados"
         )
     );
+
+    const veiculo = veiculosTransp.find(item => item.id === motorista.veiculo_id);
+
+    if(veiculo){
+
+        info.appendChild(criar("div", "item-transp-detalhe", `🚚 ${veiculo.tipo} ${placasDoVeiculo(veiculo)}`));
+    }
 
     info.appendChild(
         criar(

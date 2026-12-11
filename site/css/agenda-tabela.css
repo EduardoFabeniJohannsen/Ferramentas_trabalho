@@ -283,6 +283,14 @@ tr.ag-item select.tag-select option{
     color:#94a3b8;
     font-weight:normal;
 }
+/* coluna Ficha do contrato BID (agenda-ficha-locacao.js): o contrato que ainda
+   não migrou em amarelo; BID sem o número, discreto */
+.tag.ficha-aguardando{
+    background:#a16207;
+}
+.ficha-sem-numero{
+    color:#94a3b8;
+}
 .tag[data-status="A confirmar"]{
     background:#a16207;
 }

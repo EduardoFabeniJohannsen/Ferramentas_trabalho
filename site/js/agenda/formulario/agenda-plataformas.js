@@ -76,6 +76,9 @@ function sincronizarPlataformas(){
     $("agPlataforma").value = juntarPlataformas(lista);
 
     atualizarAvisoPatrimonio();
+
+    // o aviso de carga do veículo acompanha as máquinas (agenda-carga-veiculo.js)
+    atualizarCargaVeiculo();
 }
 
 

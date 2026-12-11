@@ -40,7 +40,7 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 
 ### Campo novo no formulário da agenda (coluna nova no banco)
 - `agenda.html`: o campo.
-- `agenda-form-campos.js`: em `CAMPOS_AGENDA` (`[campo, id do elemento]`). Texto de várias linhas também entra em `CAMPOS_VARIAS_LINHAS`. O rascunho e o 📆 Duplicar usam essa lista sozinhos.
+- `agenda-form-campos.js`: em `CAMPOS_AGENDA` (`[campo, id do elemento]`). Texto de várias linhas também entra em `CAMPOS_VARIAS_LINHAS`. Caixa de marcar também entra e vale true/false (como o Contrato BID; no `paraBanco`, como o `pedidoCompra`). O rascunho e o 📆 Duplicar usam essa lista sozinhos.
 - `agenda-banco.js`: em `CAMPOS_BANCO` (campo → coluna). Número ou data: `doBanco` e `paraBanco`.
 - `agenda-salvar.js`: validação. Se a coluna depende de SQL novo, use o padrão `naoVai`.
 - Rótulos: `agenda-offline-envio.js` (`ROTULOS_CAMPOS_OFFLINE`) e `agenda-historico-texto.js` (`CAMPOS_HISTORICO`, pelo nome da coluna).

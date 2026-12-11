@@ -8,9 +8,8 @@
 // foi publicado. Sem o SQL do folder, a página funciona e avisa.
 //
 // Tabela folder_plataformas: uma linha só (id 1), com { arquivo, maquinas, avisos } em dados; o
-// banco preenche atualizado_em e atualizado_por.
-
-const TABELA_FOLDER = "folder_plataformas";
+// banco preenche atualizado_em e atualizado_por. O nome dela (TABELA_FOLDER) e a versão de cada
+// patrimônio no folder ficam em folder-plataformas.js, que a agenda também usa.
 
 // medidas comparadas na prévia
 const MEDIDAS_FOLDER = ["altura", "comprimento", "largura", "alturaRetraida", "carga", "pessoas", "alcance", "peso"];
@@ -147,7 +146,7 @@ function valorMedidaFolder(campo, valor){
 
     if(campo === "pessoas") return String(valor);
 
-    return QUILOS_FOLDER.includes(campo) ? `${quilosFicha(valor)} kg` : `${metrosFicha(valor)} m`;
+    return QUILOS_FOLDER.includes(campo) ? `${textoQuilos(valor)} kg` : `${textoMetros(valor)} m`;
 }
 
 

@@ -92,8 +92,8 @@ function textoPropostasAgendamento(item){
 // ======================================
 // Um contrato só: a referência de sempre (referenciaZap, agenda-zap.js). Com
 // mais, as máquinas não são de um contrato só: cada linha sai sem o modelo,
-// CLIENTE_PERÍODO - Proposta: N. A referência digitada à mão vale para o
-// primeiro contrato.
+// CLIENTE_PERÍODO - Proposta: N. A referência digitada à mão e a ficha do
+// contrato BID (agenda-ficha-locacao.js) valem para o primeiro contrato.
 
 function referenciasZap(item){
 
@@ -110,7 +110,9 @@ function referenciasZap(item){
             ...contrato,
             tipo: item.tipo,
             plataforma: "",
-            referencia: indice === 0 ? item.referencia : ""
+            ...(indice === 0
+                ? { referencia: item.referencia, contratoBid: item.contratoBid, fichaLocacao: item.fichaLocacao }
+                : { referencia: "" })
         })
     );
 }

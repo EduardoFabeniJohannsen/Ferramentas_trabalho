@@ -10,6 +10,9 @@
 // preenchido ou em outro tipo. Transferência entre obras: os títulos viram "Local de coleta" e
 // "Local de entrega", aparece o "Contato no local de coleta" (agContatoOrigem, classe
 // .so-transferencia) e o de sempre vira "Contato no local de entrega".
+//
+// Caixa de marcar em CAMPOS_AGENDA (o Contrato BID) vale true ou false: valorCampoAgenda (salvar e
+// rascunho) e preencherCampoAgenda (abrir o formulário).
 
 // ======================================
 // MODAL (novo / editar)
@@ -33,6 +36,9 @@ const CAMPOS_AGENDA = [
     // coleta com mais de um contrato (agenda-contratos.js): JSON no campo escondido
     ["outrosContratos", "agOutrosContratos"],
     ["vendedor", "agVendedor"],
+    // contrato BID (caixa de marcar: true/false) e a ficha de locação (agenda-ficha-locacao.js)
+    ["contratoBid", "agContratoBid"],
+    ["fichaLocacao", "agFichaLocacao"],
     ["origemNome", "agOrigemNome"],
     ["origemEndereco", "agOrigemEndereco"],
     ["linkOrigem", "agLinkOrigem"],
@@ -75,6 +81,33 @@ function textoVariasLinhas(valor){
         .map(linha => linha.trim().replace(/\s+/g, " "))
         .filter(Boolean)
         .join("\n");
+}
+
+
+// o valor de um campo de CAMPOS_AGENDA: caixa de marcar (o Contrato BID) vale
+// true ou false; os outros, o texto (salvar, rascunho)
+function valorCampoAgenda(idCampo){
+
+    const campo = $(idCampo);
+
+    return campo.type === "checkbox" ? campo.checked : campo.value;
+}
+
+
+// preenche um campo de CAMPOS_AGENDA ao abrir o formulário. Lista (outros
+// contratos) vai para o campo escondido em JSON
+function preencherCampoAgenda(idCampo, valor){
+
+    const campo = $(idCampo);
+
+    if(campo.type === "checkbox"){
+
+        campo.checked = valor === true || valor === "true";
+
+        return;
+    }
+
+    campo.value = Array.isArray(valor) ? (valor.length ? JSON.stringify(valor) : "") : (valor || "");
 }
 
 

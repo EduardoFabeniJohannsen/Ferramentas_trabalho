@@ -178,6 +178,9 @@ body.tema-claro .aviso-carga .carga-ok{
     color:#15803d;
 }
 body.tema-claro .dica-ficha,
-body.tema-claro .ficha-sem-numero{
+body.tema-claro .ficha-bid{
     color:#475569;
+}
+body.tema-claro .ficha-bid{
+    border-color:#94a3b8;
 }

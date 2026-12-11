@@ -1,17 +1,17 @@
 // ======================================
-// AGENDA - FICHA DE LOCAÇÃO (CONTRATO BID)
+// AGENDA - FICHA DE LOCAÇÃO E CONTRATO BID
 // ======================================
-// Contrato BID: a caixa 📑 Contrato BID do formulário (todos os tipos, menos a transferência entre
-// unidades, que não tem contrato) mostra a Ficha de locação: o número da ficha, ou AGUARDANDO CSC
-// enquanto o contrato não migrou para o sistema. Com o número, a referência da mensagem do Zap leva
-// a ficha no lugar da proposta (referenciaZap, agenda-zap.js); sem ele, vai a proposta e o 📋 avisa.
-// Na tabela, a coluna Ficha (⏳ Aguardando CSC em amarelo); a pesquisa 🔍 acha "bid", "aguardando
-// csc" e o número.
+// Ficha de locação de todo agendamento (campo do formulário e coluna Ficha da expedição): o número
+// da ficha, ou AGUARDANDO CSC enquanto o contrato não migrou para o sistema (⏳ em amarelo na
+// tabela). Ao lado, a caixa 📑 Contrato BID (menos na transferência entre unidades, que não tem
+// contrato): no contrato BID, a referência da mensagem do Zap leva a ficha no lugar da proposta
+// (referenciaZap, agenda-zap.js); sem o número, vai a proposta e o 📋 avisa. Nos outros, o Zap vai
+// com a proposta, como sempre. A pesquisa 🔍 acha o número, "aguardando csc" e "bid".
 //
-// Colunas contrato_bid e ficha_locacao (SQL fora do repositório). Sem o SQL, salvar continua
-// funcionando enquanto ninguém marca o Contrato BID: o que fica vazio, e não tinha antes, nem vai
-// para o banco (conferirFichaLocacao, o naoVai de conferirFreteTroca). Marcado, o erro de salvar
-// diz que falta a coluna.
+// Colunas ficha_locacao e contrato_bid (SQL fora do repositório). Sem o SQL, salvar continua
+// funcionando enquanto a ficha fica vazia e o BID desmarcado: o que fica vazio, e não tinha antes,
+// nem vai para o banco (conferirFichaLocacao, o naoVai de conferirFreteTroca). Preenchido, o erro
+// de salvar diz que falta a coluna.
 
 // o que fica na coluna ficha_locacao quando o contrato ainda não migrou
 const FICHA_AGUARDANDO_CSC = "AGUARDANDO CSC";
@@ -31,25 +31,27 @@ function fichaLocacaoNormalizada(texto){
 }
 
 
-// a ficha que vai na referência do Zap: só do contrato BID e com o número
+// a ficha que vai na referência do Zap: só no contrato BID e com o número
 // ("" = vai a proposta, como sempre)
 function fichaDaReferencia(item){
 
-    const ficha =
-        item?.contratoBid ? fichaLocacaoNormalizada(item.fichaLocacao) : "";
+    if(!item?.contratoBid) return "";
+
+    const ficha = fichaLocacaoNormalizada(item.fichaLocacao);
 
     return ficha === FICHA_AGUARDANDO_CSC ? "" : ficha;
 }
 
 
-// contrato BID que ainda não migrou (sem a ficha, aguardando o CSC)
+// o contrato ainda não migrou (aguardando o CSC)
 function fichaAguardandoCsc(item){
 
-    return !!item?.contratoBid && fichaLocacaoNormalizada(item.fichaLocacao) === FICHA_AGUARDANDO_CSC;
+    return fichaLocacaoNormalizada(item?.fichaLocacao) === FICHA_AGUARDANDO_CSC;
 }
 
 
-// o 📋 Copiar agendamento avisa quando o contrato BID foi sem a ficha ("" = foi com ela)
+// o 📋 Copiar agendamento avisa quando o contrato BID foi sem a ficha
+// ("" = foi com ela, ou não é BID)
 function avisoFichaZap(item){
 
     if(!item?.contratoBid || fichaDaReferencia(item)) return "";
@@ -64,37 +66,57 @@ function avisoFichaZap(item){
 // TABELA E PESQUISA
 // ======================================
 
-// o que a coluna Ficha mostra (e a ordem dela usa): o número, "Aguardando CSC"
-// ou "BID, sem ficha". Não é BID: vazio
+// o que a coluna Ficha mostra em texto (a ordem dela usa): o número ou
+// "Aguardando CSC", com " · BID" no contrato BID. Sem nada: vazio
 function textoFichaLocacao(item){
 
-    if(!item?.contratoBid) return "";
+    const ficha = fichaLocacaoNormalizada(item?.fichaLocacao);
 
-    if(fichaAguardandoCsc(item)) return "Aguardando CSC";
+    const texto = ficha === FICHA_AGUARDANDO_CSC ? "Aguardando CSC" : ficha;
 
-    return fichaDaReferencia(item) || "BID, sem ficha";
+    if(!item?.contratoBid) return texto;
+
+    return texto ? `${texto} · BID` : "BID, sem ficha";
 }
 
 
-// a célula da coluna Ficha (null = vazia: some no cartão do celular)
+// a célula da coluna Ficha: o número ou ⏳ Aguardando CSC (amarelo), e a
+// etiqueta BID no contrato BID (null = vazia: some no cartão do celular)
 function conteudoCelulaFicha(item){
 
-    const texto = textoFichaLocacao(item);
+    const ficha = fichaLocacaoNormalizada(item?.fichaLocacao);
 
-    if(!texto) return null;
+    if(!ficha && !item?.contratoBid) return null;
 
-    if(fichaAguardandoCsc(item)) return criar("span", "tag ficha-aguardando", `⏳ ${texto}`);
+    const caixa = criar("span", "ficha-celula");
 
-    return criar("span", fichaDaReferencia(item) ? "" : "ficha-sem-numero", texto);
+    if(ficha === FICHA_AGUARDANDO_CSC){
+
+        caixa.appendChild(criar("span", "tag ficha-aguardando", "⏳ Aguardando CSC"));
+
+    }else if(ficha){
+
+        caixa.appendChild(criar("span", "", ficha));
+    }
+
+    if(item?.contratoBid){
+
+        caixa.appendChild(criar("span", "ficha-bid", ficha ? "BID" : "BID, sem ficha"));
+    }
+
+    return caixa;
 }
 
 
-// o que a pesquisa 🔍 acha: "bid" e o número da ficha (ou "aguardando csc")
+// o que a pesquisa 🔍 acha: o número da ficha, "aguardando csc" e "bid"
 function textoBuscaFicha(item){
 
-    return item?.contratoBid
-        ? `bid ${fichaLocacaoNormalizada(item.fichaLocacao)}`
-        : "";
+    return [
+        item?.contratoBid ? "bid" : "",
+        fichaLocacaoNormalizada(item?.fichaLocacao)
+    ]
+        .filter(Boolean)
+        .join(" ");
 }
 
 
@@ -102,29 +124,33 @@ function textoBuscaFicha(item){
 // FORMULÁRIO
 // ======================================
 
-// a ficha só aparece no contrato BID; embaixo dela, o que vai no Zap
+// embaixo da ficha, no contrato BID: o que vai no Zap (nos outros vai a
+// proposta, sem aviso)
 function atualizarCamposFicha(){
 
-    const bid = $("agContratoBid").checked;
+    const bid =
+        $("agContratoBid").checked && $("agTipo").value !== TIPO_TRANSFERENCIA_UNIDADES;
 
-    $("blocoFichaLocacao").style.display = bid ? "" : "none";
+    const dica = $("dicaFichaLocacao");
+
+    dica.hidden = !bid;
 
     if(!bid) return;
 
     const ficha = fichaLocacaoNormalizada($("agFichaLocacao").value);
 
-    $("dicaFichaLocacao").innerText =
-        ficha === FICHA_AGUARDANDO_CSC
-            ? "⏳ Contrato ainda não migrado: o Zap vai sem a ficha (com a proposta) até ter o número."
+    dica.innerText =
+        ficha && ficha !== FICHA_AGUARDANDO_CSC
+            ? `Contrato BID: o Zap vai com "Ficha: ${ficha}" no lugar da proposta.`
             : ficha
-                ? `O Zap vai com "Ficha: ${ficha}" na referência, no lugar da proposta.`
-                : "O número da ficha vai no Zap, no lugar da proposta. Ainda não migrou? Escolha AGUARDANDO CSC.";
+                ? "⏳ Contrato BID ainda não migrado: o Zap vai com a proposta até ter o número da ficha."
+                : "Contrato BID: o número da ficha vai no Zap, no lugar da proposta.";
 }
 
 
-// salvar: a ficha só vale no contrato BID, e a transferência entre unidades não
-// tem contrato. Vazio, e sem ter tido antes, nem vai para o banco: salvar
-// funciona antes do SQL das colunas
+// salvar: a ficha vale em todo agendamento; o BID não vale na transferência
+// entre unidades (não tem contrato). Vazio, e sem ter tido antes, nem vai para
+// o banco: salvar funciona antes do SQL das colunas
 function conferirFichaLocacao(dados, anterior){
 
     const naoVai = (campo, vazio) => {
@@ -136,8 +162,7 @@ function conferirFichaLocacao(dados, anterior){
 
     if(dados.tipo === TIPO_TRANSFERENCIA_UNIDADES) dados.contratoBid = false;
 
-    dados.fichaLocacao =
-        dados.contratoBid ? fichaLocacaoNormalizada(dados.fichaLocacao) : "";
+    dados.fichaLocacao = fichaLocacaoNormalizada(dados.fichaLocacao);
 
     if(!dados.contratoBid) naoVai("contratoBid", false);
 
@@ -148,12 +173,9 @@ function conferirFichaLocacao(dados, anterior){
 // chamado por agenda-init.js
 function ligarFichaLocacao(){
 
-    $("agContratoBid").addEventListener("change", () => {
-
-        atualizarCamposFicha();
-
-        if($("agContratoBid").checked) $("agFichaLocacao").focus();
-    });
+    $("agContratoBid").addEventListener("change", atualizarCamposFicha);
 
     $("agFichaLocacao").addEventListener("input", atualizarCamposFicha);
+
+    $("agTipo").addEventListener("change", atualizarCamposFicha);
 }

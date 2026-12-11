@@ -111,6 +111,10 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     // ficha de locação: no contrato BID, a dica do que vai no Zap (agenda-ficha-locacao.js)
     atualizarCamposFicha();
 
+    // transferência entre obras sem a proposta ou a ficha: vêm as do agendamento anterior da
+    // máquina no cliente (agenda-transferencia-contrato.js)
+    completarContratoNoFormulario();
+
     // carrega em outro dia: marcado se já tem carregamento (agenda-carregamento.js)
     prepararCamposCarregamento();
 

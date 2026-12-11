@@ -6,7 +6,9 @@
 // excluir) e excluirAgendamento() (manda para a lixeira; o PDF do pedido fica até apagar de vez).
 // Sem internet: fica no aparelho e o aviso diz (textoSalvoOffline); anexar ou apagar o PDF do
 // pedido só com internet. Contato no local de coleta: só na transferência entre obras
-// (conferirContatoColeta). A ficha de locação e o contrato BID: conferirFichaLocacao.
+// (conferirContatoColeta). A ficha de locação e o contrato BID: conferirFichaLocacao. A
+// transferência entre obras segue o contrato da entrega: o que falta vem dela e, mudando na
+// entrega, as transferências seguintes mudam junto (agenda-transferencia-contrato.js).
 
 async function salvarAgendamento(){
 
@@ -138,6 +140,10 @@ async function salvarAgendamento(){
     // transferência entre obras: o contato no local de coleta (agenda-transferencia-obras.js)
     conferirContatoColeta(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
+    // transferência entre obras: a proposta e a ficha que faltam vêm do agendamento anterior da
+    // máquina no cliente, o mesmo contrato (agenda-transferencia-contrato.js)
+    const contratoCompletado = completarContratoAoSalvar(dados, idEmEdicao);
+
     // a ficha de locação e o contrato BID (agenda-ficha-locacao.js)
     conferirFichaLocacao(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
@@ -186,6 +192,9 @@ async function salvarAgendamento(){
 
     // patrimônio já em outra demanda (agenda-conflitos.js)
     if(!confirmarConflitos(dados, id)) return;
+
+    // a proposta, a ficha e o BID de antes: as transferências seguintes que estavam com eles mudam junto
+    const contratoAntes = contratoDoAgendamento(id ? agendamentos.find(ag => ag.id === id) : null);
 
     salvandoAgendamento = true;
 
@@ -267,8 +276,13 @@ async function salvarAgendamento(){
 
     renderizarAgenda();
 
+    // o contrato segue para as transferências entre obras seguintes (agenda-transferencia-contrato.js)
+    const contratoLevado = await levarContratoAdiante(salvo, contratoAntes);
+
+    if(contratoLevado) renderizarAgenda();
+
     // sem internet: ficou na fila do aparelho (agenda-offline-tela.js)
-    mostrarToast("Agendamento salvo" + textoSalvoOffline(salvo) + avisoSalvoEscondido(salvo));
+    mostrarToast("Agendamento salvo" + textoSalvoOffline(salvo) + avisoSalvoEscondido(salvo) + contratoCompletado + contratoLevado);
 }
 
 

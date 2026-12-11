@@ -9,8 +9,10 @@
 // 🚚 Quem carrega do estoque (estoque-carga.js).
 //
 // Com a versão da máquina, as medidas dela; só com o modelo (ou sem saber a versão), as maiores das
-// versões do modelo no folder ("até"). Os números saem do jeito do folder (textoMetros e
-// textoQuilos, de folder-plataformas.js, que carrega antes).
+// versões do modelo no folder ("até"). medidasDaConta dá cada medida (a do veículo, a das máquinas
+// e se passa), para as tabelas do estoque; problemasDaCarga, só o texto do que passa, para o aviso
+// da agenda. Os números saem do jeito do folder (textoMetros e textoQuilos, de
+// folder-plataformas.js, que carrega antes).
 
 const TABELA_VEICULOS = "veiculos";
 
@@ -78,10 +80,11 @@ function versoesParaCarga(texto, maquinas){
 }
 
 
-// { nome, peso, comprimento, largura, alturaRetraida, ate } para a conta: a maior medida das versões
+// { nome, peso, comprimento, largura, alturaRetraida, ate, versoes (quantas) } para a conta: a maior
+// medida das versões
 function medidasParaCarga(nome, versoes){
 
-    const medidas = { nome };
+    const medidas = { nome, versoes: versoes.length };
 
     CAMPOS_MAQUINA_CARGA.forEach(campo => {
 
@@ -127,8 +130,11 @@ function comprimentoDaCarga(maquinas, largura){
 }
 
 
-// o que não deixa o veículo levar as máquinas: [texto] (vazio = carrega)
-function problemasDaCarga(veiculo, maquinas){
+// cada medida da conta, na ordem do aviso: { medida, doVeiculo (a capacidade, a largura, o
+// comprimento ou a altura da prancha; 0 = sem cadastro), daCarga (o das máquinas), confere (os dois
+// existem), passa (não cabe) e o texto do que passa }. Na altura, total = a prancha mais a máquina
+// mais alta, que não pode passar de 4,40 m
+function medidasDaConta(veiculo, maquinas){
 
     const uma = maquinas.length === 1;
 
@@ -136,43 +142,43 @@ function problemasDaCarga(veiculo, maquinas){
 
     const { artigo, de, nome } = nomeDoVeiculo(veiculo);
 
-    const problemas = [];
-
     const capacidade = numeroCarga(veiculo.capacidade_carga);
 
     const peso = somaCarga(maquinas.map(maquina => maquina.peso));
-
-    if(capacidade && peso > capacidade + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "pesa" : "pesam juntas"} ${ate}${textoQuilos(peso)} kg (${artigo} ${nome} carrega ${textoQuilos(capacidade)} kg)`);
-    }
 
     const larguraVeiculo = numeroCarga(veiculo.largura);
 
     const largura = maiorCarga(maquinas.map(maquina => maquina.largura));
 
-    if(larguraVeiculo && largura > larguraVeiculo + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "tem" : "a mais larga tem"} ${ate}${textoMetros(largura)} m de largura (${artigo} ${nome} tem ${textoMetros(larguraVeiculo)} m)`);
-    }
-
     const comprimentoVeiculo = numeroCarga(veiculo.comprimento);
 
     const comprimento = comprimentoDaCarga(maquinas, larguraVeiculo);
-
-    if(comprimentoVeiculo && comprimento > comprimentoVeiculo + FOLGA_CARGA){
-
-        problemas.push(`${uma ? "tem" : "precisam de"} ${ate}${textoMetros(comprimento)} m de comprimento (${artigo} ${nome} tem ${textoMetros(comprimentoVeiculo)} m)`);
-    }
 
     const prancha = maiorCarga([veiculo.altura_com_patola, veiculo.altura_sem_patola]);
 
     const alta = maiorCarga(maquinas.map(maquina => maquina.alturaRetraida));
 
-    if(prancha && alta && prancha + alta > ALTURA_MAXIMA_ESTRADA + FOLGA_CARGA){
+    const medida = (nomeMedida, doVeiculo, daCarga, passa, texto) =>
+        ({ medida: nomeMedida, doVeiculo, daCarga, confere: !!doVeiculo && !!daCarga, passa, texto: passa ? texto : "" });
 
-        problemas.push(`${uma ? "fica" : "a mais alta fica"} com ${ate}${textoMetros(prancha + alta)} m de altura em cima ${de} ${nome} (o limite da estrada é ${textoMetros(ALTURA_MAXIMA_ESTRADA)} m)`);
-    }
+    return [
+        medida("peso", capacidade, peso, !!capacidade && peso > capacidade + FOLGA_CARGA,
+            `${uma ? "pesa" : "pesam juntas"} ${ate}${textoQuilos(peso)} kg (${artigo} ${nome} carrega ${textoQuilos(capacidade)} kg)`),
+        medida("largura", larguraVeiculo, largura, !!larguraVeiculo && largura > larguraVeiculo + FOLGA_CARGA,
+            `${uma ? "tem" : "a mais larga tem"} ${ate}${textoMetros(largura)} m de largura (${artigo} ${nome} tem ${textoMetros(larguraVeiculo)} m)`),
+        medida("comprimento", comprimentoVeiculo, comprimento, !!comprimentoVeiculo && comprimento > comprimentoVeiculo + FOLGA_CARGA,
+            `${uma ? "tem" : "precisam de"} ${ate}${textoMetros(comprimento)} m de comprimento (${artigo} ${nome} tem ${textoMetros(comprimentoVeiculo)} m)`),
+        {
+            ...medida("altura", prancha, alta, !!prancha && !!alta && prancha + alta > ALTURA_MAXIMA_ESTRADA + FOLGA_CARGA,
+                `${uma ? "fica" : "a mais alta fica"} com ${ate}${textoMetros(prancha + alta)} m de altura em cima ${de} ${nome} (o limite da estrada é ${textoMetros(ALTURA_MAXIMA_ESTRADA)} m)`),
+            total: prancha + alta
+        }
+    ];
+}
 
-    return problemas;
+
+// o que não deixa o veículo levar as máquinas: [texto] (vazio = carrega)
+function problemasDaCarga(veiculo, maquinas){
+
+    return medidasDaConta(veiculo, maquinas).filter(item => item.passa).map(item => item.texto);
 }

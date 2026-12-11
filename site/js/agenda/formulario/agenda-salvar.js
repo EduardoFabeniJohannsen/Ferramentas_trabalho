@@ -6,7 +6,7 @@
 // excluir) e excluirAgendamento() (manda para a lixeira; o PDF do pedido fica até apagar de vez).
 // Sem internet: fica no aparelho e o aviso diz (textoSalvoOffline); anexar ou apagar o PDF do
 // pedido só com internet. Contato no local de coleta: só na transferência entre obras
-// (conferirContatoColeta). A ficha de locação só vale no contrato BID (conferirFichaLocacao).
+// (conferirContatoColeta). A ficha de locação e o contrato BID: conferirFichaLocacao.
 
 async function salvarAgendamento(){
 
@@ -138,7 +138,7 @@ async function salvarAgendamento(){
     // transferência entre obras: o contato no local de coleta (agenda-transferencia-obras.js)
     conferirContatoColeta(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
-    // contrato BID: a ficha de locação (agenda-ficha-locacao.js)
+    // a ficha de locação e o contrato BID (agenda-ficha-locacao.js)
     conferirFichaLocacao(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
     // troca de contrato: o frete da coleta soma no total (agenda-troca-contrato.js)

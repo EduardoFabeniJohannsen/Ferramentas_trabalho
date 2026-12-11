@@ -157,7 +157,7 @@
     // motorista: o veículo dele carrega as máquinas? (agenda-carga-veiculo.js)
     ligarCargaVeiculo();
 
-    // contrato BID: a ficha de locação aparece e diz o que vai no Zap (agenda-ficha-locacao.js)
+    // ficha de locação: no contrato BID, a dica do que vai no Zap (agenda-ficha-locacao.js)
     ligarFichaLocacao();
 
     // período: sugestões enquanto digita e formato certo ao sair do campo

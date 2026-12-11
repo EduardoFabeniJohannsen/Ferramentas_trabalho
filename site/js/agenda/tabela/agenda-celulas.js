@@ -5,7 +5,7 @@
 // quantos contratos ("Alfa + Beta (2 contratos)") e as propostas "712804 / 713000"
 // (agenda-contratos.js). Coluna Contato da transferência entre obras e da troca de contrato:
 // "Coleta: … · Entrega: …" (textoContatoCelula, agenda-transferencia-obras.js). Coluna Ficha: a
-// ficha de locação do contrato BID, ⏳ Aguardando CSC em amarelo (agenda-ficha-locacao.js).
+// ficha de locação (⏳ Aguardando CSC em amarelo) e a etiqueta BID (agenda-ficha-locacao.js).
 
 // no lado do pátio (ladoDoPatio, agendamento-comum.js: a entrega sai dele, a
 // coleta volta para ele), o local vazio é a W Rental (também usado para
@@ -262,8 +262,8 @@ function criarCelulasAgenda(item){
 
     celulas.vendedor = celulaTexto("vendedor", item.vendedor);
 
-    // contrato BID: a ficha de locação, ⏳ Aguardando CSC ou "BID, sem ficha"
-    // (agenda-ficha-locacao.js); vazia se não é BID
+    // a ficha de locação ou ⏳ Aguardando CSC, e a etiqueta BID no contrato BID
+    // (agenda-ficha-locacao.js); vazia sem ficha e sem BID
     celulas.ficha = celula("ficha", conteudoCelulaFicha(item));
 
     // ---------- proposta ----------

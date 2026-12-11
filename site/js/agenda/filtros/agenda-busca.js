@@ -4,7 +4,7 @@
 // Pesquisa 🔍 da barra por endereço, cliente (ou nome do local) e patrimônio; todas as palavras
 // precisam aparecer. Também busca no banco os agendamentos de antes dos DIAS_PASSADOS_AGENDA (até
 // 200, marcados com `antigo`, somem ao limpar). Esc ou × limpa. Carregar antes de agenda-init.js.
-// Nos já carregados, acha também o contrato BID: "bid", o número da ficha ou "aguardando csc".
+// Nos já carregados, acha também a ficha de locação: o número, "aguardando csc" e "bid".
 //
 // Campo 🔍 da barra: procura por endereço, cliente (ou nome do local) e
 // patrimônio. A página só carrega os últimos DIAS_PASSADOS_AGENDA dias;
@@ -50,7 +50,7 @@ function itemCombinaBusca(item){
                 item.destinoEndereco,
                 item.plataforma,
                 item.plataformaRecolha,
-                // contrato BID: "bid" e a ficha, ou "aguardando csc" (agenda-ficha-locacao.js)
+                // a ficha de locação (ou "aguardando csc") e "bid" (agenda-ficha-locacao.js)
                 textoBuscaFicha(item)
             ].join(" ")
         );

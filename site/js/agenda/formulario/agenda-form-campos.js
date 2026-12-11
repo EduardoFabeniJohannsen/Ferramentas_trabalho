@@ -36,7 +36,8 @@ const CAMPOS_AGENDA = [
     // coleta com mais de um contrato (agenda-contratos.js): JSON no campo escondido
     ["outrosContratos", "agOutrosContratos"],
     ["vendedor", "agVendedor"],
-    // contrato BID (caixa de marcar: true/false) e a ficha de locação (agenda-ficha-locacao.js)
+    // contrato BID (caixa de marcar: true/false) e a ficha de locação, de todo agendamento
+    // (agenda-ficha-locacao.js)
     ["contratoBid", "agContratoBid"],
     ["fichaLocacao", "agFichaLocacao"],
     ["origemNome", "agOrigemNome"],

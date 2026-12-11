@@ -75,7 +75,7 @@ const COLUNAS_EXPEDICAO = [
     { id: "pagamento", titulo: "Pagamento", semQuebra: true, oculta: true },
     { id: "pedido", titulo: "Pedido de compra", semQuebra: true, oculta: true },
     { id: "vendedor", titulo: "Vendedor", semQuebra: true, oculta: true },
-    // contrato BID: a ficha de locação ou ⏳ Aguardando CSC (agenda-ficha-locacao.js)
+    // a ficha de locação (ou ⏳ Aguardando CSC) e o BID (agenda-ficha-locacao.js)
     { id: "ficha", titulo: "Ficha", semQuebra: true },
     { id: "proposta", titulo: "Proposta", semQuebra: true }
 ];

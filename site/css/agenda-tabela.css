@@ -283,12 +283,22 @@ tr.ag-item select.tag-select option{
     color:#94a3b8;
     font-weight:normal;
 }
-/* coluna Ficha do contrato BID (agenda-ficha-locacao.js): o contrato que ainda
-   não migrou em amarelo; BID sem o número, discreto */
+/* coluna Ficha (agenda-ficha-locacao.js): o número, ou o contrato que ainda não
+   migrou em amarelo; no contrato BID, a etiqueta BID discreta ao lado */
+.ficha-celula{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+}
 .tag.ficha-aguardando{
     background:#a16207;
 }
-.ficha-sem-numero{
+.ficha-bid{
+    padding:0 6px;
+    border:1px solid #475569;
+    border-radius:999px;
+    font-size:10px;
+    font-weight:bold;
     color:#94a3b8;
 }
 .tag[data-status="A confirmar"]{

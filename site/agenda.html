@@ -93,7 +93,7 @@ CONTAINER
                     id="buscaAgenda"
                     placeholder="🔍 Pesquisar: endereço, cliente ou patrimônio"
                     autocomplete="off"
-                    title="Procura também nos agendamentos antigos. Pesquisando, os filtros de data e status ficam de lado. Contrato BID: bid, o nº da ficha ou aguardando csc."
+                    title="Procura também nos agendamentos antigos. Pesquisando, os filtros de data e status ficam de lado. Ficha de locação: o nº, aguardando csc ou bid."
                 >
 
                 <button
@@ -573,7 +573,7 @@ MODAL (novo / editar)
                     <!-- troca de contrato: o que é de cada contrato (agenda-troca-contrato.js) -->
                     <p class="largo dica-tipo-form" id="dicaTrocaContrato" style="display:none">
                         A máquina sai do cliente de antes direto para o cliente novo, sem passar pela W Rental.
-                        Cliente, proposta, período, o contrato BID com a ficha, a referência da entrega e o faturamento são do contrato novo;
+                        Cliente, proposta, período, a ficha de locação, o contrato BID, a referência da entrega e o faturamento são do contrato novo;
                         a referência da coleta é a do contrato que termina.
                     </p>
 
@@ -660,27 +660,28 @@ MODAL (novo / editar)
                         <select id="agVendedor"></select>
                     </div>
 
-                    <!-- contrato BID: a ficha de locação (o número, ou AGUARDANDO CSC se o
-                         contrato ainda não migrou) vai na referência do Zap no lugar da
-                         proposta (agenda-ficha-locacao.js) -->
-                    <div class="largo esconde-entre-unidades">
-                        <label class="opcao-carregar">
-                            <input type="checkbox" id="agContratoBid">
-                            📑 Contrato BID
-                        </label>
-                    </div>
-
-                    <div class="largo esconde-entre-unidades" id="blocoFichaLocacao" style="display:none">
+                    <!-- ficha de locação de todo agendamento: o número, ou AGUARDANDO CSC se o
+                         contrato ainda não migrou. No contrato BID, ela vai na referência do Zap
+                         no lugar da proposta (agenda-ficha-locacao.js) -->
+                    <div>
                         <label for="agFichaLocacao">Ficha de locação</label>
                         <input
                             type="text"
                             id="agFichaLocacao"
                             list="listaFichaLocacao"
                             autocomplete="off"
-                            placeholder="Nº da ficha, ou AGUARDANDO CSC se ainda não migrou"
+                            placeholder="Nº da ficha, ou AGUARDANDO CSC"
                         >
-                        <p class="dica-ficha" id="dicaFichaLocacao"></p>
                     </div>
+
+                    <div class="opcao-bid esconde-entre-unidades">
+                        <label class="opcao-carregar" title="No contrato BID, a ficha vai na referência do Zap no lugar da proposta">
+                            <input type="checkbox" id="agContratoBid">
+                            📑 Contrato BID (a ficha vai no Zap)
+                        </label>
+                    </div>
+
+                    <p class="largo dica-ficha" id="dicaFichaLocacao" hidden></p>
 
                     <!-- coleta de mais de uma proposta no mesmo lugar (agenda-contratos.js):
                          o 1º contrato são os campos de cima; os outros ficam no campo escondido -->

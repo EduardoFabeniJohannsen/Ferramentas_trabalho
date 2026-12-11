@@ -154,7 +154,9 @@ function coletaPorNossaContaNoFormulario(){
 }
 
 
-// "Total do frete: R$ 350,00 (coleta R$ 200,00, cliente de antes + entrega R$ 150,00, nossa conta)"
+// "Total do frete: R$ 350,00 (coleta R$ 200,00, cliente de antes + entrega R$ 150,00, nossa conta)";
+// com uma parte zerada (só um cliente paga): "Total do frete: R$ 1.600,00 (só a
+// coleta, cliente de antes; a entrega sem frete)"
 function atualizarTotalFreteTroca(){
 
     const texto = $("textoFreteTroca");
@@ -163,7 +165,7 @@ function atualizarTotalFreteTroca(){
 
     const entrega = brToNumber($("agFrete").value);
 
-    if($("agTipo").value !== TIPO_TROCA_CONTRATO || !(coleta > 0) || !(entrega > 0)){
+    if($("agTipo").value !== TIPO_TROCA_CONTRATO || (!(coleta > 0) && !(entrega > 0))){
 
         texto.innerText = "";
 
@@ -171,6 +173,18 @@ function atualizarTotalFreteTroca(){
     }
 
     const quem = (parte, conta) => NOMES_CONTA_TROCA[parte][conta === "nossa" ? "nossa" : "cliente"];
+
+    if(!(coleta > 0) || !(entrega > 0)){
+
+        const [parte, outra, valor, conta] =
+            coleta > 0
+                ? ["coleta", "entrega", coleta, $("agFreteColetaConta").value]
+                : ["entrega", "coleta", entrega, $("agFreteConta").value];
+
+        texto.innerText = `Total do frete: R$ ${formatarMoedaBR(valor)} (só a ${parte}, ${quem(parte, conta)}; a ${outra} sem frete)`;
+
+        return;
+    }
 
     texto.innerText =
         `Total do frete: R$ ${formatarMoedaBR(coleta + entrega)} ` +

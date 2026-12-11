@@ -87,6 +87,25 @@ const confere = (nome, ok, extra) => {
     const deslocado = vm.runInContext("resumirEstoque(__l, 'x.xlsx', 4)", ctx);
     confere("planilha que começa mais abaixo aponta a linha do Excel", deslocado.avisos.some(t => t.includes("WAE18R001 (linhas 5 e 6)")), deslocado.avisos);
 
+    // 📍 Nos clientes: obra, endereço, referência, nome fantasia e última movimentação
+    const obras = resumir([
+        ["Patrimônio", "Status", "Localização / cliente / equipamento", "Nome da obra", "Referência", "Endereço da obra", "Nome fantasia", "Última Mov.", "Previsão retorno"],
+        ["WTE14046", "Locado - Locação", "CONSTRUTORA ALFA LTDA", "Residencial   Mar Azul", "12345/1", " Rua das Flores, 100 - *  CENTRO ITAJAI SC ", "Alfa", "2026-11-20", "2026-12-20"],
+        ["WTE14047", "Locado - Locação", "CONSTRUTORA ALFA LTDA", "", "", "   ", "", 46000, ""]
+    ]);
+    const [comObra, semObra] = obras.status.locado.WTE14;
+    confere(
+        "guarda obra, endereço, referência, fantasia e desde (espaços juntados)",
+        comObra.o === "Residencial Mar Azul" && comObra.en === "Rua das Flores, 100 - * CENTRO ITAJAI SC" &&
+            comObra.ct === "12345/1" && comObra.nf === "Alfa" && comObra.d === "20/11/2026" && comObra.c === "CONSTRUTORA ALFA LTDA",
+        comObra
+    );
+    confere("vazio não é guardado; última mov. em número vira data", !["o", "en", "ct", "nf"].some(campo => campo in semObra) && semObra.d === "09/12/2025", semObra);
+    confere("sem as colunas, nada de obra", !["o", "en", "ct", "nf", "d"].some(campo => campo in a), a);
+    const outrosNomes = resumir([["Patrimônio", "Status", "Obra", "Contrato", "Endereço"], ["WTE14046", "Locado - Locação", "Galpão", "999", "Rua A, 1 - CENTRO JOINVILLE SC"]]);
+    const outro = outrosNomes.status.locado.WTE14[0];
+    confere("aceita Obra, Contrato e Endereço", outro.o === "Galpão" && outro.ct === "999" && outro.en === "Rua A, 1 - CENTRO JOINVILLE SC", outro);
+
     console.log(falhas ? `${falhas} falha(s)` : "todos ok");
 process.exitCode = falhas ? 1 : 0;
 

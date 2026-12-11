@@ -85,18 +85,20 @@ function atualizarCamposTrocaContrato(tipo){
 
 // o ↩️ (agenda-coleta.js): a coleta volta para a W Rental, não para o cliente de
 // antes (na entrega e na troca técnica a saída já era a W Rental), e o frete
-// sugerido é o da entrega, com quem pagou ela. Nos outros tipos não muda nada
+// sugerido é o da entrega, com quem pagou ela (entrega zerada e o frete todo da
+// coleta: em branco, que a coleta de antes não serve de volta). Nos outros tipos
+// não muda nada
 function valoresColetaDaTroca(item){
 
     if(!ehTrocaContrato(item)) return {};
 
-    const entrega = partesFreteTroca(item).entrega;
+    const partes = partesFreteTroca(item);
 
     return {
         destinoNome: "",
         destinoEndereco: "",
         linkDestino: "",
-        frete: entrega > 0 ? formatarMoedaBR(entrega) : item.frete,
+        frete: partes.entrega > 0 ? formatarMoedaBR(partes.entrega) : partes.coleta > 0 ? "" : item.frete,
         freteConta: contasFreteTroca(item).entrega,
         freteNossa: ""
     };

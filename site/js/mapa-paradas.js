@@ -1,7 +1,7 @@
 // ======================================
 // MAPA: AS PARADAS, A LISTA AO LADO E A ROTA DO DIA
 // ======================================
-// O 🗺️ Mapa da agenda e da Minhas entregas, com as paradas que a página monta (montarParadasMapa: uma por local, numeradas como os pinos; mostrarParadasNoMapa abre). Ao lado do mapa (#listaMapa), separadas por dia, com a situação de cada uma (procurando, aproximado, sem local e o motivo) e o "Rota ↗" do dia: abre no Google Maps a rota que sai da W Rental Itajaí e passa pelos locais do dia na ordem do horário (o Google abre até 10 paradas pelo link). Clicar na lista leva ao pino. No topo, o resumo (#resumoMapa). Cada página define tituloParadaMapa(parada), tituloDiaMapa(dia) e conteudoJanelaMapa(parada). Carregar depois de mapa-google.js.
+// O 🗺️ Mapa da agenda, da Minhas entregas e do estoque, com as paradas que a página monta (montarParadasMapa: uma por local, numeradas como os pinos; mostrarParadasNoMapa abre). Ao lado do mapa (#listaMapa), separadas por dia (no estoque, por cidade), com a situação de cada uma (procurando, aproximado, sem local e o motivo) e o "Rota ↗" do dia: abre no Google Maps a rota que sai da W Rental Itajaí e passa pelos locais do dia na ordem do horário (o Google abre até 10 paradas pelo link). Clicar na lista leva ao pino. No topo, o resumo (#resumoMapa). Cada página define tituloParadaMapa(parada), tituloDiaMapa(dia) e conteudoJanelaMapa(parada); se quiser, também saidaRotaMapa() (de onde a rota sai; "" = de onde a pessoa está) e textoRotaMapa(dia) (a dica do Rota ↗). Carregar depois de mapa-google.js.
 
 // o Google Maps abre até 10 paradas pelo link (9 no caminho + o destino)
 const MAX_PARADAS_ROTA = 10;
@@ -172,7 +172,7 @@ function desenharListaMapa(textoVazio){
 
         const bloco = criar("section", "mapa-dia");
 
-        bloco.style.setProperty("--cor-dia", corDoDia(dia));
+        bloco.style.setProperty("--cor-dia", corDoGrupoMapa(dia));
 
         const topo = criar("div", "mapa-dia-topo");
 
@@ -186,7 +186,10 @@ function desenharListaMapa(textoVazio){
 
         rota.disabled = true;
 
-        rota.title = `Abre no Google Maps a rota do dia: sai da W Rental ${UNIDADE_SAIDA_PADRAO} e passa pelos locais na ordem do horário (até ${MAX_PARADAS_ROTA})`;
+        rota.title =
+            typeof textoRotaMapa === "function"
+                ? textoRotaMapa(dia)
+                : `Abre no Google Maps a rota do dia: sai da W Rental ${UNIDADE_SAIDA_PADRAO} e passa pelos locais na ordem do horário (até ${MAX_PARADAS_ROTA})`;
 
         rota.addEventListener("click", () => abrirRotaDoDia(dia));
 
@@ -296,17 +299,28 @@ function linkRotaMapa(paradas){
 
     if(!pontos.length) return "";
 
-    // a saída: a unidade padrão (pelas coordenadas, se já achou; senão o endereço)
-    const saida = unidadePorCidade(UNIDADE_SAIDA_PADRAO);
+    const parametros = new URLSearchParams({ api: "1" });
 
-    const pontoSaida = localMapaGuardado(chaveEnderecoMapa(saida.endereco));
+    // a saída: a da página (saidaRotaMapa; "" = de onde a pessoa está, sem origin no link) ou a
+    // unidade padrão (pelas coordenadas, se já achou; senão o endereço)
+    const daPagina = typeof saidaRotaMapa === "function" ? saidaRotaMapa() : null;
 
-    const parametros = new URLSearchParams({
-        api: "1",
-        origin: pontoSaida ? `${pontoSaida.lat},${pontoSaida.lng}` : saida.endereco,
-        destination: pontos[pontos.length - 1],
-        travelmode: "driving"
-    });
+    if(daPagina){
+
+        parametros.set("origin", daPagina);
+
+    }else if(daPagina === null){
+
+        const saida = unidadePorCidade(UNIDADE_SAIDA_PADRAO);
+
+        const pontoSaida = localMapaGuardado(chaveEnderecoMapa(saida.endereco));
+
+        parametros.set("origin", pontoSaida ? `${pontoSaida.lat},${pontoSaida.lng}` : saida.endereco);
+    }
+
+    parametros.set("destination", pontos[pontos.length - 1]);
+
+    parametros.set("travelmode", "driving");
 
     if(pontos.length > 1) parametros.set("waypoints", pontos.slice(0, -1).join("|"));
 
@@ -324,7 +338,7 @@ function abrirRotaDoDia(dia){
 
     if(paradas.length > MAX_PARADAS_ROTA){
 
-        mostrarToast(`O Google Maps abre até ${MAX_PARADAS_ROTA} paradas: foram as ${MAX_PARADAS_ROTA} primeiras do dia`);
+        mostrarToast(`O Google Maps abre até ${MAX_PARADAS_ROTA} paradas: foram as ${MAX_PARADAS_ROTA} primeiras da lista`);
     }
 
     window.open(link, "_blank", "noopener");

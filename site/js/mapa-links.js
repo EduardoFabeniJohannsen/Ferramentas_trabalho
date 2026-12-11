@@ -1,7 +1,7 @@
 // ======================================
 // MAPA: O QUE O LINK DIZ
 // ======================================
-// Do 🗺️ Mapa da agenda e da Minhas entregas. Lê o link do Google Maps salvo no agendamento (sem internet): as coordenadas que vêm nele (!3d/!4d, ?q=, /maps/search/, coordenadas digitadas; @lat,lng é só o centro da tela de quem copiou), se é link curto (maps.app.goo.gl, que só a função do Supabase abre) e o nome do lugar (para a busca de endereços). Também diz quais lados do agendamento vão para o mapa. Carregar depois de agendamento-comum.js e antes de mapa-locais.js.
+// Do 🗺️ Mapa da agenda, da Minhas entregas e do estoque (📍 Nos clientes). Lê o link do Google Maps salvo no agendamento (sem internet): as coordenadas que vêm nele (!3d/!4d, ?q=, /maps/search/, coordenadas digitadas; @lat,lng é só o centro da tela de quem copiou), se é link curto (maps.app.goo.gl, que só a função do Supabase abre) e o nome do lugar (para a busca de endereços). Também o endereço do jeito da busca (enderecoParaBusca, que o estoque usa nos links das obras) e quais lados do agendamento vão para o mapa. Carregar depois de agendamento-comum.js e antes de mapa-locais.js.
 
 // link curto do Google: só a função do Supabase consegue abrir
 const HOSTS_LINK_CURTO = /^(maps\.app\.goo\.gl|goo\.gl|g\.co|share\.google)$/i;

@@ -1,9 +1,10 @@
 // Estoque (estoque.html): o 🚚 Quem carrega. Na ficha do patrimônio (a versão da máquina) e na
 // busca por um modelo (as maiores medidas das versões dele no folder, também quando o modelo não
-// está no estoque): cada veículo das transportadoras, por transportadora, com quem dirige, se carrega
-// (o peso na capacidade) ou o que passa (peso, largura, comprimento e altura em cima da prancha), os
-// veículos sem medidas numa nota, o aberto e fechado guardados enquanto digita, o 📋 Copiar da ficha
-// sem os veículos, sem acesso aos veículos, sem os motoristas e o celular.
+// está no estoque), em duas tabelas: as medidas do equipamento e os caminhões das transportadoras,
+// um por linha (transportadora e quem dirige), com as medidas deles (a altura total), a que não dá
+// em vermelho (com o porquê ao parar o mouse) e o Check, quem carrega primeiro; os caminhões sem
+// medidas numa nota, o aberto e fechado guardados enquanto digita, o 📋 Copiar da ficha sem os
+// caminhões, sem acesso aos veículos, sem os motoristas e o celular.
 // Supabase simulado: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -136,33 +137,41 @@ const esperar = async (pagina, funcao, argumento, ms = 10000) => {
     return valor;
 };
 
-// o 🚚 na tela: [classe, veículo, quem dirige, detalhe] de cada linha, por transportadora
+// o 🚚 na tela: o resumo, a tabela do equipamento e, de cada caminhão, [classe, caminhão,
+// transportadora · quem dirige, as 4 medidas (a que não dá com "!"), o Check]; as dicas das
+// vermelhas
 const lerCarga = (pagina) => pagina.evaluate(() => {
     const bloco = document.querySelector(".quem-carrega");
     if(!bloco) return null;
     return {
         aberto: bloco.open,
         resumo: bloco.querySelector("summary").textContent.trim(),
-        notas: [...bloco.querySelectorAll(".carga-nota")].map(p => p.textContent.trim()),
-        grupos: [...bloco.querySelectorAll(".carga-transportadora")].map(grupo => ({
-            nome: grupo.querySelector("h4").textContent,
-            comHtml: !!grupo.querySelector("h4 *"),
-            linhas: [...grupo.querySelectorAll("li")].map(li => [
-                li.className,
-                li.querySelector("strong").textContent,
-                [...li.childNodes].filter(no => no.nodeType === 3).map(no => no.textContent).join("").trim(),
-                li.querySelector(".carga-detalhe")?.textContent || ""
-            ])
-        }))
+        titulo: bloco.querySelector(".carga-titulo")?.textContent.trim(),
+        equipamento: [...bloco.querySelectorAll(".tabela-equipamento th, .tabela-equipamento td")].map(celula => celula.textContent),
+        colunas: [...bloco.querySelectorAll(".tabela-veiculos th")].map(th => th.textContent),
+        caminhoes: [...bloco.querySelectorAll(".tabela-veiculos tbody tr")].map(linha => {
+            const celulas = [...linha.children];
+            return [
+                linha.className,
+                // o espaço antes do + não quebra (no celular)
+                celulas[0].querySelector("strong").textContent.replace(/ /g, " "),
+                celulas[0].querySelector("span").textContent,
+                ...celulas.slice(1, 5).map(celula => celula.textContent + (celula.classList.contains("nao-cabe") ? "!" : "")),
+                celulas[5].textContent
+            ];
+        }),
+        dicas: [...bloco.querySelectorAll(".tabela-veiculos td.nao-cabe")].map(celula => celula.title),
+        comHtml: !!bloco.querySelector(".carga-caminhao *:not(strong):not(span)"),
+        notas: [...bloco.querySelectorAll(".carga-nota")].map(p => p.textContent.trim())
     };
 });
+
+const NOTA_ALTURA = "Alt. = a altura da prancha mais a do equipamento; na estrada, até 4,40 m.";
 
 const buscar = async (pagina, texto) => {
     await pagina.fill("#buscaModelo", texto);
     await pagina.waitForTimeout(80);
 };
-
-const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de comprimento (a prancha tem 8,50 m) e fica com 4,50 m de altura em cima da prancha (o limite da estrada é 4,40 m)";
 
 (async () => {
 
@@ -204,20 +213,31 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
     await buscar(pagina, "wad44012");
     let carga = await lerCarga(pagina);
     confere("ficha: o 🚚 vem aberto, com quantos carregam", carga?.aberto === true && carga.resumo === "🚚 Carregam 2 de 4 veículos cadastrados", carga);
-    confere("primeiro as transportadoras com quem carregue (por nome), depois as outras",
-        igual(carga?.grupos.map(grupo => grupo.nome), ["Trans A", "Trans B", "Trans <i>C</i>"]), carga?.grupos.map(grupo => grupo.nome));
-    confere("Trans A: a carreta carrega (o peso na capacidade, os dois motoristas); a prancha não, com tudo o que passa (a largura cabe)",
-        igual(carga?.grupos[0].linhas, [
-            ["carga-sim", "✅ Carreta BBB2B22 + CCC3C33", "· Pedro e Zé", "23.200 de 30.000 kg"],
-            ["carga-nao", "❌ Prancha AAA1A11", "· João", ALTURA_AAA]
-        ]), carga?.grupos[0].linhas);
-    confere("Trans B: a carreta da Bia carrega (a prancha sem medidas não entra)",
-        igual(carga?.grupos[1].linhas, [["carga-sim", "✅ Carreta FFF6F66", "· Bia", "23.200 de 30.000 kg"]]), carga?.grupos[1].linhas);
-    confere("na prancha da outra: o peso, a largura e o comprimento (a altura dá 4,40 m, cabe); sem motorista",
-        igual(carga?.grupos[2].linhas, [["carga-nao", "❌ Prancha EEE5E55", "· sem motorista",
-            "pesa 23.200 kg (a prancha carrega 6.000 kg), tem 2,49 m de largura (a prancha tem 2,40 m) e tem 12,60 m de comprimento (a prancha tem 7,00 m)"]]), carga?.grupos[2].linhas);
-    confere("o nome da transportadora com HTML aparece como texto", carga?.grupos[2].comHtml === false);
-    confere("o veículo sem medidas fica numa nota", igual(carga?.notas, ["Sem as medidas em Transportadoras, ficaram de fora: prancha DDD4D44 (Trans B)."]), carga?.notas);
+    confere("em cima, as medidas do equipamento (a versão Zoomlion), com a unidade",
+        carga?.titulo === "Equipamento: WAD44012" &&
+        igual(carga.equipamento, ["Peso", "Largura", "Comprimento", "Altura retraída", "23.200 kg", "2,49 m", "12,60 m", "3,10 m"]), carga);
+    confere("embaixo, os caminhões: as colunas curtas, para caber no celular",
+        igual(carga?.colunas, ["Caminhão", "Peso", "Larg.", "Compr.", "Alt.", "Check"]), carga?.colunas);
+    confere("as carretas carregam e vêm primeiro (a altura é a da prancha mais a do equipamento); depois as pranchas, com o que não dá em vermelho",
+        igual(carga?.caminhoes, [
+            ["carga-sim", "Carreta BBB2B22 + CCC3C33", "Trans A · Pedro e Zé", "30.000", "2,60", "14,00", "4,10", "✅"],
+            ["carga-sim", "Carreta FFF6F66", "Trans B · Bia", "30.000", "2,60", "15,00", "4,10", "✅"],
+            // a altura dá 4,40 m em cima dela: cabe
+            ["carga-nao", "Prancha EEE5E55", "Trans <i>C</i>", "6.000!", "2,40!", "7,00!", "4,40", "❌"],
+            // a largura cabe
+            ["carga-nao", "Prancha AAA1A11", "Trans A · João", "12.000!", "2,50", "8,50!", "4,50!", "❌"]
+        ]), carga?.caminhoes);
+    confere("o porquê da medida em vermelho, ao parar o mouse",
+        igual(carga?.dicas.slice(3), [
+            "Pesa 23.200 kg (a prancha carrega 12.000 kg)",
+            "Tem 12,60 m de comprimento (a prancha tem 8,50 m)",
+            "Fica com 4,50 m de altura em cima da prancha (o limite da estrada é 4,40 m)"
+        ]), carga?.dicas);
+    const dicaAltura = await pagina.evaluate(() => document.querySelector(".tabela-veiculos tbody tr td:nth-child(5)").title);
+    confere("a altura que cabe mostra a conta ao parar o mouse", dicaAltura === "Prancha 1,00 m + equipamento 3,10 m", dicaAltura);
+    confere("o nome da transportadora com HTML aparece como texto", carga?.comHtml === false);
+    confere("a nota da altura e o caminhão sem medidas numa nota",
+        igual(carga?.notas, [NOTA_ALTURA, "Sem as medidas em Transportadoras, ficaram de fora: prancha DDD4D44 (Trans B)."]), carga?.notas);
     const ordem = await pagina.evaluate(() => {
         const ficha = document.querySelector(".card-status.ficha");
         return [...ficha.children].map(filho => filho.className || filho.tagName);
@@ -233,10 +253,12 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
     // ----- uma tesoura pequena: todos carregam -----
     await buscar(pagina, "wte8o079");
     carga = await lerCarga(pagina);
-    const transA = carga?.grupos.find(grupo => grupo.nome === "Trans A");
-    confere("tesoura (a versão Genie GS-1930, 1.226 kg): os 4 carregam",
-        carga?.resumo === "🚚 Os 4 veículos cadastrados carregam" && igual(transA?.linhas[1], ["carga-sim", "✅ Prancha AAA1A11", "· João", "1.226 de 12.000 kg"]) &&
-        carga.grupos.every(grupo => grupo.linhas.every(([classe]) => classe === "carga-sim")), carga);
+    confere("tesoura (a versão Genie GS-1930, 1.226 kg): os 4 carregam, pela transportadora",
+        carga?.resumo === "🚚 Os 4 veículos cadastrados carregam" &&
+        igual(carga.equipamento.slice(4), ["1.226 kg", "0,76 m", "1,83 m", "2,00 m"]) &&
+        igual(carga.caminhoes.map(linha => linha[1]), ["Prancha EEE5E55", "Carreta BBB2B22 + CCC3C33", "Prancha AAA1A11", "Carreta FFF6F66"]) &&
+        igual(carga.caminhoes[2], ["carga-sim", "Prancha AAA1A11", "Trans A · João", "12.000", "2,50", "8,50", "3,40", "✅"]) &&
+        carga.caminhoes.every(linha => linha[0] === "carga-sim" && linha.at(-1) === "✅" && !linha.join("").includes("!")), carga);
 
     // ----- fechado fica fechado enquanto digita -----
     await pagina.click(".quem-carrega summary");
@@ -254,11 +276,12 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
         return { ficha: cartao.classList.contains("ficha"), depoisDosChips: cartao.querySelector(".busca-chips").nextElementSibling?.classList.contains("quem-carrega"), patrimonios: cartao.querySelectorAll(".lista-busca li").length };
     });
     confere("modelo: o cartão do modelo, com o 🚚 fechado antes dos patrimônios", !posicao.ficha && posicao.depoisDosChips && posicao.patrimonios === 2 && carga?.aberto === false, posicao);
-    confere("modelo: as maiores medidas das 2 versões (até)",
+    confere("modelo: as maiores medidas das 2 versões; a prancha pequena não carrega pelo peso",
         carga?.resumo === "🚚 Carregam 3 de 4 veículos cadastrados" &&
-        igual(carga.notas.slice(0, 1), ["A conta usa as maiores medidas das 2 versões do WAE12 no folder: 6.985 kg, 5,30 x 1,50 m e 2,01 m de altura retraída."]) &&
-        carga.grupos[0].linhas[1]?.[3] === "até 6.985 de 12.000 kg" &&
-        igual(carga.grupos[2].linhas[0], ["carga-nao", "❌ Prancha EEE5E55", "· sem motorista", "pesa até 6.985 kg (a prancha carrega 6.000 kg)"]), carga);
+        carga.titulo === "Equipamento: WAE12 (as maiores medidas das 2 versões no folder)" &&
+        igual(carga.equipamento.slice(4), ["6.985 kg", "1,50 m", "5,30 m", "2,01 m"]) &&
+        igual(carga.caminhoes.at(-1), ["carga-nao", "Prancha EEE5E55", "Trans <i>C</i>", "6.000!", "2,40", "7,00", "3,31", "❌"]) &&
+        igual(carga.dicas, ["Pesa até 6.985 kg (a prancha carrega 6.000 kg)"]), carga);
     await pagina.click(".quem-carrega summary");
     await pagina.evaluate(() => { document.querySelector(".quem-carrega").__marca = 1; });
     await buscar(pagina, "wae12 ");
@@ -272,8 +295,9 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
     const vazio = await pagina.evaluate(() => document.querySelector(".vazio-estoque")?.textContent.trim());
     confere("modelo fora do estoque: diz que não achou e mostra quem carrega pelo folder",
         vazio === "Nenhum modelo encontrado para \"WAD16\"" && carga?.resumo === "🚚 Carregam 3 de 4 veículos cadastrados" &&
-        carga.notas[0] === "A conta usa as medidas do WAD16 no folder: 6.800 kg, 6,80 x 2,30 m e 2,40 m de altura retraída." &&
-        carga.grupos[2].linhas[0]?.[3] === "pesa 6.800 kg (a prancha carrega 6.000 kg)", [vazio, carga]);
+        carga.titulo === "Equipamento: WAD16" &&
+        igual(carga.equipamento.slice(4), ["6.800 kg", "2,30 m", "6,80 m", "2,40 m"]) &&
+        igual(carga.dicas, ["Pesa 6.800 kg (a prancha carrega 6.000 kg)"]), [vazio, carga]);
 
     // ----- sem o 🚚 -----
     await buscar(pagina, "wa");
@@ -288,14 +312,29 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
     confere("o resumo com um veículo só e com nenhum carregando",
         igual(textos, ["🚚 O único veículo cadastrado carrega", "🚚 O único veículo cadastrado não carrega", "🚚 Nenhum dos 3 veículos cadastrados carrega"]), textos);
 
+    // um caminhão só com a capacidade e uma máquina sem o peso: nada para comparar
+    const semConta = await pagina.evaluate(() => {
+        const linha = linhaDoVeiculo(
+            { id: 9, transportadora: "Trans D", tipo: "Prancha", placa: "GGG7G77", capacidade_carga: 9000 },
+            { nome: "WXX1", peso: null, largura: 1, comprimento: 2, alturaRetraida: 2 });
+        const corpo = document.createElement("tbody");
+        corpo.innerHTML = htmlLinhaVeiculo(linha);
+        const celulas = [...corpo.querySelectorAll("td")];
+        return [linha.carrega, celulas.map(celula => celula.textContent), celulas.at(-1).title];
+    });
+    confere("nenhuma medida para comparar: o Check com ? (não conta como carrega)",
+        igual(semConta, [null, ["Prancha GGG7G77Trans D", "9.000", "—", "—", "—", "?"], "Nenhuma medida para comparar"]), semConta);
+
     // ----- celular -----
     await pagina.setViewportSize({ width: 390, height: 800 });
     await buscar(pagina, "wad44012");
     const celular = await pagina.evaluate(() => ({
         rola: document.documentElement.scrollWidth > window.innerWidth + 1,
-        aberto: document.querySelector(".quem-carrega")?.open
+        aberto: document.querySelector(".quem-carrega")?.open,
+        tabelasRolam: [...document.querySelectorAll(".rolagem-carga")].map(caixa => caixa.scrollWidth > caixa.clientWidth + 1)
     }));
-    confere("celular: a ficha com o 🚚 aberto não rola para o lado", !celular.rola && celular.aberto === true, celular);
+    confere("celular: a ficha com o 🚚 aberto não rola para o lado, e as duas tabelas cabem",
+        !celular.rola && celular.aberto === true && igual(celular.tabelasRolam, [false, false]), celular);
     await pagina.screenshot({ path: path.join(saida, "estoque-quem-carrega-celular.png"), fullPage: true });
     await pagina.close();
 
@@ -314,8 +353,10 @@ const ALTURA_AAA = "pesa 23.200 kg (a prancha carrega 12.000 kg), tem 12,60 m de
     pagina = await abrirPagina();
     await buscar(pagina, "wad44012");
     carga = await lerCarga(pagina);
-    confere("sem os motoristas: os veículos aparecem sem quem dirige",
-        igual(carga?.grupos[0].linhas.map(linha => linha.slice(1, 3)), [["✅ Carreta BBB2B22 + CCC3C33", ""], ["❌ Prancha AAA1A11", ""]]), carga?.grupos[0].linhas);
+    confere("sem os motoristas: os caminhões aparecem só com a transportadora",
+        igual(carga?.caminhoes.map(linha => linha.slice(1, 3)), [
+            ["Carreta BBB2B22 + CCC3C33", "Trans A"], ["Carreta FFF6F66", "Trans B"], ["Prancha EEE5E55", "Trans <i>C</i>"], ["Prancha AAA1A11", "Trans A"]
+        ]), carga?.caminhoes);
     await pagina.close();
 
     confere("sem erros de página nem no console", erros.length === 0, erros);

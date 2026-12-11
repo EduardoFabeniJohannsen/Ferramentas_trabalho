@@ -1,26 +1,41 @@
 // ======================================
 // ESTOQUE - QUEM CARREGA
 // ======================================
-// O 🚚 Quem carrega da ficha do patrimônio e da busca por um modelo: cada veículo cadastrado em
-// Transportadoras, por transportadora, com quem dirige, e se ele carrega a máquina (✅, com o peso
-// na capacidade) ou o que passa (❌: o peso, a largura, o comprimento ou a altura em cima da
-// prancha; a mesma conta do aviso da agenda). A ficha usa a versão da máquina; o modelo, as maiores
-// medidas das versões dele no folder ("até"), também quando o modelo não está neste estoque. Na
+// O 🚚 Quem carrega da ficha do patrimônio e da busca por um modelo, em duas tabelas: em cima, as
+// medidas do equipamento (peso, largura, comprimento e altura retraída); embaixo, os caminhões
+// cadastrados em Transportadoras, um por linha (com a transportadora e quem dirige), com as medidas
+// deles (o peso que carregam, a largura, o comprimento e a altura total: a da prancha mais a do
+// equipamento, até 4,40 m), a medida que não dá em vermelho e o Check (✅ ou ❌), quem carrega
+// primeiro. É a mesma conta do aviso da agenda. A ficha usa a versão da máquina; o modelo, as
+// maiores medidas das versões dele no folder, também quando o modelo não está neste estoque. Na
 // ficha vem aberto; no cartão do modelo, fechado (só a contagem), e fica como a pessoa deixou
-// enquanto digita. Os veículos sem medidas ficam numa nota.
+// enquanto digita. Os caminhões sem medidas ficam numa nota.
 //
-// A conta fica em carga-veiculo.js. Os veículos e os motoristas são lidos junto com o folder e de
-// novo ao voltar para a aba. Quem não vê os veículos (o banco só mostra a quem tem a agenda ou
-// Transportadoras), ou sem nenhum veículo com medidas, fica sem o 🚚; sem os motoristas, os
-// veículos aparecem sem quem dirige.
+// A conta fica em carga-veiculo.js (medidasDaConta). Os veículos e os motoristas são lidos junto
+// com o folder e de novo ao voltar para a aba. Quem não vê os veículos (o banco só mostra a quem tem
+// a agenda ou Transportadoras), ou sem nenhum veículo com medidas, fica sem o 🚚; sem os motoristas,
+// os caminhões aparecem sem quem dirige. Ao parar o mouse numa medida em vermelho, o porquê.
 
 const TABELA_MOTORISTAS_ESTOQUE = "motoristas";
+
+// as colunas das duas tabelas: { medida, equipamento (o título em cima), caminhao (o título curto
+// embaixo, para caber no celular), dica (o título inteiro, ao parar o mouse) }
+const COLUNAS_CARGA = [
+    { medida: "peso", equipamento: "Peso", caminhao: "Peso", dica: "O peso que o caminhão carrega (kg)" },
+    { medida: "largura", equipamento: "Largura", caminhao: "Larg.", dica: "A largura do caminhão (m)" },
+    { medida: "comprimento", equipamento: "Comprimento", caminhao: "Compr.", dica: "O comprimento do caminhão (m)" },
+    { medida: "altura", equipamento: "Altura retraída", caminhao: "Alt.", dica: "A altura da prancha mais a do equipamento (m)" }
+];
 
 // os veículos (CAMPOS_VEICULO_CARGA) e os motoristas ({ nome, transportadora, veiculo_id })
 const frotaEstoque = { veiculos: [], motoristas: [] };
 
 // o 🚚 aberto ou fechado: na ficha começa aberto; no cartão do modelo, fechado
 const quemCarregaAberto = { ficha: true, modelo: false };
+
+
+// o número de uma medida como no folder: 12.000 (kg) e 2,50 (m)
+const numeroDaMedida = (medida, valor) => medida === "peso" ? textoQuilos(valor) : textoMetros(valor);
 
 
 // uma leitura que pode faltar: as linhas, ou null (fica com o que já tinha)
@@ -58,54 +73,42 @@ async function carregarFrotaEstoque(){
 }
 
 
-// "João e Zé", "sem motorista", ou null (sem os motoristas não dá para dizer)
+// "João e Zé" (os motoristas do veículo), ou ""
 function quemDirigeEstoque(veiculo){
 
-    if(!frotaEstoque.motoristas.length) return null;
-
-    const nomes = frotaEstoque.motoristas
+    return juntarComE(frotaEstoque.motoristas
         .filter(motorista =>
             motorista.transportadora === veiculo.transportadora && String(motorista.veiculo_id) === String(veiculo.id))
         .map(motorista => motorista.nome)
-        .sort((a, b) => a.localeCompare(b, "pt-BR"));
-
-    return nomes.length ? juntarComE(nomes) : "sem motorista";
+        .sort((a, b) => a.localeCompare(b, "pt-BR")));
 }
 
 
-// um veículo e a máquina: { transportadora, carrega, veiculo, quem, detalhe }
-function veiculoParaMaquina(veiculo, maquina){
+// um veículo e a máquina: { nome, transportadora, quem, medidas (medidasDaConta), carrega }.
+// carrega: true (cabe em tudo o que dá para comparar), false, ou null (nada para comparar)
+function linhaDoVeiculo(veiculo, maquina){
 
-    const problemas = problemasDaCarga(veiculo, [maquina]);
-
-    const capacidade = numeroCarga(veiculo.capacidade_carga);
-
-    const peso = numeroCarga(maquina.peso);
+    const medidas = medidasDaConta(veiculo, [maquina]);
 
     return {
+        nome: `${primeiraMaiuscula(nomeDoVeiculo(veiculo).nome)} ${placasDoVeiculoCarga(veiculo)}`.trim(),
         transportadora: veiculo.transportadora || "Sem transportadora",
-        carrega: !problemas.length,
-        veiculo: `${primeiraMaiuscula(nomeDoVeiculo(veiculo).nome)} ${placasDoVeiculoCarga(veiculo)}`.trim(),
         quem: quemDirigeEstoque(veiculo),
-        detalhe: problemas.length
-            ? juntarComE(problemas)
-            : capacidade && peso ? `${ateNaCarga([maquina])}${textoQuilos(peso)} de ${textoQuilos(capacidade)} kg` : ""
+        medidas,
+        carrega: medidas.some(item => item.confere) ? !medidas.some(item => item.passa) : null
     };
 }
 
 
-// [[transportadora, linhas]]: primeiro as que têm quem carregue; em cada uma, quem carrega primeiro
-function gruposQuemCarrega(linhas){
+// quem carrega primeiro, depois sem conta e quem não carrega; então pela transportadora e o veículo
+function ordenarVeiculosCarga(linhas){
 
-    const grupos = new Map();
+    const ordem = (linha) => linha.carrega === true ? 0 : linha.carrega === null ? 1 : 2;
 
-    linhas.forEach(linha => grupos.set(linha.transportadora, [...(grupos.get(linha.transportadora) || []), linha]));
-
-    const algumCarrega = (lista) => lista.some(linha => linha.carrega) ? 1 : 0;
-
-    return [...grupos.entries()]
-        .map(([nome, lista]) => [nome, lista.sort((a, b) => b.carrega - a.carrega || a.veiculo.localeCompare(b.veiculo, "pt-BR"))])
-        .sort(([a, listaA], [b, listaB]) => algumCarrega(listaB) - algumCarrega(listaA) || a.localeCompare(b, "pt-BR"));
+    return linhas.sort((a, b) =>
+        ordem(a) - ordem(b) ||
+        a.transportadora.localeCompare(b.transportadora, "pt-BR") ||
+        a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
 
@@ -119,13 +122,79 @@ function resumoQuemCarrega(carregam, total){
 }
 
 
-function htmlLinhaCarga(linha){
+// a tabela de cima: as medidas do equipamento, com a unidade
+function htmlTabelaEquipamento(maquina){
 
-    return `<li class="${linha.carrega ? "carga-sim" : "carga-nao"}">` +
-        `<strong>${linha.carrega ? "✅" : "❌"} ${escaparHtml(linha.veiculo)}</strong>` +
-        (linha.quem ? ` · ${escaparHtml(linha.quem)}` : "") +
-        (linha.detalhe ? `<span class="carga-detalhe">${escaparHtml(linha.detalhe)}</span>` : "") +
-        "</li>";
+    const valores = { peso: maquina.peso, largura: maquina.largura, comprimento: maquina.comprimento, altura: maquina.alturaRetraida };
+
+    const versoes = maquina.versoes > 1 ? ` <span>(as maiores medidas das ${maquina.versoes} versões no folder)</span>` : "";
+
+    const celula = ({ medida }) => valores[medida] == null
+        ? `<td class="carga-sem-medida" title="Sem esta medida no folder">—</td>`
+        : `<td>${numeroDaMedida(medida, valores[medida])} ${medida === "peso" ? "kg" : "m"}</td>`;
+
+    return `
+        <p class="carga-titulo">Equipamento: ${escaparHtml(maquina.nome)}${versoes}</p>
+        <div class="rolagem-carga">
+            <table class="tabela-carga tabela-equipamento">
+                <thead><tr>${COLUNAS_CARGA.map(coluna => `<th>${coluna.equipamento}</th>`).join("")}</tr></thead>
+                <tbody><tr>${COLUNAS_CARGA.map(celula).join("")}</tr></tbody>
+            </table>
+        </div>`;
+}
+
+
+// a medida do caminhão (na altura, a total); em vermelho se não dá, com o porquê ao parar o mouse
+function celulaDoVeiculo(item){
+
+    const altura = item.medida === "altura";
+
+    if(!item.doVeiculo) return `<td class="carga-sem-medida" title="Sem esta medida em Transportadoras">—</td>`;
+
+    if(altura && !item.daCarga) return `<td class="carga-sem-medida" title="Sem a altura do equipamento no folder">—</td>`;
+
+    const dica = item.passa
+        ? primeiraMaiuscula(item.texto)
+        : altura ? `Prancha ${textoMetros(item.doVeiculo)} m + equipamento ${textoMetros(item.daCarga)} m` : "";
+
+    return `<td${item.passa ? ' class="nao-cabe"' : ""}${dica ? ` title="${escaparHtml(dica)}"` : ""}>` +
+        `${numeroDaMedida(item.medida, altura ? item.total : item.doVeiculo)}</td>`;
+}
+
+
+function htmlLinhaVeiculo(linha){
+
+    const check = linha.carrega === true ? "✅" : linha.carrega === false ? "❌" : "?";
+
+    const classe = linha.carrega === true ? "carga-sim" : linha.carrega === false ? "carga-nao" : "carga-sem-conta";
+
+    const quem = [linha.transportadora, linha.quem].filter(Boolean).join(" · ");
+
+    // as duas placas da carreta: no celular, quebra depois do +, não antes
+    const nome = escaparHtml(linha.nome).replace(" + ", "&nbsp;+ ");
+
+    return `
+        <tr class="${classe}">
+            <td class="carga-caminhao"><strong>${nome}</strong><span>${escaparHtml(quem)}</span></td>
+            ${linha.medidas.map(celulaDoVeiculo).join("")}
+            <td class="carga-check"${linha.carrega === null ? ' title="Nenhuma medida para comparar"' : ""}>${check}</td>
+        </tr>`;
+}
+
+
+// a tabela de baixo: os caminhões, um por linha
+function htmlTabelaVeiculos(linhas){
+
+    const titulos = COLUNAS_CARGA.map(coluna => `<th title="${coluna.dica}">${coluna.caminhao}</th>`).join("");
+
+    return `
+        <div class="rolagem-carga">
+            <table class="tabela-carga tabela-veiculos">
+                <thead><tr><th>Caminhão</th>${titulos}<th>Check</th></tr></thead>
+                <tbody>${linhas.map(htmlLinhaVeiculo).join("")}</tbody>
+            </table>
+        </div>
+        <p class="carga-nota">Alt. = a altura da prancha mais a do equipamento; na estrada, até ${textoMetros(ALTURA_MAXIMA_ESTRADA)} m.</p>`;
 }
 
 
@@ -142,44 +211,25 @@ function htmlSemMedidas(){
 }
 
 
-// o 🚚 de uma máquina (medidasParaCarga). onde = "ficha" ou "modelo"; nota = de onde vêm as medidas.
-// Sem veículo com medidas, ou sem nenhuma medida da máquina: nada
-function htmlQuemCarrega(maquina, onde, nota = ""){
+// o 🚚 de uma máquina (medidasParaCarga). onde = "ficha" ou "modelo". Sem veículo com medidas, ou
+// sem nenhuma medida da máquina: nada
+function htmlQuemCarrega(maquina, onde){
 
     const veiculos = frotaEstoque.veiculos.filter(veiculoComMedidas);
 
     if(!maquina || !veiculos.length || !CAMPOS_MAQUINA_CARGA.some(campo => maquina[campo] != null)) return "";
 
-    const linhas = veiculos.map(veiculo => veiculoParaMaquina(veiculo, maquina));
+    const linhas = ordenarVeiculosCarga(veiculos.map(veiculo => linhaDoVeiculo(veiculo, maquina)));
 
-    const grupos = gruposQuemCarrega(linhas)
-        .map(([nome, lista]) => `
-            <div class="carga-transportadora">
-                <h4>${escaparHtml(nome)}</h4>
-                <ul>${lista.map(htmlLinhaCarga).join("")}</ul>
-            </div>`)
-        .join("");
+    const carregam = linhas.filter(linha => linha.carrega === true).length;
 
     return `
         <details class="quem-carrega"${quemCarregaAberto[onde] ? " open" : ""}>
-            <summary data-clique="lembrarQuemCarrega" data-arg="${onde}">${resumoQuemCarrega(linhas.filter(linha => linha.carrega).length, linhas.length)}</summary>
-            ${nota ? `<p class="carga-nota">${escaparHtml(nota)}</p>` : ""}
-            ${grupos}
+            <summary data-clique="lembrarQuemCarrega" data-arg="${onde}">${resumoQuemCarrega(carregam, linhas.length)}</summary>
+            ${htmlTabelaEquipamento(maquina)}
+            ${htmlTabelaVeiculos(linhas)}
             ${htmlSemMedidas()}
         </details>`;
-}
-
-
-// "6.985 kg, 5,30 x 1,50 m e 2,01 m de altura retraída"
-function textoMedidasCarga(maquina){
-
-    return juntarComE([
-        maquina.peso != null ? `${textoQuilos(maquina.peso)} kg` : "",
-        maquina.comprimento != null && maquina.largura != null
-            ? `${textoMetros(maquina.comprimento)} x ${textoMetros(maquina.largura)} m`
-            : "",
-        maquina.alturaRetraida != null ? `${textoMetros(maquina.alturaRetraida)} m de altura retraída` : ""
-    ].filter(Boolean));
 }
 
 
@@ -189,19 +239,7 @@ function htmlQuemCarregaModelo(modelo){
 
     const versoes = versoesParaCarga(modelo, maquinasDoFolder());
 
-    if(!versoes.length) return "";
-
-    const maquina = medidasParaCarga(modelo, versoes);
-
-    const codigos = juntarComE([...new Set(versoes.map(versao => versao.modelo))]);
-
-    const medidas = textoMedidasCarga(maquina);
-
-    const nota = medidas
-        ? `A conta usa ${versoes.length === 1 ? "as medidas" : `as maiores medidas das ${versoes.length} versões`} do ${codigos} no folder: ${medidas}.`
-        : "";
-
-    return htmlQuemCarrega(maquina, "modelo", nota);
+    return versoes.length ? htmlQuemCarrega(medidasParaCarga(modelo, versoes), "modelo") : "";
 }
 
 

@@ -1,7 +1,8 @@
 // Fila "Gerar no Zoho" (gerar-propostas.html): cartões, ⏳ há quanto tempo espera (e a cor), ✋ Estou
 // gerando (Soltar, Assumir), 📋 Copiar (e o desconto e a locação complementar no formato do Zoho), o Nº do Zoho no ✅ Gerada (e guardado enquanto recarrega), ✏️
 // Nº depois, ↩️ Voltar, a busca nas Geradas, proposta nova chegando na hora, 🗑️ Excluir, 📄 Abrir na
-// tela de propostas, ✏️ Editar (corrigir o cliente e os textos), antes do SQL das colunas novas e do
+// tela de propostas, ✏️ Editar (corrigir o cliente, com a Oportunidade e a Proposta ZOHO acompanhando
+// o nome, e os textos), antes do SQL das colunas novas e do
 // ✏️, sem a tabela e celular. O lado da tela de
 // propostas (📤 Mandar e Minhas mandadas) fica em teste-propostas-mandar.js.
 // Banco simulado (apoio-gerar-propostas.js): nada aqui toca o Supabase de produção.
@@ -258,13 +259,17 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
 
     // =============== ✏️ Editar: corrigir o nome ou um texto ===============
     {
-        const { contexto, pagina, erros } = await abrir("gerar-propostas.html", FILA);
+        // a Zeta foi corrigida antes de o nome ir para os textos: o cliente mudou e eles ficaram em ZETA_
+        const { contexto, pagina, erros } = await abrir("gerar-propostas.html", FILA.map(item => item.id === 4 ? { ...item, cliente: "Zeta Locações S.A." } : item));
         await pagina.waitForSelector(".cartao-gerar");
         const beta = pagina.locator('.cartao-gerar[data-id="2"]');
+        const zeta = pagina.locator('.cartao-gerar[data-id="4"]');
         const updates = () => pagina.evaluate(() => window.__updates);
         const campoBeta = (chave) => `.cartao-gerar[data-id="2"] .campo-editar-gerar[data-campo="${chave}"]`;
         const clienteBeta = '.cartao-gerar[data-id="2"] .campo-cliente-gerar';
         const editando = () => beta.evaluate(c => c.classList.contains("editando-gerar"));
+        // a Oportunidade, a Proposta ZOHO, o frete e a Proposta Zap nos campos da correção
+        const textosCampos = (cartao) => cartao.evaluate(c => ["oportunidade", "propostaZoho", "frete", "zap"].map(chave => c.querySelector(`.campo-editar-gerar[data-campo="${chave}"]`).value));
 
         await beta.locator(".btn-editar-gerar").click();
         await pagina.waitForSelector(clienteBeta);
@@ -280,13 +285,26 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await pagina.waitForTimeout(60);
         confere("💾 sem mudar nada: só fecha", (await toast(pagina)) === "Nada mudou" && !(await editando()) && (await updates()).length === 0, await toast(pagina));
 
-        // corrigir o cliente, a Oportunidade e o nome da pessoa
+        // corrigir o cliente: a Oportunidade e a Proposta ZOHO acompanham, letra a letra
         await beta.locator(".btn-editar-gerar").click();
-        await pagina.fill(clienteBeta, "  Beta Comércio Ltda ");
+        await pagina.fill(clienteBeta, "");
+        await pagina.locator(clienteBeta).pressSequentially("  Beta Comércio Ltda ");
+        let textos = await textosCampos(beta);
+        confere("mudar o cliente: a Oportunidade e a Proposta ZOHO trocam o nome enquanto digita (maiúsculo, sem os espaços das pontas); o frete e a Proposta Zap não", JSON.stringify(textos) === JSON.stringify(["BETA COMÉRCIO LTDA_09/12/2026", "BETA COMÉRCIO LTDA_WAE18_28 DIAS", "- Frete entrega: R$ 500,00 - ITAJAI x BRUSQUE", "*🟡 Modelo: WAE18*\nProposta de Beta Ltda"]), textos);
+
+        // o nome mudado à mão num texto: esse texto não acompanha mais
         await pagina.fill(campoBeta("oportunidade"), "BETA COMERCIO LTDA_09/12/2026");
+        await pagina.locator(clienteBeta).press("End");
+        await pagina.locator(clienteBeta).pressSequentially("ME");
+        textos = await textosCampos(beta);
+        confere("Oportunidade com o nome mudado à mão: fica como está; a Proposta ZOHO continua acompanhando", textos[0] === "BETA COMERCIO LTDA_09/12/2026" && textos[1] === "BETA COMÉRCIO LTDA ME_WAE18_28 DIAS", textos);
+        await pagina.locator(clienteBeta).press("Backspace");
+        await pagina.locator(clienteBeta).press("Backspace");
+        confere("apagar do nome: apaga do texto também", (await pagina.inputValue(campoBeta("propostaZoho"))) === "BETA COMÉRCIO LTDA_WAE18_28 DIAS", await pagina.inputValue(campoBeta("propostaZoho")));
+
         await pagina.fill(campoBeta("contato"), "João");
         await pagina.evaluate(() => { document.activeElement.blur(); return carregarPropostasGerar(); });
-        confere("a lista recarregou: a correção continua nos campos", await editando() && (await pagina.inputValue(clienteBeta)) === "  Beta Comércio Ltda " && (await pagina.inputValue(campoBeta("oportunidade"))) === "BETA COMERCIO LTDA_09/12/2026");
+        confere("a lista recarregou: a correção continua nos campos", await editando() && (await pagina.inputValue(clienteBeta)) === "  Beta Comércio Ltda " && (await pagina.inputValue(campoBeta("oportunidade"))) === "BETA COMERCIO LTDA_09/12/2026" && (await pagina.inputValue(campoBeta("propostaZoho"))) === "BETA COMÉRCIO LTDA_WAE18_28 DIAS");
         await pagina.focus(campoBeta("frete"));
         await pagina.evaluate(() => { document.querySelector('.cartao-gerar[data-id="2"]').__marca = 1; avisarPropostasGerarMudou(); });
         await pagina.waitForTimeout(900);
@@ -296,11 +314,21 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         await beta.locator(".btn-salvar-editar").click();
         await esperar(pagina, () => !document.querySelector('.cartao-gerar[data-id="2"]').classList.contains("editando-gerar"));
         const correcao = (await updates()).at(-1);
-        confere("💾 grava só o que mudou: o cliente (sem os espaços), os textos e os dados inteiros", correcao?.id === 2 && JSON.stringify(Object.keys(correcao.valores).sort()) === JSON.stringify(["cliente", "dados", "textos"]) && correcao.valores.cliente === "Beta Comércio Ltda" && correcao.valores.textos.oportunidade === "BETA COMERCIO LTDA_09/12/2026" && correcao.valores.textos.propostaZoho === "BETA LTDA_WAE18_28 DIAS" && correcao.valores.dados.contato === "João" && correcao.valores.dados.equipamentos?.[0]?.modelo === "WTE12", correcao);
-        confere("salvo: o cartão volta corrigido, e avisa", (await beta.locator(".cliente-gerar").innerText()) === "Beta Comércio Ltda" && (await toast(pagina)) === "Correção salva" && (await pagina.evaluate(() => window.__avisos)).some(([canal]) => canal === "propostas-gerar"), await toast(pagina));
+        confere("💾 grava só o que mudou: o cliente (sem os espaços), os textos (a Proposta ZOHO com o nome novo) e os dados inteiros", correcao?.id === 2 && JSON.stringify(Object.keys(correcao.valores).sort()) === JSON.stringify(["cliente", "dados", "textos"]) && correcao.valores.cliente === "Beta Comércio Ltda" && correcao.valores.textos.oportunidade === "BETA COMERCIO LTDA_09/12/2026" && correcao.valores.textos.propostaZoho === "BETA COMÉRCIO LTDA_WAE18_28 DIAS" && correcao.valores.textos.zap === "*🟡 Modelo: WAE18*\nProposta de Beta Ltda" && correcao.valores.dados.contato === "João" && correcao.valores.dados.equipamentos?.[0]?.modelo === "WTE12", correcao);
+        confere("salvo: o cartão volta corrigido, e avisa", (await beta.locator(".cliente-gerar").innerText()) === "Beta Comércio Ltda" && (await beta.locator(".texto-gerar", { hasText: "Proposta ZOHO" }).locator("pre").innerText()) === "BETA COMÉRCIO LTDA_WAE18_28 DIAS" && (await toast(pagina)) === "Correção salva" && (await pagina.evaluate(() => window.__avisos)).some(([canal]) => canal === "propostas-gerar"), await toast(pagina));
         await beta.locator(".texto-gerar", { hasText: "Oportunidade ZOHO" }).locator("button").click();
         await pagina.waitForTimeout(60);
         confere("📋 copia o texto corrigido, e o nome da pessoa aparece", (await pagina.evaluate(() => window.__copiado)) === "BETA COMERCIO LTDA_09/12/2026" && (await beta.locator(".texto-gerar", { hasText: "Nome da pessoa" }).locator("pre").innerText()) === "João", await pagina.evaluate(() => window.__copiado));
+
+        // corrigida antes desta versão (cliente Zeta Locações S.A., textos ainda em ZETA_): abrir não
+        // muda nada; mexer no nome (aqui, um espaço no fim) leva o nome do cliente para os textos
+        await zeta.locator(".btn-editar-gerar").click();
+        const textosAntes = (await textosCampos(zeta)).slice(0, 2);
+        await zeta.locator(".campo-cliente-gerar").press("End");
+        await zeta.locator(".campo-cliente-gerar").pressSequentially(" ");
+        textos = await textosCampos(zeta);
+        confere("cliente corrigido antes, com os textos no nome antigo: mexer no nome leva o nome do cliente para os dois", JSON.stringify(textosAntes) === JSON.stringify(["ZETA_09/12/2026", "ZETA_WAE18_28 DIAS"]) && textos[0] === "ZETA LOCAÇÕES S.A._09/12/2026" && textos[1] === "ZETA LOCAÇÕES S.A._WAE18_28 DIAS", [textosAntes, textos]);
+        await zeta.locator(".btn-cancelar-editar").click();
 
         await beta.locator(".btn-editar-gerar").click();
         await pagina.fill(clienteBeta, " ");

@@ -3,18 +3,27 @@
 // ======================================
 // O ✏️ Editar de cada cartão, para quando quem mandou errou um nome ou um texto: o cartão vira campos
 // (o nome do cliente no lugar do título, o nome da pessoa e cada texto: Oportunidade ZOHO, Proposta
-// ZOHO, frete, faturamento e a Proposta Zap), com 💾 Salvar e Cancelar. O que está sendo corrigido
-// continua nos campos quando a lista recarrega. Grava só o que mudou; o 📄 Abrir continua trazendo a
-// tela como foi mandada.
+// ZOHO, frete, faturamento e a Proposta Zap), com 💾 Salvar e Cancelar. Mudar o nome do cliente já
+// troca o nome no começo da Oportunidade ZOHO e da Proposta ZOHO, enquanto digita (o texto em que o
+// nome foi mudado à mão fica como está). O que está sendo corrigido continua nos campos quando a lista
+// recarrega. Grava só o que mudou; o 📄 Abrir continua trazendo a tela como foi mandada.
 //
 // A gravação (salvarEdicaoGerar) fica em gerar-dados.js. Antes do SQL que deixa
 // mudar cliente, textos e dados, ela avisa e o que foi digitado fica.
 
-// id -> { cliente, contato, oportunidade, propostaZoho, frete, faturamento, zap }: a correção em andamento
+// id -> { cliente, contato, oportunidade, propostaZoho, frete, faturamento, zap, nomeOportunidade }:
+// a correção em andamento
 const edicoesGerar = {};
 
 // os textos que dá para corrigir (chaves de textos)
 const CHAVES_TEXTOS_EDITAR = [...TEXTOS_GERAR.map(([chave]) => chave), "zap"];
+
+// os textos que começam com o nome do cliente, como a tela de propostas monta (propostas-textos.js):
+// CLIENTE_09/12/2026 e CLIENTE_WTE12_30 DIAS
+const TEXTOS_COM_CLIENTE = ["oportunidade", "propostaZoho"];
+
+// o nome como vai nos textos: maiúsculo, sem os espaços das pontas (propostas-textos.js)
+const nomeNosTextosGerar = (cliente) => cliente.toUpperCase().trim();
 
 // os campos da correção, na ordem do cartão: [chave, rótulo, linhas]
 const CAMPOS_EDITAR_GERAR = [
@@ -31,7 +40,10 @@ function abrirEdicaoGerar(proposta){
     edicoesGerar[proposta.id] = {
         cliente: proposta.cliente || "",
         contato: proposta.dados?.contato || "",
-        ...Object.fromEntries(CHAVES_TEXTOS_EDITAR.map(chave => [chave, textos[chave] || ""]))
+        ...Object.fromEntries(CHAVES_TEXTOS_EDITAR.map(chave => [chave, textos[chave] || ""])),
+        // o nome que está na Oportunidade (antes desta versão, corrigir o cliente não mudava os
+        // textos): com ele, os textos que ficaram no nome antigo também acompanham
+        nomeOportunidade: /^(.+)_\d{2}\/\d{2}\/\d{4}$/.exec(textos.oportunidade || "")?.[1] ?? null
     };
 
     desenharPropostasGerar();
@@ -58,6 +70,29 @@ function botaoEditarGerar(proposta){
 }
 
 
+// mudou o nome do cliente: a Oportunidade e a Proposta ZOHO que começam com o nome de antes (ou com o
+// da Oportunidade) passam para o novo, no rascunho e nos campos do cartão. As que não começam com ele
+// (o nome foi mudado à mão no texto) ficam como estão
+function acompanharClienteGerar(rascunho, nomeAntes, cartao){
+
+    const novo = nomeNosTextosGerar(rascunho.cliente);
+
+    TEXTOS_COM_CLIENTE.forEach(chave => {
+
+        const antes = [nomeAntes, rascunho.nomeOportunidade].find(nome =>
+            typeof nome === "string" && rascunho[chave].startsWith(`${nome}_`));
+
+        if(antes === undefined || antes === novo) return;
+
+        rascunho[chave] = novo + rascunho[chave].slice(antes.length);
+
+        const campo = cartao?.querySelector(`.campo-editar-gerar[data-campo="${chave}"]`);
+
+        if(campo) campo.value = rascunho[chave];
+    });
+}
+
+
 // o nome do cliente, no lugar do título
 function campoClienteGerar(proposta){
 
@@ -73,7 +108,14 @@ function campoClienteGerar(proposta){
 
     campo.value = rascunho.cliente;
 
-    campo.addEventListener("input", () => { rascunho.cliente = campo.value; });
+    campo.addEventListener("input", () => {
+
+        const nomeAntes = nomeNosTextosGerar(rascunho.cliente);
+
+        rascunho.cliente = campo.value;
+
+        acompanharClienteGerar(rascunho, nomeAntes, campo.closest(".cartao-gerar"));
+    });
 
     return campo;
 }

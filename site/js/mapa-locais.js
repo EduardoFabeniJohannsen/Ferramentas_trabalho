@@ -2,7 +2,7 @@
 // MAPA: ONDE FICA CADA LOCAL
 // ======================================
 // Acha as coordenadas do local do cliente de cada agendamento para o 🗺️ Mapa da agenda e da Minhas
-// entregas, nesta ordem: as que já vêm no link (agenda-mapa-links.js); o link curto
+// entregas (e de cada obra do 📍 Nos clientes do estoque, só pelo endereço), nesta ordem: as que já vêm no link (agenda-mapa-links.js); o link curto
 // (maps.app.goo.gl), aberto pela função mapa-agenda do Supabase (o navegador não consegue abrir
 // link de outro site); o nome do lugar que vem no link; o endereço escrito, pela busca de endereços
 // do Google (Geocoder); se a rua não for achada, ao menos a cidade (pino apagado, "só a cidade").
@@ -33,6 +33,10 @@ const TIPOS_LARGOS_MAPA = ["country", "administrative_area_level_1"];
 
 // quantos locais procura ao mesmo tempo
 const BUSCAS_MAPA_JUNTAS = 4;
+
+// o Google segura as buscas quando vêm muitas de uma vez (OVER_QUERY_LIMIT): espera um pouco
+// mais a cada vez e tenta até este tanto (o 📍 Nos clientes do estoque procura dezenas de obras)
+const TENTATIVAS_BUSCA_MAPA = 6;
 
 
 // o que deu errado nesta abertura do mapa (avisos no topo do mapa)
@@ -163,7 +167,7 @@ async function buscarEnderecoGoogle(texto, tentativa = 1){
 
         if(codigo === "ZERO_RESULTS") return null;
 
-        if(codigo === "OVER_QUERY_LIMIT" && tentativa < 3){
+        if(codigo === "OVER_QUERY_LIMIT" && tentativa < TENTATIVAS_BUSCA_MAPA){
 
             await new Promise(pronto => setTimeout(pronto, 1500 * tentativa));
 

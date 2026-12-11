@@ -1,7 +1,8 @@
 // ======================================
 // ESTOQUE - DESENHO DO RESUMO
 // ======================================
-// HTML dos cards de status e avisos (um aviso por linha).
+// HTML dos cards de status e avisos (um aviso por linha). Na vista 📍 Nos clientes, no lugar dos
+// cards vão as obras (desenharObras, estoque-obras.js).
 
 // ======================================
 // DESENHAR RESUMO
@@ -104,6 +105,9 @@ function desenharResumo(dados){
     const area = $("resumoEstoque");
 
     dadosExibidos = dados;
+
+    // 📍 Nos clientes: as obras onde estão as máquinas (a pesquisa filtra as obras)
+    if(vistaEstoque === "obras") return desenharObras(dados);
 
     const busca = textoBusca();
 

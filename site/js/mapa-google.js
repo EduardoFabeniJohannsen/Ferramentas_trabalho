@@ -1,7 +1,7 @@
 // ======================================
 // MAPA: O GOOGLE MAPS
 // ======================================
-// Carrega o Google Maps para o 🗺️ Mapa da agenda e da Minhas entregas: a chave vem da função mapa-agenda do Supabase (segredo GOOGLE_MAPS_CHAVE; não fica no código, que é público) e o script do Google só baixa quando o mapa abre. Sem a chave, com a função fora do ar ou com a chave recusada pelo Google, o mapa avisa o que falta (em #avisosMapa). Também os pinos numerados na cor do dia (pino apagado = local aproximado), a janela do pino (o conteúdo vem de conteudoJanelaMapa, de cada página), o enquadramento e as unidades da W Rental (quadrados "W"). Carregar depois de mapa-locais.js e de unidades-wrental.js.
+// Carrega o Google Maps para o 🗺️ Mapa da agenda, da Minhas entregas e do estoque (📍 Nos clientes): a chave vem da função mapa-agenda do Supabase (segredo GOOGLE_MAPS_CHAVE; não fica no código, que é público) e o script do Google só baixa quando o mapa abre. Sem a chave, com a função fora do ar ou com a chave recusada pelo Google, o mapa avisa o que falta (em #avisosMapa). Também os pinos numerados na cor do dia (a página pode trocar: corGrupoMapa; o estoque pinta por cidade; pino apagado = local aproximado), a janela do pino (o conteúdo vem de conteudoJanelaMapa, de cada página), o enquadramento e as unidades da W Rental (quadrados "W"). Carregar depois de mapa-locais.js e de unidades-wrental.js.
 
 // antes de achar os locais: Itajaí
 const CENTRO_MAPA_PADRAO = { lat: -26.9078, lng: -48.6619 };
@@ -141,6 +141,14 @@ function prepararMapaGoogle(idElemento){
 
 // ---------- pinos ----------
 
+// a cor do pino e do grupo na lista: a do dia, ou a que a página der (corGrupoMapa: o estoque
+// agrupa por cidade)
+function corDoGrupoMapa(grupo){
+
+    return typeof corGrupoMapa === "function" ? corGrupoMapa(grupo) : corDoDia(grupo);
+}
+
+
 // só lat e lng para o Google (o guardado no navegador tem mais campos)
 function latLngMapa(ponto){
 
@@ -172,7 +180,7 @@ function colocarMarcadorMapa(parada){
         icon: {
             path: google.maps.SymbolPath.CIRCLE,
             scale: 13,
-            fillColor: corDoDia(parada.dia),
+            fillColor: corDoGrupoMapa(parada.dia),
             fillOpacity: exato ? 1 : 0.55,
             strokeColor: exato ? "#0f172a" : "#ffffff",
             strokeWeight: 2

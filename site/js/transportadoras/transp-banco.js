@@ -2,7 +2,8 @@
 // TRANSPORTADORAS - SUPABASE
 // ======================================
 // Leitura e gravação: transportadoras, veículos (de uma ou de todas as transportadoras), motoristas
-// (renomear leva junto os agendamentos), dados dos motoristas e exclusões. Os PDFs (Storage e
+// (renomear leva junto os agendamentos), o veículo de cada motorista (sem o SQL dele, a página segue
+// sem), dados dos motoristas e exclusões. Os PDFs (Storage e
 // tabela de documentos) ficam em transp-docs.js; o cadastro de transportadora, em
 // transp-cad-banco.js.
 
@@ -66,16 +67,33 @@ async function carregarDadosTransportadora(nome){
         return busca.order(ordem);
     };
 
-    const [respostaVeiculos, respostaMotoristas] = await Promise.all([
+    const [respostaVeiculos, respostaMotoristas, respostaVinculos] = await Promise.all([
 
         consulta(TRANSP_TABELAS.veiculos, "*", "placa"),
 
-        consulta(TRANSP_TABELAS.motoristas, "id, transportadora, nome", "nome")
+        consulta(TRANSP_TABELAS.motoristas, "id, transportadora, nome", "nome"),
+
+        // o veículo de cada motorista: sem o SQL a coluna não existe e a página segue sem ele
+        consulta(TRANSP_TABELAS.motoristas, "id, veiculo_id", "id")
     ]);
 
     const veiculos = exigirDados(respostaVeiculos);
 
     const motoristas = exigirDados(respostaMotoristas);
+
+    veiculoMotoristaSemSql = !!respostaVinculos.error;
+
+    if(respostaVinculos.error){
+
+        console.warn("[transportadoras] Sem o veículo dos motoristas (falta o SQL?):", detalhesErroTransp(respostaVinculos.error));
+    }
+
+    const veiculoPorMotorista = {};
+
+    (respostaVinculos.data || []).forEach(item => {
+
+        veiculoPorMotorista[item.id] = item.veiculo_id ?? null;
+    });
 
     const idsVeiculos = veiculos.map(item => item.id);
 
@@ -130,7 +148,8 @@ async function carregarDadosTransportadora(nome){
                 nome: motorista.nome,
                 cpf: dados.cpf || "",
                 data_nascimento: dados.data_nascimento || "",
-                cnh: dados.cnh || ""
+                cnh: dados.cnh || "",
+                veiculo_id: veiculoPorMotorista[motorista.id] ?? null
             };
         });
 
@@ -240,6 +259,24 @@ async function renomearMotoristaBanco(motorista, nomeNovo){
 
     // quem está com a agenda aberta vê o nome novo
     avisarAgendaMudou();
+}
+
+
+// o veículo do motorista (null = sem veículo): a agenda confere se ele carrega as máquinas
+async function salvarVeiculoDoMotoristaBanco(motoristaId, veiculoId){
+
+    const alterados = exigirDados(
+        await supabaseClient
+            .from(TRANSP_TABELAS.motoristas)
+            .update({ veiculo_id: veiculoId })
+            .eq("id", motoristaId)
+            .select("id")
+    );
+
+    if(!alterados.length){
+
+        throw new Error("Veículo não gravado (sem permissão ou motorista excluído)");
+    }
 }
 
 

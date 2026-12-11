@@ -8,9 +8,8 @@
 // relatório do estoque; sem ele, da marca (se o modelo só tem uma dela); sem nenhum dos dois, as
 // medidas de todas as versões do modelo W Rental (de ... a ...).
 //
-// O modelo W Rental do folder sai do próprio patrimônio: o maior modelo do folder que começa o
-// código (WTE8O079 -> WTE8O, WTE10N012 -> WTE10N, WAE16L022 -> WAE16; SUB e INUTI no começo não
-// contam). Patrimônio fora do estoque publicado mostra só o folder, com o aviso.
+// O modelo do folder e a versão da máquina saem de `folder-plataformas.js` (o mesmo da agenda).
+// Patrimônio fora do estoque publicado mostra só o folder, com o aviso.
 
 const TIPOS_FICHA = {
     TE: "Tesoura elétrica", TD: "Tesoura diesel", AE: "Articulada elétrica", AD: "Articulada diesel",
@@ -26,11 +25,6 @@ let fichaNaTela = null;
 
 
 const tipoDoCodigo = (codigo) => TIPOS_FICHA[(String(codigo).match(/^W([A-Z]+?)\d/) || [])[1]] || "";
-
-const metrosFicha = (valor) =>
-    valor.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-
-const quilosFicha = (valor) => valor.toLocaleString("pt-BR");
 
 
 async function carregarEstoqueDasFiliais(){
@@ -95,76 +89,6 @@ function maquinasDoFolder(){
 }
 
 
-// WTE8O079 -> WTE8O: o maior modelo do folder que começa o patrimônio
-function codigoFolderDoPatrimonio(patrimonio, maquinas = maquinasDoFolder()){
-
-    const semPrefixo = String(patrimonio || "").replace(/^(SUB|INUTI)/, "");
-
-    return [...new Set(maquinas.map(maquina => maquina.modelo))]
-        .filter(codigo => semPrefixo.startsWith(codigo))
-        .sort((a, b) => b.length - a.length)[0] || "";
-}
-
-
-const marcaCombina = (fabricante, marca) => {
-
-    const a = chaveNomeFolder(fabricante);
-
-    const b = chaveNomeFolder(marca);
-
-    return !!a && !!b && (a.startsWith(b) || b.startsWith(a));
-};
-
-
-// item do estoque -> { codigo, versoes (do modelo), maquina (a versão dele) e como achou }
-function versaoNoFolder(item, maquinas = maquinasDoFolder()){
-
-    const codigo = codigoFolderDoPatrimonio(item.p, maquinas);
-
-    const versoes = maquinas.filter(maquina => maquina.modelo === codigo);
-
-    const nome = chaveNomeFolder(item.f);
-
-    const daMarca = (lista) => lista.filter(maquina => !item.m || marcaCombina(maquina.fabricante, item.m));
-
-    if(nome){
-
-        const exata =
-            daMarca(versoes).find(maquina => chaveNomeFolder(maquina.modeloFabrica) === nome) ||
-            daMarca(maquinas).find(maquina => chaveNomeFolder(maquina.modeloFabrica) === nome);
-
-        if(exata) return { codigo: exata.modelo, versoes, maquina: exata, como: "modelo" };
-
-        // "GS1930 E-DRIVE" no estoque, "GS1930" no folder: o nome mais comprido que encaixa
-        const parecida = daMarca(versoes)
-            .filter(maquina => {
-
-                const outro = chaveNomeFolder(maquina.modeloFabrica);
-
-                return outro && (nome.startsWith(outro) || outro.startsWith(nome));
-            })
-            .sort((a, b) => b.modeloFabrica.length - a.modeloFabrica.length)[0];
-
-        if(parecida) return { codigo, versoes, maquina: parecida, como: "modelo" };
-    }
-
-    if(item.m){
-
-        const daMesmaMarca = daMarca(versoes);
-
-        // o modelo de fábrica não está no folder: a da marca sem nome é a que sobra
-        const candidatas =
-            daMesmaMarca.length > 1 && nome
-                ? daMesmaMarca.filter(maquina => !maquina.modeloFabrica)
-                : daMesmaMarca;
-
-        if(candidatas.length === 1) return { codigo, versoes, maquina: candidatas[0], como: "marca" };
-    }
-
-    return { codigo, versoes, maquina: null, como: null };
-}
-
-
 function faixaFicha(versoes, campo, formatar){
 
     const valores = versoes.map(maquina => maquina[campo]).filter(valor => valor != null);
@@ -186,21 +110,21 @@ function medidasFicha(versoes){
 
     const comUnidade = (texto, unidade) => texto && `${texto} ${unidade}`;
 
-    const carga = faixa("carga", quilosFicha);
+    const carga = faixa("carga", textoQuilos);
 
     const pessoas = faixa("pessoas", String);
 
-    const comprimento = faixa("comprimento", metrosFicha);
+    const comprimento = faixa("comprimento", textoMetros);
 
-    const largura = faixa("largura", metrosFicha);
+    const largura = faixa("largura", textoMetros);
 
     return [
-        ["Altura de trabalho", comUnidade(faixa("altura", metrosFicha), "m")],
-        ["Alcance horizontal", comUnidade(faixa("alcance", metrosFicha), "m")],
+        ["Altura de trabalho", comUnidade(faixa("altura", textoMetros), "m")],
+        ["Alcance horizontal", comUnidade(faixa("alcance", textoMetros), "m")],
         ["Capacidade", carga && `${carga} kg` + (pessoas ? `, ${pessoas} ${pessoas === "1" ? "pessoa" : "pessoas"}` : "")],
         ["Comprimento x largura", comprimento && largura && `${comprimento} x ${largura} m`],
-        ["Altura retraída", comUnidade(faixa("alturaRetraida", metrosFicha), "m")],
-        ["Peso", comUnidade(faixa("peso", quilosFicha), "kg")]
+        ["Altura retraída", comUnidade(faixa("alturaRetraida", textoMetros), "m")],
+        ["Peso", comUnidade(faixa("peso", textoQuilos), "kg")]
     ].filter(([, valor]) => valor);
 }
 
@@ -235,7 +159,7 @@ function montarFicha(patrimonio, achado){
 
     const item = achado?.item || { p: patrimonio };
 
-    const versao = versaoNoFolder(item);
+    const versao = versaoNoFolder(item, maquinasDoFolder());
 
     // fora do folder: o modelo que o estoque calculou (WTE8 em vez de WTE8O)
     const modelo = versao.codigo || achado?.modelo || "";
@@ -312,7 +236,7 @@ function htmlFichaDaBusca(busca){
 
     const achado = acharPatrimonio(busca);
 
-    const codigo = achado ? "" : codigoFolderDoPatrimonio(busca);
+    const codigo = achado ? "" : codigoFolderDoPatrimonio(busca, maquinasDoFolder());
 
     const resto = busca.replace(/^(SUB|INUTI)/, "").slice(codigo.length);
 

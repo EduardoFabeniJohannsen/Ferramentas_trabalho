@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - MOSTRAR E OCULTAR COLUNAS
 // ======================================
-// Botão 👁️ Colunas (nos dois modos, que têm as mesmas 22 colunas): mostrar e ocultar qualquer
+// Botão 👁️ Colunas (nos dois modos, que têm as mesmas 23 colunas): mostrar e ocultar qualquer
 // informação da tabela; salva por usuário e por modo. Carregar depois de agenda-colunas.js.
 //
 // Botão 👁️ Colunas (nos dois modos): lista com caixinhas de todas as

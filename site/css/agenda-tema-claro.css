@@ -168,3 +168,16 @@ body.tema-claro .etapa-titulo{
 body.tema-claro .aviso-patrimonio{
     color:#a14a09;
 }
+body.tema-claro .aviso-carga{
+    color:#475569;
+}
+body.tema-claro .aviso-carga .carga-aviso{
+    color:#a14a09;
+}
+body.tema-claro .aviso-carga .carga-ok{
+    color:#15803d;
+}
+body.tema-claro .dica-ficha,
+body.tema-claro .ficha-sem-numero{
+    color:#475569;
+}

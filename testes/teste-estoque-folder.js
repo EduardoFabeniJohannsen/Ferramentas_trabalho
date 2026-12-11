@@ -277,7 +277,7 @@ const previaAberta = (pagina) =>
 
     const ctx = { document: { querySelectorAll: () => [] } };
     vm.createContext(ctx);
-    for(const arquivo of ["helpers.js", "estoque/estoque-folder-leitura.js"]){
+    for(const arquivo of ["helpers.js", "folder-plataformas.js", "estoque/estoque-folder-leitura.js"]){
         vm.runInContext(fs.readFileSync(path.join(raiz, "js", arquivo), "utf8"), ctx);
     }
     const ler = (paginas) => { ctx.__paginas = paginas; return JSON.parse(vm.runInContext("JSON.stringify(lerFolder(__paginas))", ctx)); };

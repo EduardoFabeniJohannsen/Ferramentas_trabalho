@@ -86,6 +86,9 @@ function valoresTransferenciaDaObra(item){
         cliente: item.cliente,
         proposta: item.proposta,
         periodo: item.periodo,
+        // o mesmo contrato: o contrato BID e a ficha de locação (agenda-ficha-locacao.js)
+        contratoBid: item.contratoBid,
+        fichaLocacao: item.fichaLocacao,
         vendedor: item.vendedor,
         origemNome: item.destinoNome,
         origemEndereco: item.destinoEndereco,

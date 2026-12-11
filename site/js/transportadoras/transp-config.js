@@ -65,8 +65,11 @@ let abaTransp = "veiculos";
 // da transportadora escolhida
 let veiculosTransp = [];
 
-// { id, transportadora, nome, cpf, data_nascimento, cnh }
+// { id, transportadora, nome, cpf, data_nascimento, cnh, veiculo_id }
 let motoristasTransp = [];
+
+// sem o SQL do veículo do motorista (coluna motoristas.veiculo_id): o campo Veículo fica travado
+let veiculoMotoristaSemSql = false;
 
 // documentos dos veículos e motoristas da transportadora escolhida
 let docsTransp = [];

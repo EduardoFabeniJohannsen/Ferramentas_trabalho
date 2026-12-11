@@ -5,7 +5,8 @@
 // de contrato ou transferência entre obras: a máquina que ficou no cliente; na troca de contrato e
 // na transferência a coleta volta para a W Rental, não para o cliente ou a obra de antes) e duplica
 // um agendamento para outro dia. Duplicar um frete frustrado abre a entrega remarcada (tipo
-// Entrega, frete em branco: o do frustrado é ida + volta).
+// Entrega, frete em branco: o do frustrado é ida + volta). A coleta leva o contrato BID e a ficha
+// de locação (o mesmo contrato).
 
 // ======================================
 // COLETA A PARTIR DE UMA ENTREGA
@@ -40,6 +41,9 @@ function valoresColetaDaEntrega(item){
         cliente: item.cliente,
         proposta: item.proposta,
         periodo: item.periodo,
+        // o mesmo contrato: o contrato BID e a ficha de locação (agenda-ficha-locacao.js)
+        contratoBid: item.contratoBid,
+        fichaLocacao: item.fichaLocacao,
         vendedor: item.vendedor,
         origemNome: item.destinoNome,
         origemEndereco: item.destinoEndereco,

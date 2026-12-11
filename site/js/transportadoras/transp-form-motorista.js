@@ -1,8 +1,10 @@
 // ======================================
 // TRANSPORTADORAS - FORMULÁRIO DO MOTORISTA
 // ======================================
-// Modal do motorista (nome, CPF, nascimento, CNH), salvar e excluir. O admin pode trocar o nome; os
-// agendamentos com o nome antigo são atualizados junto.
+// Modal do motorista (nome, CPF, nascimento, CNH e o veículo dele), salvar e excluir. O admin pode
+// trocar o nome; os agendamentos com o nome antigo são atualizados junto. O veículo (um da mesma
+// transportadora) é o que a agenda confere se carrega as máquinas; sem o SQL dele, o campo fica
+// travado e avisa.
 
 function abrirModalMotorista(id){
 
@@ -81,6 +83,8 @@ function abrirModalMotorista(id){
         )
     );
 
+    grade.appendChild(criarCampoVeiculoMotorista(motorista));
+
     corpo.appendChild(grade);
 
     if(motorista){
@@ -103,6 +107,64 @@ function abrirModalMotorista(id){
     abrirModalTransp(motorista ? "Editar motorista" : "Novo motorista");
 
     $("mtNome").focus();
+}
+
+
+// o veículo do motorista: os da transportadora dele ("Prancha AAA1A11 · 30.000 kg")
+function criarCampoVeiculoMotorista(motorista){
+
+    const bloco = criar("div", "campo-form largo");
+
+    const rotulo = criar("label", "", "Veículo");
+
+    rotulo.htmlFor = "mtVeiculo";
+
+    const select = criar("select");
+
+    select.id = "mtVeiculo";
+
+    const transportadora = motorista ? motorista.transportadora : transpAtual;
+
+    const veiculos = veiculosTransp.filter(veiculo => veiculo.transportadora === transportadora);
+
+    const opcoes = [
+        ["", "Sem veículo"],
+        ...veiculos.map(veiculo => [
+            String(veiculo.id),
+            `${veiculo.tipo} ${placasDoVeiculo(veiculo)}` +
+                (veiculo.capacidade_carga ? ` · ${numeroBR(veiculo.capacidade_carga)} kg` : "")
+        ])
+    ];
+
+    opcoes.forEach(([valor, texto]) => {
+
+        const opcao = criar("option", "", texto);
+
+        opcao.value = valor;
+
+        select.appendChild(opcao);
+    });
+
+    select.value = motorista?.veiculo_id ? String(motorista.veiculo_id) : "";
+
+    bloco.append(rotulo, select);
+
+    let nota = "A agenda avisa quando o veículo não carrega as máquinas do agendamento.";
+
+    if(veiculoMotoristaSemSql){
+
+        select.disabled = true;
+
+        nota = "Para escolher o veículo, falta rodar o SQL do veículo do motorista no Supabase.";
+
+    }else if(!veiculos.length){
+
+        nota = "Esta transportadora ainda não tem veículo cadastrado (aba Veículos).";
+    }
+
+    bloco.appendChild(criar("p", "nota-form", nota));
+
+    return bloco;
 }
 
 
@@ -158,6 +220,14 @@ async function salvarMotoristaTransp(){
         cnh: cnh || null
     };
 
+    // o veículo só vai se mudou; travado (sem o SQL) não vai
+    const campoVeiculo = $("mtVeiculo");
+
+    const veiculoId = campoVeiculo.value ? Number(campoVeiculo.value) : null;
+
+    const trocouVeiculo =
+        !campoVeiculo.disabled && veiculoId !== (atual ? atual.veiculo_id ?? null : null);
+
     const eraNovo = !modalTransp.id;
 
     salvandoTransp = true;
@@ -188,6 +258,14 @@ async function salvarMotoristaTransp(){
         }
 
         await salvarDadosMotoristaBanco(motoristaId, dados);
+
+        if(trocouVeiculo){
+
+            await salvarVeiculoDoMotoristaBanco(motoristaId, veiculoId);
+
+            // se algo falhar depois, tentar de novo não grava outra vez
+            if(atual) atual.veiculo_id = veiculoId;
+        }
 
         salvo = true;
 

@@ -47,9 +47,10 @@ function salvarRascunho(){
 
     const campos = {};
 
+    // caixa de marcar (o Contrato BID) fica true/false (agenda-form-campos.js)
     CAMPOS_AGENDA.forEach(([campo, idCampo]) => {
 
-        campos[campo] = $(idCampo).value;
+        campos[campo] = valorCampoAgenda(idCampo);
     });
 
     const todos = lerRascunhos();

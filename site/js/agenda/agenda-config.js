@@ -75,11 +75,13 @@ const COLUNAS_EXPEDICAO = [
     { id: "pagamento", titulo: "Pagamento", semQuebra: true, oculta: true },
     { id: "pedido", titulo: "Pedido de compra", semQuebra: true, oculta: true },
     { id: "vendedor", titulo: "Vendedor", semQuebra: true, oculta: true },
+    // contrato BID: a ficha de locação ou ⏳ Aguardando CSC (agenda-ficha-locacao.js)
+    { id: "ficha", titulo: "Ficha", semQuebra: true },
     { id: "proposta", titulo: "Proposta", semQuebra: true }
 ];
 
 // as mesmas colunas da expedição (o teste-agenda confere), com outras à mostra:
-// tipo, retirada, entrega e frete aparecem; período e o resto começam ocultos
+// tipo, retirada, entrega e frete aparecem; período, a ficha e o resto começam ocultos
 const COLUNAS_TRANSPORTADOR = [
     { id: "horario", titulo: "Horário" },
     { id: "tipo", titulo: "Tipo", semQuebra: true },
@@ -102,6 +104,7 @@ const COLUNAS_TRANSPORTADOR = [
     { id: "pagamento", titulo: "Pagamento", semQuebra: true, oculta: true },
     { id: "pedido", titulo: "Pedido de compra", semQuebra: true, oculta: true },
     { id: "vendedor", titulo: "Vendedor", semQuebra: true, oculta: true },
+    { id: "ficha", titulo: "Ficha", semQuebra: true, oculta: true },
     { id: "proposta", titulo: "Proposta", semQuebra: true }
 ];
 

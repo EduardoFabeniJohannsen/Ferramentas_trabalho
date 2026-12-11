@@ -20,6 +20,8 @@ const ROTULOS_CAMPOS_OFFLINE = {
     transportadora: "Transportadora",
     motorista: "Motorista",
     periodo: "Período",
+    contratoBid: "Contrato BID",
+    fichaLocacao: "Ficha de locação",
     origemNome: "Retirada",
     origemEndereco: "Endereço de retirada",
     destinoNome: "Entrega",
@@ -148,6 +150,9 @@ async function enviarEntradaOffline(entrada){
 
 
 function textoValorOffline(valor){
+
+    // caixa de marcar (Contrato BID, pedido de compra)
+    if(typeof valor === "boolean") return valor ? "marcado" : "desmarcado";
 
     const texto = Array.isArray(valor) ? valor.join("/") : String(valor ?? "");
 

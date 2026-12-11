@@ -49,9 +49,6 @@ const centroFolder = (item) => item.x + item.w / 2;
 
 const textoFolder = (texto) => semAcento(String(texto || "")).toLowerCase().trim();
 
-// nomes de fabricante e de modelo para comparar: só letras e números ("Z-45/25J" = "Z45/25J")
-const chaveNomeFolder = (texto) => semAcento(String(texto || "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
-
 
 const limparFolder = (texto) => String(texto || "").replace(/\s/g, "");
 

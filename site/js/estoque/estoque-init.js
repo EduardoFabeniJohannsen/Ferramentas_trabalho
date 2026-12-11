@@ -50,6 +50,9 @@
 
     atualizarFilialNaTela();
 
+    // a vista da última vez: 📦 Resumo ou 📍 Nos clientes (estoque-obras.js)
+    mudarVistaEstoque(lerLocal(CHAVE_VISTA_ESTOQUE));
+
     $("btnEnviarEstoque").addEventListener(
         "click",
         () => $("arquivoEstoque").click()

@@ -25,10 +25,13 @@ function conferirReferenciaColeta(dados, anterior){
 }
 
 
-// sem a referência da coleta a mensagem sairia com uma proposta só
+// sem a referência da coleta a mensagem sairia com uma proposta só. Na troca
+// de contrato com o frete da coleta zerado (só o cliente novo paga), o bloco da
+// coleta nem sai no Zap, e a referência dela não faz falta
+// (agenda-troca-contrato-zap.js)
 function erroColetaZap(item){
 
-    if(!TIPOS_DUAS_REFERENCIAS.includes(item.tipo)) return "";
+    if(!TIPOS_DUAS_REFERENCIAS.includes(item.tipo) || coletaForaDoZapTroca(item)) return "";
 
     return String(item.referenciaRecolha || "").trim() ? "" : "Informe a referência da coleta (mensagem do Zap)";
 }

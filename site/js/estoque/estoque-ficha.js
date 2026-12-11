@@ -2,8 +2,9 @@
 // ESTOQUE - FICHA DO PATRIMÔNIO
 // ======================================
 // Digitou um patrimônio na busca: o cartão com o que o estoque sabe dele (modelo, marca e modelo de
-// fábrica, ano, situação, filial e cliente) e as medidas do folder (altura de trabalho, alcance,
-// carga, pessoas, comprimento × largura, altura retraída e peso), com o 📋 Copiar (sem o cliente).
+// fábrica, ano, situação, filial, cliente e, se está locado, a obra e o endereço dela, com o Abrir
+// no Maps) e as medidas do folder (altura de trabalho, alcance, carga, pessoas, comprimento ×
+// largura, altura retraída e peso), com o 📋 Copiar (sem o cliente e sem a obra).
 // Procura nas filiais que a pessoa vê. A versão da máquina no folder sai do modelo de fábrica do
 // relatório do estoque; sem ele, da marca (se o modelo só tem uma dela); sem nenhum dos dois, as
 // medidas de todas as versões do modelo W Rental (de ... a ...).
@@ -198,6 +199,18 @@ function htmlFicha(ficha){
         .map(([rotulo, valor]) => `<dt>${escaparHtml(rotulo)}</dt><dd>${escaparHtml(valor)}</dd>`)
         .join("");
 
+    // locado: a obra e o endereço dela (o mesmo do 📍 Nos clientes)
+    const naObra =
+        achado?.item.en && STATUS_COM_PREVISAO.includes(achado.status.chave)
+            ? { endereco: partesEnderecoObra(achado.item.en) }
+            : null;
+
+    const obra = naObra
+        ? `<p class="ficha-obra">📍 ${escaparHtml([achado.item.o, naObra.endereco.texto].filter(Boolean).join(" — "))}${
+            achado.item.d ? ` · desde ${escaparHtml(achado.item.d)}` : ""}
+            <a href="${escaparHtml(linkMapsObra(naObra))}" target="_blank" rel="noopener">Abrir no Maps ↗</a></p>`
+        : "";
+
     return `
         <div class="card-status busca ficha">
             <div class="card-status-topo">
@@ -206,6 +219,7 @@ function htmlFicha(ficha){
             </div>
             <p class="ficha-maquina">${escaparHtml([ficha.titulo, ficha.fabrica].filter(Boolean).join(" · "))}</p>
             <p class="ficha-local">${escaparHtml(local)}</p>
+            ${obra}
             ${medidas ? `<dl class="ficha-medidas">${medidas}</dl>` : ""}
             <p class="ficha-origem">${escaparHtml(ficha.origem)}</p>
             ${medidas ? `<button type="button" class="btn-copiar-ficha" data-clique="copiarFicha">📋 Copiar</button>` : ""}

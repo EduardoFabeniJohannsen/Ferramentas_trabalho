@@ -4,7 +4,7 @@
 <head>
 
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; worker-src 'self' blob:; frame-src 'self' https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- já abre a conexão com o banco enquanto os arquivos baixam -->
 <link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/style.css">
 <link rel="icon" href="icon.png">
 
+<link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/estoque.css">
 
 </head>
@@ -118,6 +119,49 @@ CONTAINER
                     data-entrada="buscarNoEstoque"
                 >
 
+                <!-- 📦 os cards de status ou 📍 as obras onde estão as máquinas (estoque-obras.js) -->
+                <div class="troca-vista" role="group" aria-label="O que mostrar">
+
+                    <button
+                        type="button"
+                        class="btn-vista ativo"
+                        data-vista="resumo"
+                        data-clique="mudarVistaEstoque" data-arg="resumo"
+                        aria-pressed="true"
+                    >
+                        📦 Resumo
+                    </button>
+
+                    <button
+                        type="button"
+                        class="btn-vista"
+                        data-vista="obras"
+                        data-clique="mudarVistaEstoque" data-arg="obras"
+                        aria-pressed="false"
+                        title="Onde estão as máquinas locadas: as obras por cidade, com o endereço, o mapa e a rota para visitar"
+                    >
+                        📍 Nos clientes
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- 📍 Nos clientes: o filtro de prazo, o mapa e quantas obras -->
+            <div class="barra-obras oculto" id="barraObras">
+
+                <select id="filtroPrazoObras" data-mudanca="filtrarObras" aria-label="Prazo">
+                    <option value="">Todas as obras</option>
+                    <option value="retorno">⏰ Retorno em até 7 dias (ou que já passou)</option>
+                    <option value="chegaram">🆕 Chegaram nos últimos 7 dias</option>
+                </select>
+
+                <button type="button" id="btnMapaObras" data-clique="abrirMapaObras">
+                    🗺️ Mapa
+                </button>
+
+                <span class="resumo-obras" id="resumoObras"></span>
+
             </div>
 
             <p class="avisos-estoque oculto" id="avisosEstoque"></p>
@@ -179,6 +223,73 @@ CONTAINER
 </div>
 
 
+<!-- 📍 Nos clientes: as obras marcadas para a visita (estoque-obras.js) -->
+<div class="barra-marcadas oculto" id="barraMarcadas" role="region" aria-label="Obras marcadas para a visita">
+
+    <span id="textoMarcadas"></span>
+
+    <button
+        type="button"
+        data-clique="abrirRotaObras"
+        title="Abre no Google Maps a rota pelas obras marcadas, saindo de onde você está, na ordem em que foram marcadas (até 10)"
+    >
+        🚗 Rota ↗
+    </button>
+
+    <button type="button" data-clique="copiarObrasMarcadas" title="Copia as obras marcadas para mandar no Zap">
+        📋 Copiar
+    </button>
+
+    <button type="button" class="btn-cancelar" data-clique="limparObrasMarcadas">
+        Limpar
+    </button>
+
+</div>
+
+
+<!-- =========================
+MAPA DO 📍 NOS CLIENTES: tela cheia, o mapa e a lista das obras por cidade, com o
+Rota ↗ de cada cidade (estoque-mapa.js; o mapa é o mesmo da agenda, js/mapa-*.js)
+========================= -->
+
+<div
+    id="painelMapaObras"
+    class="painel-mapa-tela"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloMapaObras"
+    hidden
+>
+
+    <div class="painel-mapa-topo">
+
+        <div class="painel-mapa-titulo">
+            <h3 id="tituloMapaObras">🗺️ Máquinas nos clientes</h3>
+            <span id="resumoMapa" class="resumo-mapa"></span>
+        </div>
+
+        <button
+            type="button"
+            class="btn-fechar-mapa"
+            data-clique="fecharMapaObras"
+            title="Fechar"
+            aria-label="Fechar o mapa"
+        >
+            ×
+        </button>
+
+    </div>
+
+    <div id="avisosMapa" class="avisos-mapa"></div>
+
+    <div class="mapa-corpo">
+        <div id="mapaObras" class="mapa-area"></div>
+        <div id="listaMapa" class="mapa-lista"></div>
+    </div>
+
+</div>
+
+
 <div id="toast"></div>
 
 
@@ -195,9 +306,17 @@ CONTAINER
 <script src="js/atualizacao-sistema.js" defer></script>
 <script src="js/presenca.js" defer></script>
 <script src="js/menu.js" defer></script>
+<!-- o 🗺️ Mapa do 📍 Nos clientes: o mesmo da agenda e da Minhas entregas -->
+<script src="js/agendamento-comum.js" defer></script>
+<script src="js/unidades-wrental.js" defer></script>
+<script src="js/mapa-links.js" defer></script>
+<script src="js/mapa-locais.js" defer></script>
+<script src="js/mapa-google.js" defer></script>
+<script src="js/mapa-paradas.js" defer></script>
 <!-- o folder das plataformas: também na agenda (aviso de carga do veículo) -->
 <script src="js/folder-plataformas.js" defer></script>
 <script src="js/estoque/estoque-config.js" defer></script>
+<script src="js/estoque/estoque-cidades.js" defer></script>
 <script src="js/estoque/estoque-parser.js" defer></script>
 <script src="js/estoque/estoque-grupos.js" defer></script>
 <script src="js/estoque/estoque-render.js" defer></script>
@@ -206,6 +325,9 @@ CONTAINER
 <script src="js/estoque/estoque-folder-pdf.js" defer></script>
 <script src="js/estoque/estoque-ficha.js" defer></script>
 <script src="js/estoque/estoque-folder.js" defer></script>
+<script src="js/estoque/estoque-obras-dados.js" defer></script>
+<script src="js/estoque/estoque-obras.js" defer></script>
+<script src="js/estoque/estoque-mapa.js" defer></script>
 <script src="js/estoque/estoque-dados.js" defer></script>
 <script src="js/estoque/estoque-upload.js" defer></script>
 <script src="js/estoque/estoque-init.js" defer></script>

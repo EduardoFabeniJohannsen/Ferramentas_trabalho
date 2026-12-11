@@ -1,4 +1,4 @@
-/* O 🗺️ Mapa da agenda e da Minhas entregas (js/mapa-*.js): o Google Maps com os locais, a lista numerada ao lado (por dia, com o Rota ↗) e a janela do pino. */
+/* O 🗺️ Mapa da agenda, da Minhas entregas e do estoque (js/mapa-*.js): o Google Maps com os locais, a lista numerada ao lado (por dia ou cidade, com o Rota ↗) e a janela do pino. Na agenda é o modal grande; na Minhas entregas e no estoque, a tela cheia (.painel-mapa-tela). */
 
 /* ===== Agenda: o modal grande, o mapa à esquerda e a lista à direita ===== */
 .modal-agenda.modal-mapa{
@@ -8,6 +8,74 @@
     height:90vh;
     overflow:hidden;
 }
+/* ===== Minhas entregas e estoque: a tela cheia ===== */
+.painel-mapa-tela{
+    position:fixed;
+    inset:0;
+    z-index:1100;
+    display:flex;
+    flex-direction:column;
+    background:#1e293b;
+}
+.painel-mapa-tela[hidden]{
+    display:none;
+}
+/* aberto: a página de trás não rola junto */
+body.mapa-aberto{
+    overflow:hidden;
+}
+.painel-mapa-topo{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 12px;
+    padding:10px 16px;
+    border-bottom:1px solid #334155;
+}
+.painel-mapa-titulo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:2px 12px;
+    min-width:0;
+}
+.painel-mapa-titulo h3{
+    margin:0;
+    font-size:18px;
+}
+.btn-fechar-mapa{
+    flex:none;
+    width:auto;
+    margin:0;
+    min-width:44px;
+    min-height:40px;
+    padding:2px 14px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:#fff;
+    font-size:22px;
+    line-height:1;
+    cursor:pointer;
+}
+/* o título do grupo já vem escrito ("Hoje · 02/12 · Quarta-feira", "📍 Itajaí/SC") */
+.painel-mapa-tela .mapa-dia-topo{
+    text-transform:none;
+}
+/* o Rota ↗ de cada grupo (na agenda vem do agenda.css) */
+.painel-mapa-tela .btn-rota-mapa{
+    width:auto;
+    border:none;
+    border-radius:6px;
+    background:#475569;
+    color:#fff;
+    cursor:pointer;
+}
+.painel-mapa-tela .btn-rota-mapa:disabled{
+    opacity:.5;
+    cursor:default;
+}
+
 .resumo-mapa{
     font-size:12px;
     color:#94a3b8;
@@ -177,6 +245,18 @@
         overflow:visible;
         border-left:none;
         border-top:1px solid #334155;
+    }
+    /* tela cheia: o mapa em cima e a lista embaixo, a tela inteira rola */
+    .painel-mapa-tela{
+        overflow:auto;
+    }
+    .painel-mapa-tela .mapa-corpo{
+        flex:none;
+    }
+    /* o Rota ↗ do grupo: botão de dedo */
+    .painel-mapa-tela .mapa-dia-topo .btn-rota-mapa{
+        padding:8px 12px;
+        font-size:14px;
     }
 }
 

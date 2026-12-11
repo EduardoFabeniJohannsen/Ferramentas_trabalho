@@ -10,8 +10,8 @@
 // agenda-contratos.js). Transferência entre obras e troca de contrato: uma linha de contato para
 // cada local (linhasContatoZap, agenda-transferencia-obras.js). Troca de contrato com algum cliente
 // pagando: o fim sai em dois blocos separados por "=====", um por contrato (o frete com quem paga,
-// o CARD se a parte é nossa, a referência e o financeiro se é do cliente;
-// agenda-troca-contrato-zap.js).
+// o CARD se a parte é nossa, a referência e o financeiro se é do cliente; com uma parte zerada, só
+// o bloco de quem paga: agenda-troca-contrato-zap.js).
 
 // ======================================
 // COPIAR PARA O ZAP
@@ -206,10 +206,6 @@ function montarTextoZap(item){
 
     // entrega/coleta: sem a proposta da coleta sairia uma referência só
     if(erroColetaZap(item)) return { erro: erroColetaZap(item) };
-
-    // troca de contrato: o frete da coleta e o da entrega, cada um com quem paga
-    // (agenda-troca-contrato-zap.js)
-    if(erroFreteTrocaZap(item)) return { erro: erroFreteTrocaZap(item) };
 
     // dividido (agenda-utils.js): o cliente paga uma parte e nós a outra
     const dividido =

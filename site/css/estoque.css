@@ -216,9 +216,14 @@ details.modelo-linha[open] > summary{
 
 /* ===== Busca por modelo ===== */
 .barra-busca{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
     margin-top:10px;
 }
 .barra-busca input{
+    flex:1 1 260px;
     margin:0;
     max-width:460px;
 }
@@ -313,4 +318,240 @@ details.modelo-linha[open] > summary{
 }
 .btn-copiar-ficha{
     margin:0;
+}
+/* locado: a obra e o endereço, com o Abrir no Maps */
+.ficha-obra{
+    margin:-6px 0 10px;
+    color:#cbd5e1;
+    font-size:13px;
+}
+.ficha-obra a{
+    color:#60a5fa;
+    white-space:nowrap;
+}
+
+/* ===== 📍 Nos clientes: a troca de vista, o filtro e as obras por cidade ===== */
+.troca-vista{
+    display:inline-flex;
+    border:1px solid #334155;
+    border-radius:8px;
+    overflow:hidden;
+}
+.troca-vista button{
+    width:auto;
+    margin:0;
+    border-radius:0;
+    background:#0f172a;
+    color:#94a3b8;
+    padding:8px 14px;
+}
+.troca-vista button:hover{
+    background:#1e3a8a;
+    color:#fff;
+}
+.troca-vista button.ativo{
+    background:#2563eb;
+    color:#fff;
+}
+.barra-obras{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    margin-top:10px;
+}
+.barra-obras select,
+.barra-obras button{
+    width:auto;
+    margin:0;
+}
+/* o select fica do tamanho da opção mais comprida: no celular, não passa da tela */
+.barra-obras select{
+    max-width:100%;
+    min-width:0;
+}
+.barra-obras #btnMapaObras{
+    background:#0f766e;
+}
+.barra-obras #btnMapaObras:hover{
+    background:#115e59;
+}
+.resumo-obras{
+    color:#94a3b8;
+    font-size:13px;
+}
+.aviso-obras{
+    margin:0;
+    padding:12px 14px;
+    border-radius:8px;
+    background:#78350f;
+    color:#fde68a;
+    font-size:14px;
+}
+#resumoEstoque.vista-obras{
+    display:flex;
+    flex-direction:column;
+    /* a .grade-estoque alinha no começo: aqui cada cidade ocupa a largura toda */
+    align-items:stretch;
+    gap:12px;
+}
+.cidade-obras{
+    background:#1e293b;
+    border-radius:12px;
+    border-left:6px solid #3b82f6;
+    padding:10px 14px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.4);
+}
+.cidade-obras > summary{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:4px 12px;
+    cursor:pointer;
+    list-style:none;
+}
+.cidade-obras > summary::-webkit-details-marker{
+    display:none;
+}
+.cidade-nome{
+    font-size:16px;
+    font-weight:bold;
+}
+.cidade-nome::before{
+    content:"▸ ";
+    color:#64748b;
+}
+.cidade-obras[open] .cidade-nome::before{
+    content:"▾ ";
+}
+.cidade-total{
+    color:#94a3b8;
+    font-size:13px;
+}
+.grade-obras{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+    gap:10px;
+    margin-top:10px;
+}
+.obra-card{
+    position:relative;
+    padding:10px 12px;
+    border:1px solid #334155;
+    border-radius:10px;
+    background:#0f172a;
+}
+.obra-card.marcada{
+    border-color:#22c55e;
+    box-shadow:inset 0 0 0 1px #22c55e;
+}
+.obra-marcar{
+    position:absolute;
+    top:8px;
+    right:10px;
+    display:flex;
+    gap:4px;
+    align-items:center;
+    color:#94a3b8;
+    font-size:12px;
+    cursor:pointer;
+}
+.obra-marcar input{
+    width:auto;
+    margin:0;
+}
+.obra-cliente{
+    margin:0 0 4px;
+    padding-right:76px;
+    font-size:14px;
+}
+.obra-cliente small{
+    color:#94a3b8;
+    font-weight:normal;
+}
+.obra-nome,
+.obra-endereco{
+    margin:0 0 4px;
+    color:#cbd5e1;
+    font-size:13px;
+}
+.obra-endereco a{
+    margin-left:6px;
+    color:#60a5fa;
+    white-space:nowrap;
+}
+.obra-maquinas{
+    list-style:none;
+    margin:6px 0 0;
+    padding:0;
+    font-size:12.5px;
+}
+.obra-maquinas li{
+    display:flex;
+    flex-wrap:wrap;
+    gap:2px 10px;
+    padding:4px 0;
+    border-top:1px solid #1e293b;
+    color:#94a3b8;
+}
+.obra-maquinas .pat{
+    color:#e5e7eb;
+    font-weight:bold;
+}
+.obra-maquinas .prazo-perto{
+    color:#fbbf24;
+}
+.obra-maquinas .prazo-passou{
+    color:#f87171;
+}
+.obra-maquinas .manut{
+    color:#f59e0b;
+}
+
+/* as marcadas para a visita: a barra fica embaixo da tela */
+.barra-marcadas{
+    position:fixed;
+    left:50%;
+    bottom:16px;
+    z-index:900;
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+    max-width:calc(100% - 24px);
+    padding:10px 14px;
+    border:1px solid #22c55e;
+    border-radius:12px;
+    background:#0f172a;
+    box-shadow:0 10px 30px rgba(0,0,0,0.5);
+    transform:translateX(-50%);
+}
+.barra-marcadas button{
+    width:auto;
+    margin:0;
+}
+.barra-marcadas span{
+    font-size:14px;
+    font-weight:bold;
+}
+/* a barra não tapa a última obra */
+.estoque-pagina.com-marcadas{
+    padding-bottom:80px;
+}
+
+@media (max-width:600px){
+    .grade-obras{
+        grid-template-columns:minmax(0, 1fr);
+    }
+    .barra-marcadas{
+        left:8px;
+        right:8px;
+        bottom:8px;
+        transform:none;
+    }
+    .estoque-pagina.com-marcadas{
+        padding-bottom:130px;
+    }
 }

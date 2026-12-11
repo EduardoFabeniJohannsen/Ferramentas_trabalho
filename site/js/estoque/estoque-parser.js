@@ -2,8 +2,9 @@
 // ESTOQUE - PARSER DO EXCEL
 // ======================================
 // Relatório bruto -> resumo (resumirEstoque). Guarda também marca, modelo de fábrica e equipamento,
-// usados pela lupa da agenda. O aviso de patrimônio repetido diz quais são e em que linhas do
-// Excel.
+// usados pela lupa da agenda, e, das máquinas nos clientes, a obra, o endereço dela, a referência,
+// o nome fantasia e a última movimentação (o 📍 Nos clientes). O aviso de patrimônio repetido diz
+// quais são e em que linhas do Excel.
 
 // ======================================
 // PARSER (relatório bruto -> resumo)
@@ -183,6 +184,23 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
             (c.includes("fabricacao") && !c.startsWith("modelo"))
         );
 
+    // onde está a máquina locada (o 📍 Nos clientes): "Nome da obra", "Endereço da obra",
+    // "Referência" (o contrato), "Nome fantasia" e "Última Mov." (a saída para a obra)
+    const colObra =
+        cabecalho.findIndex(c => c.startsWith("nome da obra") || c === "obra");
+
+    const colEndereco =
+        cabecalho.findIndex(c => c.startsWith("endereco"));
+
+    const colReferencia =
+        cabecalho.findIndex(c => c === "referencia" || c.startsWith("contrato"));
+
+    const colFantasia =
+        cabecalho.findIndex(c => c.includes("fantasia"));
+
+    const colUltimaMov =
+        cabecalho.findIndex(c => c.startsWith("ultima mov"));
+
     const statusPorTexto = {};
 
     STATUS_ESTOQUE.forEach(item => {
@@ -326,6 +344,16 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
         if(ano) item.a = ano;
 
         if(equipamento.trim()) item.e = equipamento.trim();
+
+        // obra, endereço, referência, fantasia e desde quando (só os que vieram)
+        const texto = (coluna) =>
+            coluna >= 0 ? String(linha[coluna] ?? "").replace(/\s+/g, " ").trim() : "";
+
+        const desde =
+            colUltimaMov >= 0 ? formatarPrevisao(linha[colUltimaMov]) : "";
+
+        [["o", texto(colObra)], ["en", texto(colEndereco)], ["ct", texto(colReferencia)], ["nf", texto(colFantasia)], ["d", desde]]
+            .forEach(([campo, valor]) => { if(valor) item[campo] = valor; });
 
         resultado.status[chave][modelo].push(item);
 

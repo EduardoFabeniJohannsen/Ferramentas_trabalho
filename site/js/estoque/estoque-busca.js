@@ -2,7 +2,8 @@
 // ESTOQUE - BUSCA POR MODELO
 // ======================================
 // Barra de pesquisa: mostra só o modelo digitado, num card; um patrimônio mostra a ficha dele
-// (estoque-ficha.js). Redesenha enquanto digita (buscarNoEstoque).
+// (estoque-ficha.js). Um modelo só (ou um modelo do folder que não está no estoque) traz também o
+// 🚚 Quem carrega dele (estoque-carga.js). Redesenha enquanto digita (buscarNoEstoque).
 // (Usa compararMaquinas, escaparHtml e STATUS_COM_PREVISAO do estoque-render.js.)
 
 // ======================================
@@ -47,7 +48,8 @@ function modelosDaBusca(dados, busca){
 }
 
 
-function htmlCardBusca(modelo, dados){
+// carga = o 🚚 Quem carrega do modelo (só quando a busca achou um modelo só)
+function htmlCardBusca(modelo, dados, carga = ""){
 
     const linhas = [];
 
@@ -92,6 +94,7 @@ function htmlCardBusca(modelo, dados){
                 <span class="total">${linhas.length}</span>
             </div>
             <div class="busca-chips">${chips.join("")}</div>
+            ${carga}
             <ul class="lista-maquinas lista-busca">${linhas.join("")}</ul>
         </div>
     `;
@@ -106,14 +109,18 @@ function htmlBusca(dados, busca){
 
     const modelos = modelosDaBusca(dados, busca);
 
+    // um modelo do folder que não está neste estoque: mesmo assim, quem carrega
     if(!modelos.length){
 
         return `
             <div class="card-status busca">
                 <p class="vazio-estoque">Nenhum modelo encontrado para "${escaparHtml(busca)}"</p>
+                ${htmlQuemCarregaModelo(busca)}
             </div>
         `;
     }
+
+    if(modelos.length === 1) return htmlCardBusca(modelos[0], dados, htmlQuemCarregaModelo(modelos[0]));
 
     return modelos.map(modelo => htmlCardBusca(modelo, dados)).join("");
 }

@@ -329,6 +329,50 @@ details.modelo-linha[open] > summary{
     color:#60a5fa;
     white-space:nowrap;
 }
+/* 🚚 Quem carrega: embaixo da ficha e, no cartão de um modelo, antes dos patrimônios */
+.quem-carrega{
+    margin:12px 0 0;
+    padding:8px 10px;
+    border:1px solid #334155;
+    border-radius:8px;
+    font-size:13px;
+}
+.busca-chips + .quem-carrega{
+    margin:0 0 10px;
+}
+.quem-carrega > summary{
+    cursor:pointer;
+    font-weight:bold;
+    color:#e5e7eb;
+}
+.quem-carrega .carga-nota{
+    margin:6px 0 0;
+    color:#94a3b8;
+    font-size:12px;
+}
+.carga-transportadora h4{
+    margin:10px 0 2px;
+    color:#cbd5e1;
+    font-size:13px;
+}
+.carga-transportadora ul{
+    list-style:none;
+    margin:0;
+    padding:0;
+}
+.carga-transportadora li{
+    padding:3px 0;
+    color:#e5e7eb;
+    overflow-wrap:anywhere;
+}
+.carga-detalhe{
+    display:block;
+    color:#94a3b8;
+    font-size:12px;
+}
+.carga-nao .carga-detalhe{
+    color:#fca5a5;
+}
 
 /* ===== 📍 Nos clientes: a troca de vista, o filtro e as obras por cidade ===== */
 .troca-vista{

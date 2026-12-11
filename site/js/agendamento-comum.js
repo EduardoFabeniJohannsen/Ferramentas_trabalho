@@ -77,6 +77,9 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js)
 //   geraTransferencia: a máquina está numa obra: o 🏗️ cria a transferência entre
 //     obras (agenda-transferencia-obras.js)
+//   mesmoContrato: a máquina continua no contrato de antes (o da entrega): a
+//     proposta, a ficha de locação e o Contrato BID seguem os do agendamento
+//     anterior dela no cliente, mesmo preenchidos depois (agenda-transferencia-contrato.js)
 //   reservaMaquina: a máquina sai do pátio ou vai para outro lugar: o estoque
 //     a mostra numa demanda (agenda-estoque-dados.js)
 //   saiDemanda / voltaDemanda: a máquina sai do pátio para o cliente / volta para
@@ -101,7 +104,7 @@ const TIPOS_INFO = [
         movimentos: [["plataforma", "retorno"]] },
 
     { tipo: TIPO_TRANSFERENCIA_OBRAS, rotulo: "Transferência entre obras", doisLocaisCliente: true,
-        geraColeta: true, geraTransferencia: true, reservaMaquina: true, ordem: 6,
+        geraColeta: true, geraTransferencia: true, mesmoContrato: true, reservaMaquina: true, ordem: 6,
         movimentos: [["plataforma", "transferencia"]] },
 
     { tipo: TIPO_TRANSFERENCIA_UNIDADES, expedicao: true, reservaMaquina: true, ordem: 4,
@@ -168,6 +171,8 @@ const TIPOS_GERAM_COLETA = tiposCom("geraColeta");
 const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
 
 const TIPOS_GERAM_TRANSFERENCIA = tiposCom("geraTransferencia");
+
+const TIPOS_MESMO_CONTRATO = tiposCom("mesmoContrato");
 
 const TIPOS_RESERVAM_MAQUINA = tiposCom("reservaMaquina");
 

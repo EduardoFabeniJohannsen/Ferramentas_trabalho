@@ -69,7 +69,8 @@ function linhasContatoZap(item, vazio){
 // O 🏗️ da linha: a máquina está na obra onde foi entregue e vai para outra obra
 // do mesmo cliente. O local de entrega (com o contato) vira o local de coleta;
 // o novo local de entrega, o contato dele, a data, o motorista e o frete
-// ficam em branco. Máquina, cliente, contrato e faturamento são copiados.
+// ficam em branco. Máquina, cliente, contrato e faturamento são copiados; depois,
+// a proposta, a ficha e o BID seguem os da entrega (agenda-transferencia-contrato.js).
 // Quem tem o 🏗️: TIPOS_GERAM_TRANSFERENCIA (agendamento-comum.js).
 
 

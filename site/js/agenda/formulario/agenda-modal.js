@@ -108,7 +108,7 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
 
     atualizarCamposTipo();
 
-    // contrato BID: a ficha de locação (agenda-ficha-locacao.js)
+    // ficha de locação: no contrato BID, a dica do que vai no Zap (agenda-ficha-locacao.js)
     atualizarCamposFicha();
 
     // carrega em outro dia: marcado se já tem carregamento (agenda-carregamento.js)

@@ -184,11 +184,24 @@
 .aviso-carga .carga-ok{
     color:#86efac;
 }
-/* contrato BID: o que vai no Zap, embaixo da ficha de locação (agenda-ficha-locacao.js) */
+/* ficha de locação (agenda-ficha-locacao.js): a caixa Contrato BID ao lado,
+   na altura do campo (o espaço do título em cima e o da margem embaixo), e no
+   BID o que vai no Zap, embaixo dos dois */
+.opcao-bid{
+    display:flex;
+    align-items:center;
+    padding:18px 0 8px;
+}
+.form-grade .opcao-bid label.opcao-carregar{
+    margin:0;
+}
 .dica-ficha{
     margin:-4px 0 12px;
     font-size:12px;
     color:#94a3b8;
+}
+.dica-ficha[hidden]{
+    display:none;
 }
 
 /* ===== Etapas do formulário (demanda → local → faturamento) ===== */
@@ -296,5 +309,9 @@
     .form-grade,
     .etapa-grade{
         grid-template-columns:1fr;
+    }
+    /* uma coluna só: a caixa Contrato BID fica embaixo da ficha */
+    .opcao-bid{
+        padding:0 0 8px;
     }
 }

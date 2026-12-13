@@ -1,4 +1,4 @@
-/* ===== Análise de fretes: filtros, resumo, barrinhas da parte, gráfico de viagens e comparação por cidade. As tabelas usam o visual do admin.css. ===== */
+/* ===== Análise de fretes: filtros, resumo, barrinhas da parte, gráfico de viagens, comparação por cidade e frete por modelo e cidade. As tabelas usam o visual do admin.css. ===== */
 
 .card-analise{
     max-width:1300px;
@@ -163,6 +163,84 @@
 .tabela-analise td.col-recuo{
     padding-left:26px;
     font-weight:normal;
+}
+
+/* ===== Frete por modelo e cidade ===== */
+.barra-preco-modelo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+}
+.barra-preco-modelo select{
+    width:auto;
+    max-width:100%;
+    margin:0;
+    padding:8px;
+}
+.barra-preco-modelo button{
+    margin:0;
+    padding:7px 10px;
+    background:#334155;
+    font-size:13px;
+}
+.barra-preco-modelo button:hover{
+    background:#475569;
+}
+.barra-preco-modelo button[hidden],
+.detalhe-preco[hidden],
+#resumoPrecoModelo[hidden]{
+    display:none;
+}
+.fora-preco{
+    font-size:12px;
+}
+/* o nome que abre o modelo ou a cidade: parece link, é botão (teclado) */
+.tabela-analise .link-analise{
+    margin:0;
+    padding:0;
+    border:none;
+    background:none;
+    color:#93c5fd;
+    font:inherit;
+    font-weight:bold;
+    text-align:left;
+    text-decoration:underline dotted;
+    text-underline-offset:3px;
+    cursor:pointer;
+}
+.tabela-analise .link-analise:hover{
+    background:none;
+    color:#bfdbfe;
+}
+/* ▲ mais caro, ▼ mais barato (a seta e o número já dizem sem a cor) */
+.tabela-analise .variacao-sobe{
+    color:#f87171;
+}
+.tabela-analise .variacao-desce{
+    color:#4ade80;
+}
+.tabela-analise .variacao-estavel,
+.tabela-analise .variacao-vazia{
+    color:#94a3b8;
+}
+.resumo-rota{
+    margin:4px 0 0;
+}
+.detalhe-preco h4{
+    margin:16px 0 6px;
+    font-size:14px;
+    color:#cbd5e1;
+}
+.fretes-preco{
+    margin-top:12px;
+}
+.fretes-preco summary{
+    cursor:pointer;
+    color:#94a3b8;
+    font-size:13px;
+    margin-bottom:8px;
 }
 
 /* ===== Gráfico de viagens ===== */

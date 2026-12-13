@@ -1,6 +1,7 @@
 // Página "Análise de fretes" (analise-fretes.html, só admin): resumo (fretes, valor, nosso
 // custo, médias, viagens por dia), tabela por transportadora, gráfico de viagens com a dica,
-// comparação por cidade (alerta quando a mais usada cobra mais), frete por modelo, filtros
+// comparação por cidade (alerta por modelo quando a mais usada cobra mais), frete por modelo e
+// cidade (só entregas e coletas de 1 máquina: tendência, transportadoras, mês a mês), filtros
 // (inclusive transportadora), o 📥 Excel (o arquivo baixado é aberto e conferido) e a busca no banco (período, lixeira, de 1000 em 1000). Os números esperados foram feitos
 // à mão a partir dos agendamentos abaixo. Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
@@ -76,6 +77,27 @@ const AGENDAMENTOS = [
     ag(9, "2026-10-10", "Entrega", "Concluído", "Transp A", "WAE1520", 500, "nossa", { destino_endereco: "Rua B, Itajaí/SC" }),
     ag(10, "2026-10-11", "Entrega", "Concluído", "Transp A", "WAE1520", 540, "nossa", { destino_endereco: "Rua C, Itajaí/SC" }),
     ag(11, "2026-10-12", "Entrega", "Concluído", "Transp B", "WAE1520", 400, "nossa", { destino_endereco: "Rua D, Itajaí/SC" })
+];
+
+// 1º semestre de 2026, para o frete por modelo e cidade (tendência e mês a mês)
+const brusque = { destino_endereco: "Rua X, 10, Brusque/SC" };
+const AGENDAMENTOS_MODELO = [
+    ag(21, "2026-01-10", "Entrega", "Concluído", "Transp A", "WAD12001", 400, "nossa", brusque),
+    ag(22, "2026-01-20", "Entrega", "Concluído", "Transp B", "WAD12002", 350, "nossa", brusque),
+    // coleta: a cidade é a da origem
+    ag(23, "2026-02-15", "Coleta", "Concluído", "Transp A", "WAD12003", 420, "nossa", { origem_endereco: "Rua Z, Brusque/SC", destino_endereco: "W Rental" }),
+    ag(24, "2026-04-05", "Entrega", "Concluído", "Transp A", "WAD12004", 460, "nossa", brusque),
+    // mesmo dia: a de 14:00 é a última
+    ag(25, "2026-05-10", "Entrega", "Concluído", "Transp A", "WAD12005", 480, "nossa", { ...brusque, horario: "09:00" }),
+    ag(26, "2026-05-10", "Entrega", "Concluído", "Transp B", "WAD12006", 390, "nossa", { ...brusque, horario: "14:00", cliente: "Obra Beta" }),
+    ag(27, "2026-04-20", "Entrega", "Concluído", "", "WAD12007", 410, "nossa", brusque),
+    ag(28, "2026-03-01", "Entrega", "Concluído", "Transp A", "WTE16001", 900, "nossa", brusque),
+    // fora: 2 máquinas (negociado à parte), troca técnica e sem cidade no endereço
+    ag(29, "2026-03-02", "Entrega", "Concluído", "Transp A", "WAD12008 + WTE16002", 1200, "nossa", brusque),
+    ag(30, "2026-03-03", "Troca técnica", "Concluído", "Transp A", "WAD12009", 300, "nossa", { ...brusque, plataforma_recolha: "WAD12010" }),
+    ag(31, "2026-03-04", "Entrega", "Concluído", "Transp A", "WAD12011", 500, "nossa", { destino_endereco: "Rua sem cidade, 100" }),
+    ag(32, "2026-02-01", "Entrega", "Concluído", "Transp A", "WAD12012", 500, "nossa", { destino_endereco: "Rua B, Itajaí/SC" }),
+    ag(33, "2026-05-01", "Entrega", "Concluído", "Transp A", "WAD12013", 450, "nossa", { destino_endereco: "Rua C, Itajaí/SC" })
 ];
 
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
@@ -183,11 +205,29 @@ let navegador = null;
     linhas = await tabela(pagina, "corpoCidadesAnalise");
     confere("cidades com 2 ou mais transportadoras (Blumenau só teve uma)", linhas.filter(l => l.length === 1).map(l => l[0].split(" · ")[0]).join("|") === "Brusque/SC|Itajaí/SC", linhas);
     confere("coleta conta a cidade da origem (Transp B em Brusque)", linhas.some(l => l[0] === "Transp B" && l[1] === "1" && l[2] === "R$ 250,00"), linhas);
-    confere("Brusque: a mais usada é mais cara por frete, mas não por máquina: sem alerta", !linhas.find(l => l[0].startsWith("Brusque")).join(" ").includes("⚠️"), linhas);
-    confere("Itajaí: alerta da mais usada cobrando mais", linhas.find(l => l[0].startsWith("Itajaí"))[0].includes("⚠️ Transp A é a mais usada e cobra 30% a mais por máquina que Transp B"), linhas.find(l => l[0].startsWith("Itajaí")));
+    confere("Brusque: no mesmo modelo (WAE15, 1 máquina) as duas fizeram 1 frete: sem alerta", !linhas.find(l => l[0].startsWith("Brusque")).join(" ").includes("⚠️"), linhas);
+    confere("Itajaí: alerta do modelo em que a mais usada cobra mais", linhas.find(l => l[0].startsWith("Itajaí"))[0].includes("⚠️ WAE15: Transp A é a mais usada e cobra 30% a mais que Transp B"), linhas.find(l => l[0].startsWith("Itajaí")));
 
-    linhas = await tabela(pagina, "corpoModelosAnalise");
-    confere("por modelo: o frete de várias máquinas se divide entre elas", JSON.stringify(linhas) === JSON.stringify([["WAE15", "9", "R$ 341,43"], ["WTE14", "2", "R$ 300,00"]]), linhas);
+    // ---------- frete por modelo e cidade (outubro) ----------
+    confere("modelo e cidade: o que entra e o que fica de fora", (await pagina.innerText("#foraPrecoModelo")) === "6 entregas e coletas entram na conta; ficam de fora 1 com mais de uma máquina, 1 sem valor.", await pagina.innerText("#foraPrecoModelo"));
+    linhas = await tabela(pagina, "corpoPrecoModelo");
+    confere("modelo: só fretes de 1 máquina (o de 2x WAE15 + WTE14 fica fora), sem tendência sem frete na 2ª metade", JSON.stringify(linhas) === JSON.stringify([
+        ["WAE15", "5", "R$ 398,00", "R$ 250,00", "R$ 540,00", "R$ 400,00 em 12/10/2026", "—"],
+        ["WTE14", "1", "R$ 400,00", "R$ 400,00", "R$ 400,00", "R$ 400,00 em 05/10/2026", "—"]
+    ]), linhas);
+    confere("modelo: as caixas com os modelos e as cidades do período", JSON.stringify(await pagina.$$eval("#analiseModelo option", o => o.map(x => x.value))) === JSON.stringify(["", "WAE15", "WTE14"]) && (await pagina.$$eval("#analiseCidade option", o => o.length)) === 4);
+    await pagina.click('#corpoPrecoModelo button[data-arg="WAE15"]');
+    linhas = await tabela(pagina, "corpoPrecoModelo");
+    confere("clicar no modelo: uma linha por cidade (a coleta conta a cidade da origem)", (await pagina.inputValue("#analiseModelo")) === "WAE15" && (await pagina.innerText("#tituloNomePreco")) === "Cidade" && JSON.stringify(linhas) === JSON.stringify([
+        ["Itajaí/SC", "3", "R$ 480,00", "R$ 400,00", "R$ 540,00", "R$ 400,00 em 12/10/2026", "—"],
+        ["Brusque/SC", "2", "R$ 275,00", "R$ 250,00", "R$ 300,00", "R$ 250,00 em 03/10/2026", "—"]
+    ]), linhas);
+    confere("com o modelo, a caixa de cidade só tem as dele", JSON.stringify(await pagina.$$eval("#analiseCidade option", o => o.map(x => x.value))) === JSON.stringify(["", "Brusque/SC", "Itajaí/SC"]));
+    await pagina.selectOption("#analiseTipo", "Troca técnica");
+    confere("tipo que não é entrega nem coleta: explica", (await pagina.innerText("#corpoPrecoModelo")).includes("Esta comparação usa só entregas e coletas"), await pagina.innerText("#corpoPrecoModelo"));
+    await pagina.selectOption("#analiseTipo", "");
+    await pagina.click("#btnLimparPreco");
+    confere("✕ Limpar volta para todos os modelos (e o botão some)", (await pagina.inputValue("#analiseModelo")) === "" && (await tabela(pagina, "corpoPrecoModelo")).length === 2 && !(await pagina.isVisible("#btnLimparPreco")));
 
     // ---------- gráfico ----------
     confere("uma coluna por dia com viagem (31 dias, 7 com viagem)", (await pagina.$$("#graficoViagens .barra-viagens")).length === 7 && (await pagina.innerText("#tituloViagens")) === "Viagens por dia");
@@ -291,8 +331,79 @@ let navegador = null;
     confere("mês passado: do dia 1 ao último dia (e em janeiro volta para dezembro)", mesPassado[0].endsWith("-01") && mesPassado[2].de === "2025-12-01" && mesPassado[2].ate === "2025-12-31", mesPassado);
     confere("o atalho clicado fica marcado", await pagina.evaluate(() => document.querySelector('[data-arg="mes-passado"]').classList.contains("ativo")));
 
+    await pagina.click('[data-arg="365"]');
+    await esperar(pagina, () => !carregandoAnalise);
+    const dozeMeses = await pagina.evaluate(() => [document.getElementById("analiseDe").value, document.getElementById("analiseAte").value, isoDaData(new Date()), isoDaData(new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() - 364))]);
+    confere("12 meses: os últimos 365 dias, com hoje (e fica marcado)", dozeMeses[0] === dozeMeses[3] && dozeMeses[1] === dozeMeses[2] && await pagina.evaluate(() => document.querySelector('[data-arg="365"]').classList.contains("ativo")), dozeMeses);
+
     confere("sem erros no console", erros.length === 0, erros);
     await contexto.close();
+
+    // ---------- frete por modelo e cidade: 1º semestre (tendência e mês a mês) ----------
+    {
+        const { contexto, pagina, erros } = await abrir({ width: 1400, height: 900 }, AGENDAMENTOS_MODELO);
+        // 01/01 a 30/06: a 2ª metade começa em 01/04
+        await definirPeriodo(pagina, "2026-01-01", "2026-06-30");
+
+        confere("semestre: o que fica de fora (2 máquinas, sem cidade; a troca nem conta)", (await pagina.innerText("#foraPrecoModelo")) === "10 entregas e coletas entram na conta; ficam de fora 1 com mais de uma máquina, 1 sem cidade no endereço.", await pagina.innerText("#foraPrecoModelo"));
+        let linhas = await tabela(pagina, "corpoPrecoModelo");
+        confere("semestre: por modelo, com a tendência (2ª metade contra a 1ª) e o último pelo horário", JSON.stringify(linhas) === JSON.stringify([
+            ["WAD12", "9", "R$ 428,89", "R$ 350,00", "R$ 500,00", "R$ 390,00 em 10/05/2026", "▲ 5%"],
+            ["WTE16", "1", "R$ 900,00", "R$ 900,00", "R$ 900,00", "R$ 900,00 em 01/03/2026", "—"]
+        ]), linhas);
+        confere("a tendência mostra as duas médias ao parar o mouse", (await pagina.$eval("#corpoPrecoModelo tr td:last-child", td => td.title)) === "2ª metade do período: R$ 438,00 (5 fretes) · 1ª metade: R$ 417,50 (4 fretes)", await pagina.$eval("#corpoPrecoModelo tr td:last-child", td => td.title));
+
+        await pagina.selectOption("#analiseCidade", "Brusque/SC");
+        linhas = await tabela(pagina, "corpoPrecoModelo");
+        confere("só a cidade: os modelos dela", (await pagina.innerText("#tituloNomePreco")) === "Modelo" && JSON.stringify(linhas.map(l => l.slice(0, 3))) === JSON.stringify([["WAD12", "7", "R$ 415,71"], ["WTE16", "1", "R$ 900,00"]]), linhas);
+        await pagina.selectOption("#analiseCidade", "");
+
+        await pagina.click('#corpoPrecoModelo button[data-arg="WAD12"]');
+        linhas = await tabela(pagina, "corpoPrecoModelo");
+        confere("WAD12 por cidade: preço descendo em Itajaí", JSON.stringify(linhas) === JSON.stringify([
+            ["Brusque/SC", "7", "R$ 415,71", "R$ 350,00", "R$ 480,00", "R$ 390,00 em 10/05/2026", "▲ 12%"],
+            ["Itajaí/SC", "2", "R$ 475,00", "R$ 450,00", "R$ 500,00", "R$ 450,00 em 01/05/2026", "▼ 10%"]
+        ]), linhas);
+        confere("subindo em vermelho, descendo em verde", JSON.stringify(await pagina.$$eval("#corpoPrecoModelo tr td:last-child", tds => tds.map(td => td.className))) === JSON.stringify(["variacao-sobe", "variacao-desce"]));
+
+        await pagina.click('#corpoPrecoModelo button[data-arg="Brusque/SC"]');
+        confere("modelo e cidade: a tabela dá lugar ao detalhe", (await pagina.inputValue("#analiseCidade")) === "Brusque/SC" && !(await pagina.isVisible("#resumoPrecoModelo")) && await pagina.isVisible("#detalhePrecoModelo"));
+        const rota = await pagina.innerText("#resumoRotaPreco");
+        confere("detalhe: resumo da rota e o ⚠️ da mais usada cobrando mais", rota.includes("WAD12 · Brusque/SC: 7 fretes, média de R$ 415,71 (de R$ 350,00 a R$ 480,00)") && rota.includes("⚠️ Transp A é a mais usada e cobra 19% a mais que Transp B"), rota);
+        linhas = await tabela(pagina, "corpoPrecoTransportadoras");
+        confere("detalhe: por transportadora (sem transportadora por último)", JSON.stringify(linhas) === JSON.stringify([
+            ["Transp A", "4", "R$ 440,00", "R$ 400,00", "R$ 480,00", "R$ 480,00 em 10/05/2026", "▲ 15%"],
+            ["Transp B", "2", "R$ 370,00", "R$ 350,00", "R$ 390,00", "R$ 390,00 em 10/05/2026", "▲ 11%"],
+            ["(Sem transportadora)", "1", "R$ 410,00", "R$ 410,00", "R$ 410,00", "R$ 410,00 em 20/04/2026", "—"]
+        ]), linhas);
+        const cabeca = await pagina.$$eval("#cabecaMesesPreco th", ths => ths.map(th => th.innerText.trim()));
+        confere("mês a mês: uma coluna por transportadora", JSON.stringify(cabeca) === JSON.stringify(["Mês", "Fretes", "Frete médio", "Variação", "Transp A", "Transp B", "(Sem transportadora)"]), cabeca);
+        linhas = await tabela(pagina, "corpoMesesPreco");
+        confere("mês a mês: só os meses com frete, a variação para o de cima e cada transportadora", JSON.stringify(linhas) === JSON.stringify([
+            ["jan/2026", "2", "R$ 375,00", "—", "R$ 400,00 (1)", "R$ 350,00 (1)", "—"],
+            ["fev/2026", "1", "R$ 420,00", "▲ 12%", "R$ 420,00 (1)", "—", "—"],
+            ["abr/2026", "2", "R$ 435,00", "▲ 4%", "R$ 460,00 (1)", "—", "R$ 410,00 (1)"],
+            ["mai/2026", "2", "R$ 435,00", "= estável", "R$ 480,00 (1)", "R$ 390,00 (1)", "—"]
+        ]), linhas);
+        await pagina.click("#tituloFretesPreco");
+        linhas = await tabela(pagina, "corpoFretesPreco");
+        confere("os fretes da rota, o mais novo primeiro (no mesmo dia, pelo horário)", (await pagina.innerText("#tituloFretesPreco")) === "Ver os fretes (7)" && linhas.length === 7 && JSON.stringify(linhas[0]) === JSON.stringify(["10/05/2026", "Entrega", "Transp B", "Obra Beta", "R$ 390,00"]) && linhas[1][2] === "Transp A" && linhas[6][0] === "10/01/2026", linhas);
+        await pagina.screenshot({ path: path.join(saida, "analise-fretes-modelo.png"), fullPage: true });
+
+        linhas = await tabela(pagina, "corpoCidadesAnalise");
+        confere("comparação por cidade: o ⚠️ do WAD12 em Brusque (o WTE16 e o frete de 2 máquinas não entram)", linhas.find(l => l[0].startsWith("Brusque"))[0].includes("⚠️ WAD12: Transp A é a mais usada e cobra 19% a mais que Transp B") && !linhas.find(l => l[0].startsWith("Brusque"))[0].includes("WTE16"), linhas.find(l => l[0].startsWith("Brusque")));
+
+        await pagina.selectOption("#analiseModelo", "WTE16");
+        confere("trocar o modelo mantém a cidade (para comparar os modelos na mesma cidade)", (await pagina.inputValue("#analiseCidade")) === "Brusque/SC" && (await pagina.innerText("#resumoRotaPreco")).startsWith("WTE16 · Brusque/SC: 1 frete") && (await pagina.$$("#cabecaMesesPreco th")).length === 4);
+        confere("com o WTE16, a caixa de cidade só tem Brusque", JSON.stringify(await pagina.$$eval("#analiseCidade option", o => o.map(x => x.value))) === JSON.stringify(["", "Brusque/SC"]));
+        await pagina.selectOption("#analiseModelo", "WAD12");
+        await pagina.selectOption("#analiseCidade", "Itajaí/SC");
+        await pagina.selectOption("#analiseModelo", "WTE16");
+        confere("modelo que não foi para a cidade: avisa na tabela", (await pagina.isVisible("#resumoPrecoModelo")) && (await pagina.innerText("#corpoPrecoModelo")).includes("Nenhuma entrega ou coleta de 1 máquina de WTE16 em Itajaí/SC com valor e cidade no período"), await pagina.innerText("#corpoPrecoModelo"));
+
+        confere("semestre: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
 
     // ---------- celular ----------
     {
@@ -307,6 +418,10 @@ let navegador = null;
         confere("celular: tocar no gráfico mostra a dica (e ela fica depois de soltar o dedo)", !(await pagina.$eval("#dicaViagens", d => d.hidden)));
         await pagina.tap("h2");
         confere("celular: tocar fora do gráfico fecha a dica", await pagina.$eval("#dicaViagens", d => d.hidden));
+        await pagina.tap('#corpoPrecoModelo button[data-arg="WAE15"]');
+        await pagina.tap('#corpoPrecoModelo button[data-arg="Itajaí/SC"]');
+        const comDetalhe = await pagina.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+        confere("celular: o detalhe do modelo na cidade também cabe (as tabelas rolam dentro)", (await pagina.isVisible("#detalhePrecoModelo")) && comDetalhe[0] <= comDetalhe[1], comDetalhe);
         await pagina.screenshot({ path: path.join(saida, "analise-fretes-celular.png"), fullPage: true });
         confere("celular: sem erros", erros.length === 0, erros);
         await contexto.close();

@@ -3,7 +3,8 @@
 // ======================================
 // Desenha tudo a partir dos agendamentos carregados e dos filtros: o resumo (fretes, valor, nosso
 // custo, médias e viagens por dia), a tabela por transportadora com a parte de cada uma, o gráfico
-// de viagens (com os números em tabela), a comparação por cidade e o frete por modelo.
+// de viagens (com os números em tabela), a comparação por cidade (com o ⚠️ de cada modelo) e o
+// frete por modelo e cidade (analise-modelo-tela.js).
 
 // ======================================
 // TABELAS
@@ -100,14 +101,6 @@ function desenharViagensAnalise(lista){
 }
 
 
-function textoAlertaCidade(alerta){
-
-    const comparacao = alerta.porMaquina ? "por máquina" : "por frete";
-
-    return `⚠️ ${alerta.maisUsada} é a mais usada e cobra ${porcento(alerta.diferenca)} a mais ${comparacao} que ${alerta.maisBarata}`;
-}
-
-
 function desenharComparacaoCidades(lista){
 
     const corpo = $("corpoCidadesAnalise");
@@ -137,7 +130,10 @@ function desenharComparacaoCidades(lista){
 
         nome.append(criar("strong", "", item.cidade), ` · ${plural(item.fretes, "frete", "fretes")}`);
 
-        if(item.alerta) nome.append(criar("span", "alerta-cidade", textoAlertaCidade(item.alerta)));
+        item.alertas.forEach(alerta => {
+
+            nome.append(criar("span", "alerta-cidade", `⚠️ ${alerta.modelo}: ${textoAlertaMaisUsada(alerta)}`));
+        });
 
         titulo.appendChild(nome);
 
@@ -162,34 +158,6 @@ function desenharComparacaoCidades(lista){
 }
 
 
-function desenharTabelaModelos(lista){
-
-    const corpo = $("corpoModelosAnalise");
-
-    const modelos = porModelo(lista);
-
-    if(!modelos.length){
-
-        linhaVaziaAnalise(corpo, 3, textoVazioAnalise("Nenhuma máquina nos agendamentos do período"));
-
-        return;
-    }
-
-    corpo.replaceChildren(...modelos.map(item => {
-
-        const linha = criar("tr");
-
-        linha.append(
-            celula(item.modelo, "col-nome"),
-            celula(numeroBR(item.maquinas)),
-            celula(dinheiro(item.medioPorMaquina))
-        );
-
-        return linha;
-    }));
-}
-
-
 // carregando ou com falha, toda tabela diz isso; senão, o texto de vazio dela
 function textoVazioAnalise(vazio){
 
@@ -201,11 +169,16 @@ function textoVazioAnalise(vazio){
 }
 
 
+// os fretes dos filtros da barra (carregando ou com falha: nenhum)
+function fretesFiltradosAnalise(){
+
+    return carregandoAnalise || falhaAnalise ? [] : fretesDaAnalise(fretesAnalise, filtroAnalise());
+}
+
+
 function desenharAnaliseFretes(){
 
-    const filtro = filtroAnalise();
-
-    const lista = carregandoAnalise || falhaAnalise ? [] : fretesDaAnalise(fretesAnalise, filtro);
+    const lista = fretesFiltradosAnalise();
 
     $("contagemAnalise").innerText =
         carregandoAnalise || falhaAnalise ? "" : plural(lista.length, "agendamento", "agendamentos");
@@ -218,5 +191,5 @@ function desenharAnaliseFretes(){
 
     desenharComparacaoCidades(lista);
 
-    desenharTabelaModelos(lista);
+    desenharPrecoModelo();
 }

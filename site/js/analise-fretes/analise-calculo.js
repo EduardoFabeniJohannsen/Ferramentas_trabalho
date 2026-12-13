@@ -1,7 +1,7 @@
 // ======================================
 // ANÁLISE DE FRETES - CONTAS
 // ======================================
-// Só contas, sem tela: totais e médias (por frete e por máquina), por transportadora, a mesma cidade feita por transportadoras diferentes (a mais usada cobra mais?) e frete por modelo. Cancelado não entra. As viagens por dia ficam em analise-viagens.js; somar e agrupar, em analise-comum.js.
+// Só contas, sem tela: totais e médias (por frete e por máquina), por transportadora e a mesma cidade feita por transportadoras diferentes (a mais usada cobra mais? compara o mesmo modelo). Cancelado não entra. O preço por modelo e cidade fica em analise-modelo-calculo.js; as viagens por dia, em analise-viagens.js; somar e agrupar, em analise-comum.js.
 
 const ROTULO_SEM_TRANSPORTADORA = "(Sem transportadora)";
 
@@ -79,43 +79,41 @@ function porTransportadora(lista){
 // MESMA CIDADE, TRANSPORTADORAS DIFERENTES
 // ======================================
 
-// A mais usada na cidade cobra mais que outra que também fez o trajeto?
-// Compara por máquina quando todas têm máquina (frete de 2 máquinas custa
-// mais); senão, o frete médio. Empate no uso ou diferença pequena: sem alerta.
-function alertaDaCidade(transportadoras){
-
-    const porMaquina = transportadoras.every(item => item.medioPorMaquina !== null);
-
-    const preco = (item) => porMaquina ? item.medioPorMaquina : item.medio;
+// A mais usada cobra mais que outra que também fez o trajeto? transportadoras:
+// { nome, fretes, medio } de um modelo só (frete de 1 máquina), mais fretes
+// primeiro. Empate no uso ou diferença pequena: sem alerta.
+function alertaMaisUsada(transportadoras){
 
     const [maisUsada, segunda] = transportadoras;
 
     if(!segunda || segunda.fretes === maisUsada.fretes) return null;
 
     const maisBarata =
-        transportadoras.reduce((menor, item) => preco(item) < preco(menor) ? item : menor);
+        transportadoras.reduce((menor, item) => item.medio < menor.medio ? item : menor);
 
-    if(maisBarata === maisUsada || !(preco(maisBarata) > 0)) return null;
+    if(maisBarata === maisUsada || !(maisBarata.medio > 0)) return null;
 
-    const diferenca = preco(maisUsada) / preco(maisBarata) - 1;
+    const diferenca = maisUsada.medio / maisBarata.medio - 1;
 
     if(diferenca < DIFERENCA_ALERTA_CIDADE) return null;
 
     return {
         maisUsada: maisUsada.nome,
         maisBarata: maisBarata.nome,
-        diferenca,
-        porMaquina
+        diferenca
     };
 }
 
 
 // cidades feitas por 2 ou mais transportadoras (só fretes com valor e com
-// cidade no endereço): mais fretes primeiro
+// cidade no endereço): mais fretes primeiro. Os números misturam os modelos; o
+// alerta, não: um por modelo (alertasDaCidade, em analise-modelo-calculo.js)
 function comparacaoPorCidade(lista){
 
     const comparaveis =
         lista.filter(frete => frete.cidade && frete.transportadora && frete.valor !== null);
+
+    const fretesDoModelo = agrupar(fretesDoPreco(lista).fretes, frete => frete.cidade);
 
     return [...agrupar(comparaveis, frete => frete.cidade)]
         .map(([cidade, daCidade]) => {
@@ -129,50 +127,9 @@ function comparacaoPorCidade(lista){
                 cidade,
                 fretes: daCidade.length,
                 transportadoras,
-                alerta: alertaDaCidade(transportadoras)
+                alertas: alertasDaCidade(fretesDoModelo.get(cidade) || [])
             };
         })
         .filter(item => item.transportadoras.length >= 2)
         .sort((a, b) => b.fretes - a.fretes || a.cidade.localeCompare(b.cidade));
-}
-
-
-// ======================================
-// POR MODELO DE MÁQUINA
-// ======================================
-
-// o frete de vários equipamentos se divide igual entre as máquinas
-function porModelo(lista){
-
-    const modelos = new Map();
-
-    lista.forEach(frete => {
-
-        frete.modelos.forEach(({ modelo, quantidade }) => {
-
-            if(!modelo) return;
-
-            const item =
-                modelos.get(modelo) ||
-                { modelo, maquinas: 0, maquinasComValor: 0, valor: 0 };
-
-            item.maquinas += quantidade;
-
-            if(frete.valor !== null){
-
-                item.maquinasComValor += quantidade;
-
-                item.valor += frete.valor / frete.maquinas * quantidade;
-            }
-
-            modelos.set(modelo, item);
-        });
-    });
-
-    return [...modelos.values()]
-        .map(item => ({
-            ...item,
-            medioPorMaquina: item.maquinasComValor ? item.valor / item.maquinasComValor : null
-        }))
-        .sort((a, b) => b.maquinas - a.maquinas || a.modelo.localeCompare(b.modelo));
 }

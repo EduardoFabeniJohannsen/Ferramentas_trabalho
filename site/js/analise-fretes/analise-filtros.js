@@ -1,7 +1,7 @@
 // ======================================
 // ANÁLISE DE FRETES - FILTROS
 // ======================================
-// Período (De/Até e os atalhos: este mês, mês passado, 30 e 90 dias, este ano, de analise-comum.js), tipo de agendamento, transportadora e "Só concluídos". Trocar o período busca de novo no banco; o resto só refaz as contas.
+// Período (De/Até e os atalhos: este mês, mês passado, 30 e 90 dias, este ano e 12 meses, de analise-comum.js), tipo de agendamento, transportadora e "Só concluídos". Trocar o período busca de novo no banco; o resto só refaz as contas. O modelo e a cidade do Frete por modelo e cidade ficam em analise-modelo-tela.js.
 
 const ATALHO_PADRAO_ANALISE = "30";
 

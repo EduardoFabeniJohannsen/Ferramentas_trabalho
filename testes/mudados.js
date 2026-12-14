@@ -2,7 +2,16 @@
 // desde o último commit (git diff + arquivos novos). Os rápidos sempre entram (o
 // rodar.js cuida disso); aqui só se decide quais dos que abrem o navegador rodam.
 //
-// Como liga arquivo e teste:
+// Script do site (.js) com mapa de cobertura (cobertura.js grava, a cada vez que o teste
+// roda inteiro e passa, as funções do site que ele executou): o git diff diz quais
+// funções do topo mudaram (linha só de comentário ou em branco não conta) e roda só os
+// testes que executam alguma delas. Mudou código fora das funções (constante, ouvinte,
+// IIFE): todo teste que carrega o arquivo. Teste sem mapa válido (nunca rodou, o teste
+// ou o apoio mudou, mapa com mais de 14 dias), arquivo que nenhum mapa conhece (novo,
+// sw.js), CSS e HTML: as regras de página abaixo. Arquivo de 5 páginas ou mais só roda
+// tudo se mudou fora das funções (ou se nenhum mapa conhece ele).
+//
+// As regras de página (como liga arquivo e teste sem a cobertura):
 //   - testes/teste-x.js mudou: roda ele, inteiro.
 //   - arquivo do site: vê quais páginas carregam ele (pelo <link>/<script> do .html).
 //     Usado em 5 páginas ou mais (helpers.js, style.css, supabase-js...): roda tudo.
@@ -26,6 +35,7 @@
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { analisarScript, funcaoNaLinha, lerCobertura, TOPO } = require("./cobertura-funcoes.js");
 
 const raiz = path.resolve(__dirname, "..");
 const site = path.join(raiz, "site");
@@ -81,11 +91,101 @@ const paginasCitadas = (texto, paginas) =>
 // "teste-propostas-copiadas.js" -> "propostas-copiadas"
 const assuntoDoTeste = (teste) => teste.slice("teste-".length, -3);
 
+
+// ======================================
+// O QUE MUDOU DENTRO DE UM SCRIPT
+// ======================================
+
+// linhas de um `git diff -U0` -> { novas: [linhas no arquivo de agora], velhas: [no commit] }
+function linhasDoDiff(linhasDiff){
+
+    const novas = [];
+
+    const velhas = [];
+
+    for(const linha of linhasDiff){
+
+        const achou = linha.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+
+        if(!achou) continue;
+
+        const [, inicioVelho, quantasVelhas = "1", inicioNovo, quantasNovas = "1"] = achou;
+
+        for(let i = 0; i < Number(quantasVelhas); i++) velhas.push(Number(inicioVelho) + i);
+
+        for(let i = 0; i < Number(quantasNovas); i++) novas.push(Number(inicioNovo) + i);
+    }
+
+    return { novas, velhas };
+}
+
+
+// { nomes: Set(funções do topo mudadas), topo: mudou código solto }. Linha só de
+// comentário ou em branco não conta; a apagada é procurada no texto do commit
+function funcoesMudadasNoTexto(agora, antes, linhasDiff){
+
+    const { novas, velhas } = linhasDoDiff(linhasDiff);
+
+    const nomes = new Set();
+
+    let topo = false;
+
+    const olhar = (texto, linhas) => {
+
+        const { funcoes, linhasComCodigo } = analisarScript(texto);
+
+        linhas.filter(linha => linhasComCodigo.has(linha)).forEach(linha => {
+
+            const nome = funcaoNaLinha(funcoes, linha);
+
+            if(nome === TOPO) topo = true;
+
+            else nomes.add(nome);
+        });
+    };
+
+    olhar(agora, novas);
+
+    olhar(antes, velhas);
+
+    return { nomes, topo };
+}
+
+
+// o mesmo, lendo o arquivo e o git; null para arquivo novo ou apagado (sem comparar)
+function funcoesMudadas(caminho){
+
+    const local = path.join(raiz, caminho);
+
+    if(!fs.existsSync(local)) return null;
+
+    let antes;
+
+    try{
+        antes = execFileSync("git", ["show", `HEAD:${caminho}`], { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    }catch{
+        return null;
+    }
+
+    return funcoesMudadasNoTexto(fs.readFileSync(local, "utf8"), antes, git("diff", "-U0", "HEAD", "--", caminho));
+}
+
+
+// "a(), b() e c()" (até 3, e quantas mais)
+const listaFuncoes = (nomes) =>
+    nomes.slice(0, 3).map(nome => `${nome}()`).join(", ") + (nomes.length > 3 ? ` e mais ${nomes.length - 3}` : "");
+
 // Devolve { todos } (o motivo de rodar tudo) ou { testes, motivos, paginas, inteiros }:
 // motivos = { teste: ["por que entrou", ...] }; paginas = os .html ligados ao que mudou
 // (vão em TESTE_PAGINAS); inteiros = os que rodam com todas as páginas (o próprio
-// teste ou o apoio dele mudou)
-function escolhaDosMudados(testes, mudados = arquivosMudados()){
+// teste ou o apoio dele mudou).
+// opcoes (para o teste-mudados): coberturas = { teste: mapa ou null } (padrão: os mapas
+// gravados) e funcoesMudadas(caminho) (padrão: pelo git diff)
+function escolhaDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
+
+    const coberturas = opcoes.coberturas || Object.fromEntries(testes.map(teste => [teste, lerCobertura(teste)]));
+
+    const mudancasDe = opcoes.funcoesMudadas || funcoesMudadas;
 
     const paginas = paginasDoSite();
 
@@ -146,16 +246,75 @@ function escolhaDosMudados(testes, mudados = arquivosMudados()){
                 ? [nome.slice(0, -5)]
                 : Object.keys(paginas).filter(pagina => paginas[pagina].html.includes(`"${noSite}"`));
 
-        if(usadoEm.length >= PAGINAS_GERAL) return { todos: `${caminho} é usado em ${usadoEm.length} páginas` };
+        // script que algum mapa conhece: vale a cobertura (só quem executa o que mudou)
+        // (o git só é consultado se algum mapa conhece o arquivo)
+        const conhecido = nome.endsWith(".js") && testes.some(teste => coberturas[teste]?.arquivos[caminho]);
+
+        const mudancas = conhecido ? mudancasDe(caminho) : null;
+
+        const comMapa = !!mudancas;
+
+        // teste geral (abre o site todo: versão, erros, armazenamento, acessos) e arquivo de
+        // poucas páginas: ele só passa pela página ao abrir, e "a página abre" é do
+        // teste-paginas. Segue as regras de página (entra se citar o arquivo)
+        const geralDeOutroAssunto = (teste) => usadoEm.length < PAGINAS_GERAL && ehGeral(teste);
+
+        const peloMapa = (teste) => comMapa && !!coberturas[teste] && !geralDeOutroAssunto(teste);
+
+        if(usadoEm.length >= PAGINAS_GERAL && (!comMapa || mudancas.topo)){
+
+            return { todos: `${caminho} é usado em ${usadoEm.length} páginas${comMapa ? " e mudou fora das funções" : ""}` };
+        }
 
         usadoEm.forEach(pagina => paginasMudadas.add(paginas[pagina]?.arquivo || `${pagina}.html`));
 
         incluirSe(teste => teste === "teste-paginas.js", "toda mudança no site");
 
+        // ---------- pela cobertura (teste com mapa) ----------
+        if(comMapa){
+
+            for(const teste of testes.filter(peloMapa)){
+
+                const usadas = coberturas[teste].arquivos[caminho];
+
+                if(!usadas){
+
+                    // não executa nada dele, mas lê o arquivo (ex: o teste-paginas confere o texto)
+                    if(textos[teste].includes(nome)) incluir(teste, `cita ${nome}`);
+
+                    continue;
+                }
+
+                if(mudancas.topo){
+
+                    incluir(teste, `carrega ${nome} (mudou fora das funções)`);
+
+                    continue;
+                }
+
+                const executa = usadas.filter(funcao => mudancas.nomes.has(funcao));
+
+                if(executa.length) incluir(teste, `executa ${listaFuncoes(executa)} de ${nome}`);
+            }
+
+            // arquivo de muitas páginas: quem não tem mapa roda (abre o site todo)
+            if(usadoEm.length >= PAGINAS_GERAL){
+
+                incluirSe(teste => !coberturas[teste], `sem mapa de cobertura (${nome} é usado em ${usadoEm.length} páginas)`);
+
+                continue;
+            }
+        }
+
+        // ---------- regras de página (sem mapa, CSS e HTML) ----------
+        const semMapa = (teste) => !peloMapa(teste);
+
+        const marca = comMapa ? " (sem mapa de cobertura)" : "";
+
         // .html e .css: o teste geral cita a lista de todas as páginas, não este arquivo
         const deLista = /\.(html|css)$/.test(nome);
 
-        incluirSe(teste => textos[teste].includes(nome) && !(deLista && ehGeral(teste)), `cita ${nome}`);
+        incluirSe(teste => semMapa(teste) && textos[teste].includes(nome) && !(deLista && ehGeral(teste)), `cita ${nome}${marca}`);
 
         // o assunto no nome do arquivo (admin-erros.js -> teste-erros.js): só o mais
         // específico (propostas-copiadas.css -> teste-propostas-copiadas, não teste-propostas)
@@ -164,14 +323,16 @@ function escolhaDosMudados(testes, mudados = arquivosMudados()){
         const doAssunto = testes.filter(teste => partes.includes(`-${assuntoDoTeste(teste)}-`));
 
         doAssunto
-            .filter(teste => !doAssunto.some(outro =>
+            .filter(teste => semMapa(teste) && !doAssunto.some(outro =>
                 outro !== teste && `-${assuntoDoTeste(outro)}-`.includes(`-${assuntoDoTeste(teste)}-`)
             ))
-            .forEach(teste => incluir(teste, `assunto no nome de ${nome}`));
+            .forEach(teste => incluir(teste, `assunto no nome de ${nome}${marca}`));
 
         for(const pagina of usadoEm){
 
             incluirSe(teste => {
+
+                if(!semMapa(teste)) return false;
 
                 const citadas = paginasCitadas(textos[teste], paginas);
 
@@ -179,7 +340,7 @@ function escolhaDosMudados(testes, mudados = arquivosMudados()){
                     teste.startsWith(`teste-${pagina}-`) ||
                     teste === `teste-${pagina}.js`;
 
-            }, `abre ${paginas[pagina]?.arquivo || `${pagina}.html`}`);
+            }, `abre ${paginas[pagina]?.arquivo || `${pagina}.html`}${marca}`);
         }
     }
 
@@ -194,11 +355,11 @@ function escolhaDosMudados(testes, mudados = arquivosMudados()){
 
 
 // null para "rode tudo" ou a lista de testes escolhidos
-function testesDosMudados(testes, mudados = arquivosMudados()){
+function testesDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
 
-    const escolha = escolhaDosMudados(testes, mudados);
+    const escolha = escolhaDosMudados(testes, mudados, opcoes);
 
     return escolha.todos ? null : escolha.testes;
 }
 
-module.exports = { arquivosMudados, escolhaDosMudados, testesDosMudados, abreNavegador, soMudouAVersao };
+module.exports = { arquivosMudados, escolhaDosMudados, testesDosMudados, abreNavegador, soMudouAVersao, funcoesMudadasNoTexto, linhasDoDiff };

@@ -48,7 +48,9 @@ const terminar = () => {
 
 let avisouPaginas = false;
 
-// todas: a lista de páginas do teste ("agenda.html"...); devolve só as de TESTE_PAGINAS
+// todas: a lista de páginas do teste ("agenda.html"...); devolve só as de TESTE_PAGINAS.
+// Deixou alguma de fora: avisa na saída (o rodar.js não guarda o tempo) e marca
+// __paginasFiltradas (o cobertura.js não grava o mapa, que ficaria pela metade)
 function paginasDoTeste(todas){
 
     const lista = process.env.TESTE_PAGINAS;
@@ -57,12 +59,19 @@ function paginasDoTeste(todas){
 
     const escolhidas = lista.toLowerCase().split(",").filter(Boolean);
 
-    if(!avisouPaginas){
-        avisouPaginas = true;
-        console.log(`(só as páginas ligadas ao que mudou: ${lista || "nenhuma"})`);
+    const ficam = todas.filter(pagina => escolhidas.includes(pagina.toLowerCase()));
+
+    if(ficam.length < todas.length){
+
+        global.__paginasFiltradas = true;
+
+        if(!avisouPaginas){
+            avisouPaginas = true;
+            console.log(`(só as páginas ligadas ao que mudou: ${lista || "nenhuma"})`);
+        }
     }
 
-    return todas.filter(pagina => escolhidas.includes(pagina.toLowerCase()));
+    return ficam;
 }
 
 // usuario: null = sem login; acessos e ativo vêm da tabela "perfis" simulada

@@ -1,0 +1,184 @@
+// Apoio dos testes que abrem as páginas com o auth-guard real e o banco simulado
+// (teste-paginas, teste-login e teste-acessos): a lista das páginas, o Supabase falso
+// (usuário, acessos, tabelas e a situação do aparelho), o contexto que acusa arquivo
+// que não existe e o abrir que junta os erros da página.
+//
+// paginasDoTeste: com `npm test -- --mudados`, o rodar.js passa em TESTE_PAGINAS só as
+// páginas ligadas ao que mudou, e o teste abre só elas. Sem TESTE_PAGINAS (npm test,
+// GitHub, o teste rodado sozinho ou o próprio teste mudou): todas. Também usado pelo
+// teste-erros e pelo teste-armazenamento.
+const { chromium } = require("playwright-core");
+const fs = require("fs");
+const path = require("path");
+
+const raiz = path.resolve(__dirname, "..", "site");
+
+// página -> acesso exigido por ela (o mesmo nome usado no auth-guard.js). Página nova
+// entra aqui (o teste-paginas acusa página do site fora da lista)
+const PAGINAS = {
+    "index.html": "index",
+    "propostas.html": "propostas",
+    "agenda.html": "agenda",
+    "estoque.html": "estoque",
+    "tabelas.html": "tabelas",
+    "transportadoras.html": "transportadoras",
+    "WEG.html": "weg",
+    "admin.html": "admin",
+    "propostas-copiadas.html": "propostas-copiadas",
+    "gerar-propostas.html": "gerar-propostas",
+    "analise-fretes.html": "analise-fretes",
+    "analise-movimentacoes.html": "analise-movimentacoes",
+    "leads.html": "leads",
+    "motorista.html": "motorista"
+};
+
+const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
+
+let falhas = 0;
+
+const confere = (nome, ok, extra) => {
+    if(!ok) falhas++;
+    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
+};
+
+const terminar = () => {
+    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
+    process.exit(falhas ? 1 : 0);
+};
+
+let avisouPaginas = false;
+
+// todas: a lista de páginas do teste ("agenda.html"...); devolve só as de TESTE_PAGINAS
+function paginasDoTeste(todas){
+
+    const lista = process.env.TESTE_PAGINAS;
+
+    if(lista === undefined) return todas;
+
+    const escolhidas = lista.toLowerCase().split(",").filter(Boolean);
+
+    if(!avisouPaginas){
+        avisouPaginas = true;
+        console.log(`(só as páginas ligadas ao que mudou: ${lista || "nenhuma"})`);
+    }
+
+    return todas.filter(pagina => escolhidas.includes(pagina.toLowerCase()));
+}
+
+// usuario: null = sem login; acessos e ativo vêm da tabela "perfis" simulada
+const clienteFalso = (usuario) => `
+window.supabase = { createClient(url, chave, opcoes){
+    const usuario = ${JSON.stringify(usuario)};
+    window.__opcoesCliente = opcoes;
+    // usuario.tabelas: dados por tabela (lista, ou objeto no maybeSingle)
+    const tabelas = (usuario && usuario.tabelas) || {};
+    const consulta = (tabela) => {
+        let umaLinha = false;
+        const perfil = usuario && { acessos: usuario.acessos || [], filiais: [], ativo: usuario.ativo !== false };
+        const q = new Proxy(function(){}, {
+            get(_, nome){
+                if(nome === "then") return (ok) => ok({
+                    data: tabela === "perfis" && umaLinha ? perfil : (tabela in tabelas ? tabelas[tabela] : (umaLinha ? null : [])),
+                    error: null,
+                    count: 0
+                });
+                if(nome === "maybeSingle" || nome === "single") return () => { umaLinha = true; return q; };
+                return (...args) => { (window.__chamadas = window.__chamadas || []).push([tabela, nome, args]); return q; };
+            }
+        });
+        return q;
+    };
+    const canal = () => ({
+        on(){ return this; },
+        subscribe(aviso){ if(aviso) aviso("SUBSCRIBED"); return this; },
+        track: async () => "ok",
+        untrack: async () => "ok",
+        send: async () => "ok",
+        unsubscribe: async () => "ok",
+        presenceState: () => ({})
+    });
+    const sessao = () => ({
+        data: {
+            session: usuario && !localStorage.getItem("__saiu") && {
+                user: { id: "u1", email: "teste@exemplo.com", app_metadata: usuario.admin ? { role: "admin" } : {} }
+            }
+        },
+        error: null
+    });
+    return {
+        from: consulta,
+        // registrar_dispositivo: a situação do aparelho (usuario.dispositivo; sem nada = liberado).
+        // "erro" ou window.__falharRpc: o banco não respondeu
+        rpc: async (nome, args) => {
+            (window.__rpcs = window.__rpcs || []).push([nome, args]);
+            if(nome === "registrar_dispositivo" && (window.__falharRpc || (usuario && usuario.dispositivo === "erro"))) return { data: null, error: { message: "Failed to fetch" } };
+            if(nome === "registrar_dispositivo") return { data: window.__situacaoRpc || (usuario && usuario.dispositivo) || "liberado", error: null };
+            return { data: [], error: null };
+        },
+        channel: canal,
+        removeChannel: async () => "ok",
+        auth: {
+            getSession: async () => sessao(),
+            getUser: async () => ({ data: { user: sessao().data.session?.user || null }, error: null }),
+            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
+            // login: guarda o que foi enviado e recusa (a página fica no login)
+            signInWithPassword: async (dados) => { (window.__logins = window.__logins || []).push(dados); return { data: {}, error: { status: 400, message: "Invalid login credentials" } }; },
+            signOut: async () => { localStorage.setItem("__saiu", "1"); return { error: null }; }
+        },
+        storage: { from: () => ({}) },
+        functions: { invoke: async () => ({ data: null, error: null }) }
+    };
+}};`;
+
+
+// o Chrome e as duas funções de sempre: novoContexto(usuario) e abrir(contexto, arquivo)
+async function abrirNavegador(){
+
+    const navegador = await chromium.launch({ channel: "chrome", headless: true });
+
+    // sumiram: os arquivos que a página pediu e não existem
+    const novoContexto = async (usuario) => {
+
+        const contexto = await navegador.newContext({ viewport: { width: 1300, height: 700 } });
+        const sumiram = [];
+
+        await contexto.route("**/*", (rota) => {
+            const url = new URL(rota.request().url());
+            if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso(usuario) });
+            if(url.pathname.endsWith("/vendor/xlsx-0.18.5.full.min.js")) return rota.fulfill({ contentType: "text/javascript", body: "window.XLSX = {};" });
+            if(url.hostname !== "site.test") return rota.abort();
+            const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
+            if(!fs.existsSync(arquivo) || fs.statSync(arquivo).isDirectory()){
+                sumiram.push(url.pathname);
+                return rota.fulfill({ status: 404, body: "" });
+            }
+            return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
+        });
+
+        return { contexto, sumiram };
+    };
+
+    // abre e devolve a página já parada, com tudo o que deu errado no caminho
+    // https: o código do aparelho (crypto.subtle) só existe em conexão segura
+    const abrir = async (contexto, arquivo, protocolo = "http") => {
+
+        const pagina = await contexto.newPage();
+        const erros = [];
+
+        pagina.on("pageerror", e => erros.push(e.message));
+        pagina.on("console", m => {
+            if(m.type() === "error" && !/Failed to load resource/.test(m.text())) erros.push(m.text());
+        });
+        pagina.on("dialog", d => d.accept());
+
+        await pagina.goto(`${protocolo}://site.test/${arquivo}`);
+        await pagina.waitForLoadState("networkidle");
+
+        return { pagina, erros };
+    };
+
+    return { navegador, novoContexto, abrir };
+}
+
+
+module.exports = { raiz, PAGINAS, tipos, confere, terminar, paginasDoTeste, abrirNavegador };

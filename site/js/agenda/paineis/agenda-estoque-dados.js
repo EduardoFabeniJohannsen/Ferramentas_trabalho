@@ -43,11 +43,13 @@ function modelosDoAgendamento(item){
 }
 
 
-// esse agendamento tira uma máquina do pátio?
+// esse agendamento tira uma máquina do pátio? A viagem que termina na W Rental
+// (a volta da manutenção terceirizada, agenda-manutencao.js) não
 function agendamentoReservaMaquina(item){
 
     return (
         TIPOS_RESERVAM_MAQUINA.includes(item.tipo) &&
+        !ehLocalWR(item.destinoNome) &&
         item.status !== "Concluído" &&
         item.status !== "Cancelado"
     );

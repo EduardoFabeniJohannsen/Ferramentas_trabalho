@@ -8,7 +8,9 @@
 // pedido só com internet. Contato no local de coleta: só na transferência entre obras
 // (conferirContatoColeta). A ficha de locação e o contrato BID: conferirFichaLocacao. A
 // transferência entre obras segue o contrato da entrega: o que falta vem dela e, mudando na
-// entrega, as transferências seguintes mudam junto (agenda-transferencia-contrato.js).
+// entrega, as transferências seguintes mudam junto (agenda-transferencia-contrato.js). Manutenção
+// terceirizada: frete nosso, sem os campos do contrato e a volta da oficina vai para a W Rental
+// (conferirManutencao).
 
 async function salvarAgendamento(){
 
@@ -52,6 +54,12 @@ async function salvarAgendamento(){
 
         return avisoFormulario(erroTransferenciaUnidades(), "local");
     }
+
+    // manutenção terceirizada: a oficina, o frete nosso, nada do contrato e a
+    // volta para a W Rental (agenda-manutencao.js)
+    const erroManutencao = conferirManutencao(dados);
+
+    if(erroManutencao) return avisoFormulario(erroManutencao, "demanda");
 
     if(!dados.cliente){
 

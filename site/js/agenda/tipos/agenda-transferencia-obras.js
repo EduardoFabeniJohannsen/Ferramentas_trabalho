@@ -46,10 +46,13 @@ function textoContatoCelula(item){
 
 
 // linhas de contato do Zap. vazio = o que vai quando o contato não foi
-// preenchido ("abaixo ⤵️" quando o cliente paga, senão nada)
+// preenchido ("abaixo ⤵️" quando o cliente paga, senão nada). Na manutenção
+// terceirizada o contato é o da oficina, na ida e na volta (agenda-manutencao.js)
 function linhasContatoZap(item, vazio){
 
     const texto = (valor) => `${String(valor || "").trim() || vazio}`;
+
+    if(item.tipo === TIPO_MANUTENCAO_TERCEIRIZADA) return [`Contato na oficina: ${texto(item.contato)}`.trimEnd()];
 
     if(!temDoisLocaisCliente(item)){
 

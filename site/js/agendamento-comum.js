@@ -80,7 +80,9 @@ const TIPO_MANUTENCAO_TERCEIRIZADA = "Manutenção terceirizada";
 //     coleta sai primeiro (agenda-entrega-coleta.js)
 //   geraColeta: deixa uma máquina no cliente: o ↩️ cria a coleta dela (agenda-coleta.js)
 //   confirmaEntrega: a máquina chega a um cliente (na transferência entre obras ela
-//     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js)
+//     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js) e o
+//     🗂️ Administrativo cobra a NF de remessa, o checklist e a confirmação
+//     (agenda-administrativo-dados.js)
 //   geraTransferencia: a máquina está numa obra: o 🏗️ cria a transferência entre
 //     obras (agenda-transferencia-obras.js)
 //   mesmoContrato: a máquina continua no contrato de antes (o da entrega): a

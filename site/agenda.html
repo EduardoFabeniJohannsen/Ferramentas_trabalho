@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="css/agenda-formulario.css">
 <link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/agenda-demanda.css">
+<link rel="stylesheet" href="css/agenda-administrativo.css">
 <link rel="stylesheet" href="css/agenda-renovacao.css">
 <link rel="stylesheet" href="css/agenda-celular.css">
 <!-- sempre o último: o fundo claro troca as cores dos outros -->
@@ -392,6 +393,17 @@ CONTAINER
                 title="Quantas máquinas de cada modelo saem para os clientes num período (o total, para saber quantas comprar)"
             >
                 📦 Demanda
+            </button>
+
+            <!-- o que o administrativo já fez em cada entrega: NF de remessa,
+                 checklist e confirmação (agenda-administrativo.js) -->
+            <button
+                type="button"
+                class="btn-secundario"
+                data-clique="abrirAdministrativo"
+                title="NF de remessa, checklist e confirmação de entrega: marcar o que já foi feito em cada entrega"
+            >
+                🗂️ Administrativo
             </button>
 
             <button
@@ -1253,6 +1265,78 @@ DEMANDA (botão 📦 Demanda)
 
 </div>
 
+<!-- =========================
+ADMINISTRATIVO (botão 🗂️ Administrativo): o que já foi feito em cada entrega.
+Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre ela por cima)
+========================= -->
+<div id="modalAdministrativo" class="modal-overlay">
+
+    <div class="modal-agenda modal-administrativo">
+
+        <div class="modal-agenda-topo">
+
+            <div class="modal-titulo">
+                <h3>🗂️ Administrativo</h3>
+                <span id="resumoAdm" class="resumo-demanda"></span>
+            </div>
+
+            <div class="modal-acoes">
+
+                <button
+                    type="button"
+                    class="btn-fechar"
+                    data-clique="fecharAdministrativo"
+                    title="Fechar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+        </div>
+
+        <div class="modal-corpo">
+
+            <div class="adm-filtros">
+
+                <div class="adm-modos">
+                    <button
+                        type="button"
+                        class="btn-secundario"
+                        data-clique="mostrarPendentesAdm" data-arg="pendentes"
+                        title="Só as entregas em que falta alguma tarefa, até o próximo dia útil"
+                    >Pendentes</button>
+                    <button
+                        type="button"
+                        class="btn-secundario"
+                        data-clique="mostrarPendentesAdm" data-arg="todas"
+                        title="Todas as entregas dos dias carregados, as feitas também"
+                    >Todas</button>
+                </div>
+
+                <input
+                    type="search"
+                    id="buscaAdm"
+                    placeholder="🔍 Cliente, proposta, máquina, ficha ou NF"
+                    autocomplete="off"
+                    data-entrada="desenharAdministrativo"
+                >
+
+            </div>
+
+            <!-- os tipos e os dias (agenda-administrativo.js) -->
+            <p id="dicaAdm" class="demanda-dica"></p>
+
+            <div id="avisosAdm"></div>
+
+            <div id="listaAdm" class="adm-lista"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
 <!-- ✉️ email de renovação da entrega (agenda-renovacao.js): copia o assunto e o
      email para colar na conversa do Outlook -->
 <div id="modalRenovacao" class="modal-overlay">
@@ -1594,6 +1678,8 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/paineis/agenda-demanda-calculo.js" defer></script>
 <script src="js/agenda/paineis/agenda-demanda-tabela.js" defer></script>
 <script src="js/agenda/paineis/agenda-demanda.js" defer></script>
+<script src="js/agenda/paineis/agenda-administrativo-dados.js" defer></script>
+<script src="js/agenda/paineis/agenda-administrativo.js" defer></script>
 <script src="js/agenda/mensagens/agenda-renovacao-datas.js" defer></script>
 <script src="js/agenda/mensagens/agenda-renovacao-texto.js" defer></script>
 <script src="js/agenda/mensagens/agenda-renovacao.js" defer></script>

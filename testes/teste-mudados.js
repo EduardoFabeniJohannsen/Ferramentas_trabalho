@@ -1,8 +1,15 @@
 // npm test -- --mudados: confere quais testes de navegador cada arquivo mudado chama
-// (testes/mudados.js). Não abre o navegador.
+// (testes/mudados.js), com as regras de página (sem mapa de cobertura) e com os mapas
+// (cobertura-funcoes.js: as funções do topo de cada script e o que mudou no diff).
+// Mapas e mudanças aqui são de mentira: não depende do que está gravado nem do git.
+// Não abre o navegador.
 const fs = require("fs");
 const path = require("path");
-const { escolhaDosMudados, testesDosMudados, abreNavegador, soMudouAVersao } = require("./mudados.js");
+const { escolhaDosMudados, testesDosMudados, abreNavegador, soMudouAVersao, funcoesMudadasNoTexto, linhasDoDiff } = require("./mudados.js");
+const { analisarScript, funcaoNaLinha } = require("./cobertura-funcoes.js");
+
+// as regras de página: nenhum teste com mapa
+const SEM_MAPA = { coberturas: {} };
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -16,7 +23,7 @@ const doNavegador =
         .filter(nome => /^teste-.*[.]js$/.test(nome) && abreNavegador(nome))
         .sort();
 
-const escolhe = (...arquivos) => testesDosMudados(doNavegador, arquivos);
+const escolhe = (...arquivos) => testesDosMudados(doNavegador, arquivos, SEM_MAPA);
 
 const tem = (lista, ...nomes) => Array.isArray(lista) && nomes.every(nome => lista.includes(nome));
 
@@ -69,7 +76,7 @@ const doApoioPaginas = escolhe("testes/apoio-paginas.js");
 confere("apoio das páginas mudou: os testes que usam ele", tem(doApoioPaginas, "teste-paginas.js", "teste-login.js", "teste-acessos.js", "teste-weg.js", "teste-erros.js", "teste-armazenamento.js"), doApoioPaginas);
 
 // ---------- páginas para os testes (TESTE_PAGINAS) e quem roda inteiro ----------
-const escolha = (...arquivos) => escolhaDosMudados(doNavegador, arquivos);
+const escolha = (...arquivos) => escolhaDosMudados(doNavegador, arquivos, SEM_MAPA);
 confere("as páginas ligadas ao que mudou vão para os testes", JSON.stringify(escolha("site/js/propostas-copiadas/copiadas-dados.js").paginas) === '["propostas-copiadas.html"]');
 confere("o nome da página fica como o arquivo (WEG.html)", JSON.stringify(escolha("site/js/weg/weg-titulo.js").paginas) === '["WEG.html"]');
 confere("arquivo de 2 páginas: as duas", JSON.stringify(escolha("site/js/analise-comum.js").paginas) === '["analise-fretes.html","analise-movimentacoes.html"]', escolha("site/js/analise-comum.js").paginas);
@@ -78,6 +85,75 @@ confere("o teste que mudou roda inteiro; os outros, só as páginas", JSON.strin
 confere("o apoio mudou: quem usa ele roda inteiro", escolha("testes/apoio-paginas.js").inteiros.includes("teste-erros.js"));
 confere("--explicar: o motivo de cada teste", escolha("site/js/weg/weg-titulo.js").motivos["teste-paginas.js"].includes("toda mudança no site") && escolha("site/js/weg/weg-titulo.js").motivos["teste-weg.js"].includes("cita weg-titulo.js"));
 confere("rodar tudo diz o motivo", /helpers\.js é usado em \d+ páginas/.test(escolha("site/js/helpers.js").todos || ""), escolha("site/js/helpers.js").todos);
+
+// ---------- as funções do topo de um script (cobertura-funcoes.js) ----------
+const SCRIPT = [
+    "// cabeçalho do arquivo",                          // 1
+    "const LIMITE = 5;",                                // 2
+    "",                                                 // 3
+    "function um(opcoes = {}){",                        // 4: chave no parâmetro não é o corpo
+    "    const r = /\\{/;",                             // 5: chave dentro de regex
+    "    return r.test(\"}\") ? 1 : 2;",                // 6: chave dentro de texto
+    "}",                                                // 7
+    "",                                                 // 8
+    "/*",                                               // 9
+    "function falsa(){",                                // 10: dentro de comentário
+    "*/",                                               // 11
+    "async function dois(item){",                       // 12
+    "    return `Total: ${",                            // 13
+    "    item.valor",                                   // 14
+    "}",                                                // 15: fecha o ${ } na coluna 0
+    "",                                                 // 16: linha vazia dentro do texto
+    "* fim`;",                                          // 17
+    "}",                                                // 18
+    "",                                                 // 19
+    "document.addEventListener(\"click\", () => um());" // 20
+].join("\n");
+const analise = analisarScript(SCRIPT);
+confere("leitor: acha as funções do topo (comentário, regex, texto e ${} com } na coluna 0)", JSON.stringify(analise.funcoes.map(f => [f.nome, f.linhaInicio, f.linhaFim])) === JSON.stringify([["um", 4, 7], ["dois", 12, 18]]), analise.funcoes);
+confere("leitor: linha dentro do texto com crase é da função; ouvinte solto é do topo", funcaoNaLinha(analise.funcoes, 15) === "dois" && funcaoNaLinha(analise.funcoes, 20) === "(topo)");
+confere("leitor: comentário e linha em branco não têm código; linha vazia dentro do texto tem", !analise.linhasComCodigo.has(1) && !analise.linhasComCodigo.has(3) && !analise.linhasComCodigo.has(10) && analise.linhasComCodigo.has(16) && analise.linhasComCodigo.has(2));
+
+// ---------- o que mudou, pelo diff ----------
+confere("diff: linhas novas e apagadas", JSON.stringify(linhasDoDiff(["@@ -3,2 +3,0 @@", "@@ -10 +10,2 @@"])) === JSON.stringify({ novas: [10, 11], velhas: [3, 4, 10] }), linhasDoDiff(["@@ -3,2 +3,0 @@", "@@ -10 +10,2 @@"]));
+const mudou = (diff, agora = SCRIPT) => { const r = funcoesMudadasNoTexto(agora, SCRIPT, diff); return { nomes: [...r.nomes].sort(), topo: r.topo }; };
+confere("diff: linha dentro de uma função", JSON.stringify(mudou(["@@ -6 +6 @@"])) === '{"nomes":["um"],"topo":false}', mudou(["@@ -6 +6 @@"]));
+confere("diff: só comentário não muda nada", JSON.stringify(mudou(["@@ -1 +1 @@", "@@ -10 +10 @@"])) === '{"nomes":[],"topo":false}', mudou(["@@ -1 +1 @@", "@@ -10 +10 @@"]));
+confere("diff: constante ou ouvinte do topo", mudou(["@@ -2 +2 @@"]).topo && mudou(["@@ -20 +20 @@"]).topo);
+confere("diff: linha vazia dentro do texto do Zap conta", JSON.stringify(mudou(["@@ -16 +16 @@"])) === '{"nomes":["dois"],"topo":false}');
+const semUm = SCRIPT.split("\n").filter((_, i) => i < 3 || i > 7).join("\n");
+confere("diff: função apagada é achada no texto do commit", JSON.stringify(mudou(["@@ -4,5 +3,0 @@"], semUm)) === '{"nomes":["um"],"topo":false}', mudou(["@@ -4,5 +3,0 @@"], semUm));
+
+// ---------- escolha pela cobertura (mapas de mentira) ----------
+const ZAP = "site/js/agenda/mensagens/agenda-zap.js";
+const mapa = (arquivos) => ({ arquivos });
+const MAPAS = {
+    "teste-agenda.js": mapa({ [ZAP]: ["(topo)", "montarTextoZap", "referenciaZap"], "site/js/helpers.js": ["(topo)", "formatarMoedaBR"] }),
+    "teste-agenda-ordem.js": mapa({ [ZAP]: ["(topo)"], "site/js/helpers.js": ["(topo)"] }),
+    "teste-agenda-troca-contrato.js": mapa({ [ZAP]: ["(topo)", "montarTextoZap"] }),
+    "teste-leads.js": mapa({ "site/js/helpers.js": ["(topo)", "formatarMoedaBR"] }),
+    // geral (abre o site todo): passa pela agenda ao abrir
+    "teste-erros.js": mapa({ [ZAP]: ["(topo)", "referenciaZap"], "site/js/helpers.js": ["(topo)", "formatarMoedaBR"] }),
+    "teste-paginas.js": mapa({ [ZAP]: ["(topo)"] })
+};
+const pelaCobertura = (mudancas, ...arquivos) => escolhaDosMudados(doNavegador, arquivos, { coberturas: MAPAS, funcoesMudadas: () => mudancas });
+const zap = pelaCobertura({ nomes: new Set(["referenciaZap"]), topo: false }, ZAP);
+confere("cobertura: só quem executa a função que mudou (e o teste-paginas)", tem(zap.testes, "teste-agenda.js", "teste-paginas.js") && !zap.testes.includes("teste-agenda-ordem.js") && !zap.testes.includes("teste-agenda-troca-contrato.js"), zap.testes);
+confere("cobertura: o motivo diz a função", zap.motivos["teste-agenda.js"].includes("executa referenciaZap() de agenda-zap.js"), zap.motivos["teste-agenda.js"]);
+confere("cobertura: teste geral não entra por função de uma página só (o teste-paginas confere que ela abre)", !zap.testes.includes("teste-erros.js"), zap.testes);
+confere("cobertura: teste sem mapa segue a regra da página", tem(zap.testes, "teste-agenda-demanda.js") && zap.motivos["teste-agenda-demanda.js"].some(m => m.includes("sem mapa de cobertura")), zap.motivos["teste-agenda-demanda.js"]);
+const zapTopo = pelaCobertura({ nomes: new Set(), topo: true }, ZAP);
+confere("cobertura: mudou fora das funções, todo teste que carrega o arquivo", tem(zapTopo.testes, "teste-agenda.js", "teste-agenda-ordem.js", "teste-agenda-troca-contrato.js"), zapTopo.testes);
+const soComentario = pelaCobertura({ nomes: new Set(), topo: false }, ZAP);
+confere("cobertura: só comentário, nenhum teste com mapa", !soComentario.testes.some(teste => MAPAS[teste] && teste !== "teste-paginas.js"), soComentario.testes);
+const helpers = pelaCobertura({ nomes: new Set(["formatarMoedaBR"]), topo: false }, "site/js/helpers.js");
+confere("cobertura: arquivo de todas as páginas não roda tudo: quem executa e quem não tem mapa", !helpers.todos && tem(helpers.testes, "teste-agenda.js", "teste-leads.js", "teste-uso.js") && !helpers.testes.includes("teste-agenda-ordem.js"), helpers.todos || helpers.testes);
+confere("cobertura: no arquivo de todas as páginas, o teste geral entra se executa", helpers.testes.includes("teste-erros.js"), helpers.testes);
+confere("cobertura: arquivo de todas as páginas mudou fora das funções: roda tudo", !!pelaCobertura({ nomes: new Set(), topo: true }, "site/js/helpers.js").todos);
+const novo = pelaCobertura(null, ZAP);
+confere("cobertura: arquivo novo (sem como comparar): regras de página para todos", tem(novo.testes, "teste-agenda-ordem.js", "teste-agenda-troca-contrato.js"), novo.testes);
+const css = pelaCobertura({ nomes: new Set(["x"]), topo: false }, "site/css/agenda-modal.css");
+confere("cobertura: CSS segue a regra da página", tem(css.testes, "teste-agenda-ordem.js", "teste-agenda.js"), css.testes);
 
 // helpers.js com só a versão nova (toda entrega) não faz rodar tudo
 const diff = (...linhas) => ["diff --git a/site/js/helpers.js b/site/js/helpers.js", "--- a/site/js/helpers.js", "+++ b/site/js/helpers.js", "@@ -14 +14 @@", ...linhas];

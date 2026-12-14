@@ -15,6 +15,8 @@
 <link rel="icon" href="icon.png">
 
 <link rel="stylesheet" href="css/admin.css">
+<!-- só do Histórico de uso (o admin.css também vai para outras páginas) -->
+<link rel="stylesheet" href="css/admin-uso.css">
 
 </head>
 
@@ -176,6 +178,132 @@ CONTAINER
 
         </div>
 
+        <!-- o que cada login fez: páginas, tempo e botões (admin-uso.js; quem grava é o uso-registro.js) -->
+        <div class="secao-uso" id="secaoUso">
+
+            <h2>Histórico de uso</h2>
+
+            <p class="dica-admin">
+                O que cada pessoa fez no sistema: as páginas que abriu, o tempo usando cada uma
+                (aba à vista e mexendo nos últimos 2 minutos; parado ou em outra aba não conta) e os
+                botões que clicou. Clique no nome para ver o dia a dia da pessoa. Fica guardado por
+                180 dias.
+            </p>
+
+            <div class="barra-admin barra-uso">
+
+                <div class="uso-periodos">
+                    <button type="button" data-clique="escolherPeriodoUso" data-arg="hoje" class="ativo">Hoje</button>
+                    <button type="button" data-clique="escolherPeriodoUso" data-arg="7">7 dias</button>
+                    <button type="button" data-clique="escolherPeriodoUso" data-arg="30">30 dias</button>
+                    <button type="button" data-clique="escolherPeriodoUso" data-arg="90">90 dias</button>
+                </div>
+
+                <select id="filtroUsoUsuario" data-mudanca="trocarUsuarioUso" title="Usuário">
+                    <option value="">Todos os usuários</option>
+                </select>
+
+                <select id="filtroUsoPagina" data-mudanca="desenharUsoSite" title="Página">
+                    <option value="">Todas as páginas</option>
+                </select>
+
+                <button type="button" data-clique="carregarUsoSite">
+                    ↻ Atualizar
+                </button>
+
+                <span class="contagem" id="contagemUso"></span>
+
+            </div>
+
+            <p class="dica-admin aviso-uso" id="avisoUso"></p>
+
+            <!-- todos os usuários: uma linha por pessoa -->
+            <div class="area-admin" id="usoTodos">
+
+                <table class="tabela-admin tabela-uso">
+
+                    <thead>
+
+                        <tr>
+                            <th class="col-usuario">Usuário</th>
+                            <th>Dias com uso</th>
+                            <th>Tempo usando</th>
+                            <th>Páginas abertas</th>
+                            <th>Cliques</th>
+                            <th>Mais usada</th>
+                            <th>Último uso</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody id="corpoUsoUsuarios"></tbody>
+
+                </table>
+
+            </div>
+
+            <!-- um usuário escolhido -->
+            <div class="uso-usuario" id="usoUsuario" hidden>
+
+                <p class="resumo-uso" id="resumoUsoUsuario"></p>
+
+                <h3>Tempo por página</h3>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-uso">
+                        <thead>
+                            <tr>
+                                <th class="col-usuario">Página</th>
+                                <th>Vezes aberta</th>
+                                <th>Tempo usando</th>
+                                <th>Parte do tempo</th>
+                                <th>Cliques</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoUsoPaginas"></tbody>
+                    </table>
+                </div>
+
+                <h3>Botões mais usados</h3>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-uso">
+                        <thead>
+                            <tr>
+                                <th class="col-usuario">Botão</th>
+                                <th>Página</th>
+                                <th>Vezes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoUsoBotoes"></tbody>
+                    </table>
+                </div>
+
+                <h3>Dia a dia</h3>
+
+                <p class="dica-admin">Pare o mouse nos cliques para ver os botões.</p>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-uso">
+                        <thead>
+                            <tr>
+                                <th>Horário</th>
+                                <th class="col-usuario">Página</th>
+                                <th>Tempo usando</th>
+                                <th>Cliques</th>
+                                <th>Aparelho</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoUsoDias"></tbody>
+                    </table>
+                </div>
+
+                <p class="dica-admin" id="avisoDiasUso"></p>
+
+            </div>
+
+        </div>
+
         <!-- o que deu errado no navegador de cada pessoa (admin-erros.js) -->
         <div class="secao-erros">
 
@@ -265,6 +393,7 @@ CONTAINER
 <script src="js/helpers.js" defer></script>
 <script src="js/atualizacao-sistema.js" defer></script>
 <script src="js/presenca.js" defer></script>
+<script src="js/uso-registro.js" defer></script>
 <script src="js/menu.js" defer></script>
 <script src="js/admin/admin-config.js" defer></script>
 <script src="js/admin/admin-dados.js" defer></script>
@@ -272,6 +401,8 @@ CONTAINER
 <script src="js/admin/admin-tela.js" defer></script>
 <script src="js/admin/admin-online.js" defer></script>
 <script src="js/admin/admin-aparelhos.js" defer></script>
+<script src="js/admin/admin-uso-dados.js" defer></script>
+<script src="js/admin/admin-uso.js" defer></script>
 <script src="js/admin/admin-erros.js" defer></script>
 <script src="js/admin/admin-erros-copiar.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>

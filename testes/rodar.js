@@ -6,6 +6,8 @@
 //                            o último commit (ver mudados.js); os que abrem várias
 //                            páginas abrem só as ligadas ao que mudou (TESTE_PAGINAS)
 //   npm test -- --mudados --explicar   e por que cada teste entrou
+// Os de navegador rodam com o cobertura.js carregado antes (grava o mapa das funções
+// do site que cada um executou, que o --mudados usa); no GitHub, sem ele.
 //   npm test -- --juntos=1   um de cada vez (padrão: até JUNTOS_PADRAO ao mesmo tempo)
 // Cada teste abre o próprio Chrome e o próprio servidor simulado (porta livre),
 // então rodar junto não mistura os dados. Os mais demorados começam primeiro,
@@ -117,11 +119,15 @@ const rodar = (nome) => new Promise(resolver => {
     const inicio = Date.now();
 
     // só as páginas ligadas ao que mudou (paginasDoTeste, no apoio-paginas.js)
-    const env = { ...process.env };
+    const env = { ...process.env, TESTE_NOME: nome };
     delete env.TESTE_PAGINAS;
     if(paginasPorTeste.has(nome)) env.TESTE_PAGINAS = paginasPorTeste.get(nome);
 
-    const processo = spawn(process.execPath, [path.join(__dirname, nome)], { env });
+    // o de navegador grava o mapa das funções do site que executou (cobertura.js); no
+    // GitHub não (o mapa se perde no fim da rodada e a cobertura deixa tudo ~13% mais lento)
+    const antes = abreNavegador(nome) && !process.env.GITHUB_ACTIONS ? ["--require", path.join(__dirname, "cobertura.js")] : [];
+
+    const processo = spawn(process.execPath, [...antes, path.join(__dirname, nome)], { env });
 
     let saida = "";
     processo.stdout.on("data", parte => { saida += parte; });
@@ -137,6 +143,8 @@ const rodar = (nome) => new Promise(resolver => {
         const linhas = saida.split(/\r?\n/);
         resolver({
             nome,
+            // abriu só parte das páginas (paginasDoTeste): o tempo não é o de verdade
+            parcial: linhas.some(linha => linha.startsWith("(só as páginas ligadas ao que mudou")),
             passou: codigo === 0 && !linhas.some(linha => linha.startsWith("FALHA")),
             verificacoes: linhas.filter(linha => linha.startsWith("ok ")).length,
             segundos: Math.round((Date.now() - inicio) / 1000),
@@ -190,7 +198,7 @@ const mostrar = (r) => {
     await Promise.all(Array.from({ length: Math.min(juntos, testes.length) }, trabalhador));
 
     // só de quem rodou inteiro: com só algumas páginas o tempo não é o de verdade
-    guardarTempos(resultados.filter(r => !paginasPorTeste.has(r.nome)));
+    guardarTempos(resultados.filter(r => !r.parcial));
 
     const reprovados = resultados.filter(r => !r.passou).length;
     const total = resultados.reduce((soma, r) => soma + r.verificacoes, 0);

@@ -1,8 +1,11 @@
 // Registro de erros e a seção do Admin, com o supabase-js de verdade (2.45.0, a mesma
 // das páginas) falando com um servidor simulado. Nada aqui toca o Supabase de produção.
+// Com `npm test -- --mudados`, o "página funcionando não registra nada" abre só as páginas
+// ligadas ao que mudou (paginasDoTeste, do apoio-paginas.js); o resto roda sempre.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const { paginasDoTeste } = require("./apoio-paginas.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
@@ -198,7 +201,8 @@ const confere = (nome, ok, extra) => {
     const comTexto = (servidor, texto) => servidor.rpc.filter(chamada => chamada.p_mensagem.includes(texto));
 
     // ---------- página funcionando não registra nada ----------
-    for(const arquivo of PAGINAS){
+    // só as páginas ligadas ao que mudou (--mudados); sem isso, todas
+    for(const arquivo of paginasDoTeste(PAGINAS)){
 
         const { contexto, pagina, servidor, cargas } = await abrir(arquivo);
 

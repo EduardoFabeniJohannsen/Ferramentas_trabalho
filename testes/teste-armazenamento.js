@@ -1,8 +1,13 @@
 // O navegador pode bloquear o armazenamento local ou guardar algo corrompido: as
 // páginas têm que abrir mesmo assim. E o que foi salvo tem que voltar ao reabrir.
+// Com `npm test -- --mudados`, abre só as páginas ligadas ao que mudou (paginasDoTeste,
+// do apoio-paginas.js). Liga a: helpers.js (lerLocal, gravarLocal), agenda-tema.js,
+// agenda-filtros.js, agenda-render.js, estoque-dados.js, leads-contato.js, leads-init.js,
+// propostas-cache.js, weg-cache.js. O título e o e-mail da WEG ficam no teste-weg.js.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const { paginasDoTeste } = require("./apoio-paginas.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 
@@ -56,6 +61,9 @@ const confere = (nome, ok, extra) => {
 
     const navegador = await chromium.launch({ channel: "chrome", headless: true });
 
+    // só as páginas ligadas ao que mudou (--mudados); sem isso, todas
+    const paginasAbertas = paginasDoTeste(PAGINAS);
+
     const novoContexto = async (preparar, argumento) => {
 
         const contexto = await navegador.newContext({ viewport: { width: 1300, height: 800 } });
@@ -95,7 +103,7 @@ const confere = (nome, ok, extra) => {
         Object.defineProperty(window, "localStorage", negar);
     });
 
-    for(const arquivo of PAGINAS){
+    for(const arquivo of paginasAbertas){
 
         const { pagina, erros } = await abrir(bloqueado, arquivo);
 
@@ -105,7 +113,7 @@ const confere = (nome, ok, extra) => {
     }
 
     // Limpar em Propostas precisa terminar mesmo sem conseguir apagar
-    {
+    if(paginasAbertas.includes("propostas.html")){
         const { pagina, erros } = await abrir(bloqueado, "propostas.html");
 
         await pagina.evaluate(() => limparTudo());
@@ -125,7 +133,7 @@ const confere = (nome, ok, extra) => {
             chaves.forEach(chave => localStorage.setItem(chave, valor));
         }, { chaves: CHAVES, valor });
 
-        for(const arquivo of PAGINAS){
+        for(const arquivo of paginasAbertas){
 
             const { pagina, erros } = await abrir(contexto, arquivo);
 
@@ -142,7 +150,7 @@ const confere = (nome, ok, extra) => {
 
     const lerSalvo = (pagina, chave) => pagina.evaluate(c => localStorage.getItem(c), chave);
 
-    {
+    if(paginasAbertas.includes("agenda.html")){
         const { pagina } = await abrir(contexto, "agenda.html");
 
         await pagina.evaluate(() => definirModo("expedicao"));
@@ -165,7 +173,7 @@ const confere = (nome, ok, extra) => {
         await pagina.close();
     }
 
-    {
+    if(paginasAbertas.includes("estoque.html")){
         const { pagina } = await abrir(contexto, "estoque.html");
 
         await pagina.evaluate(() => trocarFilial("JOINVILLE"));
@@ -179,7 +187,7 @@ const confere = (nome, ok, extra) => {
         await pagina.close();
     }
 
-    {
+    if(paginasAbertas.includes("leads.html")){
         const { pagina } = await abrir(contexto, "leads.html");
 
         await pagina.fill("#nomeVendedor", "Ana Vendas");
@@ -192,7 +200,7 @@ const confere = (nome, ok, extra) => {
         await pagina.close();
     }
 
-    {
+    if(paginasAbertas.includes("propostas.html")){
         const { pagina } = await abrir(contexto, "propostas.html");
 
         await pagina.fill("#nomeCliente", "Cliente Salvo");
@@ -206,70 +214,6 @@ const confere = (nome, ok, extra) => {
         await pagina.evaluate(() => limparTudo());
         await pagina.waitForTimeout(50);
         confere("propostas: Limpar apaga o que estava salvo", (await lerSalvo(pagina, "propostaCache")) === null);
-
-        await pagina.close();
-    }
-
-    {
-        const { pagina } = await abrir(contexto, "WEG.html");
-
-        await pagina.fill("#dataInicio", "2026-10-31");
-        await pagina.evaluate(() => salvarCacheWEG());
-        confere("WEG: grava", JSON.parse(await lerSalvo(pagina, "wegCache")).dataInicio === "2026-10-31");
-
-        await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
-        confere("WEG: volta", (await pagina.inputValue("#dataInicio")) === "2026-10-31");
-
-        // texto do e-mail: copia formatado (negrito no Outlook) e o texto simples junto
-        await pagina.fill("#qtd-WME10", "1");
-        await pagina.fill("#periodos", "4");
-        const copiado = await pagina.evaluate(async () => {
-            let itens = null;
-            // o site de teste é http: o navegador não dá o clipboard nem o ClipboardItem
-            window.ClipboardItem = window.ClipboardItem || class { constructor(dados){ this.dados = dados; } async getType(tipo){ return this.dados[tipo]; } };
-            Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: async (lista) => { itens = lista; } } });
-            copiarParaEmail();
-            await new Promise(pronto => setTimeout(pronto, 50));
-            const ler = async (tipo) => (await itens[0].getType(tipo)).text();
-            return { html: await ler("text/html"), texto: await ler("text/plain") };
-        });
-        confere("WEG e-mail: campos em negrito", copiado.html.includes("<b>Data da entrega:</b>") && copiado.html.includes("<b>CNPJ de faturamento:</b>"), copiado.html);
-        confere("WEG e-mail: exemplo da data é o início da tela", copiado.html.includes("Exemplo: 31/10/2026") && copiado.texto.includes("Exemplo: 31/10/2026"), copiado.texto);
-        confere("WEG e-mail: ciclo e máquina no texto", copiado.texto.includes("de 4 ciclos de 30 dias do Mastro Elétrico de 10 metros"), copiado.texto);
-        confere("WEG e-mail: texto simples sem HTML", !/[<>]/.test(copiado.texto), copiado.texto);
-
-        // título do orçamento: o padrão da Proposta ZOHO (CLIENTE_MODELOS_PERÍODO)
-        const tituloNaTela = () => pagina.innerText("#tituloWEG");
-        confere("WEG título: unidade, máquina e períodos", (await tituloNaTela()) === "WEG JARAGUÁ DO SUL_WME10_4 PERIODOS", await tituloNaTela());
-        await pagina.fill("#qtd-WAE12", "2");
-        await pagina.selectOption("#unidadeWEG", "Blumenau");
-        await pagina.fill("#periodos", "1");
-        confere("WEG título: acompanha a tela, na ordem do documento, quantidade só acima de 1, 1 período = 30 DIAS", (await tituloNaTela()) === "WEG BLUMENAU_WME10 + 2 WAE12_30 DIAS", await tituloNaTela());
-        const tituloCopiado = await pagina.evaluate(async () => {
-            let texto = null;
-            Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { texto = t; } } });
-            copiarTituloWEG();
-            await new Promise(pronto => setTimeout(pronto, 50));
-            return { texto, toast: document.querySelector("#toast").innerText };
-        });
-        confere("WEG título: copia o que está na tela", tituloCopiado.texto === "WEG BLUMENAU_WME10 + 2 WAE12_30 DIAS" && tituloCopiado.toast === "Título copiado", tituloCopiado);
-        await pagina.screenshot({ path: path.join(__dirname, "capturas", "weg-titulo.png") });
-        await pagina.fill("#qtd-WME10", "0");
-        await pagina.fill("#qtd-WAE12", "0");
-        confere("WEG título: sem equipamento, avisa na tela", (await tituloNaTela()).includes("Escolha um equipamento") && await pagina.locator("#tituloWEG.vazio").count() === 1, await tituloNaTela());
-        const semTitulo = await pagina.evaluate(async () => {
-            let texto = null;
-            Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t) => { texto = t; } } });
-            copiarTituloWEG();
-            await new Promise(pronto => setTimeout(pronto, 50));
-            return { texto, toast: document.querySelector("#toast").innerText, erro: document.querySelector("#toast").classList.contains("erro") };
-        });
-        confere("WEG título: sem equipamento não copia e avisa", semTitulo.texto === null && semTitulo.toast === "Escolha pelo menos um equipamento" && semTitulo.erro, semTitulo);
-
-        // como fica colado no e-mail
-        await pagina.setContent(`<body style="background:#fff;padding:20px">${copiado.html}</body>`);
-        await pagina.screenshot({ path: path.join(__dirname, "capturas", "weg-email.png") });
 
         await pagina.close();
     }

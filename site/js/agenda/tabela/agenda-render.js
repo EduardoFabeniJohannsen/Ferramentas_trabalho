@@ -147,6 +147,9 @@ function renderizarAgenda(){
 
     atualizarBotaoFiltros();
 
+    // o 🗂️ Administrativo aberto acompanha o que muda (agenda-administrativo.js)
+    redesenharAdministrativoAberto();
+
     const lista = $("listaAgenda");
 
     lista.innerHTML = "";

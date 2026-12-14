@@ -41,6 +41,9 @@
 
     desenharPerfis();
 
+    // o histórico mostra o e-mail de cada login e quem não usou: depois dos perfis
+    carregarUsoSite();
+
     // aparelhos depois dos perfis: a lista mostra o e-mail de cada login
     await carregarAparelhos();
 

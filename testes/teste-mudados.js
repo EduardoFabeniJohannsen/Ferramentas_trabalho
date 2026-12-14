@@ -2,7 +2,7 @@
 // (testes/mudados.js). Não abre o navegador.
 const fs = require("fs");
 const path = require("path");
-const { testesDosMudados, abreNavegador, soMudouAVersao } = require("./mudados.js");
+const { escolhaDosMudados, testesDosMudados, abreNavegador, soMudouAVersao } = require("./mudados.js");
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -51,6 +51,33 @@ confere("teste feito com o apoio conta como de navegador", tem(doNavegador, ...d
 const apoio = escolhe("testes/apoio-agenda.js");
 confere("apoio mudou: só os testes que usam ele", Array.isArray(apoio) && JSON.stringify(apoio) === JSON.stringify(doApoio), apoio);
 confere("teste feito com o apoio: ligado à página que ele abre", tem(escolhe("site/js/agenda/agenda-utils.js"), ...doApoio));
+
+// ---------- teste geral, assunto e link do menu ----------
+const propostasZap = escolhe("site/propostas-copiadas.html", "site/css/propostas-copiadas.css", "site/js/propostas-copiadas/copiadas-dados.js");
+confere("Propostas Zap: só o teste dela e o teste-paginas", JSON.stringify(propostasZap) === JSON.stringify(["teste-paginas.js", "teste-propostas-copiadas.js"]), propostasZap);
+confere("teste geral (cita todas as páginas) não entra por citar o .html", !propostasZap.includes("teste-versao.js") && !propostasZap.includes("teste-erros.js"), propostasZap);
+const cssCopiadas = escolhe("site/css/propostas-copiadas.css");
+confere("assunto no nome: só o mais específico (propostas-copiadas, não propostas)", tem(cssCopiadas, "teste-propostas-copiadas.js") && !cssCopiadas.includes("teste-propostas.js"), cssCopiadas);
+confere("link do menu (href=\"admin.html\") não é página que o teste abre", !erros.includes("teste-analise-fretes.js") && tem(erros, "teste-leads.js", "teste-uso.js"), erros);
+
+// ---------- os testes que saíram do teste-paginas ----------
+confere("login: teste-login, sem o teste-acessos", tem(escolhe("site/js/login/login-captcha.js"), "teste-login.js") && !escolhe("site/js/login/login-captcha.js").includes("teste-acessos.js"));
+confere("trava de aparelhos do Admin: teste-acessos", tem(escolhe("site/js/admin/admin-aparelhos.js"), "teste-acessos.js"));
+confere("título da WEG: teste-weg", tem(escolhe("site/js/weg/weg-titulo.js"), "teste-weg.js"));
+confere("cache da Propostas: teste-armazenamento (só a página dela)", tem(escolhe("site/js/propostas/propostas-cache.js"), "teste-armazenamento.js"));
+const doApoioPaginas = escolhe("testes/apoio-paginas.js");
+confere("apoio das páginas mudou: os testes que usam ele", tem(doApoioPaginas, "teste-paginas.js", "teste-login.js", "teste-acessos.js", "teste-weg.js", "teste-erros.js", "teste-armazenamento.js"), doApoioPaginas);
+
+// ---------- páginas para os testes (TESTE_PAGINAS) e quem roda inteiro ----------
+const escolha = (...arquivos) => escolhaDosMudados(doNavegador, arquivos);
+confere("as páginas ligadas ao que mudou vão para os testes", JSON.stringify(escolha("site/js/propostas-copiadas/copiadas-dados.js").paginas) === '["propostas-copiadas.html"]');
+confere("o nome da página fica como o arquivo (WEG.html)", JSON.stringify(escolha("site/js/weg/weg-titulo.js").paginas) === '["WEG.html"]');
+confere("arquivo de 2 páginas: as duas", JSON.stringify(escolha("site/js/analise-comum.js").paginas) === '["analise-fretes.html","analise-movimentacoes.html"]', escolha("site/js/analise-comum.js").paginas);
+const testeMudou = escolha("testes/teste-paginas.js", "site/js/weg/weg-titulo.js");
+confere("o teste que mudou roda inteiro; os outros, só as páginas", JSON.stringify(testeMudou.inteiros) === '["teste-paginas.js"]' && testeMudou.testes.includes("teste-weg.js"), testeMudou);
+confere("o apoio mudou: quem usa ele roda inteiro", escolha("testes/apoio-paginas.js").inteiros.includes("teste-erros.js"));
+confere("--explicar: o motivo de cada teste", escolha("site/js/weg/weg-titulo.js").motivos["teste-paginas.js"].includes("toda mudança no site") && escolha("site/js/weg/weg-titulo.js").motivos["teste-weg.js"].includes("cita weg-titulo.js"));
+confere("rodar tudo diz o motivo", /helpers\.js é usado em \d+ páginas/.test(escolha("site/js/helpers.js").todos || ""), escolha("site/js/helpers.js").todos);
 
 // helpers.js com só a versão nova (toda entrega) não faz rodar tudo
 const diff = (...linhas) => ["diff --git a/site/js/helpers.js b/site/js/helpers.js", "--- a/site/js/helpers.js", "+++ b/site/js/helpers.js", "@@ -14 +14 @@", ...linhas];

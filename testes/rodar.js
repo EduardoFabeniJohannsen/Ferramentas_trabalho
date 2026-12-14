@@ -3,7 +3,9 @@
 //   npm test -- leads        só os que têm "leads" no nome
 //   npm test -- --rapidos    só os que não abrem o navegador (o pre-commit usa)
 //   npm test -- --mudados    os rápidos e os ligados aos arquivos que mudaram desde
-//                            o último commit (ver mudados.js)
+//                            o último commit (ver mudados.js); os que abrem várias
+//                            páginas abrem só as ligadas ao que mudou (TESTE_PAGINAS)
+//   npm test -- --mudados --explicar   e por que cada teste entrou
 //   npm test -- --juntos=1   um de cada vez (padrão: até JUNTOS_PADRAO ao mesmo tempo)
 // Cada teste abre o próprio Chrome e o próprio servidor simulado (porta livre),
 // então rodar junto não mistura os dados. Os mais demorados começam primeiro,
@@ -12,7 +14,7 @@ const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { testesDosMudados, abreNavegador } = require("./mudados.js");
+const { escolhaDosMudados, abreNavegador } = require("./mudados.js");
 
 const LIMITE_MS = 5 * 60 * 1000;
 
@@ -24,6 +26,11 @@ const argumentos = process.argv.slice(2);
 const rapidos = argumentos.includes("--rapidos");
 
 const mudados = argumentos.includes("--mudados");
+
+const explicar = argumentos.includes("--explicar");
+
+// teste -> as páginas que ele abre (TESTE_PAGINAS); sem o teste aqui: todas
+const paginasPorTeste = new Map();
 
 const juntos =
     Number((argumentos.find(arg => arg.startsWith("--juntos=")) || "").split("=")[1]) || JUNTOS_PADRAO;
@@ -59,19 +66,31 @@ const escolherTestes = () => {
 
     if(mudados && !rapidos){
 
-        const ligados = testesDosMudados(testes.filter(abreNavegador));
+        const escolha = escolhaDosMudados(testes.filter(abreNavegador));
 
-        if(ligados === null){
+        if(escolha.todos){
 
-            console.log("Mudou arquivo usado em todas as páginas (ou dos próprios testes): rodando todos.\n");
+            console.log(`Rodando todos: ${escolha.todos}.\n`);
 
         }else{
 
+            const ligados = escolha.testes;
+
             console.log(
                 ligados.length
-                    ? `Ligados ao que mudou: ${ligados.join(", ")} (e os rápidos).\n`
-                    : "Nenhum teste de navegador ligado ao que mudou: só os rápidos.\n"
+                    ? `Ligados ao que mudou: ${ligados.join(", ")} (e os rápidos).`
+                    : "Nenhum teste de navegador ligado ao que mudou: só os rápidos."
             );
+
+            if(ligados.length) console.log(`Páginas que mudaram: ${escolha.paginas.join(", ") || "nenhuma"}.`);
+
+            if(explicar) ligados.forEach(nome => console.log(`  ${nome}: ${escolha.motivos[nome].join("; ")}${escolha.inteiros.includes(nome) ? " (inteiro)" : ""}`));
+
+            console.log("");
+
+            ligados
+                .filter(nome => !escolha.inteiros.includes(nome))
+                .forEach(nome => paginasPorTeste.set(nome, escolha.paginas.join(",")));
 
             testes = testes.filter(nome => !abreNavegador(nome) || ligados.includes(nome));
         }
@@ -96,7 +115,13 @@ const anotarNoGitHub = (nome, linhas) => {
 const rodar = (nome) => new Promise(resolver => {
 
     const inicio = Date.now();
-    const processo = spawn(process.execPath, [path.join(__dirname, nome)]);
+
+    // só as páginas ligadas ao que mudou (paginasDoTeste, no apoio-paginas.js)
+    const env = { ...process.env };
+    delete env.TESTE_PAGINAS;
+    if(paginasPorTeste.has(nome)) env.TESTE_PAGINAS = paginasPorTeste.get(nome);
+
+    const processo = spawn(process.execPath, [path.join(__dirname, nome)], { env });
 
     let saida = "";
     processo.stdout.on("data", parte => { saida += parte; });
@@ -164,7 +189,8 @@ const mostrar = (r) => {
 
     await Promise.all(Array.from({ length: Math.min(juntos, testes.length) }, trabalhador));
 
-    guardarTempos(resultados);
+    // só de quem rodou inteiro: com só algumas páginas o tempo não é o de verdade
+    guardarTempos(resultados.filter(r => !paginasPorTeste.has(r.nome)));
 
     const reprovados = resultados.filter(r => !r.passou).length;
     const total = resultados.reduce((soma, r) => soma + r.verificacoes, 0);

@@ -1,6 +1,6 @@
 /* ===== Propostas Zap copiadas (propostas-copiadas.html) =====
    O card largo, as tabelas e a barra vêm do admin.css (a página carrega os dois).
-   Aqui ficam os filtros, o quadro de desconto médio e as colunas da tabela. */
+   Aqui ficam os filtros, o quadro de desconto médio, as colunas da tabela e o + Mostrar mais. */
 .filtros-propostas{
     display:grid;
     grid-template-columns:repeat(auto-fill, minmax(190px, 1fr));
@@ -228,4 +228,20 @@
 .btn-limpar-filtro-coluna:disabled{
     opacity:.5;
     cursor:default;
+}
+
+/* ===== + Mostrar mais (a tabela mostra de 20 em 20) ===== */
+.mais-propostas{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-top:10px;
+}
+.mais-propostas[hidden],
+.mais-propostas button[hidden]{
+    display:none;
+}
+.mais-propostas button{
+    margin:0;
 }

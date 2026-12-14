@@ -1,6 +1,7 @@
 // Página "Propostas Zap copiadas" (propostas-copiadas.html, acesso marcado no Admin; antes era uma
 // seção do Admin): largura da página e os filtros (busca em qualquer campo, usuário,
-// local de quem fez, aparelho, modelo, prazo de pagamento, desconto e datas).
+// local de quem fez, aparelho, modelo, prazo de pagamento, desconto e datas) e a tabela de 20 em
+// 20 (+ Mostrar mais, Mostrar todas; filtros, pesquisa e desconto médio usam todas).
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -81,7 +82,7 @@ const confere = (nome, ok, extra) => {
 
     const navegador = await chromium.launch({ channel: "chrome", headless: true });
 
-    const abrir = async (tela) => {
+    const abrir = async (tela, propostas = PROPOSTAS) => {
         const contexto = await navegador.newContext({ viewport: tela, timezoneId: "America/Sao_Paulo" });
         await contexto.route("**/*", (rota) => {
             const url = new URL(rota.request().url());
@@ -92,7 +93,7 @@ const confere = (nome, ok, extra) => {
             if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
             return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
         });
-        await contexto.addInitScript((propostas) => { window.__propostas = propostas; }, PROPOSTAS);
+        await contexto.addInitScript((propostas) => { window.__propostas = propostas; }, propostas);
         const pagina = await contexto.newPage();
         const erros = [];
         pagina.on("pageerror", e => erros.push(e.message));
@@ -300,8 +301,52 @@ const confere = (nome, ok, extra) => {
     confere("Limpar filtros esvazia os campos", await pagina.evaluate(() => IDS_FILTROS_PROPOSTAS.every(id => $(id).value === "")));
 
     await pagina.screenshot({ path: path.join(saida, "92-propostas-copiadas.png"), fullPage: true });
+    confere("poucas propostas: sem o + Mostrar mais", !(await pagina.isVisible("#maisPropostas")));
     confere("sem erros no console", erros.length === 0, erros);
     await contexto.close();
+
+    // ---------- muitas: a tabela mostra de 20 em 20 ----------
+    {
+        // Cliente 1 é a mais recente; 2 de cada 3 são da Ana
+        const MUITAS = Array.from({ length: 45 }, (_, i) => ({
+            id: 100 + i, criado_em: new Date(Date.UTC(2026, 10, 30, 12) - i * 3600000).toISOString(),
+            usuario_email: i % 3 === 0 ? "bia@exemplo.com" : "ana@exemplo.com", cliente: `Cliente ${i + 1}`, cidade: "Itajaí", valor_total: 1800,
+            aparelho: { tipo: "computador", aparelho: "Windows", navegador: "Chrome" },
+            dados: { dias: 28, frete: 0, configuracoes: {}, equipamentos: [{ modelo: "WAE16", quantidade: 1, valorTabela: 2000, valorFinal: 1800 }] },
+            texto: `Proposta ${i + 1}`
+        }));
+        const { contexto, pagina, erros } = await abrir({ width: 1600, height: 900 }, MUITAS);
+        const clientes = () => pagina.$$eval("#corpoPropostas td.col-proposta-cliente strong", l => l.map(c => c.innerText));
+        const descontos = () => pagina.$$eval("#corpoDescontosUsuarios tr", l => l.map(t => [...t.cells].map(c => c.innerText.trim())));
+
+        let lista = await clientes();
+        confere("muitas: a tabela mostra as 20 mais recentes", lista.length === 20 && lista[0] === "Cliente 1" && lista[19] === "Cliente 20", [lista.length, lista[0], lista[19]]);
+        confere("muitas: a contagem continua com todas", (await pagina.innerText("#contagemPropostas")) === "45 proposta(s)", await pagina.innerText("#contagemPropostas"));
+        confere("muitas: embaixo diz quantas estão na tela e que os filtros procuram em todas", (await pagina.innerText("#textoMaisPropostas")) === "Mostrando as 20 mais recentes de 45 (os filtros e a pesquisa procuram em todas)", await pagina.innerText("#textoMaisPropostas"));
+        confere("muitas: + Mostrar mais 20 e Mostrar todas (45)", (await pagina.innerText("#btnMaisPropostas")) === "+ Mostrar mais 20" && (await pagina.innerText("#btnTodasPropostas")) === "Mostrar todas (45)");
+        confere("muitas: o desconto médio conta todas, não só as da tela", JSON.stringify((await descontos()).map(l => l.slice(0, 2))) === JSON.stringify([["ana@exemplo.com", "30"], ["bia@exemplo.com", "15"]]), await descontos());
+        await pagina.locator("#maisPropostas").scrollIntoViewIfNeeded();
+        await pagina.screenshot({ path: path.join(saida, "92-propostas-copiadas-muitas.png") });
+
+        await pagina.click("#btnMaisPropostas");
+        lista = await clientes();
+        confere("+ Mostrar mais: mais 20", lista.length === 40 && lista[39] === "Cliente 40", lista.length);
+        confere("faltando 5: + Mostrar mais 5 e sem o Mostrar todas", (await pagina.innerText("#btnMaisPropostas")) === "+ Mostrar mais 5" && !(await pagina.isVisible("#btnTodasPropostas")));
+        await pagina.click("#btnMaisPropostas");
+        confere("todas na tela: os botões somem", (await clientes()).length === 45 && !(await pagina.isVisible("#maisPropostas")));
+
+        await pagina.fill("#buscaPropostas", "Cliente 45");
+        confere("a pesquisa procura em todas (a 45ª não estava entre as 20)", JSON.stringify(await clientes()) === '["Cliente 45"]', await clientes());
+        await pagina.fill("#buscaPropostas", "");
+        confere("mudou o filtro: volta para as 20", (await clientes()).length === 20 && await pagina.isVisible("#maisPropostas"), (await clientes()).length);
+        await pagina.selectOption("#filtroPropostasUsuario", "bia@exemplo.com");
+        confere("filtro com 15: todas na tela, sem o + Mostrar mais", (await clientes()).length === 15 && !(await pagina.isVisible("#maisPropostas")) && (await pagina.innerText("#contagemPropostas")) === "15 de 45 proposta(s)", await pagina.innerText("#contagemPropostas"));
+        await pagina.selectOption("#filtroPropostasUsuario", "");
+        await pagina.click("#btnTodasPropostas");
+        confere("Mostrar todas: as 45 de uma vez", (await clientes()).length === 45 && !(await pagina.isVisible("#maisPropostas")));
+        confere("muitas: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
 
     // ---------- celular ----------
     {

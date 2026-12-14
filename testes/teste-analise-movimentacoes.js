@@ -72,6 +72,7 @@ const AGENDAMENTOS = [
     ag(6, "2026-10-07", "Transferência", "Concluído", "WAE15030", "Beta Obras"),
     ag(7, "2026-10-07", "Transferência entre unidades", "Concluído", "2x WTE14", "W Rental Joinville"),
     ag(8, "2026-10-08", "Frete frustrado", "Concluído", "WTE12", "Delta"),
+    ag(13, "2026-10-14", "Manutenção terceirizada", "Concluído", "WTE12060", "Oficina Zeta"),
     // fora do período de outubro (o banco simulado não filtra: a página confere também)
     ag(9, "2026-09-15", "Entrega", "Concluído", "WTE12", "Alfa"),
     // coleta sem máquina nem cliente: conta 1, "sem máquina informada"
@@ -166,13 +167,14 @@ let navegador = null;
     await definirPeriodo(pagina, "2026-10-01", "2026-10-31");
 
     let r = await resumo(pagina);
-    confere("conta 10 agendamentos (sem o cancelado e o de setembro)", (await pagina.innerText("#contagemMovimentos")) === "10 agendamentos", await pagina.innerText("#contagemMovimentos"));
+    confere("conta 11 agendamentos (sem o cancelado e o de setembro)", (await pagina.innerText("#contagemMovimentos")) === "11 agendamentos", await pagina.innerText("#contagemMovimentos"));
     confere("saídas: entregas e a máquina que vai na troca ('2x' conta 2)", r["Saídas"][0] === "6" && r["Saídas"][1] === "em 3 entregas e 1 troca técnica", r["Saídas"]);
     confere("retornos: coletas e a recolha da troca (coleta sem máquina conta 1)", r["Retornos"][0] === "5" && r["Retornos"][1] === "em 3 coletas e 1 troca técnica", r["Retornos"]);
     confere("saldo com sinal", r["Saldo"][0] === "+1" && r["Saldo"][1] === "saíram mais do que voltaram", r["Saldo"]);
     confere("máquinas por dia (11 em 6 dias) e o dia mais cheio", r["Máquinas por dia"][0] === "1,8" && r["Máquinas por dia"][1].includes("02/10 (4)"), r["Máquinas por dia"]);
     confere("transferências (entre obras e entre unidades) fora do saldo", r["Transferências"][0] === "3" && r["Transferências"][1] === "2 agendamentos entre obras, unidades ou de contrato (fora do saldo)", r["Transferências"]);
     confere("frete frustrado fora do saldo", r["Fretes frustrados"][0] === "1", r["Fretes frustrados"]);
+    confere("manutenção terceirizada fora do saldo, no seu cartão (e não nas transferências nem nas tabelas)", JSON.stringify(r["Manutenções"]) === JSON.stringify(["1", "1 agendamento para a oficina de fora ou de volta (fora do saldo)"]) && !(await pagina.innerText("#corpoClientesMovimentos")).includes("Oficina Zeta"), r["Manutenções"]);
     const entregaColeta = await pagina.evaluate(() => movimentosDaLinha({ id: 50, data: "2026-10-20", tipo: "Entrega/Coleta", status: "Confirmado", plataforma: "WTE16R010", plataforma_recolha: "WTE12R020", cliente: "X" }).map(m => `${m.sentido}:${m.modelo}`).join(" "));
     confere("entrega/coleta: a máquina nova sai e a outra volta", entregaColeta === "saida:WTE16 retorno:WTE12", entregaColeta);
     const trocaContrato = await pagina.evaluate(() => movimentosDaLinha({ id: 51, data: "2026-10-20", tipo: "Troca de contrato", status: "Confirmado", plataforma: "WTE16R010", cliente: "X" }).map(m => `${m.sentido}:${m.modelo}`).join(" "));

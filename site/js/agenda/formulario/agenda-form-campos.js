@@ -334,7 +334,8 @@ function atualizarSugestoesPeriodo(){
 // troca técnica e entrega/coleta: aparece a máquina que volta; na entrega/coleta
 // (e na troca de contrato) também a referência da coleta (e a de sempre vira a da
 // entrega). Transferência entre obras (e troca de contrato): "Local de coleta" e
-// "Local de entrega", com um contato em cada
+// "Local de entrega", com um contato em cada. Manutenção terceirizada: sem os
+// campos do contrato e sem o "por conta de"
 function atualizarCamposTipo(){
 
     const tipo = $("agTipo").value;
@@ -392,6 +393,9 @@ function atualizarCamposTipo(){
 
     // entre unidades: saída e destino viram as caixas das unidades
     atualizarBlocoUnidades();
+
+    // manutenção terceirizada: sem proposta, frete nosso e a oficina (agenda-manutencao.js)
+    atualizarCamposManutencao(tipo);
 }
 
 

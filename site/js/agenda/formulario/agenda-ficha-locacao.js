@@ -125,11 +125,13 @@ function textoBuscaFicha(item){
 // ======================================
 
 // embaixo da ficha, no contrato BID: o que vai no Zap (nos outros vai a
-// proposta, sem aviso)
+// proposta, sem aviso). Sem proposta (manutenção terceirizada) a ficha e o BID somem
 function atualizarCamposFicha(){
 
+    const tipo = $("agTipo").value;
+
     const bid =
-        $("agContratoBid").checked && $("agTipo").value !== TIPO_TRANSFERENCIA_UNIDADES;
+        $("agContratoBid").checked && tipo !== TIPO_TRANSFERENCIA_UNIDADES && !TIPOS_SEM_PROPOSTA.includes(tipo);
 
     const dica = $("dicaFichaLocacao");
 

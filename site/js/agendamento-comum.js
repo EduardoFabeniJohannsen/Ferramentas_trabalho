@@ -16,7 +16,9 @@
 // contratos e faturamento. Tipo "Troca de contrato" (TIPO_TROCA_CONTRATO): a máquina sai do cliente
 // de antes direto para o cliente novo (agenda-troca-contrato.js). TIPOS_DOIS_LOCAIS_CLIENTE e
 // temDoisLocaisCliente: a transferência entre obras e a troca de contrato têm local de coleta e de
-// entrega, cada um com o seu contato (agenda, mapa e Minhas entregas).
+// entrega, cada um com o seu contato (agenda, mapa e Minhas entregas). Tipo "Manutenção
+// terceirizada" (TIPO_MANUTENCAO_TERCEIRIZADA): a máquina vai para uma oficina de fora ou volta
+// dela, sem proposta e com o frete sempre nosso (agenda-manutencao.js).
 
 // ======================================
 // TIPOS E STATUS
@@ -56,6 +58,10 @@ const TIPO_TRANSFERENCIA_OBRAS = "Transferência";
 // leva uma máquina e traz a outra, com defeito, no mesmo contrato
 const TIPO_TROCA_TECNICA = "Troca técnica";
 
+// a máquina vai para uma oficina de fora (o "cliente" é a oficina) ou volta
+// dela (agenda-manutencao.js): o frete é sempre nosso e não tem proposta
+const TIPO_MANUTENCAO_TERCEIRIZADA = "Manutenção terceirizada";
+
 
 // ======================================
 // CADASTRO DOS TIPOS
@@ -80,8 +86,14 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //   mesmoContrato: a máquina continua no contrato de antes (o da entrega): a
 //     proposta, a ficha de locação e o Contrato BID seguem os do agendamento
 //     anterior dela no cliente, mesmo preenchidos depois (agenda-transferencia-contrato.js)
+//   semProposta: não tem proposta nem contrato: o formulário esconde proposta,
+//     período, vendedor, ficha, BID e os e-mails do faturamento, o salvar limpa
+//     esses campos e a referência do Zap é só o nome (agenda-manutencao.js)
+//   freteNosso: o frete é sempre por nossa conta (a W Rental paga): o "por conta
+//     de" some, aparece o Card e o salvar grava Nossa conta (agenda-manutencao.js)
 //   reservaMaquina: a máquina sai do pátio ou vai para outro lugar: o estoque
-//     a mostra numa demanda (agenda-estoque-dados.js)
+//     a mostra numa demanda (agenda-estoque-dados.js; a viagem que termina na W
+//     Rental, como a volta da manutenção, não)
 //   saiDemanda / voltaDemanda: a máquina sai do pátio para o cliente / volta para
 //     o pátio, no 📦 Demanda (agenda-demanda-calculo.js). A recolha da troca
 //     técnica volta com defeito e não conta; a da entrega/coleta conta
@@ -94,7 +106,8 @@ const TIPO_TROCA_TECNICA = "Troca técnica";
 //     primeiro" põe a coleta na frente). Sem ordem: antes de todos
 //   movimentos: o que movimenta na Análise de movimentações, [coluna da máquina,
 //     sentido]: "saida" (do pátio para o cliente), "retorno" (do cliente para o
-//     pátio), "transferencia" e "frustrado" (não mudam o que está nos clientes)
+//     pátio), "transferencia", "frustrado" e "manutencao" (para a oficina ou de
+//     volta dela): esses três não mudam o que está nos clientes
 const TIPOS_INFO = [
     { tipo: TIPO_ENTREGA, patio: "origem", expedicao: true, contratoNovo: true, geraColeta: true, geraTransferencia: true,
         confirmaEntrega: true, reservaMaquina: true, saiDemanda: true, ordem: 1,
@@ -121,6 +134,12 @@ const TIPOS_INFO = [
     { tipo: TIPO_TROCA_CONTRATO, doisLocaisCliente: true, contratoNovo: true, duasReferencias: true,
         geraColeta: true, confirmaEntrega: true, reservaMaquina: true, ordem: 7,
         movimentos: [["plataforma", "transferencia"]] },
+
+    // ida: sai do pátio (retirada vazia) para a oficina, como uma entrega. Volta:
+    // a oficina na retirada e a entrega vazia, que vira W Rental ao salvar
+    { tipo: TIPO_MANUTENCAO_TERCEIRIZADA, patio: "origem", expedicao: true, semProposta: true, freteNosso: true,
+        reservaMaquina: true, ordem: 8,
+        movimentos: [["plataforma", "manutencao"]] },
 
     { tipo: TIPO_FRETE_FRUSTRADO,
         movimentos: [["plataforma", "frustrado"]] }
@@ -173,6 +192,10 @@ const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
 const TIPOS_GERAM_TRANSFERENCIA = tiposCom("geraTransferencia");
 
 const TIPOS_MESMO_CONTRATO = tiposCom("mesmoContrato");
+
+const TIPOS_SEM_PROPOSTA = tiposCom("semProposta");
+
+const TIPOS_FRETE_NOSSO = tiposCom("freteNosso");
 
 const TIPOS_RESERVAM_MAQUINA = tiposCom("reservaMaquina");
 

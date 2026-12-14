@@ -1,0 +1,119 @@
+/* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário, tempo por página, botões e dia a dia; o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
+
+.secao-uso{
+    margin-top:28px;
+    padding-top:4px;
+    border-top:1px solid #334155;
+}
+.secao-uso h3{
+    margin:18px 0 6px;
+    font-size:15px;
+}
+
+/* ===== Períodos ===== */
+.uso-periodos{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+}
+.uso-periodos button{
+    padding:7px 10px;
+    background:#334155;
+    font-size:13px;
+}
+.uso-periodos button:hover{
+    background:#475569;
+}
+.uso-periodos button.ativo{
+    background:#2563eb;
+}
+.aviso-uso{
+    margin:0 0 8px;
+    color:#fbbf24;
+}
+.aviso-uso:empty{
+    display:none;
+}
+#usoTodos[hidden],
+.uso-usuario[hidden]{
+    display:none;
+}
+
+/* ===== Nome que abre a pessoa (tabela e Online agora): parece link, é botão ===== */
+.link-uso{
+    margin:0;
+    padding:0;
+    border:none;
+    background:none;
+    color:#93c5fd;
+    font:inherit;
+    font-weight:bold;
+    text-align:left;
+    text-decoration:underline dotted;
+    text-underline-offset:3px;
+    overflow-wrap:anywhere;
+    cursor:pointer;
+}
+.link-uso:hover{
+    background:none;
+    color:#bfdbfe;
+}
+
+/* ===== Tabelas ===== */
+.tabela-uso td{
+    white-space:nowrap;
+}
+.tabela-uso td.col-usuario{
+    white-space:normal;
+}
+.tabela-uso tr.sem-uso td{
+    color:#94a3b8;
+}
+.tabela-uso tr.sem-uso .link-uso{
+    color:#94a3b8;
+}
+.tabela-uso .uso-vazio{
+    padding:18px 10px;
+    color:#94a3b8;
+    white-space:normal;
+}
+.resumo-uso{
+    margin:4px 0 0;
+}
+/* parte do tempo: trilho cinza, a parte em azul e o número do lado */
+.tabela-uso .uso-parte{
+    text-align:left;
+}
+.uso-trilho{
+    display:inline-block;
+    width:90px;
+    height:8px;
+    margin-right:8px;
+    vertical-align:middle;
+    border-radius:4px;
+    background:#334155;
+    overflow:hidden;
+}
+.uso-preenchido{
+    display:block;
+    height:100%;
+    border-radius:4px;
+    background:#60a5fa;
+}
+/* o nome da função embaixo do texto do botão */
+.uso-funcao{
+    display:block;
+    color:#94a3b8;
+    font-size:11px;
+    font-weight:normal;
+    font-family:monospace;
+}
+.uso-titulo-dia td{
+    background:#0f172a;
+    text-align:left;
+}
+.tabela-uso td.uso-aparelho{
+    color:#94a3b8;
+    font-size:12px;
+    white-space:normal;
+}

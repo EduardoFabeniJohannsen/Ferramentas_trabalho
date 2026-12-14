@@ -3,11 +3,12 @@
 // ======================================
 // Painel "Online agora": quem está com o sistema aberto, em qual página e se está usando, parado ou
 // em segundo plano, e embaixo o aparelho (celular/tablet/computador, marca, navegador) e a cidade
-// aproximada (o texto vem de textoAparelhoOnline, em presenca.js). Sem histórico.
+// aproximada (o texto vem de textoAparelhoOnline, em presenca.js). O nome abre o Histórico de uso
+// da pessoa (admin-uso.js).
 //
 // Painel com quem está com o sistema aberto, em qual página e se está usando
 // (presenca.js manda esses dados). Atualiza sozinho. Quem não aparece está com o
-// sistema fechado: não fica histórico de acessos.
+// sistema fechado; o que cada um fez fica no Histórico de uso (uso-registro.js).
 
 const TEXTO_ESTADO_ONLINE = {
     usando: "usando agora",
@@ -70,6 +71,7 @@ function pessoasOnline(){
 
             return {
                 id,
+                perfil: !!perfil,
                 nome: perfil ? (perfil.email || id) : "Usuário não identificado",
                 estado: ordenadas[0].estado,
                 abas: ordenadas
@@ -107,9 +109,11 @@ function desenharUsuariosOnline(){
 
         linha.className = `online-linha online-${pessoa.estado}`;
 
-        const nome = document.createElement("strong");
-
-        nome.textContent = pessoa.nome;
+        // o nome abre o Histórico de uso da pessoa (admin-uso.js)
+        const nome =
+            pessoa.perfil
+                ? botaoUsuarioUso(pessoa.id, pessoa.nome)
+                : criar("strong", "", pessoa.nome);
 
         const abas = document.createElement("span");
 

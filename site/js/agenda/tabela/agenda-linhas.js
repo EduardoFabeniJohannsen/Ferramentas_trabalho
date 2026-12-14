@@ -2,7 +2,7 @@
 // AGENDA - LINHAS
 // ======================================
 // Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
-// Zap, 🧾 faturamento, ↩️ coleta, 🏗️ transferência entre obras (da entrega ou da transferência),
+// Zap, 🧾 faturamento, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
 // ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📆 duplicar, 🔍
 // estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
 // agenda-offline-tela.js).
@@ -117,7 +117,8 @@ function criarItemAgenda(item){
     if(botaoLigado("faturamento")) botoes.appendChild(botaoFaturamento);
 
     // entrega, troca técnica, entrega/coleta, troca de contrato e transferência entre obras (da máquina que ficou no cliente):
-    // cria uma coleta a partir dela. Nos outros tipos fica um botão invisível,
+    // cria uma coleta a partir dela; a ida da manutenção terceirizada, a volta da
+    // oficina. Nos outros tipos fica um botão invisível,
     // só pra os botões da direita ficarem alinhados.
     const botaoColeta = criar("button", "btn-coleta", "↩️");
 
@@ -131,6 +132,13 @@ function criarItemAgenda(item){
             "click",
             () => copiarEntregaParaColeta(item)
         );
+
+    }else if(idaParaOficina(item)){
+
+        // agenda-manutencao.js
+        botaoColeta.title = "Criar a volta da oficina (para a W Rental)";
+
+        botaoColeta.addEventListener("click", () => criarVoltaDaOficina(item));
 
     }else{
 

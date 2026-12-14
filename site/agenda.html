@@ -577,6 +577,14 @@ MODAL (novo / editar)
                         a referência da coleta é a do contrato que termina.
                     </p>
 
+                    <!-- manutenção terceirizada: o que vale nela (agenda-manutencao.js) -->
+                    <p class="largo dica-tipo-form dica-manutencao" id="dicaManutencao" hidden>
+                        🔧 A máquina vai para uma oficina de fora consertar, ou volta dela. Não tem proposta
+                        e o frete é sempre por nossa conta. Na ida, deixe a retirada vazia (sai da W Rental)
+                        e ponha a oficina na entrega; na volta, a oficina na retirada e a entrega vazia
+                        (volta para a W Rental). O ↩️ da ida já abre a volta preenchida.
+                    </p>
+
                     <!-- carrega num dia e entrega em outro (agenda-carregamento.js):
                          a expedição vê o dia e o horário do carregamento -->
                     <div class="largo" id="blocoCarregarAntes">
@@ -635,7 +643,8 @@ MODAL (novo / editar)
                         <select id="agMotorista"></select>
                     </div>
 
-                    <div>
+                    <!-- esconde-sem-proposta: some na manutenção terceirizada (agenda-manutencao.js) -->
+                    <div class="esconde-sem-proposta">
                         <label for="agProposta">Nº da proposta</label>
                         <input type="text" id="agProposta">
                     </div>
@@ -644,7 +653,7 @@ MODAL (novo / editar)
                          desmanchar os pares de campos (agenda-carga-veiculo.js) -->
                     <p class="largo aviso-carga" id="avisoCargaVeiculo" hidden></p>
 
-                    <div>
+                    <div class="esconde-sem-proposta">
                         <label for="agPeriodo">Período</label>
                         <input
                             type="text"
@@ -655,7 +664,7 @@ MODAL (novo / editar)
                         >
                     </div>
 
-                    <div>
+                    <div class="esconde-sem-proposta">
                         <label for="agVendedor">Vendedor</label>
                         <select id="agVendedor"></select>
                     </div>
@@ -663,7 +672,7 @@ MODAL (novo / editar)
                     <!-- ficha de locação de todo agendamento: o número, ou AGUARDANDO CSC se o
                          contrato ainda não migrou. No contrato BID, ela vai na referência do Zap
                          no lugar da proposta (agenda-ficha-locacao.js) -->
-                    <div>
+                    <div class="esconde-sem-proposta">
                         <label for="agFichaLocacao">Ficha de locação</label>
                         <input
                             type="text"
@@ -674,7 +683,7 @@ MODAL (novo / editar)
                         >
                     </div>
 
-                    <div class="opcao-bid esconde-entre-unidades">
+                    <div class="opcao-bid esconde-entre-unidades esconde-sem-proposta">
                         <label class="opcao-carregar" title="No contrato BID, a ficha vai na referência do Zap no lugar da proposta">
                             <input type="checkbox" id="agContratoBid">
                             📑 Contrato BID (a ficha vai no Zap)
@@ -821,7 +830,8 @@ MODAL (novo / editar)
                         <input type="text" id="agFrete" placeholder="Ex: 450,00">
                     </div>
 
-                    <div>
+                    <!-- some na manutenção terceirizada: o frete é sempre nosso (agenda-manutencao.js) -->
+                    <div class="esconde-frete-nosso">
                         <label for="agFreteConta" id="rotuloFreteConta">Frete por conta de</label>
                         <select id="agFreteConta">
                             <option value="nossa">Nossa conta</option>
@@ -854,7 +864,7 @@ MODAL (novo / editar)
                         <textarea id="agEmailsColeta" class="ag-varias-linhas" rows="2" placeholder="a@cliente.com; b@cliente.com (Enter pula linha)"></textarea>
                     </div>
 
-                    <div class="largo esconde-entre-unidades" id="blocoEmails">
+                    <div class="largo esconde-entre-unidades esconde-sem-proposta" id="blocoEmails">
                         <label for="agEmails" id="rotuloEmails">E-mails do cliente (faturamento)</label>
                         <!-- várias linhas (CAMPOS_VARIAS_LINHAS); o 🧾 faturamento pega só os e-mails -->
                         <textarea id="agEmails" class="ag-varias-linhas" rows="2" placeholder="a@cliente.com; b@cliente.com (Enter pula linha)"></textarea>
@@ -1553,6 +1563,7 @@ DEMANDA (botão 📦 Demanda)
 <script src="js/agenda/tipos/agenda-troca-contrato.js" defer></script>
 <script src="js/agenda/tipos/agenda-troca-contrato-frete.js" defer></script>
 <script src="js/agenda/tipos/agenda-troca-contrato-zap.js" defer></script>
+<script src="js/agenda/tipos/agenda-manutencao.js" defer></script>
 <script src="js/agenda/formulario/agenda-rascunho.js" defer></script>
 <script src="js/agenda/formulario/agenda-etapas.js" defer></script>
 <script src="js/agenda/formulario/agenda-modal.js" defer></script>

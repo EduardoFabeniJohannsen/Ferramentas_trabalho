@@ -1,7 +1,7 @@
 // ======================================
 // ANÁLISE DE MOVIMENTAÇÕES - TELA
 // ======================================
-// Desenha tudo a partir das máquinas carregadas e dos filtros: o resumo (saídas, retornos, saldo, média por dia, transferências e fretes frustrados), o gráfico com os números em tabela, a tabela por modelo e a por cliente (os primeiros, com "Mostrar todos").
+// Desenha tudo a partir das máquinas carregadas e dos filtros: o resumo (saídas, retornos, saldo, média por dia, transferências, manutenções terceirizadas e fretes frustrados), o gráfico com os números em tabela, a tabela por modelo e a por cliente (os primeiros, com "Mostrar todos").
 
 // a tabela por cliente começa com estes; o resto aparece no "Mostrar todos"
 const CLIENTES_VISIVEIS_MOVIMENTOS = 15;
@@ -71,6 +71,11 @@ function desenharResumoMovimentos(lista){
             "Transferências",
             numeroBR(soma.transferidas),
             `${soma.transferencias ? `${plural(soma.transferencias, "agendamento", "agendamentos")} ` : ""}entre obras, unidades ou de contrato (fora do saldo)`
+        ),
+        cartaoResumo(
+            "Manutenções",
+            numeroBR(soma.maquinasManutencao),
+            `${soma.manutencoes ? `${plural(soma.manutencoes, "agendamento", "agendamentos")} ` : ""}para a oficina de fora ou de volta (fora do saldo)`
         ),
         cartaoResumo(
             "Fretes frustrados",

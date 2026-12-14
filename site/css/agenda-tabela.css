@@ -247,6 +247,9 @@ tr.ag-item select.tag-select option{
 .tag[data-tipo="Frete frustrado"]{
     background:#b91c1c;
 }
+.tag[data-tipo="Manutenção terceirizada"]{
+    background:#57534e;
+}
 
 /* ===== Transferência entre unidades (agenda-unidades.js) =====
    O modal ganha a classe form-entre-unidades: aparecem as caixas de saída e
@@ -266,6 +269,13 @@ tr.ag-item select.tag-select option{
     color:#94a3b8;
     white-space:pre-line;
 }
+/* ===== Sem proposta e frete nosso (manutenção terceirizada: agenda-manutencao.js) =====
+   O modal ganha form-sem-proposta (somem proposta, período, vendedor, ficha, BID
+   e os e-mails do faturamento) e form-frete-nosso (some o "por conta de") */
+.form-sem-proposta .esconde-sem-proposta,
+.form-frete-nosso .esconde-frete-nosso{
+    display:none;
+}
 /* o que é de cada contrato na troca de contrato (agenda-troca-contrato.js) */
 .dica-tipo-form{
     margin:0 0 8px;
@@ -275,6 +285,11 @@ tr.ag-item select.tag-select option{
     background:rgba(190, 24, 93, .12);
     font-size:12px;
     color:#cbd5e1;
+}
+/* a da manutenção terceirizada, na cor da etiqueta dela */
+.dica-tipo-form.dica-manutencao{
+    border-left-color:#78716c;
+    background:rgba(120, 113, 108, .16);
 }
 /* transportadora "A definir": discreto, só o texto (sem etiqueta colorida) */
 .tag.sem-transp{

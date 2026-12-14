@@ -4,15 +4,15 @@
 // Busca os agendamentos com data no período (buscarAgendamentosDoPeriodo, em analise-comum.js) e
 // transforma cada um nas máquinas que ele movimenta: uma linha por modelo, com a quantidade ("2x
 // WTE12" conta 2) e o sentido. Entrega sai, coleta volta, troca técnica e entrega/coleta saem uma e
-// volta a outra; transferências e frete frustrado ficam à parte. Cancelado não entra. Abre para o
-// admin e para quem tem o acesso "analise-movimentacoes" (página Admin).
+// volta a outra; transferências, manutenção terceirizada e frete frustrado ficam à parte. Cancelado
+// não entra. Abre para o admin e para quem tem o acesso "analise-movimentacoes" (página Admin).
 
 const COLUNAS_ANALISE_MOVIMENTOS =
     "id, data, tipo, status, plataforma, plataforma_recolha, cliente";
 
 // o que cada tipo movimenta (MOVIMENTOS_DO_TIPO: [coluna da máquina, sentido])
-// vem do cadastro dos tipos (agendamento-comum.js). "transferencia" e
-// "frustrado" não mudam o que está nos clientes: aparecem só no resumo
+// vem do cadastro dos tipos (agendamento-comum.js). "transferencia",
+// "manutencao" e "frustrado" não mudam o que está nos clientes: aparecem só no resumo
 
 // agendamento sem nada na coluna da máquina: conta 1, sem modelo
 const SEM_MAQUINA_MOVIMENTOS = "Sem máquina informada";

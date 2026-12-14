@@ -2,8 +2,9 @@
 // AGENDA - MODAL (abrir/fechar/descartar)
 // ======================================
 // Abrir e fechar o formulário, descartar rascunho, excluir pelo modal. Card por nossa conta e no
-// dividido; e-mails do cliente sempre aparecem (faturamento), mas só vão no agendamento por conta
-// do cliente ou dividido. "Frete por conta de: Cliente e nossa conta" mostra a parte por nossa
+// dividido (e na manutenção terceirizada, que tem o frete sempre nosso); e-mails do cliente
+// aparecem (faturamento; menos na manutenção, sem proposta), mas só vão no agendamento por conta do
+// cliente ou dividido. "Frete por conta de: Cliente e nossa conta" mostra a parte por nossa
 // conta (coluna `frete_nossa`) e quanto fica para o cliente.
 
 // valoresIniciais = formulário novo já preenchido (ex: coleta copiada de uma
@@ -157,8 +158,10 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
 // Troca de contrato: o Card também se pagamos a coleta (agenda-troca-contrato-frete.js)
 function atualizarCamposConta(){
 
+    // frete sempre nosso (manutenção terceirizada): o "por conta de" some e vale
+    // Nossa conta (agenda-manutencao.js)
     const conta =
-        $("agFreteConta").value;
+        freteNossoNoFormulario() ? "nossa" : $("agFreteConta").value;
 
     $("blocoCard").style.display =
         conta === "cliente" && !coletaPorNossaContaNoFormulario() ? "none" : "";

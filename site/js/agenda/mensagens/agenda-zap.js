@@ -109,8 +109,9 @@ function referenciaZap(item){
             .filter(Boolean)
             .join("_");
 
-    // entre unidades não tem proposta: só "W RENTAL JOINVILLE_WAE18"
-    if(item.tipo === TIPO_TRANSFERENCIA_UNIDADES && !numero) return nome;
+    // entre unidades e manutenção terceirizada (TIPOS_SEM_PROPOSTA) não têm
+    // proposta: só "W RENTAL JOINVILLE_WAE18" ou "OFICINA ZETA_WTE12"
+    if(!numero && (item.tipo === TIPO_TRANSFERENCIA_UNIDADES || TIPOS_SEM_PROPOSTA.includes(item.tipo))) return nome;
 
     return `${nome} - ${rotulo}: ${numero}`.trimEnd();
 }

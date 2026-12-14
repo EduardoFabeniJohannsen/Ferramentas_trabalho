@@ -47,12 +47,15 @@ function somarMovimentos(lista){
         trocas: agendamentosDoTipo(lista, TIPO_TROCA_TECNICA),
         entregasColetas: agendamentosDoTipo(lista, TIPO_ENTREGA_COLETA),
         transferencias: agendamentosDoTipo(lista, TIPO_TRANSFERENCIA_OBRAS, TIPO_TRANSFERENCIA_UNIDADES, TIPO_TROCA_CONTRATO),
+        // para a oficina de fora ou de volta dela: as máquinas e os agendamentos
+        maquinasManutencao: maquinasNoSentido(lista, "manutencao"),
+        manutencoes: agendamentosDoTipo(lista, TIPO_MANUTENCAO_TERCEIRIZADA),
         frustrados: agendamentosDoTipo(lista, TIPO_FRETE_FRUSTRADO)
     };
 }
 
 
-// só o que saiu ou voltou (transferência e frete frustrado não entram)
+// só o que saiu ou voltou (transferência, manutenção e frete frustrado não entram)
 function saidasERetornos(lista){
 
     return lista.filter(movimento => movimento.sentido === "saida" || movimento.sentido === "retorno");

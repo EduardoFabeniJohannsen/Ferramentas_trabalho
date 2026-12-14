@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: A JANELA
 // ======================================
-// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com o número que o 🗂️ Administrativo marcou). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
@@ -28,7 +28,8 @@ function abrirConfirmacaoAgenda(item, tipo){
 
     $("confirmacaoContato").value = "";
 
-    $("confirmacaoNf").value = "";
+    // o número que o administrativo informou ao marcar a NF (🗂️ Administrativo)
+    $("confirmacaoNf").value = tipoConfirmacao === "entrega" ? (item.tarefasAdm?.nf?.numero || "") : "";
 
     // a NF de remessa é só da entrega
     $("blocoConfirmacaoNf").style.display = tipoConfirmacao === "entrega" ? "" : "none";

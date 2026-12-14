@@ -1,0 +1,184 @@
+/* Agenda: o 🗂️ Administrativo (o que o administrativo já fez em cada entrega: NF de
+   remessa, checklist e confirmação). Por dia, com a cor do dia na borda; cada tarefa
+   é um botão: tracejado = falta, verde = feita, amarelo = o checklist esperando o
+   contrato migrar. */
+
+.modal-agenda.modal-administrativo{
+    max-width:920px;
+}
+
+/* ===== Pendentes / Todas e a pesquisa ===== */
+.adm-filtros{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px 10px;
+    align-items:center;
+}
+.adm-modos{
+    display:flex;
+    gap:4px;
+}
+.adm-modos button{
+    margin:0;
+    padding:7px 12px;
+    font-size:13px;
+}
+.adm-modos button.ativo{
+    background:#2563eb;
+}
+.adm-filtros input{
+    flex:1;
+    min-width:200px;
+    width:auto;
+    margin:0;
+    padding:7px 10px;
+    font-size:14px;
+}
+#avisosAdm .aviso-demanda{
+    margin:6px 0 0;
+}
+
+/* ===== Dias ===== */
+.adm-lista{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    margin-top:12px;
+}
+.adm-dia{
+    padding-left:10px;
+    border-left:4px solid var(--cor-dia, #334155);
+}
+.adm-dia-topo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px 10px;
+    margin-bottom:6px;
+}
+.adm-dia-topo h4{
+    margin:0;
+    font-size:15px;
+}
+.adm-dia-topo h4::first-letter{
+    text-transform:uppercase;
+}
+.adm-dia-conta{
+    font-size:12px;
+    color:#94a3b8;
+}
+.adm-dia-topo button.adm-dia-tudo{
+    margin:0 0 0 auto;
+    padding:4px 10px;
+    font-size:12px;
+}
+
+/* ===== Entregas ===== */
+.adm-item{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px 12px;
+    padding:8px 10px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:rgba(15,23,42,.35);
+}
+.adm-item + .adm-item{
+    margin-top:6px;
+}
+.adm-info{
+    flex:1;
+    min-width:220px;
+}
+.adm-titulo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px 8px;
+}
+.adm-detalhes{
+    margin-top:3px;
+    font-size:12px;
+    color:#94a3b8;
+}
+
+/* ===== Tarefas ===== */
+.adm-tarefas{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+.adm-tarefas button{
+    margin:0;
+    color:#e2e8f0;
+    cursor:pointer;
+    white-space:nowrap;
+}
+.adm-tarefa{
+    padding:6px 11px;
+    border:1px solid #64748b;
+    border-radius:999px;
+    font-size:13px;
+}
+.adm-tarefa.adm-pendente{
+    border-style:dashed;
+    background:transparent;
+}
+.adm-tarefa.adm-pendente:hover{
+    background:#334155;
+}
+.adm-tarefa.adm-feita{
+    border-color:#22c55e;
+    background:#15803d;
+    color:#fff;
+}
+.adm-tarefa.adm-feita:hover{
+    background:#166534;
+}
+.adm-tarefa.adm-aguardando{
+    border-color:#facc15;
+    background:#a16207;
+    color:#fff;
+}
+.adm-tarefa.adm-aguardando:hover{
+    background:#854d0e;
+}
+.adm-email{
+    padding:4px 9px;
+    border:1px solid #475569;
+    border-radius:8px;
+    background:transparent;
+    font-size:15px;
+}
+.adm-email:hover{
+    background:#334155;
+}
+.adm-tarefas button:disabled{
+    opacity:.55;
+    cursor:progress;
+}
+
+/* ===== Fundo claro ===== */
+body.tema-claro .adm-item{
+    border-color:var(--claro-linha);
+    background:var(--claro-campo);
+}
+body.tema-claro .adm-detalhes,
+body.tema-claro .adm-dia-conta{
+    color:#475569;
+}
+body.tema-claro .adm-tarefa.adm-pendente,
+body.tema-claro .adm-email{
+    border-color:#64748b;
+    color:#0f172a;
+}
+body.tema-claro .adm-tarefa.adm-pendente:hover,
+body.tema-claro .adm-email:hover{
+    background:var(--claro-botao);
+}
+body.tema-claro #avisosAdm .aviso-demanda{
+    color:#a14a09;
+}

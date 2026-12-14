@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - HISTÓRICO: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para o 📜 Histórico (agenda-historico.js): o nome de cada ação (criou, editou, mandou para a lixeira, restaurou, apagou de vez), o nome de cada campo do banco ("plataforma" -> "Máquina"), o valor como a pessoa lê (data, frete em R$, sim/não, contratos), o que mudou numa edição ("Status: Confirmado → Concluído"), os campos do agendamento criado ou apagado e o título do dia ("Hoje · 02/12/2026"). Carregar depois de agendamento-comum.js.
+// Só textos, sem tela, para o 📜 Histórico (agenda-historico.js): o nome de cada ação (criou, editou, mandou para a lixeira, restaurou, apagou de vez), o nome de cada campo do banco ("plataforma" -> "Máquina"), o valor como a pessoa lê (data, frete em R$, sim/não, contratos, as tarefas feitas do 🗂️ Administrativo), o que mudou numa edição ("Status: Confirmado → Concluído"), os campos do agendamento criado ou apagado e o título do dia ("Hoje · 02/12/2026"). Carregar depois de agendamento-comum.js.
 
 
 const ACOES_HISTORICO = {
@@ -56,6 +56,7 @@ const CAMPOS_HISTORICO = {
     pedido_compra: "Pedido de compra",
     pedido_numero: "Nº do pedido",
     pedido_pdf_nome: "PDF do pedido",
+    tarefas_adm: "Administrativo",
     excluido_em: "Excluído em",
     excluido_por: "Excluído por"
 };
@@ -72,9 +73,12 @@ function nomeCampoHistorico(coluna){
 }
 
 
+// lista vazia e {} (o 🗂️ Administrativo sem nada feito) também
 function vazioHistorico(valor){
 
-    return valor === null || valor === undefined || valor === "" || (Array.isArray(valor) && !valor.length);
+    if(valor && typeof valor === "object") return !Object.keys(valor).length;
+
+    return valor === null || valor === undefined || valor === "";
 }
 
 
@@ -110,6 +114,9 @@ function valorHistorico(coluna, valor){
             ].filter(Boolean).join(" · "))
             .join("; ");
     }
+
+    // "🧾 NF de remessa (nº 4521), 📝 Checklist" (agenda-administrativo-dados.js)
+    if(coluna === "tarefas_adm") return textoTarefasAdm(valor);
 
     if(Array.isArray(valor)) return valor.map(parte => typeof parte === "object" ? JSON.stringify(parte) : String(parte)).join(", ");
 

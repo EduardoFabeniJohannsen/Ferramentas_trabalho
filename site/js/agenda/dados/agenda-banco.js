@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - SUPABASE (agendamentos)
 // ======================================
-// Leitura dos agendamentos (só os fora da lixeira; inclui as colunas de faturamento em
-// CAMPOS_BANCO; sem internet, a cópia do aparelho e, por cima, o que está na fila:
+// Leitura dos agendamentos (só os fora da lixeira; inclui as colunas de faturamento e a do
+// 🗂️ Administrativo em CAMPOS_BANCO; sem internet, a cópia do aparelho e, por cima, o que está na fila:
 // agenda-offline-*.js), mensagem de erro ao salvar, apagar de vez e recarga geral (agendamentos,
 // motoristas, transportadoras). Gravar (inserir e atualizar) fica em agenda-banco-gravar.js.
 
@@ -78,7 +78,10 @@ const CAMPOS_BANCO = {
     pedidoCompra: "pedido_compra",
     pedidoNumero: "pedido_numero",
     pedidoPdfCaminho: "pedido_pdf_caminho",
-    pedidoPdfNome: "pedido_pdf_nome"
+    pedidoPdfNome: "pedido_pdf_nome",
+    // o que o administrativo já fez na entrega (🗂️ Administrativo: agenda-administrativo*.js).
+    // Só o painel grava (o formulário não manda)
+    tarefasAdm: "tarefas_adm"
 };
 
 
@@ -135,6 +138,14 @@ function doBanco(linha){
     // sem a coluna (SQL ainda não aplicado) ou vazia: nenhum
     item.outrosContratos = listaOutrosContratos(linha.outros_contratos);
 
+    // { nf, checklist, confirmacao }: só as feitas. Sem a coluna (SQL ainda não
+    // aplicado) o agendamento fica sem ela, e o 🗂️ Administrativo avisa
+    const tarefas = linha.tarefas_adm;
+
+    if(!("tarefas_adm" in linha)) delete item.tarefasAdm;
+
+    else item.tarefasAdm = tarefas && typeof tarefas === "object" && !Array.isArray(tarefas) ? tarefas : {};
+
     return item;
 }
 
@@ -175,6 +186,11 @@ function paraBanco(dados){
         }else if(campo === "pedidoCompra" || campo === "contratoBid"){
 
             linha[coluna] = valor === true;
+
+        }else if(campo === "tarefasAdm"){
+
+            // o agendamento sem a coluna (SQL não aplicado) não inventa uma vazia
+            if(valor && typeof valor === "object") linha[coluna] = valor;
 
         }else{
 

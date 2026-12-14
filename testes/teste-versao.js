@@ -309,13 +309,19 @@ servidor.listen(0, "127.0.0.1", async () => {
     }
     confere("login não carrega o script (não tem helpers)", !fs.readFileSync(path.join(raiz, "login.html"), "utf8").includes("atualizacao-sistema"));
 
-    // ---------- verificação de verdade pelo relógio: 2 minutos ----------
+    // ---------- verificação pelo relógio: a cada 2 minutos ----------
+    // o relógio da página é o do teste: os 2 minutos passam na hora (antes, esperava de verdade)
     const ctx4 = await navegador.newContext();
+    await ctx4.clock.install();
     publicar("10.0.0");
     const r = await novaAba(ctx4, "WEG.html");
+    await r.clock.pauseAt(Date.now() + 1000);
     publicar("10.0.1");
-    const fim = await esperarVersao(r, "10.0.1", 130000);
-    confere("sem tocar em nada, atualiza em até 2 minutos", fim);
+    await r.clock.runFor(110000);
+    await r.waitForTimeout(500);
+    confere("antes dos 2 minutos não confere de novo", (await versaoDa(r)) === "10.0.0" && r.__recargas === 1, [await versaoDa(r), r.__recargas]);
+    await r.clock.runFor(15000);
+    confere("sem tocar em nada, atualiza em até 2 minutos", await esperarVersao(r, "10.0.1"), await versaoDa(r));
     await r.close();
 
     await navegador.close();

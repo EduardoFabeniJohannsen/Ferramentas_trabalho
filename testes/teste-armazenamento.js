@@ -127,6 +127,7 @@ const confere = (nome, ok, extra) => {
     await bloqueado.close();
 
     // ---------- valor salvo corrompido ----------
+    // um valor de cada vez: abrir várias páginas juntas não adianta (o processador é o limite)
     for(const valor of CORROMPIDOS){
 
         const contexto = await novoContexto(({ chaves, valor }) => {

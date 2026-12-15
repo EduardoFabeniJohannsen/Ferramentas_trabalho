@@ -77,7 +77,8 @@ const AGENDAMENTOS = [
     ag(9, "2026-09-15", "Entrega", "Concluído", "WTE12", "Alfa"),
     // coleta sem máquina nem cliente: conta 1, "sem máquina informada"
     ag(10, "2026-10-09", "Coleta", "Concluído", "", ""),
-    ag(11, "2026-10-10", "Coleta", "Concluído", "WTE12045 + WTE12050", "Construtora Alfa"),
+    // o mesmo cliente com LTDA e espaço sobrando
+    ag(11, "2026-10-10", "Coleta", "Concluído", "WTE12045 + WTE12050", " CONSTRUTORA  ALFA LTDA."),
     ag(12, "2026-10-12", "Entrega", "Confirmado", "WAE15", "Beta Obras")
 ];
 
@@ -184,7 +185,7 @@ let navegador = null;
     confere("por modelo: mais movimento primeiro, sem máquina por último (transferência não entra)", JSON.stringify(linhas) === JSON.stringify([["WTE12", "4", "3", "+1"], ["WAE15", "2", "1", "+1"], ["Sem máquina informada", "0", "1", "−1"]]), linhas);
 
     linhas = await tabela(pagina, "corpoClientesMovimentos");
-    confere("por cliente: o mesmo cliente em minúsculas fica junto; sem cliente por último", JSON.stringify(linhas) === JSON.stringify([["Construtora Alfa", "5", "3", "+2"], ["Beta Obras", "1", "1", "0"], ["(Sem cliente)", "0", "1", "−1"]]), linhas);
+    confere("por cliente: o mesmo cliente em minúsculas ou com LTDA fica junto; sem cliente por último", JSON.stringify(linhas) === JSON.stringify([["Construtora Alfa", "5", "3", "+2"], ["Beta Obras", "1", "1", "0"], ["(Sem cliente)", "0", "1", "−1"]]), linhas);
     confere("poucos clientes: sem o botão Mostrar todos", await pagina.$eval("#btnTodosClientes", botao => botao.hidden && botao.offsetParent === null));
 
     confere("modelos na caixa: os que saíram ou voltaram, sem máquina por último", JSON.stringify(await pagina.$$eval("#movimentosModelo option", opcoes => opcoes.map(opcao => opcao.value))) === JSON.stringify(["", "WAE15", "WTE12", "Sem máquina informada"]), await pagina.$$eval("#movimentosModelo option", opcoes => opcoes.map(opcao => opcao.value)));

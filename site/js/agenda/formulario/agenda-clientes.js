@@ -3,8 +3,10 @@
 // ======================================
 // Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos anteriores (inclusive
 // os de antes dos 30 dias, buscados uma vez; sem internet, os da cópia do aparelho:
-// agenda-offline-dados.js). Escolhido um cliente, puxa os e-mails, o pagamento (em entrega) e, com
-// um local só, o local (na transferência entre obras, no local de coleta). Busca a coluna
+// agenda-offline-dados.js). O mesmo cliente escrito com ou sem LTDA, ME, S/A, acento ou espaço é um
+// só (chaveEmpresa), com o nome do jeito mais usado. Escolhido um cliente, puxa os e-mails, o
+// pagamento (em entrega) e, com um local só, o local (na transferência entre obras, no local de
+// coleta). Busca a coluna
 // contato_origem junto; sem ela no banco (SQL não aplicado), busca sem. Os locais e os botões ficam
 // em agenda-clientes-locais.js; o frete sugerido pelo local, em agenda-frete-local.js (por isso o
 // histórico traz também o status, o frete e a transportadora).
@@ -165,21 +167,31 @@ function agendamentosComCliente(){
 }
 
 
-// { chave: { nome, itens (mais recente primeiro) } }
+// { chave: { nome, itens (mais recente primeiro) } }. O mesmo cliente escrito
+// com ou sem LTDA, ME, S/A, acento ou espaço fica junto (chaveEmpresa, em
+// agendamento-comum.js), com o nome do jeito mais usado (empate: o mais recente)
 function clientesConhecidos(){
 
     const clientes = new Map();
 
     agendamentosComCliente().forEach(item => {
 
-        const chave = chaveCliente(item.cliente);
+        const chave = chaveEmpresa(item.cliente);
 
-        if(!clientes.has(chave)){
+        if(!clientes.has(chave)) clientes.set(chave, { nome: "", itens: [], jeitos: new Map() });
 
-            clientes.set(chave, { nome: item.cliente.trim().replace(/\s+/g, " "), itens: [] });
-        }
+        const cliente = clientes.get(chave);
 
-        clientes.get(chave).itens.push(item);
+        const jeito = item.cliente.trim().replace(/\s+/g, " ");
+
+        cliente.itens.push(item);
+
+        cliente.jeitos.set(jeito, (cliente.jeitos.get(jeito) || 0) + 1);
+    });
+
+    clientes.forEach(cliente => {
+
+        cliente.nome = [...cliente.jeitos].reduce((melhor, jeito) => jeito[1] > melhor[1] ? jeito : melhor)[0];
     });
 
     return clientes;
@@ -188,7 +200,7 @@ function clientesConhecidos(){
 
 function clienteDoFormulario(){
 
-    return clientesAgenda.get(chaveCliente($("agCliente").value)) || null;
+    return clientesAgenda.get(chaveEmpresa($("agCliente").value)) || null;
 }
 
 
@@ -291,9 +303,9 @@ function aplicarCliente(){
 
     const cliente = clienteDoFormulario();
 
-    if(!cliente || chaveCliente(cliente.nome) === clientePreenchido) return;
+    if(!cliente || chaveEmpresa(cliente.nome) === clientePreenchido) return;
 
-    clientePreenchido = chaveCliente(cliente.nome);
+    clientePreenchido = chaveEmpresa(cliente.nome);
 
     $("agCliente").value = cliente.nome;
 
@@ -364,7 +376,7 @@ function escolheuDaLista(evento){
 // abrindo o formulário: o cliente que já veio preenchido não puxa nada
 function prepararSugestoesClientes(){
 
-    clientePreenchido = chaveCliente($("agCliente").value);
+    clientePreenchido = chaveEmpresa($("agCliente").value);
 
     preenchidosAuto = {};
 

@@ -64,7 +64,8 @@ function anteriorNoContrato(item){
 
     const maquinas = patrimoniosDoAgendamento(item);
 
-    const cliente = chaveCliente(item.cliente);
+    // o mesmo cliente com ou sem LTDA (chaveEmpresa, em agendamento-comum.js)
+    const cliente = chaveEmpresa(item.cliente);
 
     if(!maquinas.length || !cliente) return null;
 
@@ -73,7 +74,7 @@ function anteriorNoContrato(item){
             outro.id !== item.id &&
             outro.status !== "Cancelado" &&
             TIPOS_COM_CONTRATO.includes(outro.tipo) &&
-            chaveCliente(outro.cliente) === cliente &&
+            chaveEmpresa(outro.cliente) === cliente &&
             vemAntesNoContrato(outro, item) &&
             patrimoniosDoAgendamento(outro).some(maquina => maquinas.includes(maquina)))
         .reduce((ultimo, outro) => !ultimo || vemAntesNoContrato(ultimo, outro) ? outro : ultimo, null);

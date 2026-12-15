@@ -23,7 +23,7 @@
 let TRANSPORTADORAS = [];
 
 // quem vendeu (campo Vendedor do formulário)
-const VENDEDORES = ["Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie"];
+const VENDEDORES = ["Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie", "Vinicius"];
 
 // horário e status que já vêm preenchidos num agendamento novo
 const HORARIO_PADRAO = "08:00";

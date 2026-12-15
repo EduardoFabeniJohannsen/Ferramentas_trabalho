@@ -90,15 +90,15 @@ function porModeloMovimentos(lista){
 }
 
 
-// o mesmo cliente escrito com maiúsculas ou acento diferente fica junto (com
-// o nome do primeiro que apareceu)
+// o mesmo cliente escrito com maiúsculas, acento, espaço ou LTDA/ME/S/A diferente
+// fica junto (chaveEmpresa, em agendamento-comum.js), com o nome do primeiro que apareceu
 function porClienteMovimentos(lista){
 
     const nomes = new Map();
 
     const chave = (movimento) => {
 
-        const simples = semAcento(movimento.cliente).toLowerCase().replace(/\s+/g, " ");
+        const simples = chaveEmpresa(movimento.cliente);
 
         if(!nomes.has(simples)) nomes.set(simples, movimento.cliente);
 

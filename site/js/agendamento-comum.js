@@ -4,7 +4,8 @@
 // O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: o
 // cadastro dos tipos (TIPOS_INFO: o que vale para cada tipo, e as listas TIPOS_* de cada assunto
 // saem dele), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de cada dia da
-// semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), a cidade do endereço e
+// semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), o mesmo cliente escrito
+// de outro jeito (chaveEmpresa: com ou sem LTDA, ME, S/A, acento e espaço), a cidade do endereço e
 // as máquinas da plataforma (vários equipamentos e o modelo de cada um). Tipo novo começa pelo
 // cadastro daqui. Carregar antes de agenda-config.js.
 //
@@ -267,6 +268,40 @@ function corDoDia(iso){
     return CORES_DIAS[
         new Date(iso + "T00:00:00").getDay()
     ];
+}
+
+
+// ======================================
+// O MESMO CLIENTE ESCRITO DE OUTRO JEITO
+// ======================================
+
+// o tipo de empresa no fim do nome não muda quem é o cliente ("S/A" e "S.A."
+// viram "S A": chaveEmpresa trata as duas letras juntas)
+const SUFIXOS_EMPRESA = ["LTDA", "LTD", "ME", "MEI", "EPP", "EIRELI", "SA", "SLU"];
+
+
+// "ELETRICA NSC LTDA", " Elétrica NSC " e "ELETRICA NSC - ME" -> "ELETRICA NSC": sem
+// acento, em maiúsculas, sem pontuação, sem espaço sobrando e sem o tipo de empresa
+// no fim. Os locais, os e-mails e o pagamento do cliente na agenda e a Análise de
+// movimentações juntam por ela
+function chaveEmpresa(nome){
+
+    const palavras =
+        semAcento(nome).toUpperCase().replace(/[^A-Z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+
+    // sobra pelo menos uma palavra ("LTDA" sozinho continua "LTDA")
+    while(palavras.length > 1){
+
+        const [penultima, ultima] = palavras.slice(-2);
+
+        if(SUFIXOS_EMPRESA.includes(ultima)) palavras.pop();
+
+        else if(penultima === "S" && ultima === "A" && palavras.length > 2) palavras.splice(-2);
+
+        else break;
+    }
+
+    return palavras.join(" ");
 }
 
 

@@ -31,7 +31,14 @@ const antigas = [
       contato: "Pedro 47 8888", emails: "velho@alfa.com" },
     { ...base, id: 11, data: "2025-12-01", tipo: "Entrega", plataforma: "WAE18R003", cliente: "Mercado Beta",
       destino_nome: "Loja", destino_endereco: "Av D, 9, Blumenau/SC", contato: "Ana", emails: "beta@x.com",
-      forma_pagamento: "Depósito", prazos_pagamento: ["30"] }
+      forma_pagamento: "Depósito", prazos_pagamento: ["30"] },
+    // o mesmo cliente com e sem LTDA e com espaço sobrando: um só, com o nome do jeito mais usado
+    { ...base, id: 12, data: "2025-11-20", tipo: "Entrega", plataforma: "WAE18R004", cliente: " ELETRICA NSC ",
+      destino_nome: "Galpão", destino_endereco: "Rua E, 10, Joinville/SC", contato: "Rui", emails: "nsc@x.com" },
+    { ...base, id: 13, data: "2025-11-10", tipo: "Coleta", plataforma: "WAE18R005", cliente: "ELETRICA NSC LTDA",
+      origem_nome: "Obra Sul", origem_endereco: "Rua F, 20, Gaspar/SC", contato: "Leo" },
+    { ...base, id: 14, data: "2025-11-01", tipo: "Entrega", plataforma: "WAE18R006", cliente: "ELETRICA NSC LTDA",
+      destino_nome: "Obra Sul", destino_endereco: "Rua F, 20, Gaspar/SC", contato: "Leo" }
 ];
 
 // guarda o que é gravado (insert/update) em window.__gravados
@@ -143,8 +150,11 @@ const confere = (nome, ok, extra) => {
     // ---------- sugestões ----------
     await novo();
     const clientes = await opcoes("listaClientesAgenda");
-    confere("sugere os clientes da agenda e os antigos, um de cada (maiúsculas juntas)", JSON.stringify(clientes.map(c => c[0])) === JSON.stringify(["Construtora Alfa Ltda", "Gama Transferências", "Mercado Beta"]), clientes);
-    confere("cada cliente mostra o local (nome e cidade) ou quantos locais tem", clientes[0][1] === "2 locais · último: Obra Centro · Brusque/SC" && clientes[2][1] === "Loja · Blumenau/SC", clientes);
+    confere("sugere os clientes da agenda e os antigos, um de cada (maiúsculas juntas)", JSON.stringify(clientes.map(c => c[0])) === JSON.stringify(["Construtora Alfa Ltda", "ELETRICA NSC LTDA", "Gama Transferências", "Mercado Beta"]), clientes);
+    confere("cada cliente mostra o local (nome e cidade) ou quantos locais tem", clientes[0][1] === "2 locais · último: Obra Centro · Brusque/SC" && clientes[3][1] === "Loja · Blumenau/SC", clientes);
+    confere("com e sem LTDA e espaço sobrando: um cliente só, com o nome mais usado e os locais de todos", clientes[1][1] === "2 locais · último: Galpão · Joinville/SC", clientes[1]);
+    const chaves = await pagina.evaluate(() => ["ELETRICA NSC LTDA", " Elétrica  NSC ", "ELETRICA NSC - ME", "Eletrica NSC Ltda.", "NSC S/A", "NSC S.A.", "LTDA", "Casa e Cia"].map(chaveEmpresa));
+    confere("chaveEmpresa: sem acento, pontuação, espaço sobrando e o tipo de empresa no fim", JSON.stringify(chaves) === JSON.stringify(["ELETRICA NSC", "ELETRICA NSC", "ELETRICA NSC", "ELETRICA NSC", "NSC", "NSC", "LTDA", "CASA E CIA"]), chaves);
 
     const botoesLocais = () => pagina.$$eval("#chipsLocaisCliente .chip-local", l => l.map(b => [b.innerText.replace(/\s*\n\s*/g, " | "), b.classList.contains("ativo")]));
 
@@ -193,6 +203,13 @@ const confere = (nome, ok, extra) => {
     confere("trocar de cliente: o que veio sozinho do outro sai", (await valor("agDestinoEndereco")) === "" && (await valor("agContato")) === "");
     confere("trocar de cliente: o que foi digitado fica", (await valor("agDestinoNome")) === "Loja Nova" && (await valor("agEmails")) === "meu@x.com");
     confere("trocar de cliente: pagamento que veio sozinho é trocado", (await pagina.inputValue("#agFormaPagamento")) === "Boleto");
+
+    // ---------- o mesmo cliente digitado sem o LTDA ----------
+    await novo();
+    await pagina.fill("#agCliente", "Elétrica NSC");
+    await pagina.press("#agCliente", "Tab");
+    confere("sem LTDA: acha o cliente e fica o nome mais usado", (await valor("agCliente")) === "ELETRICA NSC LTDA", await valor("agCliente"));
+    confere("sem LTDA: os locais de todos os jeitos de escrever, e os e-mails", JSON.stringify((await botoesLocais()).map(b => b[0])) === JSON.stringify(["Galpão | Joinville/SC", "Obra Sul | Gaspar/SC"]) && (await valor("agEmails")) === "nsc@x.com", await botoesLocais());
 
     // ---------- coleta: local do cliente é a retirada ----------
     await novo("Coleta");

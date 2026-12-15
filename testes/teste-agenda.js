@@ -794,7 +794,7 @@ const confere = (nome, ok, extra) => {
     });
     await pagina.waitForSelector(".modal-overlay.aberto");
     const opcoesVendedor = await pagina.$$eval("#agVendedor option", l => l.map(o => o.value || o.textContent));
-    confere("vendedor: a caixa traz os 5 vendedores", JSON.stringify(opcoesVendedor) === JSON.stringify(["Escolha o vendedor", "Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie"]), opcoesVendedor);
+    confere("vendedor: a caixa traz os 6 vendedores", JSON.stringify(opcoesVendedor) === JSON.stringify(["Escolha o vendedor", "Eduardo", "Maria Luiza", "Fernanda", "Abdan", "Julie", "Vinicius"]), opcoesVendedor);
     confere("vendedor: novo começa sem vendedor", (await pagina.inputValue("#agVendedor")) === "");
     await pagina.locator(".ag-plataforma-item").first().fill("WTE10010");
     await pagina.selectOption("#agTipo", "Coleta");

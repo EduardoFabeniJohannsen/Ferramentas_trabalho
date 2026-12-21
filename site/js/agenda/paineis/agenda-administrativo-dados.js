@@ -1,24 +1,57 @@
 // ======================================
 // AGENDA - ADMINISTRATIVO: AS CONTAS
 // ======================================
-// Só contas, sem tela, para o 🗂️ Administrativo (agenda-administrativo.js): as tarefas do administrativo em cada entrega (🧾 NF de remessa, 📝 checklist e 📦 confirmação de entrega), quais agendamentos entram (os tipos com o 📦 Confirmação de entrega do ✉️, com data e sem os cancelados), o estado de cada tarefa (o checklist espera enquanto o contrato não migrou: ficha AGUARDANDO CSC), os pendentes até o próximo dia útil, a pesquisa, os dias, o resumo do que falta e o texto do 📜 Histórico.
+// Só contas, sem tela, para o 🗂️ Administrativo (agenda-administrativo.js): as tarefas do administrativo em cada entrega (🧾 NF de remessa, 📝 checklist e 📦 confirmação de entrega) e em cada coleta (só a 📸 confirmação de coleta), quais agendamentos entram (os tipos que têm alguma tarefa, do cadastro, com data e sem os cancelados), o estado de cada tarefa (o checklist espera enquanto o contrato não migrou: ficha AGUARDANDO CSC), os pendentes até o próximo dia útil, a pesquisa, os dias, o resumo do que falta e o texto do 📜 Histórico.
 //
 // Coluna tarefas_adm (jsonb, SQL fora do repositório), só com as feitas:
-// { nf: { em, por, numero }, checklist: { em, por }, confirmacao: { em, por } }
+// { nf: { em, por, numero }, checklist: { em, por }, confirmacao: { em, por },
+//   confirmacaoColeta: { em, por } }
 // (em = quando marcou, por = o e-mail do login, numero = o da NF, opcional).
 // Carregar depois de agenda-ficha-locacao.js e agenda-demanda-calculo.js (isoDoDia).
 
-// a ordem é a dos botões de cada entrega
+// a ordem é a dos botões de cada agendamento. tipos: os que têm a tarefa (do
+// cadastro, agendamento-comum.js: confirmaEntrega e admColeta)
 const TAREFAS_ADM = [
-    { id: "nf", icone: "🧾", rotulo: "NF de remessa", botao: "NF de remessa" },
-    { id: "checklist", icone: "📝", rotulo: "Checklist", botao: "Checklist" },
-    { id: "confirmacao", icone: "📦", rotulo: "Confirmação de entrega", botao: "Confirmação" }
+    { id: "nf", icone: "🧾", rotulo: "NF de remessa", botao: "NF de remessa", tipos: TIPOS_CONFIRMAM_ENTREGA },
+    { id: "checklist", icone: "📝", rotulo: "Checklist", botao: "Checklist", tipos: TIPOS_CONFIRMAM_ENTREGA },
+    { id: "confirmacao", icone: "📦", rotulo: "Confirmação de entrega", botao: "Confirmação", tipos: TIPOS_CONFIRMAM_ENTREGA },
+    { id: "confirmacaoColeta", icone: "📸", rotulo: "Confirmação de coleta", botao: "Confirmação", tipos: TIPOS_ADM_COLETA }
 ];
 
 
 function tarefaAdm(id){
 
     return TAREFAS_ADM.find(tarefa => tarefa.id === id);
+}
+
+
+// as tarefas do tipo do agendamento (a coleta só tem a confirmação de coleta)
+function tarefasDoItemAdm(item){
+
+    return TAREFAS_ADM.filter(tarefa => tarefa.tipos.includes(item?.tipo));
+}
+
+
+function coletaAdm(item){
+
+    return TIPOS_ADM_COLETA.includes(item?.tipo);
+}
+
+
+const pluralAdm = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+
+// "2 entregas e 1 coleta"
+function textoQuantosAdm(itens){
+
+    const coletas = itens.filter(coletaAdm).length;
+
+    const entregas = itens.length - coletas;
+
+    return [
+        entregas ? pluralAdm(entregas, "entrega", "entregas") : "",
+        coletas ? pluralAdm(coletas, "coleta", "coletas") : ""
+    ].filter(Boolean).join(" e ");
 }
 
 
@@ -44,7 +77,7 @@ function estadoTarefaAdm(item, id){
 
 function pendenteAdm(item){
 
-    return TAREFAS_ADM.some(tarefa => estadoTarefaAdm(item, tarefa.id) !== "feita");
+    return tarefasDoItemAdm(item).some(tarefa => estadoTarefaAdm(item, tarefa.id) !== "feita");
 }
 
 
@@ -52,17 +85,17 @@ function pendenteAdm(item){
 // migração fica de fora
 function tarefasParaMarcarAdm(item){
 
-    return TAREFAS_ADM
+    return tarefasDoItemAdm(item)
         .map(tarefa => tarefa.id)
         .filter(id => estadoTarefaAdm(item, id) === "pendente");
 }
 
 
-// as entregas do painel: com data e sem os cancelados (as de pesquisas antigas,
-// fora dos dias carregados, também não)
+// as entregas e coletas do painel: com data e sem os cancelados (as de pesquisas
+// antigas, fora dos dias carregados, também não)
 function entraNoAdm(item){
 
-    return TIPOS_CONFIRMAM_ENTREGA.includes(item.tipo) &&
+    return tarefasDoItemAdm(item).length > 0 &&
         !!item.data &&
         item.status !== "Cancelado" &&
         !item.antigo;
@@ -81,7 +114,8 @@ function ultimoDiaPendentesAdm(hoje = new Date()){
 }
 
 
-// o dia em que a máquina sai do pátio: o do carregamento, se carrega antes
+// o dia em que a máquina sai do pátio: o do carregamento, se carrega antes (a
+// coleta: o dia dela)
 function diaSaidaAdm(item){
 
     return item.dataCarregamento && item.dataCarregamento < item.data
@@ -108,7 +142,7 @@ function combinaBuscaAdm(item, palavras){
 }
 
 
-// as entregas do painel, por data e horário. soPendentes: as que falta alguma
+// as entregas e coletas do painel, por data e horário. soPendentes: as que falta alguma
 // tarefa, até o próximo dia útil
 function listaAdm(lista, { soPendentes = true, busca = "", hoje = new Date() } = {}){
 
@@ -148,9 +182,9 @@ function diasAdm(lista){
 // quanto falta de cada tarefa, e quantos checklists esperam a migração
 function contagemAdm(lista){
 
-    const conta = { nf: 0, checklist: 0, confirmacao: 0, aguardando: 0 };
+    const conta = { nf: 0, checklist: 0, confirmacao: 0, confirmacaoColeta: 0, aguardando: 0 };
 
-    lista.forEach(item => TAREFAS_ADM.forEach(tarefa => {
+    lista.forEach(item => tarefasDoItemAdm(item).forEach(tarefa => {
 
         const estado = estadoTarefaAdm(item, tarefa.id);
 
@@ -163,29 +197,31 @@ function contagemAdm(lista){
 }
 
 
-// "3 entregas · faltam 🧾 1 NF · 📝 2 checklists (1 sem migrar) · 📦 3 confirmações"
+// "3 entregas e 1 coleta · faltam 🧾 1 NF · 📝 2 checklists (1 sem migrar) · 📦 3 confirmações
+// · 📸 1 confirmação de coleta"
 function resumoAdm(lista){
 
     if(!lista.length) return "";
 
     const conta = contagemAdm(lista);
 
-    const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
-
     const faltam = [
-        conta.nf ? `🧾 ${plural(conta.nf, "NF", "NFs")}` : "",
+        conta.nf ? `🧾 ${pluralAdm(conta.nf, "NF", "NFs")}` : "",
         conta.checklist
-            ? `📝 ${plural(conta.checklist, "checklist", "checklists")}` +
+            ? `📝 ${pluralAdm(conta.checklist, "checklist", "checklists")}` +
                 (conta.aguardando ? ` (${conta.aguardando} sem migrar)` : "")
             : "",
-        conta.confirmacao ? `📦 ${plural(conta.confirmacao, "confirmação", "confirmações")}` : ""
+        conta.confirmacao ? `📦 ${pluralAdm(conta.confirmacao, "confirmação", "confirmações")}` : "",
+        conta.confirmacaoColeta
+            ? `📸 ${pluralAdm(conta.confirmacaoColeta, "confirmação de coleta", "confirmações de coleta")}`
+            : ""
     ].filter(Boolean);
 
-    const entregas = plural(lista.length, "entrega", "entregas");
+    const quantos = textoQuantosAdm(lista);
 
     return faltam.length
-        ? `${entregas} · faltam ${faltam.join(" · ")}`
-        : `${entregas} · tudo feito ✅`;
+        ? `${quantos} · faltam ${faltam.join(" · ")}`
+        : `${quantos} · tudo feito ✅`;
 }
 
 

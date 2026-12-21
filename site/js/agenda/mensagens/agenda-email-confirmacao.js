@@ -1,13 +1,16 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: A JANELA
 // ======================================
-// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
 
 // "entrega" ou "coleta"
 let tipoConfirmacao = "entrega";
+
+// o cliente do assunto (na coleta da troca de contrato, o de antes)
+let clienteDaConfirmacao = "";
 
 
 function abrirConfirmacaoAgenda(item, tipo){
@@ -16,11 +19,15 @@ function abrirConfirmacaoAgenda(item, tipo){
 
     itemConfirmacao = item;
 
+    clienteDaConfirmacao = clienteConfirmacao(item, tipoConfirmacao);
+
     const textos = CONFIRMACOES[tipoConfirmacao];
 
     $("tituloConfirmacao").innerText = textos.titulo;
 
-    $("resumoConfirmacao").innerText = [item.cliente, item.plataforma].filter(Boolean).join(" · ");
+    const deAntes = tipoConfirmacao === "coleta" && ehTrocaContrato(item) && clienteDaConfirmacao ? " (cliente de antes, que encerrou o contrato)" : "";
+
+    $("resumoConfirmacao").innerText = [clienteDaConfirmacao && clienteDaConfirmacao + deAntes, item.plataforma].filter(Boolean).join(" · ");
 
     $("rotuloConfirmacaoMaquinas").innerText = textos.maquinas;
 
@@ -109,7 +116,7 @@ function camposConfirmacaoDaJanela(){
 
     return camposConfirmacao({
         tipo: tipoConfirmacao,
-        cliente: itemConfirmacao.cliente,
+        cliente: clienteDaConfirmacao,
         equipamentos: $("confirmacaoMaquinas").value,
         contato: $("confirmacaoContato").value,
         nf: $("confirmacaoNf").value,

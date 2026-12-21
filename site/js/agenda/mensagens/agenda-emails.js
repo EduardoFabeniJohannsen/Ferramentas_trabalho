@@ -3,9 +3,10 @@
 // ======================================
 // Um botão só para os emails do agendamento: ao clicar, mostra os que valem para o tipo e abre a
 // janela do escolhido. Entrega: renovação e confirmação de entrega. Entrega/coleta: as duas da
-// entrega e a confirmação da coleta. Troca técnica: confirmação de entrega e de coleta. Coleta:
-// agendamento e confirmação da coleta. Fecha com Esc, clique fora, rolando a página ou mudando o
-// tamanho da janela.
+// entrega e a confirmação da coleta. Troca técnica: confirmação de entrega e de coleta. Troca de
+// contrato: as duas da entrega (do cliente novo) e a confirmação da coleta (do cliente de antes).
+// Coleta: agendamento e confirmação da coleta. Fecha com Esc, clique fora, rolando a página ou
+// mudando o tamanho da janela.
 
 
 // cada email: os tipos em que vale e a janela que abre (agenda-renovacao.js,
@@ -18,7 +19,7 @@ const EMAILS_AGENDA = [
     { id: "agendamento-coleta", rotulo: "📅 Agendamento da coleta", nome: "agendamento da coleta",
         tipos: [TIPO_COLETA], abrir: (item) => abrirEmailColetaAgenda(item) },
     { id: "confirmacao-coleta", rotulo: "📸 Confirmação de coleta", nome: "confirmação de coleta",
-        tipos: [TIPO_COLETA, ...TIPOS_COM_RECOLHA], abrir: (item) => abrirConfirmacaoAgenda(item, "coleta") }
+        tipos: TIPOS_CONFIRMAM_COLETA, abrir: (item) => abrirConfirmacaoAgenda(item, "coleta") }
 ];
 
 

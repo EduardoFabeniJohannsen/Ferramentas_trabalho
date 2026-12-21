@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito); na troca de contrato, o cliente do assunto é o de antes, que encerrou o contrato. O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
 
 
 // o número da NF de remessa, quando não foi escrito na janela
@@ -15,13 +15,22 @@ const CONFIRMACOES = {
 
 
 // as máquinas de cada confirmação. Entrega: a plataforma (na troca técnica e na
-// entrega/coleta, a máquina que foi entregue). Coleta: na coleta, a plataforma;
-// na troca técnica e na entrega/coleta, a máquina que voltou
+// entrega/coleta, a máquina que foi entregue). Coleta: na troca técnica e na
+// entrega/coleta, a máquina que voltou; nas outras (a coleta e a troca de
+// contrato, em que a mesma máquina sai de um cliente e vai para o outro), a plataforma
 function maquinasConfirmacao(item, tipo){
 
-    const plataforma = tipo === "coleta" && item.tipo !== TIPO_COLETA ? item.plataformaRecolha : item.plataforma;
+    const plataforma = tipo === "coleta" && TIPOS_COM_RECOLHA.includes(item.tipo) ? item.plataformaRecolha : item.plataforma;
 
     return equipamentosColeta(plataforma);
+}
+
+
+// o cliente do email: na coleta da troca de contrato, o cliente de antes, que
+// encerrou o contrato (agenda-troca-contrato.js); nos outros, o do agendamento
+function clienteConfirmacao(item, tipo){
+
+    return tipo === "coleta" && ehTrocaContrato(item) ? clienteDeAntesTroca(item) : item.cliente || "";
 }
 
 

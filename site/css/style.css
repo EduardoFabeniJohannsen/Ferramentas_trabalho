@@ -626,6 +626,10 @@ TOAST
     transition:0.3s;
 
     z-index:9999;
+
+    /* só avisa: o clique passa para o que está embaixo (apagado, ele continua no
+       canto e tomava o clique dos botões de lá) */
+    pointer-events:none;
 }
 
 #toast.show{

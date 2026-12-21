@@ -14,12 +14,34 @@
 // entrega). Aberto pelo ↩️ ou pelo 🏗️ (a máquina está no cliente) e trocado para troca de
 // contrato, o cliente de antes sai do contrato novo: cliente, proposta, período, vendedor, ficha,
 // BID, referência e e-mails ficam em branco, e a referência, os e-mails e o contato dele vão para o
-// lado da coleta; voltando a outro tipo, o que não foi mexido volta como era. Carregar antes de
-// agenda-init.js.
+// lado da coleta; voltando a outro tipo, o que não foi mexido volta como era. O cliente de antes
+// (o da 📸 Confirmação de coleta do ✉️) é o do agendamento que deixou a máquina com ele. Carregar
+// antes de agenda-init.js.
 
 function ehTrocaContrato(item){
 
     return item?.tipo === TIPO_TROCA_CONTRATO;
+}
+
+
+// o cliente de antes, que encerrou o contrato (a 📸 Confirmação de coleta do ✉️:
+// agenda-email-confirmacao-texto.js): o do último agendamento que deixou a
+// máquina num cliente antes deste (a entrega, a transferência ou outra troca,
+// entre os que a agenda carregou); sem ele, o nome do local de coleta
+function clienteDeAntesTroca(item){
+
+    const maquinas = patrimoniosDoAgendamento(item);
+
+    const anterior = !maquinas.length ? null : agendamentos
+        .filter(outro =>
+            outro.id !== item.id &&
+            outro.status !== "Cancelado" &&
+            TIPOS_GERAM_COLETA.includes(outro.tipo) &&
+            vemAntesNoContrato(outro, item) &&
+            patrimoniosDoAgendamento(outro).some(maquina => maquinas.includes(maquina)))
+        .reduce((ultimo, outro) => !ultimo || vemAntesNoContrato(ultimo, outro) ? outro : ultimo, null);
+
+    return String(anterior?.cliente || item.origemNome || "").trim();
 }
 
 

@@ -84,6 +84,8 @@ const TIPO_MANUTENCAO_TERCEIRIZADA = "Manutenção terceirizada";
 //     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js) e o
 //     🗂️ Administrativo cobra a NF de remessa, o checklist e a confirmação
 //     (agenda-administrativo-dados.js)
+//   admColeta: a máquina volta do cliente: o 🗂️ Administrativo cobra só a 📸
+//     confirmação de coleta (agenda-administrativo-dados.js)
 //   nfRemessa / nfRetorno: a máquina vai para o cliente com NF de remessa / volta
 //     dele com NF de retorno: o formulário tem o número de cada uma (agenda-nf-cobranca.js)
 //   geraTransferencia: a máquina está numa obra: o 🏗️ cria a transferência entre
@@ -118,7 +120,7 @@ const TIPOS_INFO = [
         confirmaEntrega: true, nfRemessa: true, reservaMaquina: true, saiDemanda: true, ordem: 1,
         movimentos: [["plataforma", "saida"]] },
 
-    { tipo: TIPO_COLETA, patio: "destino", voltaDemanda: true, nfRetorno: true, ordem: 5,
+    { tipo: TIPO_COLETA, patio: "destino", voltaDemanda: true, admColeta: true, nfRetorno: true, ordem: 5,
         movimentos: [["plataforma", "retorno"]] },
 
     { tipo: TIPO_TRANSFERENCIA_OBRAS, rotulo: "Transferência entre obras", doisLocaisCliente: true,
@@ -193,6 +195,8 @@ const TIPOS_DUAS_REFERENCIAS = tiposCom("duasReferencias");
 const TIPOS_GERAM_COLETA = tiposCom("geraColeta");
 
 const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
+
+const TIPOS_ADM_COLETA = tiposCom("admColeta");
 
 const TIPOS_GERAM_TRANSFERENCIA = tiposCom("geraTransferencia");
 

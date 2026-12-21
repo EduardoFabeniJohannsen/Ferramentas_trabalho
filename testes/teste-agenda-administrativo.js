@@ -1,5 +1,6 @@
 // Agenda: o 🗂️ Administrativo (agenda-administrativo*.js): o que o administrativo já fez em cada
-// entrega (NF de remessa, checklist e confirmação de entrega), na coluna tarefas_adm. Pendentes
+// entrega (NF de remessa, checklist e confirmação de entrega) e em cada coleta (só a confirmação
+// de coleta, com o ✉️ dela), na coluna tarefas_adm. Pendentes
 // (até o próximo dia útil) e Todas, por dia; o checklist espera enquanto o contrato não migrou
 // (ficha AGUARDANDO CSC) e o clique pede a ficha; a NF pede o número, que vai no email de
 // confirmação; desmarcar pergunta; ✅ Tudo feito marca o dia; o formulário não manda a coluna;
@@ -24,8 +25,9 @@ const linhas = [
     { ...base, id: 3, tipo: "Entrega", data: dia(0), plataforma: "WTE14R020", cliente: "Gama Engenharia", proposta: "713000", tarefas_adm: {} },
     // daqui a 10 dias: passa do próximo dia útil, só em Todas
     { ...base, id: 4, tipo: "Entrega", data: dia(10), plataforma: "WAD16R005", cliente: "Delta Obras", tarefas_adm: {} },
-    // fora do painel: coleta, cancelada e sem data
+    // a coleta: só a confirmação de coleta
     { ...base, id: 5, tipo: "Coleta", data: dia(-2), plataforma: "WAE18R002", cliente: "Epsilon", tarefas_adm: {} },
+    // fora do painel: cancelada e sem data
     { ...base, id: 6, tipo: "Entrega", status: "Cancelado", data: dia(-2), plataforma: "WAE18R003", cliente: "Zeta", tarefas_adm: {} },
     { ...base, id: 7, tipo: "Entrega", data: null, plataforma: "WAE18R004", cliente: "Eta", tarefas_adm: {} }
 ];
@@ -43,12 +45,19 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     await pagina.click("button[data-clique='abrirAdministrativo']");
     confere("o 🗂️ Administrativo abre", await pagina.isVisible("#modalAdministrativo.aberto"));
     confere("abre em Pendentes", await pagina.$eval("[data-clique='mostrarPendentesAdm'][data-arg='pendentes']", b => b.classList.contains("ativo")));
-    confere("Pendentes: as que falta algo até o próximo dia útil, em ordem (nem a feita, nem a de daqui a 10 dias, nem coleta, cancelada ou sem data)",
-        JSON.stringify(await ids()) === "[1,3]", await ids());
+    confere("Pendentes: as que falta algo até o próximo dia útil, em ordem, com a coleta (nem a feita, nem a de daqui a 10 dias, nem cancelada ou sem data)",
+        JSON.stringify(await ids()) === "[1,5,3]", await ids());
     const resumo = await pagina.innerText("#resumoAdm");
-    confere("o resumo do que falta", resumo === "2 entregas · faltam 🧾 1 NF · 📝 2 checklists (1 sem migrar) · 📦 2 confirmações", resumo);
+    confere("o resumo do que falta", resumo === "2 entregas e 1 coleta · faltam 🧾 1 NF · 📝 2 checklists (1 sem migrar) · 📦 2 confirmações · 📸 1 confirmação de coleta", resumo);
     const dica = await pagina.innerText("#dicaAdm");
-    confere("a dica diz os tipos (do cadastro) e até quando vai Pendentes", dica.includes("Entrega, Troca técnica, Entrega/Coleta e Troca de contrato") && dica.includes("Pendentes vai até"), dica);
+    confere("a dica diz os tipos (do cadastro) e até quando vai Pendentes",
+        dica.includes("Entrega, Troca técnica, Entrega/Coleta e Troca de contrato; Coleta só com a 📸 confirmação de coleta.") && dica.includes("Pendentes vai até"), dica);
+    const tarefasDe = (id) => pagina.$$eval(`#listaAdm .adm-item[data-id='${id}'] .adm-tarefa`, bs => bs.map(b => b.dataset.tarefa));
+    confere("a entrega tem as três tarefas, sem a da coleta", JSON.stringify(await tarefasDe(1)) === '["nf","checklist","confirmacao"]', await tarefasDe(1));
+    confere("a coleta só tem a confirmação de coleta", JSON.stringify(await tarefasDe(5)) === '["confirmacaoColeta"]', await tarefasDe(5));
+    confere("a da coleta: tracejado", JSON.stringify(await estado(5, "confirmacaoColeta")) === JSON.stringify(["📸 Confirmação", "adm-pendente"]), await estado(5, "confirmacaoColeta"));
+    const contaDia = await pagina.innerText("#listaAdm .adm-dia:has(.adm-item[data-id='5']) .adm-dia-conta");
+    confere("o dia conta a coleta", contaDia === "1 coleta", contaDia);
     confere("com a coluna no banco, sem aviso de SQL", (await pagina.innerText("#avisosAdm")) === "");
 
     confere("NF feita: verde, com o número", JSON.stringify(await estado(1, "nf")) === JSON.stringify(["✅ NF 4521", "adm-feita"]), await estado(1, "nf"));
@@ -94,6 +103,15 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     confere("desmarcar e responder Cancelar não grava", (await quantosGravados()) === antes + 3);
     await pagina.evaluate(() => { window.confirm = window.__confirm; });
 
+    // ---------- a coleta: a confirmação de coleta ----------
+    await pagina.click(botao(5, "confirmacaoColeta"));
+    await esperar();
+    gravado = await ultimoGravado();
+    confere("marcar a confirmação de coleta grava só a coluna tarefas_adm, com quem",
+        gravado?.modo === "update" && JSON.stringify(Object.keys(gravado.dados)) === '["tarefas_adm"]' && gravado.dados.tarefas_adm.confirmacaoColeta?.por === "t@t", gravado?.dados);
+    confere("avisa que marcou a da coleta", (await pagina.innerText("#toast")).includes("Confirmação de coleta: feito"));
+    confere("a coleta feita sai de Pendentes", JSON.stringify(await ids()) === "[1,3]", await ids());
+
     // ---------- o checklist que espera a migração ----------
     await responder("Ficha nº 5001");
     await pagina.click(botao(1, "checklist"));
@@ -113,7 +131,7 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
 
     // ---------- Todas e a pesquisa ----------
     await pagina.click("[data-clique='mostrarPendentesAdm'][data-arg='todas']");
-    confere("Todas: as feitas e as de depois também", JSON.stringify(await ids()) === "[1,2,3,4]", await ids());
+    confere("Todas: as feitas e as de depois também", JSON.stringify(await ids()) === "[1,5,2,3,4]", await ids());
     // o banco de mentira responde na hora: o login demora 300 ms, como a gravação de verdade
     await pagina.evaluate(() => {
         const sessao = supabaseClient.auth.getSession;
@@ -140,6 +158,10 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
         return !!document.elementFromPoint(caixa.left + caixa.width / 2, caixa.top + 20)?.closest("#modalConfirmacao");
     });
     confere("o email abre por cima do Administrativo", emCima);
+    await pagina.evaluate(() => fecharConfirmacaoAgenda());
+    await pagina.click("#listaAdm .adm-item[data-id='5'] .adm-email");
+    const daColeta = await pagina.evaluate(() => [tipoConfirmacao, document.getElementById("blocoConfirmacaoNf").style.display]);
+    confere("o ✉️ da coleta abre o email de confirmação de coleta (sem a NF)", JSON.stringify(daColeta) === '["coleta","none"]', daColeta);
     await pagina.evaluate(() => fecharConfirmacaoAgenda());
 
     // ---------- a agenda muda (outra pessoa marcou): a janela acompanha ----------
@@ -170,11 +192,12 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
         nomeCampoHistorico("tarefas_adm"),
         valorHistorico("tarefas_adm", { nf: { numero: "4521" }, checklist: { em: "x" } }),
         valorHistorico("tarefas_adm", {}),
+        valorHistorico("tarefas_adm", { confirmacaoColeta: { em: "x" } }),
         vazioHistorico({}),
         vazioHistorico([]),
         vazioHistorico(["a"])
     ]);
-    confere("📜 Histórico: o nome e o valor da coluna", JSON.stringify(historico) === JSON.stringify(["Administrativo", "🧾 NF de remessa (nº 4521), 📝 Checklist", "(vazio)", true, true, false]), historico);
+    confere("📜 Histórico: o nome e o valor da coluna", JSON.stringify(historico) === JSON.stringify(["Administrativo", "🧾 NF de remessa (nº 4521), 📝 Checklist", "(vazio)", "📸 Confirmação de coleta", true, true, false]), historico);
     const diasUteis = await pagina.evaluate(() => [
         ultimoDiaPendentesAdm(new Date(2026, 11, 9)),
         ultimoDiaPendentesAdm(new Date(2026, 11, 11)),

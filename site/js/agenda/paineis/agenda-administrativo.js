@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - ADMINISTRATIVO (botão 🗂️ Administrativo)
 // ======================================
-// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que é o mesmo do campo NF de remessa do agendamento e já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
+// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que é o mesmo do campo NF de remessa do agendamento e já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email); na coleta, só a 📸 confirmação de coleta (o ✉️ abre o email dela). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
 
 // Pendentes (true) ou Todas
 let soPendentesAdm = true;
@@ -87,27 +87,34 @@ function avisosAdm(){
 }
 
 
+// "Entrega, Coleta e Troca técnica"
+function listaTiposAdm(tipos){
+
+    const nomes = tipos.map(rotuloTipo);
+
+    return nomes.length > 1 ? `${nomes.slice(0, -1).join(", ")} e ${nomes[nomes.length - 1]}` : nomes.join("");
+}
+
+
 // os tipos saem do cadastro (agendamento-comum.js)
 function dicaAdm(){
 
-    const tipos = TIPOS_CONFIRMAM_ENTREGA.map(rotuloTipo);
-
-    const lista = tipos.length > 1 ? `${tipos.slice(0, -1).join(", ")} e ${tipos[tipos.length - 1]}` : tipos.join("");
+    const coletas = TIPOS_ADM_COLETA.length ? `; ${listaTiposAdm(TIPOS_ADM_COLETA)} só com a 📸 confirmação de coleta` : "";
 
     const ate = soPendentesAdm ? ` Pendentes vai até ${dataBR(ultimoDiaPendentesAdm())}, o próximo dia útil.` : "";
 
-    return `${lista}, sem os cancelados, desde ${dataBR(dataISO(-DIAS_PASSADOS_AGENDA))} (o que a agenda carrega).${ate} ` +
+    return `${listaTiposAdm(TIPOS_CONFIRMAM_ENTREGA)}${coletas}. Sem os cancelados, desde ${dataBR(dataISO(-DIAS_PASSADOS_AGENDA))} (o que a agenda carrega).${ate} ` +
         "Clique na tarefa quando fizer; clicar de novo desmarca.";
 }
 
 
 function textoVazioAdm(){
 
-    if($("buscaAdm").value.trim()) return "Nenhuma entrega com essa pesquisa.";
+    if($("buscaAdm").value.trim()) return "Nenhuma entrega ou coleta com essa pesquisa.";
 
     return soPendentesAdm
         ? `Nada pendente até ${dataBR(ultimoDiaPendentesAdm())} ✅`
-        : "Nenhuma entrega nos dias carregados.";
+        : "Nenhuma entrega ou coleta nos dias carregados.";
 }
 
 
@@ -148,7 +155,7 @@ function blocoDiaAdm(dia, itens){
 
     topo.append(
         criar("h4", "", tituloDoDia(dia)),
-        criar("span", "adm-dia-conta", itens.length === 1 ? "1 entrega" : `${itens.length} entregas`)
+        criar("span", "adm-dia-conta", textoQuantosAdm(itens))
     );
 
     if(itens.some(item => tarefasParaMarcarAdm(item).length)){
@@ -157,7 +164,7 @@ function blocoDiaAdm(dia, itens){
 
         tudo.type = "button";
 
-        tudo.title = "Marca como feitas as tarefas de todas as entregas do dia (o checklist das que ainda não migraram continua esperando)";
+        tudo.title = "Marca como feitas as tarefas de todas as entregas e coletas do dia (o checklist das que ainda não migraram continua esperando)";
 
         tudo.disabled = itens.some(item => gravandoAdm.has(item.id));
 
@@ -204,17 +211,21 @@ function linhaAdm(item){
 
     const tarefas = criar("div", "adm-tarefas");
 
-    TAREFAS_ADM.forEach(tarefa => tarefas.appendChild(botaoTarefaAdm(item, tarefa)));
+    tarefasDoItemAdm(item).forEach(tarefa => tarefas.appendChild(botaoTarefaAdm(item, tarefa)));
+
+    const qual = coletaAdm(item) ? "coleta" : "entrega";
 
     const email = criar("button", "adm-email", "✉️");
 
     email.type = "button";
 
-    email.title = "Abrir o email de confirmação de entrega (já com o nº da NF de remessa, se marcou com ele)";
+    email.title = qual === "coleta"
+        ? "Abrir o email de confirmação de coleta"
+        : "Abrir o email de confirmação de entrega (já com o nº da NF de remessa, se marcou com ele)";
 
-    email.setAttribute("aria-label", "Email de confirmação de entrega");
+    email.setAttribute("aria-label", `Email de confirmação de ${qual}`);
 
-    email.addEventListener("click", () => abrirConfirmacaoAgenda(agendamentoAdm(item.id) || item, "entrega"));
+    email.addEventListener("click", () => abrirConfirmacaoAgenda(agendamentoAdm(item.id) || item, qual));
 
     tarefas.appendChild(email);
 
@@ -260,7 +271,8 @@ function tituloBotaoAdm(item, tarefa){
     return {
         nf: "Clique quando enviar a NF de remessa (pede o número, opcional, que vai no email de confirmação)",
         checklist: "Clique quando enviar o checklist",
-        confirmacao: "Clique quando enviar a confirmação de entrega (o ✉️ ao lado abre o email)"
+        confirmacao: "Clique quando enviar a confirmação de entrega (o ✉️ ao lado abre o email)",
+        confirmacaoColeta: "Clique quando enviar a confirmação de coleta (o ✉️ ao lado abre o email)"
     }[tarefa.id];
 }
 
@@ -387,7 +399,7 @@ async function clicarTarefaAdm(id, tarefaId){
 
     const estado = estadoTarefaAdm(item, tarefaId);
 
-    const nome = item.cliente || "esta entrega";
+    const nome = item.cliente || (coletaAdm(item) ? "esta coleta" : "esta entrega");
 
     if(estado === "aguardando") return informarFichaAdm(item);
 
@@ -438,7 +450,7 @@ async function marcarDiaAdm(dia, ids){
 
     const esperando = itens.some(item => estadoTarefaAdm(item, "checklist") === "aguardando");
 
-    const quantas = itens.length === 1 ? "da entrega" : `das ${itens.length} entregas`;
+    const quantas = itens.length === 1 ? `da ${coletaAdm(itens[0]) ? "coleta" : "entrega"}` : `das ${textoQuantosAdm(itens)}`;
 
     if(!confirm(`Marcar como feito tudo ${quantas} de ${dataBR(dia)}?${esperando ? "\n\nO checklist das que ainda não migraram continua esperando." : ""}`)) return;
 

@@ -109,7 +109,9 @@ function valoresTransferenciaDaObra(item){
         obsEntrega: "",
         referencia: item.referencia,
         card: "",
-        emails: item.emails
+        emails: item.emails,
+        // virando troca de contrato, este é o cliente de antes (agenda-troca-contrato.js)
+        maquinaNoCliente: true
     };
 }
 

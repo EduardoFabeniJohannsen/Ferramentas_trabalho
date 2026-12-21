@@ -83,7 +83,8 @@ function alternarSemPatrimonio(){
 
 function itemSemCard(item){
 
-    return item.freteConta !== "cliente" && !String(item.card || "").trim();
+    // precisaCard: agenda-card.js
+    return precisaCard(item) && !String(item.card || "").trim();
 }
 
 

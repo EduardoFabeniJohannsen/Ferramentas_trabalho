@@ -338,4 +338,51 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, u
     await pagina.evaluate(() => fecharModalAgenda?.());
     await pagina.waitForTimeout(100);
 
+    // ---------- aberta pelo ↩️ ou pelo 🏗️ da entrega: o cliente de antes vai para a coleta ----------
+    const ENTREGA_GAMA = { periodo: "30 dias", vendedor: "Eduardo", fichaLocacao: "4800", emails: "fin@gama.com", contato: "Rui 47 1111", destinoNome: "Obra Gama" };
+    const camposTroca = () => pagina.evaluate(() => Object.fromEntries(
+        ["agCliente", "agProposta", "agPeriodo", "agVendedor", "agFichaLocacao", "agReferencia", "agEmails", "agContato",
+            "agReferenciaRecolha", "agEmailsColeta", "agContatoOrigem", "agOrigemEndereco"].map(id => [id.slice(2), document.getElementById(id).value])
+    ));
+    await pagina.evaluate((extra) => copiarEntregaParaColeta({ ...agendamentos.find(a => a.id === 3), ...extra }), ENTREGA_GAMA);
+    await pagina.selectOption("#agTipo", "Troca de contrato");
+    let troca = await camposTroca();
+    confere("↩️ da entrega virando troca: o cliente novo e o contrato novo em branco",
+        ["Cliente", "Proposta", "Periodo", "Vendedor", "FichaLocacao", "Referencia", "Emails"].every(campo => troca[campo] === ""), troca);
+    confere("↩️ da entrega virando troca: a referência, os e-mails e o contato do cliente de antes vão para a coleta",
+        troca.ReferenciaRecolha.startsWith("GAMA_WTE12") && troca.ReferenciaRecolha.endsWith("Proposta: 713500") && troca.EmailsColeta === "fin@gama.com" &&
+        troca.ContatoOrigem === "Rui 47 1111" && troca.Contato === "" && troca.OrigemEndereco === "Rua W, Itajaí/SC", troca);
+    confere("o aviso diz quem é o cliente de antes e pede o novo", (await pagina.innerText("#toast")).includes("Gama é o cliente de antes"), await pagina.innerText("#toast"));
+
+    // voltou para coleta sem mexer: tudo como era
+    await pagina.selectOption("#agTipo", "Coleta");
+    troca = await camposTroca();
+    confere("voltando para coleta: o que não foi mexido volta como era",
+        troca.Cliente === "Gama" && troca.Proposta === "713500" && troca.Vendedor === "Eduardo" && troca.FichaLocacao === "4800" && troca.Emails === "fin@gama.com" &&
+        troca.Contato === "Rui 47 1111" && troca.ContatoOrigem === "" && troca.ReferenciaRecolha === "" && troca.EmailsColeta === "", troca);
+
+    // trocou de novo e informou o cliente novo: ao voltar, o que foi digitado fica
+    await pagina.selectOption("#agTipo", "Troca de contrato");
+    await pagina.fill("#agCliente", "Construtora Beta");
+    await pagina.selectOption("#agTipo", "Coleta");
+    troca = await camposTroca();
+    confere("o cliente digitado fica; o resto volta", troca.Cliente === "Construtora Beta" && troca.Proposta === "713500", troca);
+    await pagina.evaluate(() => { fecharModalAgenda(); removerRascunho("novo"); });
+
+    // 🏗️ com o cliente novo já digitado: ele fica, o contrato de antes sai
+    await pagina.evaluate((extra) => criarTransferenciaDaObra({ ...agendamentos.find(a => a.id === 3), ...extra }), ENTREGA_GAMA);
+    await pagina.fill("#agCliente", "Construtora Beta");
+    await pagina.selectOption("#agTipo", "Troca de contrato");
+    troca = await camposTroca();
+    confere("🏗️ virando troca: o cliente novo já digitado fica (com os e-mails dele), a proposta de antes sai e o contato da obra continua na coleta",
+        troca.Cliente === "Construtora Beta" && troca.Emails === "fin@beta.com" && troca.Proposta === "" && troca.EmailsColeta === "fin@gama.com" && troca.ContatoOrigem === "Rui 47 1111" && troca.ReferenciaRecolha.endsWith("Proposta: 713500"), troca);
+    await pagina.evaluate(() => { fecharModalAgenda(); removerRascunho("novo"); });
+
+    // 📆 duplicar (a mesma entrega em outro dia) não é a máquina no cliente: não muda nada
+    await pagina.evaluate((extra) => duplicarAgendamento({ ...agendamentos.find(a => a.id === 3), ...extra }), ENTREGA_GAMA);
+    await pagina.selectOption("#agTipo", "Troca de contrato");
+    troca = await camposTroca();
+    confere("📆 duplicar virando troca: o cliente continua", troca.Cliente === "Gama" && troca.Proposta === "713500" && troca.ReferenciaRecolha === "", troca);
+    await pagina.evaluate(() => { fecharModalAgenda(); removerRascunho("novo"); });
+
 });

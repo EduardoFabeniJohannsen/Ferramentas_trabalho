@@ -285,13 +285,15 @@ let navegador = null;
         assunto: document.getElementById("assuntoRenovacao").innerText,
         previa: document.getElementById("previaRenovacao").innerText,
         semana: diaDaSemanaRenovacao(document.getElementById("renovacaoVencimento").value),
+        // vencimento num feriado nacional (hoje + 4 pode cair no Natal): "(sexta-feira, feriado)"
+        feriado: document.getElementById("renovacaoFeriado").checked,
         marcados: [...document.querySelectorAll("#avisosRenovacao input:checked")].length,
         empresa: document.getElementById("renovacaoEmpresa").value
     }));
     confere("abre com o vencimento pela entrega e o período (entregue há 20 dias, 25 dias: daqui a 4)", janela.aberta && janela.vencimento === dia(4) && janela.origem.startsWith("1º vencimento: entrega em"), janela);
     confere("prazo calculado pela regra", janela.prazo === janela.prazoCalculado, [janela.prazo, janela.prazoCalculado]);
     confere("local e endereço da entrega", janela.local === "Diagonal Tecidos" && janela.endereco.startsWith("R. José Gall"), janela);
-    confere("prévia com o vencimento e o dia da semana certos", janela.previa.includes(`vence no dia ${br(dia(4))} (${janela.semana})`) && janela.assunto.includes("( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA"), janela.previa.split("\n").slice(0, 8));
+    confere("prévia com o vencimento e o dia da semana certos", janela.previa.includes(`vence no dia ${br(dia(4))} (${janela.semana}${janela.feriado ? ", feriado" : ""})`) && janela.assunto.includes("( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA"), janela.previa.split("\n").slice(0, 8));
     confere("sem aviso extra marcado (não é WEG nem as outras); o nome da empresa vem do local, para editar", janela.marcados === 0 && janela.empresa === "Diagonal Tecidos", janela);
     await pagina.screenshot({ path: path.join(saida, "agenda-renovacao.png") });
 

@@ -11,7 +11,11 @@
 // coleta e a da entrega, cada uma paga pelo seu cliente ou por nós, e os e-mails de faturamento são
 // de cada cliente (agenda-troca-contrato-frete.js). Aqui ficam os nomes dos campos do formulário
 // nesse tipo, o aviso do que é de cada contrato e os valores da coleta do ↩️ (com o frete da
-// entrega). Carregar antes de agenda-init.js.
+// entrega). Aberto pelo ↩️ ou pelo 🏗️ (a máquina está no cliente) e trocado para troca de
+// contrato, o cliente de antes sai do contrato novo: cliente, proposta, período, vendedor, ficha,
+// BID, referência e e-mails ficam em branco, e a referência, os e-mails e o contato dele vão para o
+// lado da coleta; voltando a outro tipo, o que não foi mexido volta como era. Carregar antes de
+// agenda-init.js.
 
 function ehTrocaContrato(item){
 
@@ -80,6 +84,119 @@ function atualizarCamposTrocaContrato(tipo){
     $("textoTituloRetirada").innerText = "📍 Local de coleta (cliente de antes)";
 
     $("tituloEntregaLocal").innerText = "📍 Local de entrega (cliente novo)";
+}
+
+
+// ======================================
+// O CLIENTE DE ANTES (ABERTO PELO ↩️ OU PELO 🏗️)
+// ======================================
+// O ↩️ e o 🏗️ abrem o formulário com o contrato do cliente onde a máquina está
+// (maquinaNoCliente). Virando troca de contrato, ele é o cliente de antes: o
+// que é do contrato novo e continua como veio fica em branco, e o que é dele
+// vai para o lado da coleta (só nos campos vazios). O que a pessoa já tinha
+// mudado fica como está.
+
+// os campos do contrato novo que ficam em branco
+const CAMPOS_CONTRATO_NOVO_TROCA = [
+    ["cliente", "agCliente"], ["proposta", "agProposta"], ["periodo", "agPeriodo"],
+    ["vendedor", "agVendedor"], ["fichaLocacao", "agFichaLocacao"], ["contratoBid", "agContratoBid"],
+    ["referencia", "agReferencia"], ["emails", "agEmails"]
+];
+
+// o formulário como abriu do ↩️ ou do 🏗️ ({ campo: valor }); null = não veio
+// da máquina no cliente
+let contratoDeAntesTroca = null;
+
+// o que virar troca mudou: { id: [como era, como ficou] }
+let mudadosTroca = {};
+
+
+// abrindo o formulário (agenda-modal.js), depois de preenchido
+function guardarContratoDeAntes(valoresIniciais){
+
+    mudadosTroca = {};
+
+    contratoDeAntesTroca =
+        valoresIniciais?.maquinaNoCliente
+            ? Object.fromEntries(CAMPOS_AGENDA.map(([campo, id]) => [campo, valorCampoAgenda(id)]))
+            : null;
+}
+
+
+function mudarCampoTroca(id, valor){
+
+    const antes = valorCampoAgenda(id);
+
+    if(antes === valor) return;
+
+    mudadosTroca[id] = [antes, valor];
+
+    preencherCampoAgenda(id, valor);
+}
+
+
+// a referência do contrato que termina: a digitada, ou CLIENTE_MODELO_PERÍODO -
+// Proposta: N (sem proposta, ficha nem referência: nada)
+function referenciaDeAntesTroca(deAntes){
+
+    return deAntes.referencia || deAntes.proposta || deAntes.fichaLocacao ? referenciaZap(deAntes) : "";
+}
+
+
+// trocou o tipo (mudouTipoFreteTroca, agenda-troca-contrato-frete.js)
+function trocarClienteDeAntes(antes, agora){
+
+    if(antes === TIPO_TROCA_CONTRATO && agora !== TIPO_TROCA_CONTRATO) return voltarClienteDeAntes();
+
+    const deAntes = contratoDeAntesTroca;
+
+    if(agora !== TIPO_TROCA_CONTRATO || antes === TIPO_TROCA_CONTRATO || !deAntes?.cliente) return;
+
+    const comoVeio = (campo, id) => valorCampoAgenda(id) === deAntes[campo];
+
+    const vazio = (id) => !String(valorCampoAgenda(id)).trim();
+
+    // o que é do cliente de antes: o lado da coleta
+    if(vazio("agReferenciaRecolha")) mudarCampoTroca("agReferenciaRecolha", referenciaDeAntesTroca(deAntes));
+
+    if(vazio("agEmailsColeta") && comoVeio("emails", "agEmails")) mudarCampoTroca("agEmailsColeta", deAntes.emails);
+
+    if(vazio("agContatoOrigem") && comoVeio("contato", "agContato")){
+
+        mudarCampoTroca("agContatoOrigem", deAntes.contato);
+
+        mudarCampoTroca("agContato", "");
+    }
+
+    CAMPOS_CONTRATO_NOVO_TROCA.forEach(([campo, id]) => {
+
+        if(comoVeio(campo, id)) mudarCampoTroca(id, campo === "contratoBid" ? false : "");
+    });
+
+    // o cliente novo puxa os locais e o faturamento dele nos campos vazios: já
+    // informado, agora; senão, ao ser escolhido (agenda-clientes.js)
+    clientePreenchido = "";
+
+    if($("agCliente").value.trim()) aplicarCliente();
+
+    if(mudadosTroca.agCliente){
+
+        mostrarToast(`Troca de contrato: ${deAntes.cliente} é o cliente de antes (a referência dele foi para a da coleta). Informe o cliente novo.`);
+    }
+}
+
+
+// deixou de ser troca: o que não foi mexido volta como era
+function voltarClienteDeAntes(){
+
+    Object.entries(mudadosTroca).forEach(([id, [comoEra, comoFicou]]) => {
+
+        if(valorCampoAgenda(id) === comoFicou) preencherCampoAgenda(id, comoEra);
+    });
+
+    mudadosTroca = {};
+
+    clientePreenchido = chaveEmpresa($("agCliente").value);
 }
 
 

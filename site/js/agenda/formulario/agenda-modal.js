@@ -116,6 +116,10 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     // máquina no cliente (agenda-transferencia-contrato.js)
     completarContratoNoFormulario();
 
+    // aberto pelo ↩️ ou pelo 🏗️: virando troca de contrato, este é o cliente de
+    // antes (agenda-troca-contrato.js)
+    guardarContratoDeAntes(valoresIniciais);
+
     // carrega em outro dia: marcado se já tem carregamento (agenda-carregamento.js)
     prepararCamposCarregamento();
 

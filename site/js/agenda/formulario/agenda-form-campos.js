@@ -58,6 +58,10 @@ const CAMPOS_AGENDA = [
     // transferência entre obras: o contato no local de coleta (o "contato" é o da entrega)
     ["contatoOrigem", "agContatoOrigem"],
     ["card", "agCard"],
+    // NF de remessa, NF de retorno e início da cobrança (agenda-nf-cobranca.js)
+    ["nfRemessa", "agNfRemessa"],
+    ["nfRetorno", "agNfRetorno"],
+    ["dataCobranca", "agDataCobranca"],
     ["emails", "agEmails"],
     // troca de contrato: o frete da coleta, quem paga ele e os e-mails do cliente
     // de antes (agenda-troca-contrato-frete.js; frete continua sendo o total)
@@ -396,6 +400,9 @@ function atualizarCamposTipo(){
 
     // manutenção terceirizada: sem proposta, frete nosso e a oficina (agenda-manutencao.js)
     atualizarCamposManutencao(tipo);
+
+    // as NFs e o início da cobrança, nos tipos que têm (agenda-nf-cobranca.js)
+    atualizarCamposNfCobranca(tipo);
 }
 
 

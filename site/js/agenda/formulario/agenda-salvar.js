@@ -155,6 +155,11 @@ async function salvarAgendamento(){
     // a ficha de locação e o contrato BID (agenda-ficha-locacao.js)
     conferirFichaLocacao(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
+    // as NFs e o início da cobrança (agenda-nf-cobranca.js)
+    const erroNfCobranca = conferirNfCobranca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
+
+    if(erroNfCobranca) return avisoFormulario(erroNfCobranca, "local");
+
     // troca de contrato: o frete da coleta soma no total (agenda-troca-contrato.js)
     const erroFreteTroca = conferirFreteTroca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 

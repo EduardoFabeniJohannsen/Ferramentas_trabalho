@@ -63,6 +63,10 @@ const CAMPOS_BANCO = {
     // transferência entre obras: o contato no local de coleta (agenda-transferencia-obras.js)
     contatoOrigem: "contato_origem",
     card: "card",
+    // NF de remessa, NF de retorno e início da cobrança (agenda-nf-cobranca.js)
+    nfRemessa: "nf_remessa",
+    nfRetorno: "nf_retorno",
+    dataCobranca: "data_cobranca",
     emails: "emails",
     // troca de contrato: o frete da coleta (frete é o total), quem paga ele
     // ("cliente" ou "nossa") e os e-mails do financeiro do cliente de antes
@@ -161,7 +165,7 @@ function paraBanco(dados){
 
         if(!coluna) return;
 
-        if(campo === "data" || campo === "dataCarregamento"){
+        if(campo === "data" || campo === "dataCarregamento" || campo === "dataCobranca"){
 
             // data vazia vira null (agendamento ainda sem data)
             linha[coluna] = valor || null;

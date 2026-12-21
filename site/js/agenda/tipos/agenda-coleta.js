@@ -106,7 +106,7 @@ function copiarEntregaParaColeta(item){
 // DUPLICAR (MESMA DEMANDA EM OUTRO DIA)
 // ======================================
 // Copia tudo, menos a data (fica em branco pra escolher), o status (volta ao
-// padrão), o card e o pedido de compra (são de cada agendamento; o PDF do
+// padrão), o card, as NFs, o início da cobrança e o pedido de compra (são de cada agendamento; o PDF do
 // pedido não pode ser de dois). Forma de pagamento e prazos vão junto.
 // Frete frustrado: a cópia é a entrega remarcada (tipo Entrega) e o frete fica
 // em branco (o do frustrado é ida + volta).
@@ -127,6 +127,10 @@ function valoresDuplicados(item){
         dataCarregamento: "",
         status: STATUS_PADRAO,
         card: "",
+        // as NFs e o início da cobrança são de cada agendamento (agenda-nf-cobranca.js)
+        nfRemessa: "",
+        nfRetorno: "",
+        dataCobranca: "",
         formaPagamento: item.formaPagamento || "",
         prazosPagamento: [...(item.prazosPagamento || [])],
         ...(item.tipo === TIPO_FRETE_FRUSTRADO ? { tipo: TIPO_ENTREGA, frete: "", freteNossa: "" } : {})

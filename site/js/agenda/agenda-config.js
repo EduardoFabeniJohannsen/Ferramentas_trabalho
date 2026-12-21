@@ -71,6 +71,9 @@ const COLUNAS_EXPEDICAO = [
     { id: "frete", titulo: "Frete", semQuebra: true, oculta: true },
     { id: "freteConta", titulo: "Frete por conta de", semQuebra: true, oculta: true },
     { id: "card", titulo: "Card", maxLargura: "320px", oculta: true },
+    // as NFs e o início da cobrança (agenda-nf-cobranca.js)
+    { id: "nf", titulo: "NF", maxLargura: "320px", oculta: true },
+    { id: "cobranca", titulo: "Início da cobrança", semQuebra: true, oculta: true },
     { id: "emails", titulo: "E-mails do cliente", maxLargura: "420px", oculta: true },
     { id: "pagamento", titulo: "Pagamento", semQuebra: true, oculta: true },
     { id: "pedido", titulo: "Pedido de compra", semQuebra: true, oculta: true },
@@ -100,6 +103,8 @@ const COLUNAS_TRANSPORTADOR = [
     { id: "frete", titulo: "Frete", semQuebra: true },
     { id: "freteConta", titulo: "Frete por conta de", semQuebra: true, oculta: true },
     { id: "card", titulo: "Card", maxLargura: "320px", oculta: true },
+    { id: "nf", titulo: "NF", maxLargura: "320px", oculta: true },
+    { id: "cobranca", titulo: "Início da cobrança", semQuebra: true, oculta: true },
     { id: "emails", titulo: "E-mails do cliente", maxLargura: "420px", oculta: true },
     { id: "pagamento", titulo: "Pagamento", semQuebra: true, oculta: true },
     { id: "pedido", titulo: "Pedido de compra", semQuebra: true, oculta: true },

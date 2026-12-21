@@ -2,7 +2,9 @@
 // confirmação de entrega e de coleta. Os textos dos modelos reais (entrega: WAE16L022, NF de
 // remessa 000019125; coleta: WAE1501) saem iguais; mais de uma máquina vai no plural; o nome do
 // contato e a NF em branco saem como marcador (NOMECONTATO, NÚMERONF). A coleta da troca técnica
-// e da entrega/coleta é a máquina que voltou. O menu: as opções de cada tipo, fecha com clique
+// e da entrega/coleta é a máquina que voltou. A troca de contrato tem as duas: a entrega no
+// cliente novo e a coleta no cliente de antes (o da entrega anterior da máquina; sem ela, o local
+// de coleta). O menu: as opções de cada tipo, fecha com clique
 // fora, Esc e clicando de novo. A janela: preenchida, alertas, prévia, cópias, Esc e ×. Banco
 // simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
@@ -32,7 +34,13 @@ const linhas = [
     // o exemplo do email real de coleta
     { ...base, id: 5, tipo: "Coleta", data: dia(-4), plataforma: "WAE1501", cliente: "Construtora Beta", origem_nome: "Obra Beta" },
     // sem email nenhum
-    { ...base, id: 6, tipo: "Transferência entre unidades", data: dia(-5), plataforma: "WAE18R010", cliente: "Unidade Zeta" }
+    { ...base, id: 6, tipo: "Transferência entre unidades", data: dia(-5), plataforma: "WAE18R010", cliente: "Unidade Zeta" },
+    // troca de contrato: a máquina foi entregue antes para Alfa Antiga, que encerrou o contrato
+    { ...base, id: 7, tipo: "Entrega", data: dia(-6), plataforma: "WAE20R018", cliente: "Alfa Antiga Ltda", destino_nome: "Obra Alfa" },
+    { ...base, id: 8, tipo: "Troca de contrato", data: dia(-1), plataforma: "WAE20R018", cliente: "Nova Beta Construções",
+        origem_nome: "Obra Alfa", destino_nome: "Obra Nova" },
+    // troca de contrato sem a entrega de antes na agenda: o local de coleta
+    { ...base, id: 9, tipo: "Troca de contrato", data: dia(-1), plataforma: "WTE10X001", cliente: "Omega Nova", origem_nome: "Obra Sigma" }
 ];
 
 const clienteFalso = `
@@ -153,7 +161,8 @@ let navegador = null;
             maquinas: [
                 maquinasConfirmacao({ tipo: "Troca técnica", plataforma: "WTE12C001", plataformaRecolha: "WTE12C002" }, "entrega"),
                 maquinasConfirmacao({ tipo: "Troca técnica", plataforma: "WTE12C001", plataformaRecolha: "WTE12C002" }, "coleta"),
-                maquinasConfirmacao({ tipo: "Coleta", plataforma: "WAE1501 + WAE1502", plataformaRecolha: "" }, "coleta")
+                maquinasConfirmacao({ tipo: "Coleta", plataforma: "WAE1501 + WAE1502", plataformaRecolha: "" }, "coleta"),
+                maquinasConfirmacao({ tipo: "Troca de contrato", plataforma: "WAE20R018", plataformaRecolha: "" }, "coleta")
             ]
         };
     });
@@ -180,19 +189,19 @@ let navegador = null;
     confere("coleta: máquina em negrito, as mesmas linhas no HTML", exemplo.htmlColeta.includes("do equipamento <b>WAE1501</b>") && (await linhasDoHtml(exemplo.htmlColeta)) === esperadoColeta, exemplo.htmlColeta);
     confere("coleta com mais de uma máquina: fotos, no plural", exemplo.variasColeta === "Segue abaixo fotos de confirmação de coleta dos equipamentos WAE1501 / WAE1502", exemplo.variasColeta);
     confere("coleta: sem NF (só o contato vira marcador)", exemplo.marcadoresColeta.join() === "NOMECONTATO", exemplo.marcadoresColeta);
-    confere("as máquinas: troca técnica entrega a nova e coleta a que volta; coleta é a plataforma", JSON.stringify(exemplo.maquinas) === JSON.stringify(["WTE12C001", "WTE12C002", "WAE1501 / WAE1502"]), exemplo.maquinas);
+    confere("as máquinas: troca técnica entrega a nova e coleta a que volta; coleta e troca de contrato: a plataforma", JSON.stringify(exemplo.maquinas) === JSON.stringify(["WTE12C001", "WTE12C002", "WAE1501 / WAE1502", "WAE20R018"]), exemplo.maquinas);
 
     // ---------- o botão e o menu ----------
     const linha = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente });
     const botao = (cliente) => linha(cliente).locator(".btn-email");
     const opcoes = () => pagina.$$eval("#menuEmails.aberto button", botoes => botoes.map(b => b.dataset.email).join(","));
     const menuAberto = () => pagina.isVisible("#menuEmails");
-    confere("um ✉️ só por linha (sem o 📨 separado)", await pagina.locator("tr.ag-item .btn-email").count() === 6 && await pagina.locator("tr.ag-item .btn-confirmacao").count() === 0 && await pagina.locator("tr.ag-item .btn-renovacao").count() === 0);
+    confere("um ✉️ só por linha (sem o 📨 separado)", await pagina.locator("tr.ag-item .btn-email").count() === 9 && await pagina.locator("tr.ag-item .btn-confirmacao").count() === 0 && await pagina.locator("tr.ag-item .btn-renovacao").count() === 0);
     confere("transferência entre unidades: ✉️ invisível (sem email)", (await botao("Unidade Zeta").evaluate(b => b.style.visibility)) === "hidden");
     confere("o título diz os emails do tipo", (await botao("Weg Tintas").getAttribute("title")) === "Emails para o Outlook: renovação, confirmação de entrega" && (await botao("Construtora Beta").getAttribute("title")) === "Emails para o Outlook: agendamento da coleta, confirmação de coleta", await botao("Construtora Beta").getAttribute("title"));
 
     const menus = {};
-    for(const cliente of ["Weg Tintas", "Epsilon Mista", "Delta Troca", "Construtora Beta"]){
+    for(const cliente of ["Weg Tintas", "Epsilon Mista", "Delta Troca", "Construtora Beta", "Nova Beta"]){
         await botao(cliente).click();
         await esperar(() => document.getElementById("menuEmails").classList.contains("aberto"));
         // o clique rola a tabela até o botão: o menu continua aberto, junto dele
@@ -205,6 +214,7 @@ let navegador = null;
     confere("entrega/coleta: renovação, confirmação de entrega e de coleta", menus["Epsilon Mista"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
     confere("troca técnica: confirmação de entrega e de coleta", menus["Delta Troca"] === "confirmacao-entrega,confirmacao-coleta", menus);
     confere("coleta: agendamento e confirmação da coleta", menus["Construtora Beta"] === "agendamento-coleta,confirmacao-coleta", menus);
+    confere("troca de contrato: renovação, confirmação de entrega e de coleta", menus["Nova Beta"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
     confere("clique fora fecha o menu", !(await menuAberto()));
 
     await botao("Weg Tintas").click();
@@ -242,6 +252,7 @@ let navegador = null;
     };
     const janela = () => pagina.evaluate(() => ({
         titulo: document.getElementById("tituloConfirmacao").innerText,
+        resumo: document.getElementById("resumoConfirmacao").innerText,
         rotulo: document.getElementById("rotuloConfirmacaoMaquinas").innerText,
         maquinas: document.getElementById("confirmacaoMaquinas").value,
         contato: document.getElementById("confirmacaoContato").value,
@@ -320,6 +331,27 @@ let navegador = null;
     await abrirConfirmacao("Epsilon Mista", "coleta");
     confere("entrega/coleta: a coleta é a máquina que volta", (await pagina.inputValue("#confirmacaoMaquinas")) === "WAE18R002", await pagina.inputValue("#confirmacaoMaquinas"));
     await pagina.keyboard.press("Escape");
+
+    // troca de contrato: a coleta no cliente de antes, a entrega no cliente novo
+    await abrirConfirmacao("Nova Beta", "coleta");
+    const contratoColeta = await janela();
+    await pagina.screenshot({ path: path.join(saida, "agenda-email-confirmacao-troca-contrato.png") });
+    await pagina.keyboard.press("Escape");
+    confere("troca de contrato, coleta: a máquina, sem NF, e o cliente de antes (o da entrega anterior) no assunto e no topo",
+        contratoColeta.maquinas === "WAE20R018" && !contratoColeta.comNf &&
+        contratoColeta.assunto === "CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ( WAE20R018 ) -> NÚMERO - ALFA ANTIGA LTDA" &&
+        contratoColeta.resumo === "Alfa Antiga Ltda (cliente de antes, que encerrou o contrato) · WAE20R018", contratoColeta);
+    await abrirConfirmacao("Nova Beta", "entrega");
+    const contratoEntrega = await janela();
+    await pagina.keyboard.press("Escape");
+    confere("troca de contrato, entrega: a mesma máquina, com a NF, e o cliente novo",
+        contratoEntrega.maquinas === "WAE20R018" && contratoEntrega.comNf &&
+        contratoEntrega.assunto === "Confirmação de Entrega -> NÚMEROCONTRATO ( WAE20R018 ) -> NÚMERO - NOVA BETA CONSTRUÇÕES", contratoEntrega);
+    await abrirConfirmacao("Omega Nova", "coleta");
+    const semAnterior = await janela();
+    await pagina.keyboard.press("Escape");
+    confere("troca de contrato sem a entrega de antes na agenda: o nome do local de coleta",
+        semAnterior.assunto === "CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ( WTE10X001 ) -> NÚMERO - OBRA SIGMA", semAnterior.assunto);
 
     confere("sem erros na página", erros.length === 0, erros);
 

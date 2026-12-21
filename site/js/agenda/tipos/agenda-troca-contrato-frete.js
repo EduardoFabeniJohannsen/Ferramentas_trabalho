@@ -112,6 +112,9 @@ function mudouTipoFreteTroca(){
 
     $("agTipo").dataset.anterior = agora;
 
+    // aberto pelo ↩️ ou pelo 🏗️: o cliente de antes sai do contrato novo (agenda-troca-contrato.js)
+    trocarClienteDeAntes(antes, agora);
+
     if(agora === TIPO_TROCA_CONTRATO && antes !== TIPO_TROCA_CONTRATO){
 
         $("agFreteConta").value = "cliente";

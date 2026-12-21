@@ -406,6 +406,12 @@ tr.ag-item td.ag-proposta:first-child{
 .ag-botoes .btn-faturamento:hover{
     background:#155e75;
 }
+.ag-botoes .btn-card{
+    background:#4338ca;
+}
+.ag-botoes .btn-card:hover{
+    background:#3730a3;
+}
 .ag-botoes .btn-coleta{
     background:#b45309;
 }

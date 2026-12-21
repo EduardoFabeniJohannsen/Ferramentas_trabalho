@@ -2,7 +2,7 @@
 // AGENDA - LINHAS
 // ======================================
 // Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
-// Zap, 🧾 faturamento, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
+// Zap, 🧾 faturamento, 💳 pedido de card, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
 // ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📆 duplicar, 🔍
 // estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
 // agenda-offline-tela.js).
@@ -115,6 +115,27 @@ function criarItemAgenda(item){
     }
 
     if(botaoLigado("faturamento")) botoes.appendChild(botaoFaturamento);
+
+    // 💳 pedido de card (agenda-card.js): só com frete por nossa conta ou
+    // dividido; por conta do cliente fica invisível, para alinhar
+    const botaoCard = criar("button", "btn-card", "💳");
+
+    botaoCard.type = "button";
+
+    if(precisaCard(item)){
+
+        botaoCard.title = "Copiar o pedido de card (cliente, CRM, ficha de locação e data do frete)";
+
+        botaoCard.addEventListener("click", () => copiarPedidoCard(item));
+
+    }else{
+
+        botaoCard.style.visibility = "hidden";
+
+        botaoCard.tabIndex = -1;
+    }
+
+    if(botaoLigado("card")) botoes.appendChild(botaoCard);
 
     // entrega, troca técnica, entrega/coleta, troca de contrato e transferência entre obras (da máquina que ficou no cliente):
     // cria uma coleta a partir dela; a ida da manutenção terceirizada, a volta da

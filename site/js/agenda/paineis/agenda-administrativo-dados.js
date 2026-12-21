@@ -100,7 +100,7 @@ function combinaBuscaAdm(item, palavras){
                 item.proposta,
                 item.plataforma,
                 textoBuscaFicha(item),
-                tarefaFeitaAdm(item, "nf")?.numero
+                nfRemessaDe(item)
             ].join(" ")
         );
 

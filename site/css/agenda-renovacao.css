@@ -40,6 +40,15 @@
 .renovacao-campos .renovacao-largo{
     flex:1 1 100%;
 }
+/* ⚠️ Sinalizar divergência (confirmação de entrega): ligado fica laranja */
+.btn-divergencia{
+    margin:0;
+    padding:6px 10px;
+    background:#334155;
+}
+.btn-divergencia[aria-pressed="true"]{
+    background:#b45309;
+}
 .renovacao-origem{
     flex:1 1 100%;
     margin:0;

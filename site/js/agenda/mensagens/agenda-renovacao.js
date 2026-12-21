@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE RENOVAÇÃO: A JANELA
 // ======================================
-// A Renovação do menu ✉️ (agenda-emails.js), na entrega e na entrega/coleta: abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
+// A Renovação do menu ✉️ (agenda-emails.js), na entrega e na entrega/coleta: abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega (ou do Início da cobrança, quando a cobrança começa depois: agenda-nf-cobranca.js) e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
 
 
 let itemRenovacao = null;
@@ -86,8 +86,11 @@ function abrirRenovacaoAgenda(item){
 
     desenharAvisosRenovacao(item);
 
-    // o vencimento: a data da entrega e o período (agenda-renovacao-datas.js)
-    const vencimento = proximoVencimento(item.data, item.periodo, isoDoDiaRenovacao(new Date()));
+    // o vencimento: o dia em que a cobrança começa (o da entrega, ou o Início da
+    // cobrança: agenda-nf-cobranca.js) e o período (agenda-renovacao-datas.js)
+    const inicio = dataCobrancaDe(item);
+
+    const vencimento = proximoVencimento(inicio, item.periodo, isoDoDiaRenovacao(new Date()));
 
     let origem = "";
 
@@ -95,7 +98,7 @@ function abrirRenovacaoAgenda(item){
 
         $("renovacaoVencimento").value = vencimento.iso;
 
-        origem = textoOrigemVencimento(item.data, item.periodo, vencimento);
+        origem = textoOrigemVencimento(inicio, item.periodo, vencimento, cobrancaDiferente(item));
 
     }else if(!item.data){
 

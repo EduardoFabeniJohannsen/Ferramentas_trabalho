@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"). Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
 
 
 // o número da NF de remessa, quando não foi escrito na janela
@@ -26,14 +26,23 @@ function maquinasConfirmacao(item, tipo){
 
 
 // tudo o que o email usa. dados: { tipo ("entrega" ou "coleta"), cliente,
-// equipamentos ("WAE16L022 / WAE16L023"), contato, nf (só a entrega), agora (Date) }
+// equipamentos ("WAE16L022 / WAE16L023"), contato, nf (só a entrega),
+// divergencia (só a entrega: { entrega, horario, cobranca } ou null), agora (Date) }
 function camposConfirmacao(dados){
 
     const equipamentos = String(dados.equipamentos || "").trim();
 
     const quantos = separarPlataformas(equipamentos).reduce((total, parte) => total + parte.quantidade, 0);
 
+    // a divergência só sai com os dois dias
+    const divergencia = dados.tipo !== "coleta" && dados.divergencia?.entrega && dados.divergencia?.cobranca ? dados.divergencia : null;
+
     return {
+        divergencia: divergencia && {
+            entrega: diaMesRenovacao(divergencia.entrega),
+            horario: String(divergencia.horario || "").trim(),
+            cobranca: diaMesRenovacao(divergencia.cobranca)
+        },
         tipo: dados.tipo === "coleta" ? "coleta" : "entrega",
         saudacao: dados.agora.getHours() < 12 ? "Bom dia" : "Boa tarde",
         contato: String(dados.contato || "").trim() || MARCADORES_RENOVACAO.contato,
@@ -85,7 +94,24 @@ function linhasConfirmacao(campos){
                 : "Segue abaixo confirmação de entrega do equipamento solicitado ",
             campos.equipamentos
         ],
-        [`Referente a nota de remessa ${campos.nf} abaixo`, ""]
+        [`Referente a nota de remessa ${campos.nf} abaixo`, ""],
+        ...linhasDivergencia(campos)
+    ];
+}
+
+
+// ⚠️ divergência: "Equipamento entregue no dia 10/12 às 09:30" e "Cobrança de
+// locação inicia somente no dia 11/12" (os dias em negrito), depois de uma linha em branco
+function linhasDivergencia(campos){
+
+    const d = campos.divergencia;
+
+    if(!d) return [];
+
+    return [
+        ["", ""],
+        [`${campos.varios ? "Equipamentos entregues" : "Equipamento entregue"} no dia `, d.entrega + (d.horario ? ` às ${d.horario}` : "")],
+        ["Cobrança de locação inicia somente no dia ", d.cobranca]
     ];
 }
 
@@ -111,7 +137,8 @@ function htmlConfirmacao(campos){
         '<div style="font-family:Calibri,sans-serif;font-size:11pt;color:#000">',
         p(`${e(campos.saudacao)} ${e(campos.contato)}, tudo bem?`),
         p("&nbsp;"),
-        ...linhasConfirmacao(campos).map(([texto, maquinas]) => p(e(texto) + (maquinas ? `<b>${e(maquinas)}</b>` : ""))),
+        ...linhasConfirmacao(campos).map(([texto, maquinas]) =>
+            p(texto || maquinas ? e(texto) + (maquinas ? `<b>${e(maquinas)}</b>` : "") : "&nbsp;")),
         "</div>"
     ].join("");
 }

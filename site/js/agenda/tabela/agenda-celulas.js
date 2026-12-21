@@ -236,6 +236,12 @@ function criarCelulasAgenda(item){
 
     celulas.card = celulaTexto("card", item.card);
 
+    // "Remessa 88123 · Retorno 99001" e o início da cobrança, quando não é o dia
+    // da entrega (agenda-nf-cobranca.js)
+    celulas.nf = celulaTexto("nf", textoNfsAgendamento(item));
+
+    celulas.cobranca = celulaTexto("cobranca", cobrancaDiferente(item) ? dataBR(item.dataCobranca) : "");
+
     celulas.emails = celulaTexto("emails", item.emails, "ag-quebra-linhas");
 
     // só entrega tem faturamento

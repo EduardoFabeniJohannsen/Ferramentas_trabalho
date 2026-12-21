@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - ADMINISTRATIVO (botão 🗂️ Administrativo)
 // ======================================
-// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
+// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que é o mesmo do campo NF de remessa do agendamento e já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
 
 // Pendentes (true) ou Todas
 let soPendentesAdm = true;
@@ -236,7 +236,8 @@ function textoBotaoAdm(item, tarefa){
 
     if(estado === "pendente") return `${tarefa.icone} ${tarefa.botao}`;
 
-    const numero = tarefaFeitaAdm(item, tarefa.id).numero;
+    // a NF de remessa do agendamento (agenda-nf-cobranca.js)
+    const numero = tarefa.id === "nf" ? nfRemessaDe(item) : "";
 
     return numero ? `✅ NF ${numero}` : `✅ ${tarefa.botao}`;
 }
@@ -308,8 +309,10 @@ async function emailDoLoginAdm(){
 
 // grava as tarefas de um agendamento (os botões dele param antes de tudo: o
 // segundo clique não grava de novo). mudar(agendamento de agora, { por }) -> as
-// tarefas novas. true = gravou
-async function gravarTarefasAdm(id, mudar, aviso){
+// tarefas novas; outros: campos que vão junto (o nº da NF de remessa, na coluna
+// dela: agenda-nf-cobranca.js; sem o SQL dela, fica só nas tarefas, como antes).
+// true = gravou
+async function gravarTarefasAdm(id, mudar, aviso, outros = {}){
 
     if(!agendamentoAdm(id) || gravandoAdm.has(id)) return false;
 
@@ -326,9 +329,30 @@ async function gravarTarefasAdm(id, mudar, aviso){
 
         if(!item) throw new Error("Agendamento não encontrado (foi excluído?)");
 
-        const linha = await atualizarNoBanco(filaOffline.ids[id] ?? id, { tarefasAdm: mudar(item, por ? { por } : {}) });
+        const idBanco = filaOffline.ids[id] ?? id;
 
-        (agendamentoAdm(id) || item).tarefasAdm = doBanco(linha).tarefasAdm || {};
+        const tarefas = { tarefasAdm: mudar(item, por ? { por } : {}) };
+
+        let linha;
+
+        try{
+
+            linha = await atualizarNoBanco(idBanco, { ...tarefas, ...outros });
+
+        }catch(erro){
+
+            if(!outros.nfRemessa || !String(erro?.message || "").includes("nf_remessa")) throw erro;
+
+            linha = await atualizarNoBanco(idBanco, tarefas);
+        }
+
+        const gravado = doBanco(linha);
+
+        const atual = agendamentoAdm(id) || item;
+
+        atual.tarefasAdm = gravado.tarefasAdm || {};
+
+        if("nf_remessa" in linha) atual.nfRemessa = gravado.nfRemessa;
 
         avisarMudancaNaAgenda();
 
@@ -382,16 +406,22 @@ async function clicarTarefaAdm(id, tarefaId){
 
     const extra = {};
 
+    const outros = {};
+
     if(tarefaId === "nf"){
 
-        const numero = window.prompt(`Nº da NF de remessa de ${nome} (pode deixar em branco):`, "");
+        // já vem com a do formulário (agenda-nf-cobranca.js)
+        const numero = window.prompt(`Nº da NF de remessa de ${nome} (pode deixar em branco):`, nfRemessaDe(item));
 
         if(numero === null) return;
 
         if(numero.trim()) extra.numero = numero.trim();
+
+        // o número vai também no campo NF de remessa do agendamento
+        if(extra.numero && extra.numero !== item.nfRemessa) outros.nfRemessa = extra.numero;
     }
 
-    await gravarTarefasAdm(id, (atual, quem) => tarefasMarcadasAdm(atual.tarefasAdm, tarefaId, true, { ...extra, ...quem }), `${tarefa.icone} ${tarefa.rotulo}: feito`);
+    await gravarTarefasAdm(id, (atual, quem) => tarefasMarcadasAdm(atual.tarefasAdm, tarefaId, true, { ...extra, ...quem }), `${tarefa.icone} ${tarefa.rotulo}: feito`, outros);
 }
 
 

@@ -46,6 +46,8 @@ const CHAVES_ORDEM_COLUNA = {
     },
     freteConta: (item) => ROTULOS_FRETE_CONTA[item.freteConta] || ROTULOS_FRETE_CONTA.nossa,
     card: (item) => item.card,
+    nf: (item) => textoNfsAgendamento(item),
+    cobranca: (item) => cobrancaDiferente(item) ? item.dataCobranca : "",
     emails: (item) => item.emails,
     pagamento: (item) => item.formaPagamento,
     pedido: (item) => item.pedidoCompra ? (item.pedidoNumero || "Sim") : "",

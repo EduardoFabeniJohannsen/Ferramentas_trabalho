@@ -47,6 +47,9 @@ const CAMPOS_HISTORICO = {
     frete_coleta_conta: "Frete da coleta por conta de",
     referencia: "Referência",
     card: "Card",
+    nf_remessa: "NF de remessa",
+    nf_retorno: "NF de retorno",
+    data_cobranca: "Início da cobrança",
     emails: "E-mails do cliente",
     emails_coleta: "E-mails do cliente de antes",
     obs_expedicao: "Observação",
@@ -87,7 +90,7 @@ function valorHistorico(coluna, valor){
 
     if(vazioHistorico(valor)) return "(vazio)";
 
-    if(coluna === "data" || coluna === "data_carregamento") return dataBR(valor) || String(valor);
+    if(coluna === "data" || coluna === "data_carregamento" || coluna === "data_cobranca") return dataBR(valor) || String(valor);
 
     if(coluna === "excluido_em") return dataHoraBR(valor);
 

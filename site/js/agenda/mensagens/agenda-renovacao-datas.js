@@ -194,12 +194,18 @@ function proximoVencimento(entrega, periodo, hoje){
 
 
 // "1º vencimento: entrega em 01/12/2026 + 30 dias" ou "3º vencimento: entrega
-// em 01/09/2026 + 30 dias, renovando de 30 em 30 dias"
-function textoOrigemVencimento(entrega, periodo, vencimento){
+// em 01/09/2026 + 30 dias, renovando de 30 em 30 dias". cobranca: a data é a do
+// Início da cobrança, não a da entrega ("cobrança desde 02/12/2026 + 30 dias")
+function textoOrigemVencimento(entrega, periodo, vencimento, cobranca){
 
     const renova =
         vencimento.duracao.anos ? "renovando de ano em ano" : `renovando de ${vencimento.duracao.passo} em ${vencimento.duracao.passo} dias`;
 
-    return `${vencimento.numero}º vencimento: entrega em ${dataBR(entrega)} + ${periodo} (o dia da entrega conta como o 1º)` +
+    const inicio =
+        cobranca
+            ? `cobrança desde ${dataBR(entrega)} + ${periodo} (o 1º dia cobrado conta como o 1º)`
+            : `entrega em ${dataBR(entrega)} + ${periodo} (o dia da entrega conta como o 1º)`;
+
+    return `${vencimento.numero}º vencimento: ${inicio}` +
         (vencimento.numero > 1 ? `, ${renova}.` : ".");
 }

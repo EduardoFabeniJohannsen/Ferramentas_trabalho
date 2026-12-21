@@ -871,6 +871,24 @@ MODAL (novo / editar)
                         <input type="text" id="agCard">
                     </div>
 
+                    <!-- NF de remessa (a máquina vai para o cliente), NF de retorno (volta dele) e o
+                         início da cobrança (contrato novo), cada um nos tipos que têm (agenda-nf-cobranca.js) -->
+                    <div id="blocoNfRemessa">
+                        <label for="agNfRemessa">Nº NF de remessa</label>
+                        <input type="text" id="agNfRemessa" autocomplete="off">
+                    </div>
+
+                    <div id="blocoNfRetorno">
+                        <label for="agNfRetorno">Nº NF de retorno</label>
+                        <input type="text" id="agNfRetorno" autocomplete="off">
+                    </div>
+
+                    <div id="blocoDataCobranca">
+                        <label for="agDataCobranca">Início da cobrança</label>
+                        <input type="date" id="agDataCobranca" title="Vazio: o dia da entrega. Ex.: entregue na quinta e cobrado só a partir de sexta: a sexta">
+                        <p class="dica-ficha">Vazio: o dia da entrega (entregue na quinta e cobrado só a partir de sexta: a sexta)</p>
+                    </div>
+
                     <!-- troca de contrato: o financeiro do cliente de antes (paga o frete da coleta) -->
                     <div class="largo so-troca-contrato" style="display:none">
                         <label for="agEmailsColeta">E-mails do cliente de antes (faturamento do frete da coleta)</label>
@@ -1547,6 +1565,22 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
                     <input type="text" id="confirmacaoNf" autocomplete="off" placeholder="em branco: NÚMERONF" data-entrada="desenharConfirmacao">
                 </label>
 
+                <!-- só na entrega: a cobrança começa em outro dia que não o da entrega; liga sozinho
+                     quando o agendamento tem o Início da cobrança (agenda-email-confirmacao.js) -->
+                <button type="button" id="btnDivergencia" class="btn-divergencia" aria-pressed="false" data-clique="alternarDivergenciaConfirmacao">⚠️ Sinalizar divergência</button>
+
+                <div class="renovacao-largo renovacao-campos" id="camposDivergencia" style="display:none">
+                    <label>Entregue no dia
+                        <input type="date" id="divergenciaEntrega" data-mudanca="desenharConfirmacao">
+                    </label>
+                    <label>Às
+                        <input type="text" id="divergenciaHorario" autocomplete="off" placeholder="09:30" size="6" data-entrada="desenharConfirmacao">
+                    </label>
+                    <label>Cobrança inicia no dia
+                        <input type="date" id="divergenciaCobranca" data-mudanca="desenharConfirmacao">
+                    </label>
+                </div>
+
             </div>
 
             <div id="alertasConfirmacao" class="renovacao-alertas"></div>
@@ -1661,6 +1695,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 <script src="js/agenda/formulario/agenda-frete-local.js" defer></script>
 <script src="js/agenda/formulario/agenda-carga-veiculo.js" defer></script>
 <script src="js/agenda/formulario/agenda-ficha-locacao.js" defer></script>
+<script src="js/agenda/formulario/agenda-nf-cobranca.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido-pdf.js" defer></script>
 <script src="js/agenda/paineis/agenda-lixeira.js" defer></script>

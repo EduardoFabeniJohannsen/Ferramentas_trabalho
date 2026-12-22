@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito); na troca de contrato, o cliente do assunto é o de antes, que encerrou o contrato. O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito); na troca de contrato, o cliente do assunto é o de antes, que encerrou o contrato. O número do contrato do assunto é o da ficha de locação: na entrega, a do agendamento; na coleta, a do contrato que termina (na entrega/coleta e na troca de contrato, a do agendamento que deixou a máquina no cliente). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
 
 
 // o número da NF de remessa, quando não foi escrito na janela
@@ -18,11 +18,32 @@ const CONFIRMACOES = {
 // entrega/coleta, a máquina que foi entregue). Coleta: na troca técnica e na
 // entrega/coleta, a máquina que voltou; nas outras (a coleta e a troca de
 // contrato, em que a mesma máquina sai de um cliente e vai para o outro), a plataforma
+function plataformaConfirmacao(item, tipo){
+
+    return tipo === "coleta" && TIPOS_COM_RECOLHA.includes(item.tipo) ? item.plataformaRecolha : item.plataforma;
+}
+
+
 function maquinasConfirmacao(item, tipo){
 
-    const plataforma = tipo === "coleta" && TIPOS_COM_RECOLHA.includes(item.tipo) ? item.plataformaRecolha : item.plataforma;
+    return equipamentosColeta(plataformaConfirmacao(item, tipo));
+}
 
-    return equipamentosColeta(plataforma);
+
+// o número do contrato (a ficha de locação: numeroFichaLocacao, em
+// agenda-ficha-locacao.js; "" = sai o marcador). Entrega: o do agendamento.
+// Coleta: o do contrato que termina. Na entrega/coleta e na troca de contrato
+// (dois contratos), o do agendamento que deixou a máquina no cliente
+// (agenda-transferencia-contrato.js); nas outras, o do agendamento (a coleta do
+// ↩️ já vem com a ficha da entrega) ou, sem ele, o de quem deixou a máquina.
+// Também o do agendamento da coleta (agenda-email-coleta.js)
+function contratoConfirmacao(item, tipo){
+
+    if(tipo !== "coleta") return numeroFichaLocacao(item);
+
+    const proprio = TIPOS_DUAS_REFERENCIAS.includes(item.tipo) ? "" : numeroFichaLocacao(item);
+
+    return proprio || numeroFichaLocacao(deixouAsMaquinas(item, plataformaConfirmacao(item, tipo)));
 }
 
 
@@ -34,7 +55,7 @@ function clienteConfirmacao(item, tipo){
 }
 
 
-// tudo o que o email usa. dados: { tipo ("entrega" ou "coleta"), cliente,
+// tudo o que o email usa. dados: { tipo ("entrega" ou "coleta"), cliente, contrato,
 // equipamentos ("WAE16L022 / WAE16L023"), contato, nf (só a entrega),
 // divergencia (só a entrega: { entrega, horario, cobranca } ou null), agora (Date) }
 function camposConfirmacao(dados){
@@ -58,6 +79,7 @@ function camposConfirmacao(dados){
         varios: quantos > 1,
         equipamentos,
         nf: String(dados.nf || "").trim() || MARCADOR_NF_ENTREGA,
+        contrato: contratoOuMarcador(dados.contrato),
         cliente: String(dados.cliente || "").trim().toUpperCase()
     };
 }
@@ -79,7 +101,7 @@ function assuntoConfirmacao(campos){
 
     const m = MARCADORES_RENOVACAO;
 
-    return `${CONFIRMACOES[campos.tipo].assunto} -> ${m.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
+    return `${CONFIRMACOES[campos.tipo].assunto} -> ${campos.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
 }
 
 

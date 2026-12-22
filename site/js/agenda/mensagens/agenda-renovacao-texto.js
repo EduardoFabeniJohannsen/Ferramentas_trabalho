@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE RENOVAÇÃO: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para o ✉️ Email de renovação (agenda-renovacao.js): o endereço do Sisloc arrumado ("R X Numero: 740 ... Cidade: POMERODE Estado: SC" -> "R X, 740 - Bairro, Pomerode/SC"), vence/venceu, Bom dia/Boa tarde, máquinas do mesmo modelo juntas, avisos extras (o da NF de retorno com o nome da empresa), e o assunto e o corpo (texto e HTML com o amarelo e o negrito do modelo do Outlook). As datas (feriados, prazo, dia da semana) ficam em agenda-renovacao-datas.js. O que o site não tem sai como marcador para trocar no Outlook (MARCADORES_RENOVACAO).
+// Só textos, sem tela, para o ✉️ Email de renovação (agenda-renovacao.js): o endereço do Sisloc arrumado ("R X Numero: 740 ... Cidade: POMERODE Estado: SC" -> "R X, 740 - Bairro, Pomerode/SC"), vence/venceu, Bom dia/Boa tarde, máquinas do mesmo modelo juntas, avisos extras (o da NF de retorno com o nome da empresa), e o assunto e o corpo (texto e HTML com o amarelo e o negrito do modelo do Outlook). As datas (feriados, prazo, dia da semana) ficam em agenda-renovacao-datas.js. O que o site não tem sai como marcador para trocar no Outlook (MARCADORES_RENOVACAO); o número do contrato é o da ficha de locação do agendamento (sem ela, ou aguardando o CSC, o marcador e o aviso na janela).
 
 // o que o site não tem: sai assim no email e é trocado no Outlook (dois cliques:
 // sem "_", senão o clique duplo seleciona só um pedaço)
@@ -11,6 +11,25 @@ const MARCADORES_RENOVACAO = {
     codigoCliente: "NÚMERO",
     descricao: "DESCRIÇÃOEQUIPAMENTO"
 };
+
+// o número do contrato nos emails do ✉️ é o da ficha de locação
+// (numeroFichaLocacao, agenda-ficha-locacao.js); sem ele, o marcador
+function contratoOuMarcador(numero){
+
+    return String(numero || "").trim() || MARCADORES_RENOVACAO.contrato;
+}
+
+// o alerta das janelas quando o contrato sai como marcador
+const AVISO_SEM_CONTRATO = `Sem o número da ficha de locação: o contrato sai como ${MARCADORES_RENOVACAO.contrato}.`;
+
+// o aviso de copiar o assunto: o NÚMERO (código do cliente) sempre fica para
+// trocar; o NÚMEROCONTRATO, só sem a ficha
+function avisoAssuntoCopiado(contrato){
+
+    const m = MARCADORES_RENOVACAO;
+
+    return `Assunto copiado: troque ${contrato === m.contrato ? `${m.contrato} e ` : ""}${m.codigoCliente} no Outlook`;
+}
 
 
 // os de sempre (depois deles vêm os avisos extras marcados). A coleta não
@@ -180,6 +199,8 @@ function camposRenovacao(dados){
             : "ao equipamento",
         equipamentos,
         codigos: equipamentos.map(grupo => grupo.codigos).join(" + "),
+        // a ficha de locação do agendamento (agenda-ficha-locacao.js)
+        contrato: contratoOuMarcador(numeroFichaLocacao(dados.item)),
         cliente: String(dados.item.cliente || "").trim().toUpperCase(),
         local: String(dados.local || "").trim(),
         endereco: String(dados.endereco || "").trim(),
@@ -198,7 +219,7 @@ function assuntoRenovacao(campos){
 
     const m = MARCADORES_RENOVACAO;
 
-    return `RENOVAÇÃO DE LOCAÇÃO -> ${m.contrato} ( ${campos.codigos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
+    return `RENOVAÇÃO DE LOCAÇÃO -> ${campos.contrato} ( ${campos.codigos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
 }
 
 
@@ -209,7 +230,7 @@ function textoRenovacao(campos){
     return [
         `${campos.saudacao} ${m.contato}, tudo bem?`,
         "",
-        `Estamos entrando em contato para lembrar que o contrato de locação nº ${m.contrato} referente ${campos.referente}:`,
+        `Estamos entrando em contato para lembrar que o contrato de locação nº ${campos.contrato} referente ${campos.referente}:`,
         ...campos.equipamentos.map(grupo => `${m.descricao} - (${grupo.codigos})`),
         "",
         `${campos.verbo} no dia ${campos.vencimento} ${campos.diaSemana}`,
@@ -258,7 +279,7 @@ function htmlRenovacao(campos){
         '<div style="font-family:Calibri,sans-serif;font-size:11pt;color:#000">',
         p(`${e(campos.saudacao)} ${e(m.contato)}, tudo bem?`),
         vazio,
-        p(`Estamos entrando em contato para lembrar que o contrato de locação nº ${e(m.contrato)} referente ${e(campos.referente)}:`),
+        p(`Estamos entrando em contato para lembrar que o contrato de locação nº ${e(campos.contrato)} referente ${e(campos.referente)}:`),
         ...campos.equipamentos.map(grupo => p(`${e(m.descricao)} - (${e(grupo.codigos)})`)),
         vazio,
         p(`<b>${amarelo(`${e(campos.verbo)} no dia ${e(campos.vencimento)}`)} ${e(campos.diaSemana)}</b>`),

@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: A JANELA
 // ======================================
-// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
@@ -12,6 +12,9 @@ let tipoConfirmacao = "entrega";
 // o cliente do assunto (na coleta da troca de contrato, o de antes)
 let clienteDaConfirmacao = "";
 
+// o número do contrato do assunto (a ficha de locação; "" = sai o marcador)
+let contratoDaConfirmacao = "";
+
 
 function abrirConfirmacaoAgenda(item, tipo){
 
@@ -20,6 +23,8 @@ function abrirConfirmacaoAgenda(item, tipo){
     itemConfirmacao = item;
 
     clienteDaConfirmacao = clienteConfirmacao(item, tipoConfirmacao);
+
+    contratoDaConfirmacao = contratoConfirmacao(item, tipoConfirmacao);
 
     const textos = CONFIRMACOES[tipoConfirmacao];
 
@@ -43,9 +48,12 @@ function abrirConfirmacaoAgenda(item, tipo){
 
     prepararDivergenciaConfirmacao(item);
 
+    // o NÚMEROCONTRATO só fica sem a ficha de locação
+    const trocar = `${contratoDaConfirmacao ? "" : "NÚMEROCONTRATO e "}NÚMERO (código do cliente) no assunto`;
+
     $("dicaConfirmacao").innerText = tipoConfirmacao === "entrega"
-        ? "No Outlook: cole o email acima da assinatura, cole as fotos da entrega embaixo do texto, troque NÚMEROCONTRATO e NÚMERO (código do cliente) no assunto e anexe a NF de remessa."
-        : "No Outlook: cole o email acima da assinatura, cole as fotos da coleta embaixo do texto e troque NÚMEROCONTRATO e NÚMERO (código do cliente) no assunto.";
+        ? `No Outlook: cole o email acima da assinatura, cole as fotos da entrega embaixo do texto, troque ${trocar} e anexe a NF de remessa.`
+        : `No Outlook: cole o email acima da assinatura, cole as fotos da coleta embaixo do texto e troque ${trocar}.`;
 
     $("modalConfirmacao").classList.add("aberto");
 
@@ -117,6 +125,7 @@ function camposConfirmacaoDaJanela(){
     return camposConfirmacao({
         tipo: tipoConfirmacao,
         cliente: clienteDaConfirmacao,
+        contrato: contratoDaConfirmacao,
         equipamentos: $("confirmacaoMaquinas").value,
         contato: $("confirmacaoContato").value,
         nf: $("confirmacaoNf").value,
@@ -155,7 +164,7 @@ function alertasConfirmacao(){
         if(cobranca <= dia) return ["Divergência: a cobrança precisa iniciar depois do dia da entrega."];
     }
 
-    return [];
+    return contratoDaConfirmacao ? [] : [AVISO_SEM_CONTRATO];
 }
 
 
@@ -189,7 +198,7 @@ function copiarAssuntoConfirmacao(){
 
     const campos = camposConfirmacaoDaJanela();
 
-    if(campos) copiar(assuntoConfirmacao(campos), "Assunto copiado: troque NÚMEROCONTRATO e NÚMERO no Outlook");
+    if(campos) copiar(assuntoConfirmacao(campos), avisoAssuntoCopiado(campos.contrato));
 }
 
 

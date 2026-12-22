@@ -27,21 +27,11 @@ function ehTrocaContrato(item){
 // o cliente de antes, que encerrou o contrato (a 📸 Confirmação de coleta do ✉️:
 // agenda-email-confirmacao-texto.js): o do último agendamento que deixou a
 // máquina num cliente antes deste (a entrega, a transferência ou outra troca,
-// entre os que a agenda carregou); sem ele, o nome do local de coleta
+// entre os que a agenda carregou: agenda-transferencia-contrato.js); sem ele, o
+// nome do local de coleta
 function clienteDeAntesTroca(item){
 
-    const maquinas = patrimoniosDoAgendamento(item);
-
-    const anterior = !maquinas.length ? null : agendamentos
-        .filter(outro =>
-            outro.id !== item.id &&
-            outro.status !== "Cancelado" &&
-            TIPOS_GERAM_COLETA.includes(outro.tipo) &&
-            vemAntesNoContrato(outro, item) &&
-            patrimoniosDoAgendamento(outro).some(maquina => maquinas.includes(maquina)))
-        .reduce((ultimo, outro) => !ultimo || vemAntesNoContrato(ultimo, outro) ? outro : ultimo, null);
-
-    return String(anterior?.cliente || item.origemNome || "").trim();
+    return String(deixouAsMaquinas(item, item.plataforma)?.cliente || item.origemNome || "").trim();
 }
 
 

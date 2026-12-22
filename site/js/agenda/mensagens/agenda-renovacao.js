@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAIL DE RENOVAÇÃO: A JANELA
 // ======================================
-// A Renovação do menu ✉️ (agenda-emails.js), na entrega e na entrega/coleta: abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega (ou do Início da cobrança, quando a cobrança começa depois: agenda-nf-cobranca.js) e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
+// A Renovação do menu ✉️ (agenda-emails.js), na entrega e na entrega/coleta: abre a janela do email de renovação já preenchida. O vencimento vem da data da entrega (ou do Início da cobrança, quando a cobrança começa depois: agenda-nf-cobranca.js) e do período (o próximo a partir de hoje; agenda-renovacao-datas.js) e pode ser mudado; o prazo de resposta é calculado (e pode ser mudado); local e endereço vêm da entrega; o número do contrato é o da ficha de locação do agendamento (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o aviso da NF de retorno vem com o nome da empresa para editar (marcado nas conhecidas, como a WEG). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook). Os textos ficam em agenda-renovacao-texto.js.
 
 
 let itemRenovacao = null;
@@ -224,6 +224,8 @@ function alertasRenovacao(){
 
     if(!$("renovacaoEndereco").value.trim()) alertas.push("Endereço em branco.");
 
+    if(!numeroFichaLocacao(itemRenovacao)) alertas.push(AVISO_SEM_CONTRATO);
+
     if(document.querySelector("#avisosRenovacao input[value='empresa']")?.checked && !$("renovacaoEmpresa").value.trim()){
 
         alertas.push("Escreva o nome da empresa no aviso da NF de retorno.");
@@ -267,7 +269,7 @@ function copiarAssuntoRenovacao(){
 
     const campos = camposRenovacaoDaJanela();
 
-    if(campos) copiar(assuntoRenovacao(campos), "Assunto copiado");
+    if(campos) copiar(assuntoRenovacao(campos), avisoAssuntoCopiado(campos.contrato));
 }
 
 
@@ -277,9 +279,12 @@ function copiarEmailRenovacao(){
 
     if(!campos) return;
 
-    copiarFormatado(
-        htmlRenovacao(campos),
-        textoRenovacao(campos),
-        "Email copiado: troque NOMECONTATO, NÚMEROCONTRATO e DESCRIÇÃOEQUIPAMENTO no Outlook"
-    );
+    const m = MARCADORES_RENOVACAO;
+
+    // o NÚMEROCONTRATO só fica sem a ficha de locação
+    const trocar = campos.contrato === m.contrato
+        ? `${m.contato}, ${m.contrato} e ${m.descricao}`
+        : `${m.contato} e ${m.descricao}`;
+
+    copiarFormatado(htmlRenovacao(campos), textoRenovacao(campos), `Email copiado: troque ${trocar} no Outlook`);
 }

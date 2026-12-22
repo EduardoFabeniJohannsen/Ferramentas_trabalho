@@ -4,6 +4,7 @@
 // mesmo modelo juntas e os avisos extras pelo local. O vencimento pela entrega e o período (o dia
 // da entrega conta como o 1º; renova por mais um período igual; 1 período = 30 dias; Anual = 1
 // ano). O texto do exemplo real (24/11/2026) sai igual, com os marcadores para trocar no Outlook.
+// O número do contrato é o da ficha de locação do agendamento (sem ela, o marcador e o alerta).
 // A janela: vencimento, prazo recalculado, alertas, prévia e as cópias (assunto e email
 // formatado). Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
@@ -32,7 +33,7 @@ const linhas = [
     { ...base, id: 3, tipo: "Entrega", data: dia(-18), periodo: "", plataforma: "WAE18R001", cliente: "Gama", destino_nome: "Obra Gama", link_destino: "https://maps.app.goo.gl/abc" },
     // dentro da WEG: o aviso da nota de retorno vem marcado
     { ...base, id: 4, tipo: "Entrega/Coleta", data: dia(-17), periodo: "20 dias", plataforma: "WTE16L007", plataforma_recolha: "WTE14L060", cliente: "Weg Tintas Ltda",
-        destino_nome: "Weg Guaramirim", destino_endereco: "Rua X, Guaramirim/SC" }
+        destino_nome: "Weg Guaramirim", destino_endereco: "Rua X, Guaramirim/SC", ficha_locacao: "4521" }
 ];
 
 const clienteFalso = `
@@ -199,7 +200,12 @@ let navegador = null;
         const feriado = camposRenovacao({ ...dados, vencimento: "2026-11-02", feriado: true, agora: new Date(2026, 9, 28, 9, 0) });
         const varias = camposRenovacao({ ...dados, item: { cliente: "Parisotti", plataforma: "WTE10025 + WTE10N041 + WAE18R001" } });
         const perigoso = htmlRenovacao(camposRenovacao({ ...dados, local: "<b>Obra</b>" }));
+        const comFicha = camposRenovacao({ ...dados, item: { ...dados.item, fichaLocacao: "Ficha nº 4521" } });
+        const aguardando = camposRenovacao({ ...dados, item: { ...dados.item, fichaLocacao: "AGUARDANDO CSC" } });
         return {
+            fichaAssunto: assuntoRenovacao(comFicha), fichaLinha: textoRenovacao(comFicha).split("\n")[2],
+            fichaHtml: htmlRenovacao(comFicha).includes("contrato de locação nº 4521 referente"),
+            aguardandoAssunto: assuntoRenovacao(aguardando),
             assunto: assuntoRenovacao(campos), texto: textoRenovacao(campos), html: htmlRenovacao(campos),
             manha: manha.saudacao, venceu: textoRenovacao(depois).split("\n")[5],
             feriado: textoRenovacao(feriado).split("\n")[5],
@@ -239,6 +245,8 @@ let navegador = null;
     confere("corpo: o modelo do email real com as melhorias, com os marcadores", exemplo.texto === esperado, exemplo.texto);
     confere("HTML: vencimento e prazo em amarelo, prazo em 14pt, Calibri 11", exemplo.html.includes('<span style="background:yellow">vence no dia 29/11/2026</span> (domingo)') && exemplo.html.includes('<span style="background:yellow;font-size:14pt">27/11</span>') && exemplo.html.includes("font-family:Calibri,sans-serif;font-size:11pt"));
     confere("HTML: o que vem da agenda entra como texto", exemplo.perigoso);
+    confere("com a ficha de locação: o número do contrato no assunto e no corpo", exemplo.fichaAssunto === "RENOVAÇÃO DE LOCAÇÃO -> 4521 ( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA" && exemplo.fichaLinha === "Estamos entrando em contato para lembrar que o contrato de locação nº 4521 referente ao equipamento:" && exemplo.fichaHtml, [exemplo.fichaAssunto, exemplo.fichaLinha]);
+    confere("ficha aguardando o CSC: o marcador", exemplo.aguardandoAssunto === "RENOVAÇÃO DE LOCAÇÃO -> NÚMEROCONTRATO ( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA", exemplo.aguardandoAssunto);
     confere("Bom dia antes do meio-dia", exemplo.manha === "Bom dia");
     confere("já passou: venceu", exemplo.venceu === "venceu no dia 29/11/2026 (domingo)", exemplo.venceu);
     confere("feriado: na linha do vencimento", exemplo.feriado === "vence no dia 02/11/2026 (segunda-feira, feriado)", exemplo.feriado);
@@ -295,6 +303,7 @@ let navegador = null;
     confere("local e endereço da entrega", janela.local === "Diagonal Tecidos" && janela.endereco.startsWith("R. José Gall"), janela);
     confere("prévia com o vencimento e o dia da semana certos", janela.previa.includes(`vence no dia ${br(dia(4))} (${janela.semana}${janela.feriado ? ", feriado" : ""})`) && janela.assunto.includes("( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA"), janela.previa.split("\n").slice(0, 8));
     confere("sem aviso extra marcado (não é WEG nem as outras); o nome da empresa vem do local, para editar", janela.marcados === 0 && janela.empresa === "Diagonal Tecidos", janela);
+    confere("sem a ficha de locação: o marcador e o alerta", janela.assunto.startsWith("RENOVAÇÃO DE LOCAÇÃO -> NÚMEROCONTRATO (") && (await pagina.innerText("#alertasRenovacao")).includes("Sem o número da ficha de locação: o contrato sai como NÚMEROCONTRATO."), await pagina.innerText("#alertasRenovacao"));
     await pagina.screenshot({ path: path.join(saida, "agenda-renovacao.png") });
 
     // adiar o vencimento (a entrega atrasou): o prazo acompanha
@@ -322,12 +331,12 @@ let navegador = null;
     // copiar
     await pagina.click("#btnCopiarAssuntoRenovacao");
     await pagina.waitForTimeout(100);
-    confere("copia o assunto", (await pagina.evaluate(() => window.__copiado)) === "RENOVAÇÃO DE LOCAÇÃO -> NÚMEROCONTRATO ( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA", await pagina.evaluate(() => window.__copiado));
+    confere("copia o assunto e avisa o que trocar", (await pagina.evaluate(() => window.__copiado)) === "RENOVAÇÃO DE LOCAÇÃO -> NÚMEROCONTRATO ( WTE8C15 ) -> NÚMERO - DIAGONAL TECIDOS LTDA" && (await pagina.innerText("#toast")).includes("troque NÚMEROCONTRATO e NÚMERO"), [await pagina.evaluate(() => window.__copiado), await pagina.innerText("#toast")]);
     await pagina.click("#btnCopiarEmailRenovacao");
     await pagina.waitForTimeout(100);
     const copia = await pagina.evaluate(() => ({ texto: window.__copiado, html: window.__copiadoHtml }));
     confere("copia o email formatado (HTML para o Outlook e o texto)", copia.html?.includes("background:yellow") && copia.texto.includes("NOMECONTATO, tudo bem?") && copia.texto.includes("devido à condição de crédito vigente"), [!!copia.html, copia.html?.includes("background:yellow"), copia.texto?.slice(-500)]);
-    confere("avisa o que trocar no Outlook", (await pagina.innerText("#toast")).includes("troque NOMECONTATO"), await pagina.innerText("#toast"));
+    confere("avisa o que trocar no Outlook", (await pagina.innerText("#toast")).includes("troque NOMECONTATO, NÚMEROCONTRATO e DESCRIÇÃOEQUIPAMENTO"), await pagina.innerText("#toast"));
 
     await pagina.keyboard.press("Escape");
     confere("Esc fecha", !(await visivel("#modalRenovacao")));
@@ -345,6 +354,13 @@ let navegador = null;
     await abrirRenovacao("Weg Tintas");
     await pagina.waitForTimeout(150);
     confere("entrega/coleta: a máquina nova, pela entrega e o período dela", (await pagina.inputValue("#renovacaoVencimento")) === dia(2) && (await pagina.innerText("#assuntoRenovacao")).includes("( WTE16L007 )"), await pagina.inputValue("#renovacaoVencimento"));
+    confere("com a ficha de locação no agendamento: o número do contrato, sem o alerta", (await pagina.innerText("#assuntoRenovacao")).startsWith("RENOVAÇÃO DE LOCAÇÃO -> 4521 ( WTE16L007 )") && (await pagina.innerText("#previaRenovacao")).includes("contrato de locação nº 4521 referente") && !(await pagina.innerText("#alertasRenovacao")).includes("ficha de locação"), [await pagina.innerText("#assuntoRenovacao"), await pagina.innerText("#alertasRenovacao")]);
+    await pagina.click("#btnCopiarAssuntoRenovacao");
+    await pagina.waitForTimeout(100);
+    confere("copiar o assunto com a ficha: só o NÚMERO para trocar", (await pagina.evaluate(() => window.__copiado)).startsWith("RENOVAÇÃO DE LOCAÇÃO -> 4521 (") && (await pagina.innerText("#toast")).includes("troque NÚMERO no Outlook"), await pagina.innerText("#toast"));
+    await pagina.click("#btnCopiarEmailRenovacao");
+    await pagina.waitForTimeout(100);
+    confere("copiar o email com a ficha: o aviso não pede o NÚMEROCONTRATO", (await pagina.innerText("#toast")).includes("troque NOMECONTATO e DESCRIÇÃOEQUIPAMENTO"), await pagina.innerText("#toast"));
     const caixaEmpresa = pagina.locator("#avisosRenovacao input[value='empresa']");
     confere("na WEG: o aviso da NF de retorno vem marcado, com WEG", await caixaEmpresa.isChecked() && (await pagina.inputValue("#renovacaoEmpresa")) === "WEG" && (await pagina.innerText("#previaRenovacao")).includes("Informamos que a WEG não autoriza a retirada"));
     await pagina.fill("#renovacaoEmpresa", "WEG Guaramirim");

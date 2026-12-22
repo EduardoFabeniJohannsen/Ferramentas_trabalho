@@ -2,8 +2,10 @@
 // máquinas, pelo folder das plataformas: o peso somado contra a capacidade, a largura, o
 // comprimento (as estreitas lado a lado) e a altura da prancha mais a altura retraída até 4,40 m. A
 // máquina de recolha vai na volta. Sem o veículo do motorista: quem carrega, ou que nenhum veículo
-// carrega. Com o patrimônio no pátio, a versão dele; só o modelo, a maior ("até"). Só avisa:
-// salvar continua livre. Banco simulado: nada aqui toca o Supabase de produção.
+// carrega. Com o patrimônio no pátio, a versão dele; só o modelo, a maior ("até"). Com o veículo do
+// motorista, o 📐 Desenho da carga: visto de cima (as máquinas na prancha, as estreitas lado a lado)
+// e de lado (a altura com a linha dos 4,40 m), com as medidas; o que não cabe em vermelho. Só
+// avisa: salvar continua livre. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const agendamentos = [
@@ -52,7 +54,30 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
 
     const esperar = () => pagina.waitForTimeout(150);
 
-    const aviso = async () => (await visivel("#avisoCargaVeiculo")) ? pagina.innerText("#avisoCargaVeiculo") : "";
+    // só as linhas do aviso (o desenho fica de fora)
+    const aviso = async () => (await visivel("#avisoCargaVeiculo"))
+        ? pagina.$$eval("#avisoCargaVeiculo > span", lista => lista.map(linha => linha.innerText).join("\n"))
+        : "";
+
+    // o desenho: as caixas das máquinas (texto, se passa e a posição na tela), as medidas e a legenda
+    const desenho = () => pagina.evaluate(() => {
+        const caixa = document.querySelector("#avisoCargaVeiculo .carga-desenho");
+        if(!caixa) return null;
+        const textos = (seletor) => [...caixa.querySelectorAll(seletor)].map(item => ({ texto: item.textContent.trim(), passa: item.classList.contains("carga-passa") }));
+        const lugar = (item) => { const r = item.getBoundingClientRect(); return { x: Math.round(r.left), fim: Math.round(r.right), y: Math.round(r.top), largura: r.width, altura: r.height }; };
+        return {
+            aberto: caixa.open,
+            viagens: [...caixa.querySelectorAll(".carga-viagem > strong")].map(item => item.textContent),
+            deCima: [...caixa.querySelectorAll(".carga-planta .carga-maquina")].map(item => ({ texto: item.textContent, passa: item.classList.contains("carga-passa"), ...lugar(item) })),
+            prancha: [...caixa.querySelectorAll(".carga-planta .carga-prancha")].map(lugar),
+            deLado: textos(".carga-lado .carga-maquina"),
+            piso: textos(".carga-lado .carga-prancha").map(item => item.texto),
+            altura: textos(".carga-altura"),
+            limite: textos(".carga-limite").map(item => item.texto),
+            cotas: textos(".carga-cota"),
+            legenda: textos(".carga-legenda span")
+        };
+    });
 
     const maquinasDoFormulario = async (texto) => {
         await pagina.evaluate((valor) => { $("agPlataforma").value = valor; desenharPlataformas(); sincronizarPlataformas(); }, texto);
@@ -74,8 +99,29 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
             "tem 12,60 m de comprimento (a prancha tem 8,50 m) e fica com 4,50 m de altura em cima da prancha (o limite da estrada é 4,40 m)."
         ) && !texto.includes("largura"), texto);
     confere("diz quem da transportadora carrega", texto.includes(`Carregam: ${carreta}.`), texto);
+
+    // ---------- o desenho da carga ----------
+    let d = await desenho();
+    confere("o desenho aparece aberto embaixo do aviso", d?.aberto === true, d);
+    confere("visto de cima: a máquina número 1, em vermelho (passa do comprimento)", d.deCima.length === 1 && d.deCima[0].texto === "1" && d.deCima[0].passa, d.deCima);
+    const [prancha] = d.prancha;
+    confere("visto de cima: a máquina começa junto com a prancha e passa do fim dela",
+        Math.abs(d.deCima[0].x - prancha.x) <= 1 && d.deCima[0].fim > prancha.fim + 20, { maquina: d.deCima[0], prancha });
+    confere("visto de cima: na escala (12,60 m de máquina numa prancha de 8,50 m)",
+        Math.abs(d.deCima[0].largura / prancha.largura - 12.6 / 8.5) < 0.02 && Math.abs(d.deCima[0].altura / prancha.altura - 2.49 / 2.5) < 0.03, { maquina: d.deCima[0], prancha });
+    confere("as medidas: a da prancha e a das máquinas (em vermelho)",
+        JSON.stringify(d.cotas) === JSON.stringify([{ texto: "Prancha: 8,50 × 2,50 m", passa: false }, { texto: "Máquinas: 12,60 × 2,49 m", passa: true }]), d.cotas);
+    confere("visto de lado: o piso, a máquina em vermelho, a altura total e o limite",
+        d.piso[0] === "piso a 1,40 m" && d.deLado.length === 1 && d.deLado[0].passa &&
+        d.altura[0]?.texto === "4,50 m" && d.altura[0].passa && d.limite[0] === "limite da estrada: 4,40 m", d);
+    confere("a legenda: o número, as medidas e o peso (em vermelho)",
+        JSON.stringify(d.legenda) === JSON.stringify([
+            { texto: "1 · WAD44012 · 12,60 × 2,49 m · 3,10 m de altura · 23.200 kg", passa: false },
+            { texto: "Peso: 23.200 de 12.000 kg", passa: true }
+        ]), d.legenda);
     await pagina.locator("#avisoCargaVeiculo").scrollIntoViewIfNeeded();
     await pagina.screenshot({ path: captura("agenda-carga-veiculo.png") });
+    await pagina.locator("#avisoCargaVeiculo").screenshot({ path: captura("agenda-carga-desenho.png") });
 
     // ---------- só avisa: salva igual ----------
     await salvar();
@@ -89,10 +135,22 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     await motorista("Pedro");
     texto = await aviso();
     confere("a carreta do Pedro carrega: o peso e a capacidade", texto === "✅ A carreta BBB2B22 + CCC3C33, de Pedro, carrega (23.200 de 30.000 kg).", texto);
+    d = await desenho();
+    confere("na carreta cabe: nada em vermelho", d.deCima.length === 1 && !d.deCima[0].passa && !d.deLado[0].passa && !d.altura[0].passa &&
+        d.altura[0].texto === "4,10 m" && d.cotas[0].texto === "Carreta: 14,00 × 2,60 m" && !d.cotas[1].passa && !d.legenda[1].passa, d);
+
+    // fechar o desenho: continua fechado quando o aviso muda
+    await pagina.click("#avisoCargaVeiculo .carga-desenho summary");
+    await motorista("João");
+    await motorista("Pedro");
+    confere("fechou o desenho: fica fechado", (await desenho())?.aberto === false);
+    await pagina.click("#avisoCargaVeiculo .carga-desenho summary");
+    confere("abre de novo", (await desenho())?.aberto === true);
 
     await motorista("Zé");
     texto = await aviso();
     confere("motorista sem veículo: quem carrega", texto === `🚚 Carregam: ${carreta}.`, texto);
+    confere("motorista sem veículo: sem desenho", (await desenho()) === null);
 
     await motorista("");
     texto = await aviso();
@@ -114,6 +172,24 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     texto = await aviso();
     confere("quatro tesouras estreitas e uma WAD16 na carreta: as tesouras lado a lado, cabe",
         texto === "✅ A carreta BBB2B22 + CCC3C33, de Pedro, carrega (11.704 de 30.000 kg).", texto);
+    d = await desenho();
+    const filas = [...new Set(d.deCima.map(caixa => caixa.x))];
+    const tesourasJuntas = d.deCima.filter(caixa => caixa.x === filas[1]).map(caixa => caixa.texto);
+    confere("o desenho: a WAD16 na frente, três tesouras lado a lado e a quarta atrás",
+        d.deCima.length === 5 && filas.length === 3 && d.deCima.find(caixa => caixa.x === filas[0]).texto === "5" &&
+        JSON.stringify(tesourasJuntas) === '["1","2","3"]' && new Set(d.deCima.filter(caixa => caixa.x === filas[1]).map(caixa => caixa.y)).size === 3 &&
+        d.deCima.filter(caixa => caixa.x === filas[2]).map(caixa => caixa.texto).join() === "4" && d.deCima.every(caixa => !caixa.passa), d.deCima);
+    confere("a legenda junta as iguais (1 a 4) e o peso cabe",
+        JSON.stringify(d.legenda.map(item => item.texto)) === JSON.stringify([
+            "1 a 4 · WTE8o079 · 1,83 × 0,76 m · 2,00 m de altura · 1.226 kg",
+            "5 · WAD16 · 6,80 × 2,30 m · 2,40 m de altura · 6.800 kg",
+            "Peso: 11.704 de 30.000 kg"
+        ]), d.legenda);
+    confere("as medidas: as máquinas ocupam 10,46 m (6,80 + 1,83 + 1,83) da carreta", d.cotas[1]?.texto === "Máquinas: 10,46 × 2,30 m" && !d.cotas[1].passa, d.cotas);
+    await pagina.locator("#avisoCargaVeiculo").screenshot({ path: captura("agenda-carga-desenho-varias.png") });
+    await pagina.evaluate(() => document.body.classList.add("tema-claro"));
+    await pagina.locator("#avisoCargaVeiculo").screenshot({ path: captura("agenda-carga-desenho-claro.png") });
+    await pagina.evaluate(() => document.body.classList.remove("tema-claro"));
 
     // ---------- a versão da máquina ----------
     await motorista("João");
@@ -124,6 +200,9 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     await maquinasDoFormulario("WAE12");
     texto = await aviso();
     confere("só o modelo: a versão mais pesada (até)", texto === "✅ A prancha AAA1A11, de João, carrega (até 6.985 de 12.000 kg).", texto);
+    d = await desenho();
+    confere("só o modelo: o desenho com as maiores medidas (até)",
+        d.legenda[0]?.texto === "1 · WAE12 · até 5,30 × 1,50 m · até 2,01 m de altura · até 6.985 kg" && d.altura[0]?.texto === "até 3,41 m", d);
 
     await maquinasDoFormulario("WTE8o079 + WZZ10001");
     texto = await aviso();
@@ -142,6 +221,8 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     confere("troca técnica: a máquina que volta conta à parte",
         texto.startsWith("⚠️ Na volta, a prancha AAA1A11, de João, não carrega o WAD44: pesa 23.200 kg") &&
         !texto.includes("WTE8") && texto.includes(`Carregam: ${carreta}.`), texto);
+    d = await desenho();
+    confere("troca técnica: um desenho da ida e outro da volta", JSON.stringify(d.viagens) === '["Ida","Volta"]' && d.deCima.length === 2 && !d.deCima[0].passa && d.deCima[1].passa, d);
 
     // ---------- sem dados para a conta ----------
     await pagina.selectOption("#agTransportadora", "Trans B");

@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="css/admin.css">
 <!-- só do Histórico de uso (o admin.css também vai para outras páginas) -->
 <link rel="stylesheet" href="css/admin-uso.css">
+<!-- só dos Nomes dos clientes -->
+<link rel="stylesheet" href="css/admin-clientes.css">
 
 </head>
 
@@ -304,6 +306,72 @@ CONTAINER
 
         </div>
 
+        <!-- o mesmo cliente escrito de jeitos diferentes na agenda (admin-clientes.js) -->
+        <div class="secao-clientes" id="secaoClientes">
+
+            <h2>🏷️ Nomes dos clientes</h2>
+
+            <p class="dica-admin">
+                O mesmo cliente escrito de jeitos diferentes na agenda (com ou sem LTDA, abreviado,
+                com erro de digitação). Escolha o nome correto e padronize: o cliente muda em todos
+                os agendamentos escritos daquele jeito, também nos antigos e nos da lixeira, e cada
+                mudança fica no 📜 Histórico da agenda. 🟢 Mesmo nome: só muda LTDA, acento,
+                pontuação ou espaço. 🟡 Parecido: confira antes (desmarque o nome que for de outro
+                cliente).
+            </p>
+
+            <div class="barra-admin">
+
+                <button type="button" id="btnProcurarClientes" data-clique="procurarNomesClientes">
+                    🔍 Procurar nomes parecidos
+                </button>
+
+                <span class="contagem" id="contagemClientes"></span>
+
+            </div>
+
+            <div id="ferramentasClientes" hidden>
+
+                <div class="barra-admin">
+
+                    <input type="search" id="filtroClientes" placeholder="Pesquisar cliente" autocomplete="off" data-entrada="desenharNomesClientes">
+
+                    <label class="ignorados-clientes">
+                        <input type="checkbox" id="mostrarIgnoradosClientes" data-mudanca="desenharNomesClientes">
+                        Mostrar os ignorados
+                    </label>
+
+                </div>
+
+                <!-- dois nomes que a conta não juntou (ex.: BC Shopping e Balneário Shopping) -->
+                <div class="barra-admin juntar-clientes">
+
+                    <span>✋ Juntar à mão:</span>
+
+                    <input type="text" id="juntarClienteA" list="listaNomesClientesAdmin" placeholder="Um nome" autocomplete="off">
+
+                    <input type="text" id="juntarClienteB" list="listaNomesClientesAdmin" placeholder="O outro nome" autocomplete="off">
+
+                    <button type="button" data-clique="juntarNomesClientes">➕ Juntar</button>
+
+                    <datalist id="listaNomesClientesAdmin"></datalist>
+
+                </div>
+
+            </div>
+
+            <div class="aviso-clientes" id="avisoClientes" hidden>
+
+                <span id="textoAvisoClientes"></span>
+
+                <button type="button" id="btnDesfazerClientes" data-clique="desfazerNomesClientes">↩️ Desfazer</button>
+
+            </div>
+
+            <div class="grupos-clientes" id="gruposClientes"></div>
+
+        </div>
+
         <!-- o que deu errado no navegador de cada pessoa (admin-erros.js) -->
         <div class="secao-erros">
 
@@ -395,6 +463,8 @@ CONTAINER
 <script src="js/presenca.js" defer></script>
 <script src="js/uso-registro.js" defer></script>
 <script src="js/menu.js" defer></script>
+<!-- o chaveEmpresa (o mesmo cliente com ou sem LTDA) dos Nomes dos clientes -->
+<script src="js/agendamento-comum.js" defer></script>
 <script src="js/admin/admin-config.js" defer></script>
 <script src="js/admin/admin-dados.js" defer></script>
 <script src="js/admin/admin-motoristas.js" defer></script>
@@ -405,6 +475,9 @@ CONTAINER
 <script src="js/admin/admin-uso.js" defer></script>
 <script src="js/admin/admin-erros.js" defer></script>
 <script src="js/admin/admin-erros-copiar.js" defer></script>
+<script src="js/admin/admin-clientes-grupos.js" defer></script>
+<script src="js/admin/admin-clientes-dados.js" defer></script>
+<script src="js/admin/admin-clientes.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>
 
 </body>

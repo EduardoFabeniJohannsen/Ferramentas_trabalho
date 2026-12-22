@@ -1,0 +1,134 @@
+/* ===== Admin: 🏷️ Nomes dos clientes (admin-clientes.js) ===== */
+.secao-clientes{
+    margin-top:28px;
+    padding-top:4px;
+    border-top:1px solid #334155;
+}
+/* a caixinha "Mostrar os ignorados" não estica como as caixas de texto da barra */
+.barra-admin .ignorados-clientes{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    color:#cbd5e1;
+    font-size:13px;
+    white-space:nowrap;
+}
+.barra-admin .ignorados-clientes input{
+    flex:none;
+    width:auto;
+    min-width:0;
+}
+.juntar-clientes span{
+    color:#cbd5e1;
+    font-size:13px;
+}
+/* o último padronizar, com o ↩️ Desfazer */
+.aviso-clientes{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin:12px 0;
+    padding:10px 12px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#0f172a;
+}
+.aviso-clientes[hidden]{
+    display:none;
+}
+.aviso-clientes button{
+    margin:0;
+}
+.grupos-clientes{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(460px, 1fr));
+    gap:12px;
+}
+.grupo-clientes{
+    padding:12px 14px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#111827;
+}
+.grupo-clientes-ignorado{
+    opacity:.6;
+}
+.grupo-clientes-topo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+}
+.tag-clientes{
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:12px;
+    white-space:nowrap;
+}
+.tag-mesmo{
+    background:#14532d;
+    color:#bbf7d0;
+}
+.tag-parecido{
+    background:#713f12;
+    color:#fde68a;
+}
+.tag-manual{
+    background:#1e3a8a;
+    color:#bfdbfe;
+}
+.tabela-grupo-clientes{
+    width:100%;
+}
+.tabela-grupo-clientes td{
+    padding:4px 6px;
+    font-size:13px;
+    white-space:nowrap;
+}
+.tabela-grupo-clientes td.nome-clientes{
+    width:100%;
+    white-space:normal;
+    text-align:left;
+}
+.tabela-grupo-clientes input{
+    width:auto;
+    margin:0;
+}
+/* o nome já escrito como o correto e o desmarcado (fica como está) */
+.nome-clientes-certo .nome-clientes{
+    color:#4ade80;
+    font-weight:bold;
+}
+.nome-clientes-fica .nome-clientes{
+    color:#94a3b8;
+    text-decoration:line-through;
+}
+.grupo-clientes-acoes{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-top:8px;
+}
+.grupo-clientes-acoes button{
+    margin:0;
+}
+.rotulo-correto-clientes{
+    display:flex;
+    flex:1;
+    align-items:center;
+    gap:6px;
+    min-width:220px;
+    font-size:13px;
+}
+.rotulo-correto-clientes input{
+    flex:1;
+    margin:0;
+}
+@media (max-width:600px){
+    .grupos-clientes{
+        grid-template-columns:1fr;
+    }
+}

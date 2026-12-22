@@ -1,17 +1,15 @@
 // ======================================
 // AGENDA - CONSULTA AO ESTOQUE (botão 🔍 da linha)
 // ======================================
-// Botão 🔍 da linha: patrimônios disponíveis e em manutenção no último estoque publicado
-// (patrimônio, marca, modelo, situação), por filial, começando pelo modelo do agendamento; destaca
-// a máquina que já está em alguma demanda e, com mais de 12 horas sem publicar, o tempo desde a
-// publicação do estoque. Lê pela função `estoque_disponiveis` do banco (só esses dois status, sem
-// cliente, com `tem_acesso('agenda')`). Só consulta.
+// Botão 🔍 da linha (🔍 Consultar estoque): os patrimônios do último estoque publicado (patrimônio,
+// marca, modelo, ano, situação), por filial, começando pelo modelo do agendamento, nas situações
+// marcadas no topo: Disponível, Manutenção, 📅 Coleta agendada (da agenda) e ⏳ Previsão de retorno
+// (as locadas). Destaca a máquina que já está em alguma demanda e, com mais de 12 horas sem
+// publicar, o tempo desde a publicação do estoque. Lê pelas funções `estoque_disponiveis` e
+// `estoque_previsao_retorno` do banco (sem cliente, com `tem_acesso('agenda')`). Só consulta.
 //
-// Mostra os patrimônios disponíveis e em manutenção no último estoque publicado
-// (patrimônio, marca, modelo, ano e situação), começando pelos do mesmo modelo do
-// agendamento. Só consulta, não muda nada. Lê pela função estoque_disponiveis do
-// banco, que libera só esses dois status, sem cliente, para quem tem acesso à
-// agenda. Destaca a máquina que já está em alguma demanda (o estoque não sabe disso).
+// Só consulta, não muda nada (o Usar de cada máquina fica em agenda-usar-patrimonio.js).
+// As situações e a coleta agendada ficam em agenda-estoque-situacoes.js.
 // Carregar depois de agenda-zap.js e agenda-lixeira.js.
 
 function desenharEstoqueAgenda(){
@@ -65,6 +63,8 @@ function desenharEstoqueAgenda(){
 
     corpo.appendChild(topo);
 
+    corpo.appendChild(criarFiltroSituacoes());
+
     if(!estoqueFiliais.length){
 
         corpo.appendChild(
@@ -76,36 +76,46 @@ function desenharEstoqueAgenda(){
 
     const reservas = reservasDaAgenda();
 
+    const ocultas = situacoesOcultasEstoque();
+
+    const ativas =
+        SITUACOES_ESTOQUE.filter(situacao => !ocultas.includes(situacao.chave));
+
     let semMarca = true;
 
     let semAno = true;
 
-    estoqueFiliais.forEach(filial => {
+    secoesEstoque(mostrarTodos ? null : modelos).forEach(dados => {
 
         const maquinas =
-            maquinasDaFilial(filial, mostrarTodos ? null : modelos);
+            dados.maquinas.filter(maquina => ativas.some(situacao => situacao.chave === maquina.situacao));
 
-        const emManutencao =
-            maquinas.filter(maquina => maquina.situacao === "Manutenção").length;
+        // unidade que não é filial do estoque só aparece com alguma coleta à vista
+        if(!dados.estoque && !maquinas.length) return;
 
-        if(maquinas.some(maquina => maquina.m || maquina.e)) semMarca = false;
+        // a coleta que veio só da agenda não tem marca nem ano
+        const doEstoque = maquinas.filter(maquina => !maquina.soAgenda);
 
-        if(maquinas.some(maquina => maquina.a)) semAno = false;
+        if(doEstoque.some(maquina => maquina.m || maquina.e)) semMarca = false;
+
+        if(doEstoque.some(maquina => maquina.a)) semAno = false;
 
         const secao = criar("div", "estoque-filial");
 
-        const nome =
-            NOMES_FILIAIS_ESTOQUE[filial.filial_id] || `Filial ${filial.filial_id}`;
+        const totais =
+            ativas.map(situacao =>
+                `${maquinas.filter(maquina => maquina.situacao === situacao.chave).length} ${situacao.contagem}`
+            );
 
         secao.appendChild(
-            criar(
-                "h4",
-                "",
-                `${nome}: ${maquinas.length - emManutencao} disponível(is), ${emManutencao} em manutenção`
-            )
+            criar("h4", "", totais.length ? `${dados.nome}: ${totais.join(", ")}` : dados.nome)
         );
 
-        secao.appendChild(criarDataEstoque(filial.atualizado_em));
+        secao.appendChild(
+            dados.estoque
+                ? criarDataEstoque(dados.atualizadoEm)
+                : criar("small", "", "Só as coletas da agenda (sem estoque publicado desta unidade)")
+        );
 
         secao.appendChild(
             maquinas.length
@@ -114,13 +124,20 @@ function desenharEstoqueAgenda(){
                     "p",
                     "estoque-nada",
                     mostrarTodos
-                        ? "Nenhuma máquina disponível ou em manutenção."
-                        : "Nenhuma máquina disponível ou em manutenção deste modelo."
+                        ? "Nenhuma máquina nas situações marcadas."
+                        : "Nenhuma máquina nas situações marcadas deste modelo."
                 )
         );
 
         corpo.appendChild(secao);
     });
+
+    const avisoPrevisao = avisoPrevisaoEstoque();
+
+    if(avisoPrevisao && !ocultas.includes("previsao")){
+
+        corpo.appendChild(criar("p", "estoque-nada", avisoPrevisao));
+    }
 
     // função antiga no banco: só devolve as disponíveis
     if(estoqueFiliais.some(filial => !("manutencao" in filial))){
@@ -174,9 +191,13 @@ async function abrirEstoqueAgenda(item){
 
     let filiais;
 
+    let previsao;
+
     try{
 
-        filiais = await carregarEstoqueDisponivel();
+        // a previsão de retorno nunca dá erro (agenda-estoque-situacoes.js)
+        [filiais, previsao] =
+            await Promise.all([carregarEstoqueDisponivel(), carregarPrevisaoRetorno()]);
 
     }catch(erro){
 
@@ -203,6 +224,8 @@ async function abrirEstoqueAgenda(item){
     if(estoqueItemAberto !== item) return;
 
     estoqueFiliais = filiais;
+
+    estoquePrevisao = previsao;
 
     desenharEstoqueAgenda();
 }

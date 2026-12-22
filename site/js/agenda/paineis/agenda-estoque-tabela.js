@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - CONSULTA AO ESTOQUE: TABELA
 // ======================================
-// Consulta ao estoque: data da publicação (destaque se antiga), máquinas de cada filial e a tabela
-// da janela.
+// Consulta ao estoque: data da publicação (destaque se antiga), as seções da janela (cada filial com
+// as máquinas nas quatro situações) e a tabela.
 
 // "há 40 minutos", "há 15 horas", "há 1 dia e 3 horas"
 function tempoDesde(milissegundos){
@@ -49,23 +49,77 @@ function criarDataEstoque(atualizadoEm){
 }
 
 
-// máquinas da filial nos dois status da consulta; modelos = null mostra todas
-function maquinasDaFilial(filial, modelos){
+// { modelo: [máquinas] } -> [{ ...máquina, modelo, situacao }]
+function maquinasDoGrupo(grupos, situacao){
 
-    return [
-        ["disponiveis", "Disponível"],
-        ["manutencao", "Manutenção"]
-    ]
-        .flatMap(([campo, situacao]) =>
-            Object.entries(filial[campo] || {})
-                .filter(([modelo]) => !modelos || modelos.includes(modelo))
-                .flatMap(([modelo, lista]) =>
-                    lista.map(maquina => ({ ...maquina, modelo, situacao }))
-                )
-        )
-        .sort((a, b) =>
-            a.p.localeCompare(b.p, "pt-BR", { numeric: true })
+    return Object.entries(grupos || {})
+        .flatMap(([modelo, lista]) =>
+            (Array.isArray(lista) ? lista : [])
+                .filter(maquina => maquina && maquina.p)
+                .map(maquina => ({ ...maquina, modelo, situacao }))
         );
+}
+
+
+// As seções da janela: [{ nome, atualizadoEm, estoque, maquinas }], uma por
+// filial do estoque, com as máquinas nas quatro situações (agenda-estoque-situacoes.js).
+// A coleta de uma máquina que o estoque não tem (nem disponível, nem em
+// manutenção, nem locada) entra na unidade para onde ela volta (a seção é criada
+// se a unidade não é filial do estoque). modelos = null mostra todas.
+function secoesEstoque(modelos){
+
+    const coletas = coletasDaAgenda();
+
+    const doEstoque = new Set();
+
+    const secoes = estoqueFiliais.map(filial => {
+
+        const maquinas = [
+            ...maquinasDoGrupo(filial.disponiveis, "disponivel"),
+            ...maquinasDoGrupo(filial.manutencao, "manutencao"),
+            ...locadasDaFilial(filial.filial_id, coletas)
+        ];
+
+        maquinas.forEach(maquina => doEstoque.add(maquina.p.toUpperCase()));
+
+        return {
+            nome: NOMES_FILIAIS_ESTOQUE[filial.filial_id] || `Filial ${filial.filial_id}`,
+            atualizadoEm: filial.atualizado_em,
+            estoque: true,
+            maquinas
+        };
+    });
+
+    Object.entries(coletas)
+        .filter(([patrimonio]) => !doEstoque.has(patrimonio))
+        .forEach(([patrimonio, coleta]) => {
+
+            let secao = secoes.find(outra => outra.nome === coleta.cidade);
+
+            if(!secao){
+
+                secao = { nome: coleta.cidade, estoque: false, maquinas: [] };
+
+                secoes.push(secao);
+            }
+
+            secao.maquinas.push({
+                p: patrimonio,
+                modelo: modeloDaPlataforma(patrimonio),
+                situacao: "coleta",
+                coleta,
+                soAgenda: true
+            });
+        });
+
+    secoes.forEach(secao => {
+
+        secao.maquinas = secao.maquinas
+            .filter(maquina => !modelos || modelos.includes(maquina.modelo))
+            .sort((a, b) => a.p.localeCompare(b.p, "pt-BR", { numeric: true }));
+    });
+
+    return secoes;
 }
 
 
@@ -108,13 +162,10 @@ function criarTabelaEstoque(maquinas, reservas){
 
         linha.appendChild(criar("td", "", maquina.a || "—"));
 
-        linha.appendChild(
-            criar(
-                "td",
-                maquina.situacao === "Manutenção" ? "estoque-em-manutencao" : "",
-                maquina.situacao
-            )
-        );
+        const situacao =
+            SITUACOES_ESTOQUE.find(outra => outra.chave === maquina.situacao);
+
+        linha.appendChild(criar("td", situacao.classe, situacao.nome));
 
         const reserva = reservas[maquina.p.toUpperCase()];
 
@@ -128,9 +179,18 @@ function criarTabelaEstoque(maquinas, reservas){
             );
         }
 
-        linha.appendChild(
-            criar("td", "estoque-reserva", reserva ? textoReserva(reserva) : "")
-        );
+        // a coleta ou o retorno previsto e, se tiver, a demanda em que ela já está
+        const celulaReserva = criar("td", "estoque-reserva");
+
+        const detalhe = detalheSituacao(maquina);
+
+        if(detalhe) celulaReserva.appendChild(criar("span", "estoque-detalhe", detalhe));
+
+        if(detalhe && reserva) celulaReserva.append(" · ");
+
+        if(reserva) celulaReserva.append(textoReserva(reserva));
+
+        linha.appendChild(celulaReserva);
 
         if(podeUsar){
 

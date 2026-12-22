@@ -12,6 +12,29 @@
     margin:0;
     padding:6px 12px;
 }
+/* "Mostrar:" as situações que aparecem (agenda-estoque-situacoes.js) */
+.estoque-situacoes{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 14px;
+    align-items:center;
+    margin-top:10px;
+    font-size:13px;
+}
+.estoque-situacoes span{
+    opacity:.75;
+}
+.estoque-situacoes label{
+    display:inline-flex;
+    gap:5px;
+    align-items:center;
+    cursor:pointer;
+    white-space:nowrap;
+}
+.estoque-situacoes input{
+    width:auto;
+    margin:0;
+}
 .estoque-filial{
     margin-top:16px;
     overflow-x:auto;
@@ -48,11 +71,18 @@
     font-size:13px;
 }
 /* mesmas colunas nas duas filiais; o aviso de reserva fica com o espaço maior */
+.estoque-tabela th:nth-child(1){
+    width:86px;
+}
 .estoque-tabela th:nth-child(4){
     width:52px;
 }
+/* "Coleta agendada" e "Previsão de retorno" em duas linhas */
+.estoque-tabela th:nth-child(5){
+    width:84px;
+}
 .estoque-tabela th:nth-child(6){
-    width:30%;
+    width:26%;
 }
 .estoque-tabela th:nth-child(7){
     width:64px;
@@ -89,6 +119,20 @@
 .estoque-em-manutencao{
     font-weight:bold;
     color:#f87171;
+}
+/* volta para o pátio numa coleta da agenda */
+.estoque-coleta-agendada{
+    font-weight:bold;
+    color:#4ade80;
+}
+/* locada, com a data da previsão de retorno */
+.estoque-previsao-retorno{
+    font-weight:bold;
+    color:#c4b5fd;
+}
+/* a coleta ou o retorno previsto, antes da demanda (que fica na cor do aviso) */
+.estoque-detalhe{
+    color:#cbd5e1;
 }
 /* máquina que já está em alguma demanda: a linha inteira em destaque */
 .estoque-tabela tr.estoque-em-demanda td{
@@ -235,6 +279,15 @@ body.tema-claro .estoque-reserva{
 }
 body.tema-claro .estoque-em-manutencao{
     color:#b91c1c;
+}
+body.tema-claro .estoque-coleta-agendada{
+    color:#15803d;
+}
+body.tema-claro .estoque-previsao-retorno{
+    color:#6d28d9;
+}
+body.tema-claro .estoque-detalhe{
+    color:#334155;
 }
 body.tema-claro .estoque-tabela tr.estoque-neste-agendamento .estoque-reserva{
     color:#1d4ed8;

@@ -1,0 +1,191 @@
+/* Análise de fretes: a janela do relatório do 📥 Excel (analise-relatorio.js): abas, resumo, ordem,
+   total, as informações em grupos e a ordem das colunas. */
+
+.modal-overlay{
+    display:none;
+    position:fixed;
+    inset:0;
+    z-index:1100;
+    background:rgba(0,0,0,.6);
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+}
+.modal-overlay.aberto{
+    display:flex;
+}
+.janela-relatorio{
+    box-sizing:border-box;
+    width:100%;
+    max-width:900px;
+    max-height:92vh;
+    overflow:auto;
+    padding:16px 20px 20px;
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:12px;
+    box-shadow:0 10px 30px rgba(0,0,0,.5);
+}
+.relatorio-topo{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+}
+.relatorio-topo h3{
+    margin:0;
+}
+.relatorio-fechar{
+    margin:0;
+    padding:4px 10px;
+    background:#334155;
+}
+.relatorio-fechar:hover{
+    background:#475569;
+}
+
+/* abas, resumo, ordem e total numa linha (quebra no celular) */
+.relatorio-opcoes{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+    gap:4px 12px;
+    align-items:end;
+    margin-top:6px;
+}
+.relatorio-opcoes label{
+    font-size:13px;
+    color:#94a3b8;
+}
+.relatorio-opcoes select{
+    margin:4px 0 0;
+    padding:8px;
+    font-size:14px;
+}
+.relatorio-total{
+    display:flex;
+    gap:6px;
+    align-items:center;
+    padding-bottom:8px;
+    color:#e5e7eb !important;
+    cursor:pointer;
+}
+.relatorio-total input,
+.relatorio-grupo input{
+    width:auto;
+    margin:0;
+}
+
+.relatorio-titulo{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px 10px;
+    align-items:center;
+    margin:14px 0 6px;
+}
+.relatorio-titulo .dica-admin{
+    margin:0;
+}
+.relatorio-titulo button{
+    margin:0;
+    padding:4px 10px;
+    font-size:12px;
+    background:#334155;
+}
+.relatorio-titulo button:hover{
+    background:#475569;
+}
+
+/* os grupos de informações lado a lado */
+.relatorio-grupos{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+    gap:8px;
+}
+.relatorio-grupo{
+    margin:0;
+    padding:6px 10px 8px;
+    border:1px solid #334155;
+    border-radius:8px;
+}
+.relatorio-grupo legend{
+    padding:0 4px;
+    font-size:12px;
+    font-weight:bold;
+    color:#94a3b8;
+}
+.relatorio-grupo label{
+    display:flex;
+    gap:6px;
+    align-items:center;
+    padding:2px 0;
+    font-size:13px;
+    cursor:pointer;
+}
+
+/* a ordem das colunas: uma etiqueta por coluna, com ◀ e ▶ */
+.relatorio-ordem{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:0;
+    padding:0;
+    list-style:none;
+}
+.relatorio-ordem li{
+    display:flex;
+    gap:4px;
+    align-items:center;
+    padding:2px 4px;
+    border-radius:6px;
+    background:#0f172a;
+    border:1px solid #334155;
+    font-size:13px;
+}
+.relatorio-ordem li.relatorio-vazio{
+    padding:4px 8px;
+    opacity:.7;
+}
+.relatorio-mover{
+    margin:0;
+    padding:1px 6px;
+    font-size:11px;
+    background:#334155;
+}
+.relatorio-mover:hover{
+    background:#475569;
+}
+.relatorio-mover:disabled{
+    opacity:.3;
+    cursor:default;
+}
+
+.relatorio-previa{
+    margin:14px 0 0;
+    padding:8px 10px;
+    border-radius:8px;
+    background:rgba(59,130,246,.14);
+    border:1px solid #3b82f6;
+    font-size:13px;
+}
+.relatorio-botoes{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:12px;
+}
+.relatorio-botoes button{
+    margin:0;
+}
+.relatorio-cancelar{
+    background:#334155;
+}
+.relatorio-cancelar:hover{
+    background:#475569;
+}
+.relatorio-botoes .btn-excel{
+    background:#15803d;
+}
+.relatorio-botoes .btn-excel:hover{
+    background:#166534;
+}

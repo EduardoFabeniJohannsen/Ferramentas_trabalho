@@ -1,11 +1,16 @@
 // ======================================
 // ANÁLISE DE FRETES - DADOS
 // ======================================
-// Busca os agendamentos com data no período (buscarAgendamentosDoPeriodo, em analise-comum.js) e deixa cada um pronto para as contas: valor do frete e nosso custo em número, máquinas, modelos e cidade do cliente, mais o que vai no 📥 Excel (cliente, proposta, motorista, de onde sai e para onde vai). Abre para o admin e para quem tem o acesso "analise-fretes" (página Admin).
+// Busca os agendamentos com data no período (buscarAgendamentosDoPeriodo, em analise-comum.js) e deixa cada um pronto para as contas: valor do frete e nosso custo em número, máquinas, modelos e cidade do cliente, mais o que vai no 📥 Excel (cliente, proposta, motorista, de onde sai, para onde vai e os outros campos do agendamento: ficha, vendedor, NFs, início da cobrança, faturamento, observações). Abre para o admin e para quem tem o acesso "analise-fretes" (página Admin).
 
+// as contas usam as da 1ª e 2ª linha; o resto é só para as colunas do 📥 Excel
+// (analise-excel-colunas.js)
 const COLUNAS_ANALISE_FRETES =
     "id, data, horario, tipo, status, transportadora, motorista, plataforma, plataforma_recolha, cliente, proposta, " +
-    "frete, frete_conta, frete_nossa, origem_nome, origem_endereco, destino_nome, destino_endereco";
+    "frete, frete_conta, frete_nossa, origem_nome, origem_endereco, destino_nome, destino_endereco, " +
+    "data_carregamento, horario_carregamento, ficha_locacao, contrato_bid, periodo, vendedor, referencia, card, " +
+    "outros_contratos, proposta_recolha, referencia_recolha, nf_remessa, nf_retorno, data_cobranca, tarefas_adm, " +
+    "frete_coleta, forma_pagamento, prazos_pagamento, pedido_compra, pedido_numero, obs_expedicao, obs_entrega, contato";
 
 
 let fretesAnalise = [];
@@ -93,7 +98,9 @@ function freteDaLinha(linha){
             recolha: String(linha.plataforma_recolha || "").trim(),
             origem: localDoFrete(linha.origem_nome, linha.origem_endereco),
             destino: localDoFrete(linha.destino_nome, linha.destino_endereco)
-        }
+        },
+        // a linha do banco inteira: as outras colunas do 📥 Excel saem dela
+        banco: linha
     };
 }
 

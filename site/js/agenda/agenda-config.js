@@ -172,6 +172,10 @@ const CHAVE_AGENDA_ETAPAS = "agendaEtapas";
 // rascunhos do formulário (o que foi digitado e não foi salvo)
 const CHAVE_AGENDA_RASCUNHOS = "agendaRascunhos";
 
+// situações que cada usuário desmarcou na 🔍 consulta ao estoque, neste
+// navegador: ["previsao", ...] (agenda-estoque-situacoes.js)
+const CHAVE_AGENDA_ESTOQUE_OCULTAS = "agendaEstoqueOcultas";
+
 // (onde fica cada local do 🗺️ Mapa: CHAVE_MAPA_LOCAIS, em js/mapa-locais.js)
 
 // A agenda sempre fica separada por data. Isso é a ordem DENTRO de

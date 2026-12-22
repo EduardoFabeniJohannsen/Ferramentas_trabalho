@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - NOMES DOS CLIENTES: OS GRUPOS
 // ======================================
-// Só contas, sem tela, para a seção 🏷️ Nomes dos clientes (admin-clientes.js): conta os nomes de cliente da agenda (o Cliente e o cliente dos outros contratos da coleta; quantos agendamentos e o último dia) e junta em grupos os que parecem o mesmo cliente. 🟢 Mesmo nome: muda só LTDA, ME, S/A, acento, pontuação, espaço ou maiúscula (chaveEmpresa, agendamento-comum.js). 🟡 Parecido: abreviação (CONSTR. e CONSTRUTORA), erro de digitação (1 letra até 8 letras, 2 nos maiores; número diferente não é erro: OBRA 1 e OBRA 2 ficam separados) ou um nome que começa com o outro inteiro, de 2 palavras ou mais (GAMA ENGENHARIA e GAMA ENGENHARIA MONTAGENS; quando o curto começa mais de um, não junta: CONDOMINIO RESIDENCIAL não junta o ALFA e o BETA). O nome sugerido é o mais usado. Também o grupo juntado à mão (dois nomes que a conta não achou).
+// Só contas, sem tela, para a seção 🏷️ Nomes dos clientes (admin-clientes.js): conta os nomes de cliente da agenda (o Cliente e o cliente dos outros contratos da coleta; quantos agendamentos e o último dia) e junta em grupos os que podem ser o mesmo cliente. 🟢 Mesmo nome: muda só LTDA, ME, S/A, acento, pontuação, espaço ou maiúscula (chaveEmpresa, agendamento-comum.js). 🟡 Parecido: abreviação (WEG EQUIP. e WEG EQUIPAMENTOS), o código do cliente na frente (1888 - WEG DRIVES e WEG DRIVES), erro de digitação (1 letra até 8 letras, 2 nos maiores; número diferente não é erro: OBRA 1 e OBRA 2) ou um nome que começa com o outro inteiro, de 2 palavras ou mais (GAMA ENGENHARIA e GAMA ENGENHARIA MONTAGENS). 🔵 Mesma marca: a mesma 1ª palavra (WEG TINTAS, WEG JARAGUA e WEG EQUIPAMENTOS), menos as que não dizem o cliente (CONSTRUTORA, CONDOMINIO, OBRA, nome de pessoa comum...); cada nome guarda a sua família (os parecidos entre si), e só vem marcado para mudar quem é da família do nome correto. O nome sugerido é o mais usado. Também o grupo juntado à mão (dois nomes que a conta não achou).
 
 // as abreviações comuns nos nomes de empresa (sem acento, em maiúsculas)
 const ABREVIACOES_CLIENTE = {
@@ -18,11 +18,31 @@ const ABREVIACOES_CLIENTE = {
     ASSOC: "ASSOCIACAO", COND: "CONDOMINIO", CIA: "COMPANHIA",
     PART: "PARTICIPACOES", PARTIC: "PARTICIPACOES",
     MAT: "MATERIAIS", METALURG: "METALURGICA", ELET: "ELETRICA",
-    ED: "EDIFICIO", EDIF: "EDIFICIO", RES: "RESIDENCIAL", RESID: "RESIDENCIAL"
+    ED: "EDIFICIO", EDIF: "EDIFICIO", RES: "RESIDENCIAL", RESID: "RESIDENCIAL",
+    EQUIP: "EQUIPAMENTOS", EQUIPS: "EQUIPAMENTOS", AUTOM: "AUTOMACAO",
+    MAQ: "MAQUINAS", MAQS: "MAQUINAS", DISTRIB: "DISTRIBUIDORA",
+    IMP: "IMPORTACAO", EXP: "EXPORTACAO", LOG: "LOGISTICA",
+    MONT: "MONTAGENS", PROJ: "PROJETOS", SOLUC: "SOLUCOES"
 };
 
 // não contam na comparação ("COMERCIO E INDUSTRIA" = "COMERCIO INDUSTRIA")
 const LIGACOES_CLIENTE = new Set(["DE", "DA", "DO", "DAS", "DOS", "E"]);
+
+// a 1ª palavra que não diz qual é o cliente (o tipo de empresa ou de lugar, um
+// nome de pessoa comum): não serve de marca
+const PALAVRAS_GENERICAS_CLIENTE = new Set([
+    "CONSTRUTORA", "CONSTRUCOES", "CONSTRUCAO", "ENGENHARIA", "INCORPORADORA", "EMPREENDIMENTOS",
+    "CONDOMINIO", "EDIFICIO", "RESIDENCIAL", "COMERCIAL", "COMERCIO", "INDUSTRIA", "INDUSTRIAS",
+    "INDUSTRIAL", "SERVICOS", "TRANSPORTES", "TRANSPORTADORA", "LOGISTICA", "LOCADORA", "LOCACOES",
+    "ADMINISTRACAO", "ASSOCIACAO", "COMPANHIA", "GRUPO", "OBRA", "OBRAS", "HOSPITAL", "CLINICA",
+    "SUPERMERCADO", "SUPERMERCADOS", "MERCADO", "SHOPPING", "PREFEITURA", "MUNICIPIO", "IGREJA",
+    "ESCOLA", "COLEGIO", "INSTITUTO", "FUNDACAO", "CENTRO", "CLUBE", "HOTEL", "POSTO", "FAZENDA",
+    "CONSORCIO", "COOPERATIVA", "BANCO", "CASA", "LOJA", "LOJAS", "MATERIAIS", "METALURGICA",
+    "ELETRICA", "MADEIREIRA", "IMOBILIARIA", "ESTALEIRO", "PORTO", "TERMINAL", "PARQUE", "GALPAO",
+    "AUTO", "AGRO", "NOVA", "NOVO", "SAO", "SANTA", "SANTO", "BRASIL",
+    "JOAO", "JOSE", "MARIA", "ANA", "ANTONIO", "CARLOS", "PAULO", "PEDRO", "LUIZ", "LUIS",
+    "MARCOS", "FRANCISCO", "MARCELO", "RICARDO", "ANDRE", "JORGE", "ROBERTO", "DANIEL", "RAFAEL"
+]);
 
 
 // os outros contratos da coleta (jsonb: [{ cliente, proposta, periodo }])
@@ -76,8 +96,9 @@ function nomeLimpoCliente(nome){
 }
 
 
-// a forma de comparar: as abreviações por extenso, sem as ligações e com as
-// letras soltas juntas (N S C -> NSC). { palavras, junto (sem espaço) }
+// a forma de comparar: as abreviações por extenso, sem as ligações, com as
+// letras soltas juntas (N S C -> NSC) e sem o código do cliente na frente
+// (1888 WEG -> WEG). { palavras, junto (sem espaço) }
 function formaDoCliente(chave){
 
     const palavras = [];
@@ -107,7 +128,18 @@ function formaDoCliente(chave){
 
     fecharSigla();
 
+    if(palavras.length > 1 && /^\d{3,}$/.test(palavras[0])) palavras.shift();
+
     return { palavras, junto: palavras.join("") };
+}
+
+
+// a marca: a 1ª palavra, com 3 letras ou mais e que diga o cliente ("" = sem)
+function marcaDoCliente(forma){
+
+    const palavra = forma.palavras[0] || "";
+
+    return palavra.length >= 3 && !/^\d+$/.test(palavra) && !PALAVRAS_GENERICAS_CLIENTE.has(palavra) ? palavra : "";
 }
 
 
@@ -165,30 +197,35 @@ function comecaCom(longo, curto){
 }
 
 
-// nomes ([{ nome, quantos, ultimo }]) -> grupos com mais de um jeito de
-// escrever: [{ id, nomes (o mais usado primeiro), sugerido, mesmoNome }]
-function gruposNomesClientes(nomes){
-
-    const porChave = new Map();
-
-    nomes.forEach(info => {
-
-        const chave = chaveEmpresa(info.nome);
-
-        if(chave) porChave.set(chave, [...(porChave.get(chave) || []), info]);
-    });
-
-    const chaves = [...porChave.keys()];
-
-    const formas = new Map(chaves.map(chave => [chave, formaDoCliente(chave)]));
+// junta conjuntos: raiz(a) === raiz(b) quando estão juntos
+function uniaoClientes(chaves){
 
     const pai = new Map(chaves.map(chave => [chave, chave]));
 
-    const raiz = (chave) => pai.get(chave) === chave ? chave : raiz(pai.get(chave));
+    const raiz = (chave) => {
 
-    const juntar = (a, b) => pai.set(raiz(a), raiz(b));
+        while(pai.get(chave) !== chave) chave = pai.get(chave);
 
-    // só compara os que começam igual (a 1ª palavra ou as 3 primeiras letras)
+        return chave;
+    };
+
+    const juntar = (a, b) => {
+
+        const [ra, rb] = [raiz(a), raiz(b)];
+
+        if(ra !== rb) pai.set(ra, rb);
+    };
+
+    return { raiz, juntar };
+}
+
+
+// as famílias: os nomes parecidos entre si (🟢 e 🟡). Só compara os que
+// começam igual (a 1ª palavra ou as 3 primeiras letras)
+function familiasClientes(chaves, formas){
+
+    const familia = uniaoClientes(chaves);
+
     const baldes = new Map();
 
     chaves.forEach(chave => {
@@ -205,7 +242,7 @@ function gruposNomesClientes(nomes){
 
         doBalde.forEach((a, i) => doBalde.slice(i + 1).forEach(b => {
 
-            if(escritaParecida(formas.get(a), formas.get(b))) juntar(a, b);
+            if(escritaParecida(formas.get(a), formas.get(b))) familia.juntar(a, b);
         }));
     });
 
@@ -216,12 +253,59 @@ function gruposNomesClientes(nomes){
         const comecados = (baldes.get(`p:${formas.get(curto).palavras[0] || ""}`) || [])
             .filter(longo => comecaCom(formas.get(longo), formas.get(curto)));
 
-        if(comecados.length && new Set(comecados.map(raiz)).size === 1) juntar(curto, comecados[0]);
+        if(comecados.length && new Set(comecados.map(familia.raiz)).size === 1) familia.juntar(curto, comecados[0]);
+    });
+
+    return familia;
+}
+
+
+// nomes ([{ nome, quantos, ultimo }]) -> grupos com mais de um jeito de
+// escrever: [{ id, nomes (o mais usado primeiro, cada um com a família),
+// sugerido, mesmoNome, marca }]
+function gruposNomesClientes(nomes){
+
+    const porChave = new Map();
+
+    nomes.forEach(info => {
+
+        const chave = chaveEmpresa(info.nome);
+
+        if(chave) porChave.set(chave, [...(porChave.get(chave) || []), info]);
+    });
+
+    const chaves = [...porChave.keys()];
+
+    const formas = new Map(chaves.map(chave => [chave, formaDoCliente(chave)]));
+
+    const familia = familiasClientes(chaves, formas);
+
+    // o grupo: as famílias da mesma marca juntas
+    const grupo = uniaoClientes(chaves);
+
+    const porMarca = new Map();
+
+    chaves.forEach(chave => {
+
+        grupo.juntar(chave, familia.raiz(chave));
+
+        const marca = marcaDoCliente(formas.get(chave));
+
+        if(!marca) return;
+
+        if(porMarca.has(marca)) grupo.juntar(chave, porMarca.get(marca));
+
+        else porMarca.set(marca, chave);
     });
 
     const grupos = new Map();
 
-    chaves.forEach(chave => grupos.set(raiz(chave), [...(grupos.get(raiz(chave)) || []), ...porChave.get(chave)]));
+    chaves.forEach(chave => {
+
+        const daChave = porChave.get(chave).map(info => ({ ...info, familia: familia.raiz(chave) }));
+
+        grupos.set(grupo.raiz(chave), [...(grupos.get(grupo.raiz(chave)) || []), ...daChave]);
+    });
 
     return [...grupos.values()]
         .filter(lista => lista.length > 1)
@@ -229,32 +313,40 @@ function gruposNomesClientes(nomes){
 }
 
 
-// o grupo: o mais usado primeiro (empate: o mais recente)
+// o grupo: o mais usado primeiro (empate: o mais recente). Com mais de uma
+// família, a marca (a 1ª palavra) diz o que eles têm em comum
 function montarGrupoClientes(lista, manual = false){
 
     const nomes = [...lista].sort((a, b) => b.quantos - a.quantos || b.ultimo.localeCompare(a.ultimo) || a.nome.localeCompare(b.nome));
 
     const semEspaco = new Set(nomes.map(info => chaveEmpresa(info.nome).replace(/ /g, "")));
 
+    const familias = new Set(nomes.map(info => info.familia));
+
+    const marcas = [...new Set(nomes.map(info => marcaDoCliente(formaDoCliente(chaveEmpresa(info.nome)))))].filter(Boolean);
+
     return {
         id: nomes.map(info => info.nome).sort().join("\n"),
         nomes,
         sugerido: nomeLimpoCliente(nomes[0].nome),
         mesmoNome: semEspaco.size === 1,
+        marca: !manual && familias.size > 1 ? marcas.join(" / ") : "",
         manual
     };
 }
 
 
 // ✋ juntar à mão: os dois nomes e os que só mudam LTDA, acento ou espaço
-// deles (null = algum não está na agenda)
+// deles, todos da mesma família (null = algum não está na agenda)
 function grupoManualClientes(nomes, nomeA, nomeB){
 
     const chaves = [nomeA, nomeB].map(nome => chaveEmpresa(nome));
 
     if(chaves.some(chave => !chave || !nomes.some(info => chaveEmpresa(info.nome) === chave))) return null;
 
-    const lista = nomes.filter(info => chaves.includes(chaveEmpresa(info.nome)));
+    const lista = nomes
+        .filter(info => chaves.includes(chaveEmpresa(info.nome)))
+        .map(info => ({ ...info, familia: "manual" }));
 
     return lista.length > 1 ? montarGrupoClientes(lista, true) : null;
 }

@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - NOMES DOS CLIENTES
 // ======================================
-// Seção 🏷️ Nomes dos clientes do Admin: o 🔍 lê a agenda inteira (admin-clientes-dados.js) e mostra um cartão para cada grupo de nomes do mesmo cliente (admin-clientes-grupos.js), com quantos agendamentos e o último dia de cada jeito de escrever. O nome correto já vem com o mais usado: escolha outro ou digite; o nome desmarcado fica como está. ✅ Padronizar pede confirmação, troca o nome em todos os agendamentos daquele jeito, avisa quem está com a agenda aberta e mostra o ↩️ Desfazer. 🚫 Não são o mesmo cliente esconde o grupo (guardado só neste navegador; "Mostrar os ignorados" traz de volta). ✋ Juntar à mão monta o grupo de dois nomes que a conta não juntou. A pesquisa filtra pelos nomes.
+// Seção 🏷️ Nomes dos clientes do Admin: o 🔍 lê a agenda inteira (admin-clientes-dados.js) e mostra um cartão para cada grupo de nomes que podem ser o mesmo cliente (admin-clientes-grupos.js: 🟢 mesmo nome, 🟡 parecido, 🔵 mesma marca), com quantos agendamentos e o último dia de cada jeito de escrever. O nome correto já vem com o mais usado: escolha outro ou digite. Vêm marcados para mudar só os da família do correto (na 🔵, os outros ficam para você marcar); o nome desmarcado fica como está. ✅ Padronizar pede confirmação, troca o nome em todos os agendamentos daquele jeito, avisa quem está com a agenda aberta e mostra o ↩️ Desfazer. 🚫 Não são o mesmo cliente esconde o grupo (guardado só neste navegador; "Mostrar os ignorados" traz de volta). ✋ Juntar à mão monta o grupo de dois nomes que a conta não juntou. A pesquisa filtra pelos nomes.
 
 // os grupos escondidos pelo 🚫 (o id de cada um: os nomes dele)
 const CHAVE_IGNORADOS_CLIENTES = "adminClientesIgnorados";
@@ -99,7 +99,8 @@ async function procurarNomesClientes(){
 }
 
 
-// 🟢 primeiro (é certo que são o mesmo), depois 🟡; cada um pelo nome
+// 🟢 primeiro (é certo que são o mesmo), depois 🟡 e 🔵; cada um pelo nome
+const ordemGrupoClientes = (grupo) => grupo.mesmoNome ? 0 : grupo.marca ? 2 : 1;
 function desenharNomesClientes(){
 
     if(!linhasClientesAdmin) return;
@@ -113,7 +114,7 @@ function desenharNomesClientes(){
     const visiveis = gruposClientesAdmin
         .filter(grupo => comIgnorados || !ignorados.has(grupo.id))
         .filter(grupo => !busca || grupo.nomes.some(info => semAcento(info.nome).toLowerCase().includes(busca)))
-        .sort((a, b) => Number(b.mesmoNome) - Number(a.mesmoNome) || a.sugerido.localeCompare(b.sugerido));
+        .sort((a, b) => ordemGrupoClientes(a) - ordemGrupoClientes(b) || a.sugerido.localeCompare(b.sugerido));
 
     const quantosIgnorados = gruposClientesAdmin.filter(grupo => ignorados.has(grupo.id)).length;
 
@@ -143,7 +144,10 @@ function criarCartaoClientes(grupo, ignorado){
     const cartao = criar("div", `grupo-clientes${ignorado ? " grupo-clientes-ignorado" : ""}`);
 
     const [rotuloTag, classeTag] =
-        grupo.manual ? ["✋ Juntado à mão", "tag-manual"] : grupo.mesmoNome ? ["🟢 Mesmo nome", "tag-mesmo"] : ["🟡 Parecido", "tag-parecido"];
+        grupo.manual ? ["✋ Juntado à mão", "tag-manual"]
+            : grupo.mesmoNome ? ["🟢 Mesmo nome", "tag-mesmo"]
+                : grupo.marca ? [`🔵 Mesma marca: ${grupo.marca}`, "tag-marca"]
+                    : ["🟡 Parecido", "tag-parecido"];
 
     const topo = criar("div", "grupo-clientes-topo");
 
@@ -175,7 +179,8 @@ function criarCartaoClientes(grupo, ignorado){
 
         mudar.type = "checkbox";
 
-        mudar.checked = true;
+        // vem marcado quem é da família do correto sugerido (o mais usado)
+        mudar.checked = info.familia === grupo.nomes[0].familia;
 
         mudar.title = "Mudar este nome para o correto (desmarcado: fica como está)";
 
@@ -196,9 +201,12 @@ function criarCartaoClientes(grupo, ignorado){
             celula(mudar)
         );
 
+        // escolher o correto marca a família dele e desmarca as outras
         escolher.addEventListener("change", () => {
 
             correto.value = nomeLimpoCliente(info.nome);
+
+            linhas.forEach(item => { item.mudar.checked = item.info.familia === info.familia; });
 
             atualizar();
         });

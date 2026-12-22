@@ -1,7 +1,8 @@
 // Admin: 🏷️ Nomes dos clientes. Os grupos (sem tela): 🟢 o mesmo nome com ou sem LTDA, acento,
-// pontuação, espaço ou sigla separada; 🟡 abreviação, erro de digitação e um nome que começa com
-// o outro; o que não junta (WEG TINTAS e WEG EQUIPAMENTOS, OBRA 1 e OBRA 2, o CONDOMINIO
-// RESIDENCIAL que começa dois). A seção: lê a agenda inteira (os da lixeira e os outros contratos
+// pontuação, espaço ou sigla separada; 🟡 abreviação, o código do cliente na frente, erro de
+// digitação e um nome que começa com o outro; 🔵 a mesma marca (os nomes da WEG da agenda real),
+// cada família marcada à parte; o que não junta (OBRA 1 e OBRA 2, o CONDOMINIO RESIDENCIAL que
+// começa dois, a 1ª palavra que não diz o cliente). A seção: lê a agenda inteira (os da lixeira e os outros contratos
 // da coleta também), o cartão com o mais usado como correto, desmarcar um nome, padronizar (com a
 // confirmação, o aviso para a agenda aberta e o ↩️ Desfazer), o 🚫 guardado no navegador e o ✋
 // Juntar à mão. Banco simulado: nada aqui toca o Supabase de produção.
@@ -87,7 +88,11 @@ const AGENDA = [
     ag("Beta Locações", "2026-12-01", { outros_contratos: [{ cliente: "ELETRICA NSC", proposta: "712804", periodo: "30 dias" }] }),
     ag("Beta Locações", "2026-12-05"),
     ag("CONSTRUTORA ALFA", "2026-12-01"), ag("CONSTRUTORA ALFA", "2026-12-02"), ag("CONSTR. ALFA", "2026-10-01"), ag("Construtora Alfha", "2026-08-01"),
-    ag("WEG TINTAS", "2026-12-01"), ag("WEG EQUIPAMENTOS", "2026-12-02"),
+    // a WEG da agenda real: abreviado, com o código do cliente na frente e outras empresas da marca
+    ag("WEG EQUIPAMENTOS ELETRICOS S/A", "2026-12-01"), ag("WEG EQUIPAMENTOS ELETRICOS S/A", "2026-12-02"), ag("WEG EQUIPAMENTOS ELETRICOS S/A", "2026-12-03"),
+    ag("WEG EQUIP. ELETRICOS SA", "2026-11-01"),
+    ag("1888 - WEG DRIVES & CONTROLS - AUTOMACAO LTDA", "2026-11-02"), ag("WEG DRIVES & CONTROLS AUTOMACAO", "2026-11-03"),
+    ag("WEG JARAGUA", "2026-10-01"), ag("WEG TINTAS LTDA", "2026-10-02"),
     ag("OBRA 1", "2026-12-01"), ag("OBRA 2", "2026-12-02"),
     ag("Gama Engenharia", "2026-12-01"), ag("Gama Engenharia Montagens", "2026-11-01"),
     ag("CONDOMINIO RESIDENCIAL", "2026-12-01"), ag("CONDOMINIO RESIDENCIAL ALFA", "2026-12-01"), ag("CONDOMINIO RESIDENCIAL BETA", "2026-12-01"),
@@ -141,7 +146,10 @@ let navegador = null;
         return {
             nsc: resumo(doNome("ELETRICA NSC")), alfa: resumo(doNome("CONSTR. ALFA")), gama: resumo(doNome("Gama Engenharia")),
             delta: resumo(doNome("Delta Locações")),
-            weg: !!doNome("WEG TINTAS"), obra: !!doNome("OBRA 1"), condominio: !!doNome("CONDOMINIO RESIDENCIAL"), shopping: !!doNome("BC Shopping"),
+            weg: doNome("WEG TINTAS LTDA") && { ...resumo(doNome("WEG TINTAS LTDA")), marca: doNome("WEG TINTAS LTDA").marca,
+                familias: Object.values(doNome("WEG TINTAS LTDA").nomes.reduce((porFamilia, info) => ({ ...porFamilia, [info.familia]: [...(porFamilia[info.familia] || []), info.nome] }), {})).map(lista => lista.sort().join(" | ")).sort() },
+            construtoraCondominio: doNome("CONSTRUTORA ALFA") === doNome("CONDOMINIO RESIDENCIAL ALFA"),
+            obra: !!doNome("OBRA 1"), condominio: !!doNome("CONDOMINIO RESIDENCIAL"), shopping: !!doNome("BC Shopping"),
             total: grupos.length, vazio: nomes.some(info => !info.nome.trim()),
             ultimo: nomes.find(info => info.nome === "ELETRICA NSC LTDA").ultimo,
             distancias: [distanciaNomes("CONSTRUTORAALFA", "CONSTRUTORAALFHA", 2), distanciaNomes("ABCDEFGH", "HGFEDCBA", 2)]
@@ -153,8 +161,11 @@ let navegador = null;
     confere("🟡 parecido: abreviação (CONSTR.) e erro de digitação (ALFHA) juntos", contas.alfa && !contas.alfa.mesmoNome && contas.alfa.nomes.length === 3 && contas.alfa.sugerido === "CONSTRUTORA ALFA", contas.alfa);
     confere("🟡 parecido: um nome que começa com o outro (2 palavras ou mais)", contas.gama && !contas.gama.mesmoNome && contas.gama.nomes.length === 2, contas.gama);
     confere("🟢 espaço sobrando", contas.delta?.mesmoNome && contas.delta.nomes.length === 2 && contas.delta.sugerido === "Delta Locações", contas.delta);
-    confere("não junta: WEG TINTAS e WEG EQUIPAMENTOS, OBRA 1 e OBRA 2, o curto que começa dois, nomes diferentes",
-        !contas.weg && !contas.obra && !contas.condominio && !contas.shopping && contas.total === 4, contas);
+    confere("🔵 mesma marca: os nomes da WEG num grupo só, com o mais usado sugerido", contas.weg?.marca === "WEG" && !contas.weg.mesmoNome && contas.weg.nomes.length === 6 && contas.weg.sugerido === "WEG EQUIPAMENTOS ELETRICOS S/A", contas.weg);
+    confere("🔵 as famílias: WEG EQUIP. com WEG EQUIPAMENTOS (abreviação), o 1888 - WEG DRIVES com o WEG DRIVES (código na frente); JARAGUA e TINTAS sozinhos",
+        JSON.stringify(contas.weg?.familias) === JSON.stringify(["1888 - WEG DRIVES & CONTROLS - AUTOMACAO LTDA | WEG DRIVES & CONTROLS AUTOMACAO", "WEG EQUIP. ELETRICOS SA | WEG EQUIPAMENTOS ELETRICOS S/A", "WEG JARAGUA", "WEG TINTAS LTDA"]), contas.weg?.familias);
+    confere("não junta: OBRA 1 e OBRA 2, o curto que começa dois, 1ª palavra que não diz o cliente (CONSTRUTORA, CONDOMINIO), nomes diferentes",
+        !contas.obra && !contas.condominio && !contas.shopping && !contas.construtoraCondominio && contas.total === 5, contas);
     confere("cliente em branco não conta; a distância para no limite", !contas.vazio && contas.distancias[0] === 1 && contas.distancias[1] === 3, contas.distancias);
 
     // ---------- a seção ----------
@@ -169,13 +180,22 @@ let navegador = null;
         botao: cartao.querySelector(".btn-padronizar-clientes").innerText
     })));
     let lista = await cartoes();
-    confere("um cartão por grupo, 🟢 primeiro; a contagem", lista.length === 4 && lista[0].tag.includes("Mesmo nome") && lista[2].tag.includes("Parecido") && (await pagina.innerText("#contagemClientes")).includes("4 grupos para conferir"), [lista.map(c => c.titulo), await pagina.innerText("#contagemClientes")]);
+    confere("um cartão por grupo, 🟢, 🟡 e 🔵 nessa ordem; a contagem", lista.length === 5 && lista[0].tag.includes("Mesmo nome") && lista[2].tag.includes("Parecido") && lista[4].tag === "🔵 Mesma marca: WEG" && (await pagina.innerText("#contagemClientes")).includes("5 grupos para conferir"), [lista.map(c => c.tag), await pagina.innerText("#contagemClientes")]);
     const nsc = lista.find(cartao => cartao.titulo === "ELETRICA NSC LTDA");
     confere("o cartão: cada nome com quantos e o último dia; o correto é o mais usado; o botão conta os que mudam",
         nsc && nsc.linhas[0].includes("ELETRICA NSC LTDA 3 agendamentos último 18/12/2026") && nsc.correto === "ELETRICA NSC LTDA" && nsc.botao === "✅ Padronizar 4 agendamentos", nsc);
     const delta = lista.find(cartao => cartao.titulo === "Delta Locações");
     confere("o espaço sobrando aparece escrito", delta?.linhas.some(linha => linha.includes("Delta Locações (com espaço sobrando)")), delta);
     await pagina.screenshot({ path: path.join(saida, "admin-clientes.png"), fullPage: true });
+
+    // 🔵 a WEG: vem marcado só o da família do correto; escolher outro correto marca a família dele
+    const cartaoWeg = pagina.locator(".grupo-clientes", { hasText: "Mesma marca: WEG" });
+    const marcadosWeg = () => cartaoWeg.evaluate(cartao => [...cartao.querySelectorAll("tr")].filter(linha => linha.querySelector("input[type=checkbox]").checked && !linha.querySelector("input[type=checkbox]").disabled).map(linha => linha.querySelector(".nome-clientes").innerText));
+    confere("🔵: vem marcado só o parecido com o correto (WEG EQUIP.); as outras empresas da marca, não",
+        JSON.stringify(await marcadosWeg()) === JSON.stringify(["WEG EQUIP. ELETRICOS SA"]) && (await cartaoWeg.locator(".btn-padronizar-clientes").innerText()) === "✅ Padronizar 1 agendamento", await marcadosWeg());
+    await cartaoWeg.locator("tr", { has: pagina.locator("td.nome-clientes", { hasText: /^WEG DRIVES & CONTROLS AUTOMACAO$/ }) }).locator("input[type=radio]").check();
+    confere("🔵: escolher o WEG DRIVES como correto marca o 1888 - WEG DRIVES e desmarca os outros",
+        JSON.stringify(await marcadosWeg()) === JSON.stringify(["1888 - WEG DRIVES & CONTROLS - AUTOMACAO LTDA"]) && (await cartaoWeg.locator(".correto-clientes").inputValue()) === "WEG DRIVES & CONTROLS AUTOMACAO", await marcadosWeg());
 
     // escolher outro correto e desmarcar um nome (a linha pelo nome exato)
     const cartaoNsc = pagina.locator(".grupo-clientes", { hasText: "Eletrica N.S.C. Ltda" });

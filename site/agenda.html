@@ -624,6 +624,13 @@ MODAL (novo / editar)
                         >
                     </div>
 
+                    <!-- início da cobrança (contrato novo), embaixo das datas (agenda-nf-cobranca.js) -->
+                    <div id="blocoDataCobranca">
+                        <label for="agDataCobranca">Início da cobrança</label>
+                        <input type="date" id="agDataCobranca" title="Vazio: o dia da entrega. Ex.: entregue na quinta e cobrado só a partir de sexta: a sexta">
+                        <p class="dica-ficha">Vazio: o dia da entrega (entregue na quinta e cobrado só a partir de sexta: a sexta)</p>
+                    </div>
+
                     <!-- uma linha por equipamento (quantidade, − e +); o que é
                          salvo é o campo escondido, ex: "2x WAD16 + WTE12" -->
                     <div class="largo">
@@ -871,8 +878,8 @@ MODAL (novo / editar)
                         <input type="text" id="agCard">
                     </div>
 
-                    <!-- NF de remessa (a máquina vai para o cliente), NF de retorno (volta dele) e o
-                         início da cobrança (contrato novo), cada um nos tipos que têm (agenda-nf-cobranca.js) -->
+                    <!-- NF de remessa (a máquina vai para o cliente) e NF de retorno (volta dele),
+                         cada uma nos tipos que têm (agenda-nf-cobranca.js) -->
                     <div id="blocoNfRemessa">
                         <label for="agNfRemessa">Nº NF de remessa</label>
                         <input type="text" id="agNfRemessa" autocomplete="off">
@@ -881,12 +888,6 @@ MODAL (novo / editar)
                     <div id="blocoNfRetorno">
                         <label for="agNfRetorno">Nº NF de retorno</label>
                         <input type="text" id="agNfRetorno" autocomplete="off">
-                    </div>
-
-                    <div id="blocoDataCobranca">
-                        <label for="agDataCobranca">Início da cobrança</label>
-                        <input type="date" id="agDataCobranca" title="Vazio: o dia da entrega. Ex.: entregue na quinta e cobrado só a partir de sexta: a sexta">
-                        <p class="dica-ficha">Vazio: o dia da entrega (entregue na quinta e cobrado só a partir de sexta: a sexta)</p>
                     </div>
 
                     <!-- troca de contrato: o financeiro do cliente de antes (paga o frete da coleta) -->

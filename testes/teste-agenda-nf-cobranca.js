@@ -64,13 +64,36 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, u
     gravado = await ultimoGravado();
     confere("vazias e sem ter tido: nenhuma das três vai para o banco", gravado?.modo === "insert" && !["nf_remessa", "nf_retorno", "data_cobranca"].some(coluna => coluna in gravado.dados), gravado && Object.keys(gravado.dados));
 
-    // a mesma data da entrega não diverge: fica vazia
+    // a mesma data da entrega fica como foi digitada (não diverge)
     const igual = await pagina.evaluate(() => {
         const dados = { tipo: TIPO_ENTREGA, data: "2026-12-10", dataCobranca: "2026-12-10", nfRemessa: "", nfRetorno: "x" };
         const erro = conferirNfCobranca(dados, { dataCobranca: "2026-12-11" });
-        return { erro, dados };
+        return { erro, dados, diverge: cobrancaDiferente(dados) };
     });
-    confere("início da cobrança igual à entrega: vai vazio (tinha antes); NF de retorno fora do tipo: some", igual.erro === "" && igual.dados.dataCobranca === "" && !("nfRetorno" in igual.dados) && !("nfRemessa" in igual.dados), igual);
+    confere("início da cobrança igual à entrega: fica salvo (sem divergir); NF de retorno fora do tipo: some", igual.erro === "" && igual.dados.dataCobranca === "2026-12-10" && !igual.diverge && !("nfRetorno" in igual.dados) && !("nfRemessa" in igual.dados), igual);
+
+    // a entrega muda de dia e o início da cobrança fica como estava
+    const remarcada = await pagina.evaluate(() => {
+        const anterior = { data: "2026-12-11", dataCobranca: "2026-12-11" };
+        const adiantada = { tipo: TIPO_ENTREGA, data: "2026-12-10", dataCobranca: "2026-12-11" };
+        const erroAdiantada = conferirNfCobranca(adiantada, anterior);
+        const adiada = { tipo: TIPO_ENTREGA, data: "2026-12-14", dataCobranca: "2026-12-11" };
+        const erroAdiada = conferirNfCobranca(adiada, anterior);
+        const digitada = { tipo: TIPO_ENTREGA, data: "2026-12-14", dataCobranca: "2026-12-12" };
+        const erroDigitada = conferirNfCobranca(digitada, anterior);
+        return { erroAdiantada, adiantada: adiantada.dataCobranca, diverge: cobrancaDiferente(adiantada), erroAdiada, adiada: adiada.dataCobranca, erroDigitada };
+    });
+    confere("entrega adiantada para a quinta: a cobrança continua na sexta e diverge", remarcada.erroAdiantada === "" && remarcada.adiantada === "2026-12-11" && remarcada.diverge, remarcada);
+    confere("entrega adiada sem mexer na cobrança: a cobrança vai junto com a entrega", remarcada.erroAdiada === "" && remarcada.adiada === "2026-12-14", remarcada);
+    confere("cobrança digitada antes da entrega: avisa", remarcada.erroDigitada.includes("não pode ser antes da entrega"), remarcada);
+
+    // o campo fica na Demanda, embaixo das datas
+    const posicao = await pagina.evaluate(() => {
+        const bloco = document.getElementById("blocoDataCobranca");
+        const carregamento = document.getElementById("blocoHorarioCarregamento");
+        return { etapa: bloco.closest(".etapa")?.dataset.etapa, depoisDasDatas: !!(carregamento.compareDocumentPosition(bloco) & Node.DOCUMENT_POSITION_FOLLOWING), antesDaPlataforma: !!(bloco.compareDocumentPosition(document.getElementById("agPlataforma")) & Node.DOCUMENT_POSITION_FOLLOWING) };
+    });
+    confere("início da cobrança na Demanda, embaixo das datas e antes da plataforma", posicao.etapa === "demanda" && posicao.depoisDasDatas && posicao.antesDaPlataforma, posicao);
 
     // ---------- a tabela ----------
     const celulas = await pagina.evaluate(() => {

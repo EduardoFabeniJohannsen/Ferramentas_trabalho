@@ -75,9 +75,13 @@
     background:#713f12;
     color:#fde68a;
 }
-.tag-manual{
+.tag-marca{
     background:#1e3a8a;
     color:#bfdbfe;
+}
+.tag-manual{
+    background:#4c1d95;
+    color:#ddd6fe;
 }
 .tabela-grupo-clientes{
     width:100%;

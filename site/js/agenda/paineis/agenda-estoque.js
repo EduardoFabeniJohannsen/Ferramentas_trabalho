@@ -2,7 +2,8 @@
 // AGENDA - CONSULTA AO ESTOQUE (botão 🔍 da linha)
 // ======================================
 // Botão 🔍 da linha (🔍 Consultar estoque): os patrimônios do último estoque publicado (patrimônio,
-// marca, modelo, ano, situação), por filial, começando pelo modelo do agendamento, nas situações
+// marca, modelo, ano, situação, data do retorno e a demanda na agenda, ordenados pela coluna em que
+// a pessoa clicou), por filial, começando pelo modelo do agendamento, nas situações
 // marcadas no topo: Disponível, Manutenção, 📅 Coleta agendada (da agenda) e ⏳ Previsão de retorno
 // (as locadas). Destaca a máquina que já está em alguma demanda e, com mais de 12 horas sem
 // publicar, o tempo desde a publicação do estoque. Lê pelas funções `estoque_disponiveis` e

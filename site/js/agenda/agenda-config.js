@@ -176,6 +176,10 @@ const CHAVE_AGENDA_RASCUNHOS = "agendaRascunhos";
 // navegador: ["previsao", ...] (agenda-estoque-situacoes.js)
 const CHAVE_AGENDA_ESTOQUE_OCULTAS = "agendaEstoqueOcultas";
 
+// a coluna que ordena as máquinas na 🔍 consulta ao estoque, neste navegador:
+// { coluna: "ano", desc: true } (agenda-estoque-ordem.js)
+const CHAVE_AGENDA_ESTOQUE_ORDEM = "agendaEstoqueOrdem";
+
 // (onde fica cada local do 🗺️ Mapa: CHAVE_MAPA_LOCAIS, em js/mapa-locais.js)
 
 // A agenda sempre fica separada por data. Isso é a ordem DENTRO de

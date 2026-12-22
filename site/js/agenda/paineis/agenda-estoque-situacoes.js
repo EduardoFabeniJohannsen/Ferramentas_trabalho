@@ -15,7 +15,7 @@
 // chave = a situação de cada máquina (maquina.situacao); filtro = o nome na caixa
 // do topo; contagem = o texto do total de cada filial; classe = a cor da situação
 const SITUACOES_ESTOQUE = [
-    { chave: "disponivel", nome: "Disponível", filtro: "Disponível", contagem: "disponível(is)", classe: "" },
+    { chave: "disponivel", nome: "Disponível", filtro: "Disponível", contagem: "disponível(is)", classe: "estoque-disponivel" },
     { chave: "manutencao", nome: "Manutenção", filtro: "Manutenção", contagem: "em manutenção", classe: "estoque-em-manutencao" },
     { chave: "coleta", nome: "Coleta agendada", filtro: "📅 Coleta agendada", contagem: "com coleta agendada", classe: "estoque-coleta-agendada" },
     { chave: "previsao", nome: "Previsão de retorno", filtro: "⏳ Previsão de retorno", contagem: "com previsão de retorno", classe: "estoque-previsao-retorno" }
@@ -178,14 +178,32 @@ function locadasDaFilial(filialId, coletas){
 }
 
 
-// o texto da coluna depois da situação: a coleta ou a data do retorno
+// a coluna Retorno: a data da coleta agendada ou a da previsão de retorno
+// ({ texto: "10/01/2027", iso: "2027-01-10" }); disponível e manutenção ficam vazias
+function retornoDaMaquina(maquina){
+
+    if(maquina.situacao === "coleta"){
+
+        const data = maquina.coleta.item.data || "";
+
+        return { texto: dataLixeira(data), iso: data };
+    }
+
+    if(maquina.situacao === "previsao"){
+
+        return { texto: maquina.r, iso: maquina.r.split("/").reverse().join("-") };
+    }
+
+    return { texto: "", iso: "" };
+}
+
+
+// o começo da coluna Agenda: o cliente da coleta agendada
 function detalheSituacao(maquina){
 
-    if(maquina.situacao === "coleta") return `coleta: ${descricaoDemanda(maquina.coleta.item)}`;
+    const cliente = maquina.situacao === "coleta" ? maquina.coleta.item.cliente : "";
 
-    if(maquina.situacao === "previsao") return `retorno previsto: ${maquina.r}`;
-
-    return "";
+    return cliente ? `coleta: ${cliente}` : "";
 }
 
 

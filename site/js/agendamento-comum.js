@@ -1,9 +1,9 @@
 // ======================================
 // AGENDAMENTO - O QUE É COMUM
 // ======================================
-// O que a Agenda, a Minhas entregas e as Análises (fretes e movimentações) usam do agendamento: o
-// cadastro dos tipos (TIPOS_INFO: o que vale para cada tipo, e as listas TIPOS_* de cada assunto
-// saem dele), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de cada dia da
+// O que a Agenda, a Minhas entregas, as Análises (fretes e movimentações) e os Nomes dos clientes do
+// Admin usam do agendamento: o cadastro dos tipos (TIPOS_INFO: o que vale para cada tipo, e as
+// listas TIPOS_* de cada assunto saem dele), o status Concluído, o local "W Rental" (ehLocalWR: o pátio), a cor de cada dia da
 // semana (CORES_DIAS, corDoDia: a agenda pinta os dias e o mapa, os pinos), o mesmo cliente escrito
 // de outro jeito (chaveEmpresa: com ou sem LTDA, ME, S/A, acento e espaço), a cidade do endereço e
 // as máquinas da plataforma (vários equipamentos e o modelo de cada um). Tipo novo começa pelo

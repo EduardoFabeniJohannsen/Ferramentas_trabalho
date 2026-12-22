@@ -6,7 +6,8 @@
 // tabela). Ao lado, a caixa 📑 Contrato BID (menos na transferência entre unidades, que não tem
 // contrato): no contrato BID, a referência da mensagem do Zap leva a ficha no lugar da proposta
 // (referenciaZap, agenda-zap.js); sem o número, vai a proposta e o 📋 avisa. Nos outros, o Zap vai
-// com a proposta, como sempre. A pesquisa 🔍 acha o número, "aguardando csc" e "bid".
+// com a proposta, como sempre. A pesquisa 🔍 acha o número, "aguardando csc" e "bid". O número da
+// ficha é o número do contrato nos emails do ✉️ (renovação, confirmações e agendamento da coleta).
 //
 // Colunas ficha_locacao e contrato_bid (SQL fora do repositório). Sem o SQL, salvar continua
 // funcionando enquanto a ficha fica vazia e o BID desmarcado: o que fica vazio, e não tinha antes,
@@ -31,15 +32,21 @@ function fichaLocacaoNormalizada(texto){
 }
 
 
+// o número da ficha ("" = sem ficha ou aguardando o CSC). É o número do
+// contrato nos emails do ✉️ (sem ele, sai o marcador NÚMEROCONTRATO)
+function numeroFichaLocacao(item){
+
+    const ficha = fichaLocacaoNormalizada(item?.fichaLocacao);
+
+    return ficha === FICHA_AGUARDANDO_CSC ? "" : ficha;
+}
+
+
 // a ficha que vai na referência do Zap: só no contrato BID e com o número
 // ("" = vai a proposta, como sempre)
 function fichaDaReferencia(item){
 
-    if(!item?.contratoBid) return "";
-
-    const ficha = fichaLocacaoNormalizada(item.fichaLocacao);
-
-    return ficha === FICHA_AGUARDANDO_CSC ? "" : ficha;
+    return item?.contratoBid ? numeroFichaLocacao(item) : "";
 }
 
 

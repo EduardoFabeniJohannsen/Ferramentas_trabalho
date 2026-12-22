@@ -2,7 +2,9 @@
 // em teste-agenda-email-confirmacao.js). O texto do modelo real (coleta de 18/11/2026 no Balneário Shopping) sai igual;
 // cliente sem Inscrição Estadual troca as instruções da NF de devolução pelo aviso de que a W
 // Rental emite. A janela: preenchida pela coleta (endereço do Sisloc arrumado, CONFIRMAR vira
-// "A confirmar"), alertas, prévia, cópias (assunto e email formatado) e o Esc. Banco simulado:
+// "A confirmar"), alertas, prévia, cópias (assunto e email formatado) e o Esc. O número do contrato
+// do assunto é a ficha de locação (a da coleta ou a da entrega da máquina; sem ela, o marcador e o
+// alerta). Banco simulado:
 // nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -24,11 +26,11 @@ const base = { status: "Concluído", horario: "08:00", transportadora: "Trans A"
 const linhas = [
     // o exemplo do email real (com a data daqui a 3 dias)
     { ...base, id: 1, tipo: "Coleta", data: dia(3), horario: "23:00", plataforma: "WTE14L039 + WTE14L060", cliente: "Balneario Shopping Center Ltda",
-        origem_nome: "Balneário Shopping", origem_endereco: "Av. Santa Catarina, 1 - Estados, Balneário Camboriú - SC, 88339-005" },
+        origem_nome: "Balneário Shopping", origem_endereco: "Av. Santa Catarina, 1 - Estados, Balneário Camboriú - SC, 88339-005", ficha_locacao: "7788" },
     // endereço do Sisloc, horário a confirmar, uma máquina, data que já passou
     { ...base, id: 2, tipo: "Coleta", data: dia(-1), horario: "CONFIRMAR", plataforma: "WAE18R009", cliente: "Gama Obras",
         origem_endereco: "R PRESIDENTE COSTA E SILVA Numero: 740 Complemento: - Bairro: TESTO REGA Cidade: POMERODE Estado: SC" },
-    { ...base, id: 3, tipo: "Entrega", data: dia(-20), periodo: "25 dias", plataforma: "WTE8C15", cliente: "Diagonal Tecidos", destino_nome: "Diagonal" },
+    { ...base, id: 3, tipo: "Entrega", data: dia(-20), periodo: "25 dias", plataforma: "WTE8C15", cliente: "Diagonal Tecidos", destino_nome: "Diagonal", ficha_locacao: "3300" },
     { ...base, id: 4, tipo: "Troca técnica", data: dia(-5), plataforma: "WTE12C001", cliente: "Delta Troca", destino_nome: "Obra Delta" }
 ];
 
@@ -229,6 +231,10 @@ let navegador = null;
     }));
     confere("abre preenchida pela coleta (data, horário, máquinas, local e endereço da retirada)", !janela.renovacao && janela.data === dia(3) && janela.horario === "23:00" && janela.equipamentos === "WTE14L039 / WTE14L060" && janela.local === "Balneário Shopping" && janela.endereco.startsWith("Av. Santa Catarina") && !janela.semIe, janela);
     confere("prévia com a data e o dia da semana; sem alertas", janela.previa.includes(`Data da coleta: ${br(dia(3))} – ${janela.semana}`) && janela.previa.includes("CFOP 5.909") && janela.alertas === "" && janela.assunto.includes("( WTE14L039 / WTE14L060 )"), [janela.previa.split("\n").slice(0, 3), janela.alertas]);
+    confere("o número do contrato é a ficha de locação da coleta", janela.assunto.startsWith("AGENDAMENTO DE COLETA -> 7788 ( WTE14L039"), janela.assunto);
+    // coleta sem a ficha: a da entrega que deixou a máquina no cliente
+    const daEntrega = await pagina.evaluate(() => contratoConfirmacao({ id: 99, tipo: TIPO_COLETA, data: agendamentos.find(a => a.id === 3).data, plataforma: "WTE8C15" }, "coleta"));
+    confere("coleta sem a ficha: a da entrega da máquina", daEntrega === "3300", daEntrega);
     await pagina.screenshot({ path: path.join(saida, "agenda-email-coleta.png") });
 
     // sem Inscrição Estadual
@@ -255,7 +261,7 @@ let navegador = null;
     // copiar
     await pagina.click("#btnCopiarAssuntoEmailColeta");
     await pagina.waitForTimeout(100);
-    confere("copia o assunto e avisa o que trocar", (await pagina.evaluate(() => window.__copiado)) === "AGENDAMENTO DE COLETA -> NÚMEROCONTRATO ( WTE14L039 / WTE14L060 ) -> NÚMERO - BALNEARIO SHOPPING CENTER LTDA" && (await pagina.innerText("#toast")).includes("troque NÚMEROCONTRATO e NÚMERO"), await pagina.evaluate(() => window.__copiado));
+    confere("copia o assunto e avisa o que trocar (com a ficha, só o NÚMERO)", (await pagina.evaluate(() => window.__copiado)) === "AGENDAMENTO DE COLETA -> 7788 ( WTE14L039 / WTE14L060 ) -> NÚMERO - BALNEARIO SHOPPING CENTER LTDA" && (await pagina.innerText("#toast")).includes("troque NÚMERO no Outlook"), [await pagina.evaluate(() => window.__copiado), await pagina.innerText("#toast")]);
     await pagina.click("#btnCopiarEmailColeta");
     await pagina.waitForTimeout(100);
     copia = await pagina.evaluate(() => ({ texto: window.__copiado, html: window.__copiadoHtml }));
@@ -275,8 +281,10 @@ let navegador = null;
     const gama = await pagina.evaluate(() => ({
         endereco: document.getElementById("emailColetaEndereco").value,
         previa: document.getElementById("previaEmailColeta").innerText,
-        alertas: document.getElementById("alertasEmailColeta").innerText
+        alertas: document.getElementById("alertasEmailColeta").innerText,
+        assunto: document.getElementById("assuntoEmailColeta").innerText
     }));
+    confere("sem a ficha de locação (nem a da entrega): o marcador e o alerta", gama.assunto.startsWith("AGENDAMENTO DE COLETA -> NÚMEROCONTRATO (") && gama.alertas.includes("Sem o número da ficha de locação"), gama);
     confere("endereço do Sisloc arrumado e CONFIRMAR como A confirmar", gama.endereco === "R Presidente Costa e Silva, 740 - Testo Rega, Pomerode/SC" && gama.previa.includes("Horário previsto: A confirmar") && gama.previa.includes("Equipamento: WAE18R009"), gama);
     confere("data que passou e local em branco: avisa", gama.alertas.includes("A data da coleta já passou") && gama.alertas.includes("Em branco: Local"), gama.alertas);
     await pagina.click("#modalEmailColeta .btn-fechar");

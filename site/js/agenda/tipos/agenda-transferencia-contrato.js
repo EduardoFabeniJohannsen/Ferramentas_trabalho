@@ -14,7 +14,8 @@
 // mesmo dia, o criado antes), do mesmo cliente e com uma máquina em comum (o patrimônio completo),
 // entre as entregas (TIPOS_CONTRATO_NOVO: começam o contrato) e as transferências, menos os
 // cancelados. Faltou no anterior, procura no de antes dele, até a entrega. Só entre os que a agenda
-// carregou (os últimos 30 dias, os futuros e os sem data).
+// carregou (os últimos 30 dias, os futuros e os sem data). O que deixou a máquina num cliente, de
+// qualquer cliente (deixouAsMaquinas), é o contrato que termina nos emails de coleta do ✉️.
 
 // [campo, o nome no aviso]
 const CAMPOS_DO_CONTRATO = [
@@ -75,6 +76,28 @@ function anteriorNoContrato(item){
             outro.status !== "Cancelado" &&
             TIPOS_COM_CONTRATO.includes(outro.tipo) &&
             chaveEmpresa(outro.cliente) === cliente &&
+            vemAntesNoContrato(outro, item) &&
+            patrimoniosDoAgendamento(outro).some(maquina => maquinas.includes(maquina)))
+        .reduce((ultimo, outro) => !ultimo || vemAntesNoContrato(ultimo, outro) ? outro : ultimo, null);
+}
+
+
+// o agendamento que deixou num cliente uma das máquinas da plataforma (a
+// entrega, a transferência ou a troca), o último antes deste, de qualquer
+// cliente, ou null. É o contrato que termina na coleta: o cliente de antes da
+// troca de contrato (agenda-troca-contrato.js) e a ficha dos emails de coleta
+// (agenda-email-confirmacao-texto.js)
+function deixouAsMaquinas(item, plataforma){
+
+    const maquinas = patrimoniosDoAgendamento({ plataforma });
+
+    if(!maquinas.length) return null;
+
+    return agendamentos
+        .filter(outro =>
+            outro.id !== item.id &&
+            outro.status !== "Cancelado" &&
+            TIPOS_GERAM_COLETA.includes(outro.tipo) &&
             vemAntesNoContrato(outro, item) &&
             patrimoniosDoAgendamento(outro).some(maquina => maquinas.includes(maquina)))
         .reduce((ultimo, outro) => !ultimo || vemAntesNoContrato(ultimo, outro) ? outro : ultimo, null);

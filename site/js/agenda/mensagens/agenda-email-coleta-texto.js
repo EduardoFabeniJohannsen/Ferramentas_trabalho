@@ -98,7 +98,8 @@ function orientacoesColeta(equipamentos){
 }
 
 
-// tudo o que o email usa. dados: { cliente, data (iso), horario, equipamentos
+// tudo o que o email usa. dados: { cliente, contrato (a ficha de locação; "" =
+// sai o marcador), data (iso), horario, equipamentos
 // ("WTE14L039 / WTE14L060"), local, endereco, semIe }
 function camposEmailColeta(dados){
 
@@ -113,6 +114,7 @@ function camposEmailColeta(dados){
         rotuloEquipamentos: quantos > 1 ? "Equipamentos" : "Equipamento",
         equipamentos,
         orientacoes: orientacoesColeta(equipamentos),
+        contrato: contratoOuMarcador(dados.contrato),
         cliente: String(dados.cliente || "").trim().toUpperCase(),
         local: String(dados.local || "").trim(),
         endereco: String(dados.endereco || "").trim(),
@@ -126,7 +128,7 @@ function assuntoEmailColeta(campos){
 
     const m = MARCADORES_RENOVACAO;
 
-    return `AGENDAMENTO DE COLETA -> ${m.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
+    return `AGENDAMENTO DE COLETA -> ${campos.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
 }
 
 

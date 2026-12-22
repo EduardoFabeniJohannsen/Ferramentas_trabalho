@@ -1,19 +1,21 @@
 // ======================================
 // AGENDA - NF DE REMESSA, NF DE RETORNO E INÍCIO DA COBRANÇA
 // ======================================
-// Três campos do agendamento, embaixo do Card: o Nº da NF de remessa (nos tipos em que a máquina
-// vai para o cliente: TIPOS_NF_REMESSA), o Nº da NF de retorno (nos que ela volta dele:
-// TIPOS_NF_RETORNO) e o Início da cobrança (nos que começam contrato; vazio = o dia da entrega:
-// entregue na quinta e cobrado só a partir de sexta, a sexta). A NF de remessa é a mesma do 🗂️
+// Três campos do agendamento: o Nº da NF de remessa (nos tipos em que a máquina vai para o cliente:
+// TIPOS_NF_REMESSA) e o Nº da NF de retorno (nos que ela volta dele: TIPOS_NF_RETORNO), embaixo do
+// Card, e o Início da cobrança (nos que começam contrato, na Demanda, embaixo das datas; vazio = o
+// dia da entrega: entregue na quinta e cobrado só a partir de sexta, a sexta). A NF de remessa é a mesma do 🗂️
 // Administrativo (nfRemessaDe) e já vem no email de confirmação de entrega; o início da cobrança
 // vem na ⚠️ divergência desse email e conta o vencimento da renovação (dataCobrancaDe).
 //
 // Colunas nf_remessa, nf_retorno e data_cobranca (SQL fora do repositório). Sem o SQL, salvar
 // continua funcionando enquanto os três ficam vazios: vazio, e sem ter tido antes, nem vai para o
 // banco (o naoVai de conferirFreteTroca). Preenchido, o erro de salvar diz que falta a coluna.
-// Fora dos tipos que têm, o campo some e o salvar limpa; o início da cobrança igual ao dia da
-// entrega fica vazio (não diverge). O 📆 Duplicar, o ↩️ e o 🏗️ não copiam: são de cada
-// agendamento. Carregar antes de agenda-init.js.
+// Fora dos tipos que têm, o campo some e o salvar limpa. O início da cobrança fica como foi
+// digitado, mesmo igual ao dia da entrega (aí não diverge; se a entrega for adiantada para a
+// quinta, ele continua na sexta). A entrega remarcada para depois dele, sem mexer nele, leva o
+// início da cobrança junto. O 📆 Duplicar, o ↩️ e o 🏗️ não copiam: são de cada agendamento.
+// Carregar antes de agenda-init.js.
 
 // [campo, bloco do formulário, os tipos que têm]
 const CAMPOS_NF_COBRANCA = [
@@ -75,7 +77,14 @@ function conferirNfCobranca(dados, anterior){
         dados[campo] = tipos.includes(dados.tipo) ? String(dados[campo] || "").trim() : "";
     });
 
-    if(dados.dataCobranca === dados.data) dados.dataCobranca = "";
+    // a entrega foi remarcada para depois do início da cobrança, sem mexer nele:
+    // a cobrança começa na entrega. Digitado antes da entrega, avisa
+    if(
+        dados.dataCobranca && dados.data && dados.dataCobranca < dados.data &&
+        dados.dataCobranca === anterior?.dataCobranca
+    ){
+        dados.dataCobranca = dados.data;
+    }
 
     if(dados.dataCobranca && dados.data && dados.dataCobranca < dados.data){
 

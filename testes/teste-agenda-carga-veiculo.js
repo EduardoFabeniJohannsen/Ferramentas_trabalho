@@ -2,8 +2,9 @@
 // máquinas, pelo folder das plataformas: o peso somado contra a capacidade, a largura, o
 // comprimento (as estreitas lado a lado) e a altura da prancha mais a altura retraída até 4,40 m. A
 // máquina de recolha vai na volta. Sem o veículo do motorista: quem carrega, ou que nenhum veículo
-// carrega. Com o patrimônio no pátio, a versão dele; só o modelo, a maior ("até"). Com o veículo do
-// motorista, o 📐 Desenho da carga: visto de cima (as máquinas na prancha, as estreitas lado a lado)
+// carrega. Com o patrimônio no pátio, a versão dele; só o modelo, a maior ("até"). Sempre que a
+// transportadora tem veículo com medidas, o 📐 Desenho da carga do veículo escolhido na caixa (o do
+// motorista; sem ele, o primeiro que carrega): visto de cima (as máquinas na prancha, as estreitas lado a lado)
 // e de lado (a altura com a linha dos 4,40 m), com as medidas; o que não cabe em vermelho. Só
 // avisa: salvar continua livre. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -67,6 +68,7 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
         const lugar = (item) => { const r = item.getBoundingClientRect(); return { x: Math.round(r.left), fim: Math.round(r.right), y: Math.round(r.top), largura: r.width, altura: r.height }; };
         return {
             aberto: caixa.open,
+            escolha: [...caixa.querySelectorAll(".carga-escolha option")].map(opcao => [opcao.textContent, opcao.selected]),
             viagens: [...caixa.querySelectorAll(".carga-viagem > strong")].map(item => item.textContent),
             deCima: [...caixa.querySelectorAll(".carga-planta .carga-maquina")].map(item => ({ texto: item.textContent, passa: item.classList.contains("carga-passa"), ...lugar(item) })),
             prancha: [...caixa.querySelectorAll(".carga-planta .carga-prancha")].map(lugar),
@@ -103,6 +105,11 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     // ---------- o desenho da carga ----------
     let d = await desenho();
     confere("o desenho aparece aberto embaixo do aviso", d?.aberto === true, d);
+    confere("a caixa Veículo: os da transportadora, se carregam, começando no do motorista",
+        JSON.stringify(d.escolha) === JSON.stringify([
+            ["Prancha AAA1A11 (João) · ⚠️ não carrega", true],
+            ["Carreta BBB2B22 + CCC3C33 (Pedro) · ✅ carrega", false]
+        ]), d.escolha);
     confere("visto de cima: a máquina número 1, em vermelho (passa do comprimento)", d.deCima.length === 1 && d.deCima[0].texto === "1" && d.deCima[0].passa, d.deCima);
     const [prancha] = d.prancha;
     confere("visto de cima: a máquina começa junto com a prancha e passa do fim dela",
@@ -150,7 +157,22 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     await motorista("Zé");
     texto = await aviso();
     confere("motorista sem veículo: quem carrega", texto === `🚚 Carregam: ${carreta}.`, texto);
-    confere("motorista sem veículo: sem desenho", (await desenho()) === null);
+    d = await desenho();
+    confere("motorista sem veículo: o desenho do primeiro que carrega (a carreta)",
+        d?.escolha.find(opcao => opcao[1])?.[0] === "Carreta BBB2B22 + CCC3C33 (Pedro) · ✅ carrega" && d.cotas[0].texto === "Carreta: 14,00 × 2,60 m", d);
+
+    // escolher outro veículo na caixa: redesenha, sem marcar o formulário como alterado
+    await pagina.evaluate(() => { formularioAlterado = false; });
+    await pagina.selectOption("#avisoCargaVeiculo .carga-escolha select", { index: 0 });
+    await esperar();
+    d = await desenho();
+    confere("escolheu a prancha: o desenho dela, com a máquina em vermelho",
+        d.escolha[0][1] && d.cotas[0].texto === "Prancha: 8,50 × 2,50 m" && d.deCima[0].passa, d);
+    confere("escolher o veículo não conta como alteração do agendamento", (await pagina.evaluate(() => formularioAlterado)) === false);
+    await pagina.locator("#avisoCargaVeiculo").screenshot({ path: captura("agenda-carga-desenho-escolha.png") });
+    await motorista("Pedro");
+    confere("trocou o motorista: volta para o veículo dele", (await desenho()).escolha.find(opcao => opcao[1])?.[0].startsWith("Carreta"));
+    await motorista("Zé");
 
     await motorista("");
     texto = await aviso();

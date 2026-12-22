@@ -1,7 +1,10 @@
 // ======================================
 // AGENDA - DESENHO DA CARGA
 // ======================================
-// Embaixo do aviso de carga do formulário, quando o motorista tem veículo: o 📐 Desenho da carga.
+// Embaixo do aviso de carga do formulário, sempre que a transportadora tem veículo com medidas: o
+// 📐 Desenho da carga, do veículo escolhido na caixa Veículo (começa no do motorista; sem ele, no
+// primeiro que carrega; cada opção diz se carrega). A escolha não é campo do agendamento: não grava
+// rascunho e vale até mudar a transportadora ou o motorista.
 // Visto de cima, o veículo (a cabine mostra a frente) com as máquinas arrumadas como na conta do
 // aviso (as estreitas lado a lado), com as medidas do veículo e das máquinas; visto de lado, o piso
 // da prancha com as máquinas em cima e a linha do limite de 4,40 m. O que não cabe fica em vermelho.
@@ -24,6 +27,9 @@ const FOLGA_DESENHO_LADO = 0.45;
 const ALTURA_DESENHO_LADO_PX = 170;
 
 let desenhoCargaFechado = false;
+
+// o veículo escolhido na caixa do desenho: { chave: "transportadora|motorista", id }
+let escolhaVeiculoDesenho = null;
 
 
 // uma caixa do desenho, na posição em % do quadro ({ left: 12.5, width: 40 })
@@ -329,12 +335,107 @@ function legendaDesenho(medidas, veiculo){
 }
 
 
-// o 📐 Desenho da carga do veículo do motorista (null: sem o comprimento do veículo ou sem máquinas)
-function criarDesenhoCarga(veiculo, cargas){
+// a escolha da caixa só vale com a mesma transportadora e o mesmo motorista
+const chaveEscolhaDesenho = (transportadora) => `${transportadora}|${$("agMotorista").value}`;
+
+
+// o veículo do desenho: o escolhido na caixa, senão o do motorista, senão o primeiro que carrega
+// tudo, senão o primeiro
+function veiculoDoDesenho(veiculos, cargas, transportadora){
+
+    const escolhido =
+        escolhaVeiculoDesenho?.chave === chaveEscolhaDesenho(transportadora) &&
+        veiculos.find(veiculo => String(veiculo.id) === String(escolhaVeiculoDesenho.id));
+
+    const doMotorista = veiculoDoFormulario(transportadora);
+
+    return escolhido ||
+        veiculos.find(veiculo => veiculo === doMotorista) ||
+        veiculos.find(veiculo => carregaTudo(veiculo, cargas)) ||
+        veiculos[0];
+}
+
+
+// "Prancha AAA1A11 (João) · ✅ carrega"
+function nomeVeiculoDesenho(veiculo, transportadora, cargas){
+
+    const quem = motoristasCadastrados
+        .filter(motorista =>
+            motorista.transportadora === transportadora &&
+            String(veiculoDoMotorista[motorista.id]) === String(veiculo.id)
+        )
+        .map(motorista => motorista.nome);
+
+    return `${primeiraMaiuscula(nomeDoVeiculo(veiculo).nome)} ${placasDoVeiculoCarga(veiculo)}`.trim() +
+        (quem.length ? ` (${juntarComE(quem)})` : "") +
+        (carregaTudo(veiculo, cargas) ? " · ✅ carrega" : " · ⚠️ não carrega");
+}
+
+
+// a caixa Veículo, em cima do desenho
+function criarEscolhaVeiculo(veiculos, veiculo, transportadora, cargas){
+
+    const rotulo = criar("label", "carga-escolha", "Veículo");
+
+    const seletor = criar("select");
+
+    veiculos.forEach(item => {
+
+        const opcao = criar("option", "", nomeVeiculoDesenho(item, transportadora, cargas));
+
+        opcao.value = String(item.id);
+
+        opcao.selected = item === veiculo;
+
+        seletor.appendChild(opcao);
+    });
+
+    // não é campo do agendamento: não grava rascunho nem conta como alteração
+    seletor.addEventListener("input", evento => evento.stopPropagation());
+
+    seletor.addEventListener("change", evento => {
+
+        evento.stopPropagation();
+
+        escolhaVeiculoDesenho = { chave: chaveEscolhaDesenho(transportadora), id: seletor.value };
+
+        atualizarCargaVeiculo();
+    });
+
+    rotulo.appendChild(seletor);
+
+    return rotulo;
+}
+
+
+// o 📐 Desenho da carga do formulário (null: a transportadora sem veículo com o comprimento, sem o
+// folder ou sem máquina com as medidas)
+function desenhoDoFormulario(){
+
+    const transportadora = $("agTransportadora").value;
+
+    const veiculos = veiculosCadastrados.filter(veiculo =>
+        veiculo.transportadora === transportadora && numeroCarga(veiculo.comprimento) > 0
+    );
+
+    if(!transportadora || !veiculos.length || !maquinasFolderAgenda.length) return null;
+
+    const cargas = cargasDoFormulario();
 
     const comMaquinas = cargas.filter(carga => carga.maquinas.length);
 
-    if(!numeroCarga(veiculo.comprimento) || !comMaquinas.length) return null;
+    if(!comMaquinas.length) return null;
+
+    const veiculo = veiculoDoDesenho(veiculos, comMaquinas, transportadora);
+
+    return criarDesenhoCarga(veiculo, cargas, criarEscolhaVeiculo(veiculos, veiculo, transportadora, comMaquinas));
+}
+
+
+// o desenho de um veículo, com a caixa Veículo em cima
+function criarDesenhoCarga(veiculo, cargas, escolha){
+
+    const comMaquinas = cargas.filter(carga => carga.maquinas.length);
 
     const caixa = criar("details", "carga-desenho");
 
@@ -342,7 +443,7 @@ function criarDesenhoCarga(veiculo, cargas){
 
     caixa.addEventListener("toggle", () => { desenhoCargaFechado = !caixa.open; });
 
-    caixa.appendChild(criar("summary", "", "📐 Desenho da carga"));
+    caixa.append(criar("summary", "", "📐 Desenho da carga"), escolha);
 
     comMaquinas.forEach(carga => {
 

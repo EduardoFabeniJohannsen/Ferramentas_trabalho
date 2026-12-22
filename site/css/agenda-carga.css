@@ -10,6 +10,19 @@
     font-weight:bold;
     color:#cbd5e1;
 }
+/* a caixa Veículo: qual veículo da transportadora desenhar (no celular, a letra
+   fica com 16px, pelo style.css) */
+.carga-escolha{
+    margin-top:6px;
+}
+.carga-escolha select{
+    display:block;
+    width:auto;
+    max-width:100%;
+    margin:2px 0 0;
+    padding:4px 8px;
+    font-size:13px;
+}
 .carga-viagem{
     margin-top:6px;
 }

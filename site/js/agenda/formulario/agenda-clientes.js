@@ -6,7 +6,7 @@
 // agenda-offline-dados.js). O mesmo cliente escrito com ou sem LTDA, ME, S/A, acento ou espaço é um
 // só (chaveEmpresa), com o nome do jeito mais usado. Escolhido um cliente, puxa os e-mails, o
 // pagamento (em entrega) e, com um local só, o local (na transferência entre obras, no local de
-// coleta). Busca a coluna
+// coleta); com 📇 cadastro, os dele passam na frente (agenda-clientes-cadastro.js). Busca a coluna
 // contato_origem junto; sem ela no banco (SQL não aplicado), busca sem. Os locais e os botões ficam
 // em agenda-clientes-locais.js; o frete sugerido pelo local, em agenda-frete-local.js (por isso o
 // histórico traz também o status, o frete e a transportadora).
@@ -194,7 +194,8 @@ function clientesConhecidos(){
         cliente.nome = [...cliente.jeitos].reduce((melhor, jeito) => jeito[1] > melhor[1] ? jeito : melhor)[0];
     });
 
-    return clientes;
+    // o 📇 cadastro: cliente.cadastro, e os clientes só do cadastro
+    return juntarCadastroNosClientes(clientes);
 }
 
 
@@ -233,9 +234,10 @@ function desenharSugestoesClientes(){
 
             const locais = locaisDoCliente(cliente);
 
+            // com 📇 cadastro, o 1º é o primeiro do cadastro (não o último usado)
             const rotulo =
                 locais.length > 1
-                    ? `${locais.length} locais · último: ${rotuloLocal(locais[0])}`
+                    ? `${locais.length} locais · ${cliente.cadastro ? "" : "último: "}${rotuloLocal(locais[0])}`
                     : locais.length ? rotuloLocal(locais[0]) : "";
 
             return [cliente.nome, rotulo];
@@ -269,24 +271,24 @@ function textoPagamentoFormulario(){
 }
 
 
-// em entrega (e entrega/coleta): forma e prazos da última entrega dele, se o
-// faturamento está vazio ou ainda com o que foi preenchido sozinho
+// em entrega (e entrega/coleta): forma e prazos do cadastro ou da última entrega dele, se o
+// faturamento está vazio ou ainda com o que foi preenchido sozinho. Devolve o pagamento puxado
+// ({ forma, prazos, doCadastro }) ou null
 function preencherPagamentoCliente(cliente){
 
-    if(!TIPOS_CONTRATO_NOVO.includes($("agTipo").value)) return false;
+    if(!TIPOS_CONTRATO_NOVO.includes($("agTipo").value)) return null;
 
     const livre =
         !faturamentoPreenchido() ||
         (pagamentoAuto !== null && pagamentoAuto === textoPagamentoFormulario());
 
-    if(!livre) return false;
+    if(!livre) return null;
 
-    const ultima =
-        cliente.itens.find(item => TIPOS_CONTRATO_NOVO.includes(item.tipo) && item.formaPagamento);
+    const pagamento = pagamentoComCadastro(cliente.itens, cliente.cadastro);
 
-    $("agFormaPagamento").value = ultima ? ultima.formaPagamento : "";
+    $("agFormaPagamento").value = pagamento ? pagamento.forma : "";
 
-    const prazos = ultima ? (ultima.prazosPagamento || []).map(String) : [];
+    const prazos = pagamento ? pagamento.prazos : [];
 
     prazosFormulario = prazos.length ? prazos : [""];
 
@@ -294,7 +296,7 @@ function preencherPagamentoCliente(cliente){
 
     pagamentoAuto = textoPagamentoFormulario();
 
-    return !!ultima;
+    return pagamento;
 }
 
 
@@ -309,6 +311,7 @@ function aplicarCliente(){
 
     $("agCliente").value = cliente.nome;
 
+    // o que veio sozinho: [nome, veio do cadastro?]
     const puxados = [];
 
     const lados = ladosLocalCliente();
@@ -322,22 +325,24 @@ function aplicarCliente(){
 
         const local = (indice === 0 && locais.length === 1) ? locais[0] : {};
 
-        if(preencherAuto(lado.endereco, local.endereco)) puxados.push("endereço");
+        if(preencherAuto(lado.endereco, local.endereco)) puxados.push(["endereço", local.doCadastro]);
 
         preencherAuto(lado.nome, local.nome);
 
         preencherAuto(lado.link, local.link);
 
-        if(preencherAuto(lado.contato, local.contato)) puxados.push("contato");
+        if(preencherAuto(lado.contato, local.contato)) puxados.push(["contato", local.doCadastro]);
     });
 
     const transferencia = $("agTipo").value === TIPO_TRANSFERENCIA_OBRAS;
 
-    const emails = cliente.itens.map(item => item.emails).find(Boolean);
+    const emails = emailsComCadastro(cliente.itens, cliente.cadastro);
 
-    if(preencherAuto("agEmails", emails)) puxados.push("e-mails");
+    if(preencherAuto("agEmails", emails.emails)) puxados.push(["e-mails", emails.doCadastro]);
 
-    if(preencherPagamentoCliente(cliente)) puxados.push("pagamento");
+    const pagamento = preencherPagamentoCliente(cliente);
+
+    if(pagamento) puxados.push(["pagamento", pagamento.doCadastro]);
 
     desenharLocaisCliente();
 
@@ -347,7 +352,16 @@ function aplicarCliente(){
 
     const aviso = [];
 
-    if(puxados.length) aviso.push(`Do último agendamento de ${cliente.nome}: ${puxados.join(", ")}.`);
+    const doCadastro = puxados.filter(([, cadastro]) => cadastro).map(([nome]) => nome);
+
+    const doHistorico = puxados.filter(([, cadastro]) => !cadastro).map(([nome]) => nome);
+
+    if(doCadastro.length) aviso.push(`Do cadastro de ${cliente.nome}: ${doCadastro.join(", ")}.`);
+
+    if(doHistorico.length){
+
+        aviso.push(`Do último agendamento${doCadastro.length ? "" : ` de ${cliente.nome}`}: ${doHistorico.join(", ")}.`);
+    }
 
     if(locais.length > 1 || (transferencia && locais.length)){
 
@@ -385,6 +399,9 @@ function prepararSugestoesClientes(){
     desenharSugestoesClientes();
 
     carregarHistoricoClientes();
+
+    // o cadastro é pequeno: lê toda vez (o admin pode ter mudado)
+    carregarCadastroClientesAgenda();
 }
 
 

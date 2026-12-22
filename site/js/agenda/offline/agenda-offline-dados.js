@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - SEM INTERNET: O QUE FICA NO CELULAR
 // ======================================
-// Guarda no próprio aparelho (IndexedDB; sem ele, localStorage) a última carga boa da agenda, dos motoristas, das transportadoras e dos clientes, uma cópia por usuário. Sem internet (ou sem resposta do servidor em TEMPO_LIMITE_CARGA_MS) a agenda mostra essa cópia. Também registra o sw.js (a página abre sem internet), diz se um erro foi falta de rede (erroDeRede) e põe tempo limite nas consultas (comTempoLimite). A fila do que foi feito sem internet fica em agenda-offline-fila.js. Carregar antes de agenda-init.js.
+// Guarda no próprio aparelho (IndexedDB; sem ele, localStorage) a última carga boa da agenda, dos motoristas, das transportadoras, dos clientes e do 📇 cadastro dos clientes, uma cópia por usuário. Sem internet (ou sem resposta do servidor em TEMPO_LIMITE_CARGA_MS) a agenda mostra essa cópia. Também registra o sw.js (a página abre sem internet), diz se um erro foi falta de rede (erroDeRede) e põe tempo limite nas consultas (comTempoLimite). A fila do que foi feito sem internet fica em agenda-offline-fila.js. Carregar antes de agenda-init.js.
 
 const BANCO_LOCAL_NOME = "agendaOffline";
 
@@ -158,8 +158,9 @@ async function gravarNoAparelho(chave, valor){
 // ======================================
 // CÓPIA DA ÚLTIMA CARGA (por usuário)
 // ======================================
-// nome: "agenda", "motoristas", "transportadoras" ou "clientes"; valor = as
-// linhas do jeito que o banco devolveu
+// nome: "agenda", "motoristas", "transportadoras", "clientes" ou "cadastro-clientes"
+// (o 📇 cadastro, agenda-clientes-cadastro.js); valor = as linhas do jeito que o
+// banco devolveu
 
 function guardarCopiaOffline(nome, valor){
 
@@ -186,7 +187,7 @@ async function lerCopiaOffline(nome){
 function apagarCopiasOffline(){
 
     return Promise.all(
-        ["agenda", "motoristas", "transportadoras", "clientes"]
+        ["agenda", "motoristas", "transportadoras", "clientes", "cadastro-clientes"]
             .map(nome => gravarNoAparelho(`copia-${nome}:${usuarioAgenda}`, null))
     );
 }

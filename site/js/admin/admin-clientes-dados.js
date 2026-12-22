@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - NOMES DOS CLIENTES: O BANCO
 // ======================================
-// Lê e grava a tabela agendamentos para a seção 🏷️ Nomes dos clientes (admin-clientes.js), sem tela. Lê todos os agendamentos (os antigos e os da lixeira também), de 1000 em 1000, só o id, o cliente, os outros contratos da coleta e a data. Padronizar troca o nome em todos os agendamentos escritos daquele jeito (pelo nome exato, então pega também os criados depois de carregar) e no cliente dos outros contratos; o gatilho do banco põe cada mudança no 📜 Histórico da agenda, com o login do admin. Guarda o que mudou para o ↩️ Desfazer, que volta só os que continuam com o nome novo. Sem SQL: o admin já edita os agendamentos.
+// Lê e grava a tabela agendamentos para a seção 🏷️ Nomes dos clientes (admin-clientes.js), sem tela. Lê todos os agendamentos (os antigos e os da lixeira também), de 1000 em 1000, só o id, o cliente, os outros contratos da coleta e a data. Padronizar troca o nome em todos os agendamentos escritos daquele jeito (pelo nome exato, então pega também os criados depois de carregar) e no cliente dos outros contratos; o gatilho do banco põe cada mudança no 📜 Histórico da agenda, com o login do admin. Guarda o que mudou para o ↩️ Desfazer, que volta só os que continuam com o nome novo. Leva junto o 📇 cadastro do nome de antes (admin-cadastro-dados.js). Sem SQL: o admin já edita os agendamentos.
 
 const TABELA_AGENDAMENTOS_CLIENTES = "agendamentos";
 
@@ -108,6 +108,19 @@ async function padronizarNomesBanco(nomesAntes, correto, linhas, desfazer){
         }
     }
 
+    // o 📇 cadastro do nome de antes vai junto (uma falha aqui não desfaz os nomes)
+    if(ids.size){
+
+        try{
+
+            await moverCadastroDosNomes(nomesAntes, correto, desfazer);
+
+        }catch(erro){
+
+            console.warn("[clientes] O cadastro não foi junto com o nome:", erro?.message || erro);
+        }
+    }
+
     return ids.size;
 }
 
@@ -143,4 +156,6 @@ async function desfazerPadronizacaoBanco(desfazer){
 
         if(error) throw error;
     }
+
+    await desfazerMoverCadastro(desfazer);
 }

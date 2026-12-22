@@ -1,0 +1,211 @@
+/* ===== Admin: 📇 Cadastro dos clientes (admin-cadastro*.js) ===== */
+.secao-cadastro{
+    margin-top:28px;
+    padding-top:4px;
+    border-top:1px solid #334155;
+}
+.aviso-cadastro{
+    margin:10px 0;
+    padding:10px 12px;
+    border:1px solid #b45309;
+    border-radius:8px;
+    background:rgba(251,191,36,.12);
+    color:#fcd34d;
+    font-size:13px;
+}
+.aviso-cadastro[hidden]{
+    display:none;
+}
+
+/* a lista: um botão por cliente */
+.lista-cadastro{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+    gap:8px;
+}
+.lista-cadastro .dica-admin{
+    grid-column:1 / -1;
+}
+.cliente-cadastro{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:2px;
+    margin:0;
+    padding:10px 12px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#111827;
+    color:#e5e7eb;
+    font-weight:normal;
+    text-align:left;
+}
+.cliente-cadastro:hover{
+    border-color:#60a5fa;
+    background:#172033;
+}
+.cliente-cadastro.com-cadastro{
+    border-left:4px solid #22c55e;
+}
+.cliente-cadastro small{
+    color:#94a3b8;
+}
+.selo-cadastro,
+.selo-historico,
+.selo-novo{
+    font-size:12px;
+    font-weight:bold;
+}
+.selo-cadastro{
+    color:#4ade80;
+}
+.selo-historico{
+    color:#94a3b8;
+}
+.selo-novo{
+    color:#93c5fd;
+}
+.cliente-cadastro .selo-historico,
+.cliente-cadastro .selo-cadastro{
+    margin-top:2px;
+}
+
+/* o editor */
+.editor-cadastro{
+    max-width:980px;
+}
+.editor-cadastro[hidden]{
+    display:none;
+}
+.editor-cadastro h3{
+    margin:12px 0 0;
+}
+.editor-cadastro h4{
+    margin:18px 0 4px;
+}
+.editor-cadastro > button{
+    margin:6px 0 0;
+}
+.locais-cadastro{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:8px;
+}
+.local-cadastro,
+.faturamento-cadastro{
+    padding:10px 12px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#111827;
+}
+.local-cadastro-topo{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 12px;
+    margin-bottom:6px;
+}
+.local-cadastro-botoes{
+    display:flex;
+    gap:6px;
+    margin-left:auto;
+}
+.local-cadastro-botoes button{
+    margin:0;
+    padding:4px 10px;
+    background:#334155;
+}
+.local-cadastro-botoes button:disabled{
+    opacity:.35;
+    cursor:default;
+}
+.campos-cadastro{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:6px 12px;
+}
+.campo-cadastro{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    font-size:12px;
+    color:#94a3b8;
+}
+.campo-cadastro.largo{
+    grid-column:1 / -1;
+}
+.campo-cadastro input,
+.campo-cadastro select,
+.campo-cadastro textarea{
+    margin:0;
+    padding:7px 9px;
+    font-size:14px;
+}
+.campo-cadastro textarea{
+    width:100%;
+    box-sizing:border-box;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#0f172a;
+    color:#e5e7eb;
+    font-family:inherit;
+    resize:vertical;
+}
+.editor-cadastro > .campo-cadastro{
+    margin-top:10px;
+}
+
+/* os locais tirados do histórico, com o ↩️ Voltar */
+.tirados-cadastro{
+    margin:10px 0;
+    padding:8px 12px;
+    border:1px dashed #475569;
+    border-radius:8px;
+    font-size:13px;
+    color:#94a3b8;
+}
+.tirados-cadastro p{
+    margin:0 0 6px;
+}
+.tirado-cadastro{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    padding:3px 0;
+    color:#cbd5e1;
+}
+.tirado-cadastro span{
+    text-decoration:line-through;
+}
+.tirado-cadastro button{
+    margin:0;
+    padding:3px 10px;
+    font-size:12px;
+}
+.acoes-cadastro{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:16px;
+}
+.acoes-cadastro button{
+    margin:0;
+}
+.acoes-cadastro button:disabled{
+    opacity:.5;
+    cursor:default;
+}
+.acoes-cadastro .perigo-cadastro{
+    background:#b91c1c;
+}
+.acoes-cadastro .perigo-cadastro:hover{
+    background:#991b1b;
+}
+
+@media (max-width:700px){
+    .campos-cadastro{
+        grid-template-columns:1fr;
+    }
+}

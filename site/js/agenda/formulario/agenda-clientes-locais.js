@@ -1,10 +1,11 @@
 // ======================================
 // AGENDA - LOCAIS DO CLIENTE
 // ======================================
-// Os locais que o cliente já usou (entrega, troca e troca de contrato = local de entrega, com os
-// botões logo acima dele na troca de contrato; coleta = local de retirada; transferência entre
-// obras = os dois, cada um com o seu contato), um por endereço, o mais recente primeiro: botões com
-// o nome do local e a cidade e a lista do campo de endereço. Na transferência há uma fileira de
+// Os locais do cliente (entrega, troca e troca de contrato = local de entrega, com os botões logo
+// acima dele na troca de contrato; coleta = local de retirada; transferência entre obras = os dois,
+// cada um com o seu contato): os do 📇 cadastro primeiro, depois os que ele já usou, um por
+// endereço, o mais recente primeiro (clientes-cadastro.js); botões com o nome do local e a cidade e
+// a lista do campo de endereço. Na transferência há uma fileira de
 // botões para cada lado (coleta em cima, entrega embaixo). Escolher um local troca endereço, nome,
 // link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js.
 // Carregar depois dele e antes de agenda-init.js.
@@ -12,46 +13,12 @@
 const MAX_LOCAIS_CLIENTE = 15;
 
 
-// os lados do cliente no agendamento (o lado da W Rental não conta), cada um
-// com o contato que foi usado nele. Transferência entre obras: os dois (a
-// entrega antes: é onde a máquina foi parar). Troca de contrato: só a entrega
-// (a coleta é no cliente de antes)
-function locaisDoItem(item){
-
-    const origem = { nome: item.origemNome, endereco: item.origemEndereco, link: item.linkOrigem };
-
-    const destino = { nome: item.destinoNome, endereco: item.destinoEndereco, link: item.linkDestino };
-
-    const lados =
-        ladoDoPatio(item.tipo) === "destino"
-            ? [{ ...origem, contato: item.contato }]
-            : (ladoDoPatio(item.tipo) === "origem" || item.tipo === TIPO_TROCA_CONTRATO)
-                ? [{ ...destino, contato: item.contato }]
-                : item.tipo === TIPO_TRANSFERENCIA_OBRAS
-                    ? [{ ...destino, contato: item.contato }, { ...origem, contato: item.contatoOrigem }]
-                    : [];
-
-    return lados.filter(lado => String(lado.endereco || "").trim() && !ehLocalWR(lado.nome));
-}
-
-
-// um por endereço, o mais recente primeiro (com o nome, link e contato da
-// última vez que foi usado)
+// os do cadastro (na ordem dele) e depois os do histórico, um por endereço, o
+// mais recente primeiro (com o nome, link e contato da última vez que foi
+// usado). Os lados de cada agendamento saem de locaisDoItem (clientes-cadastro.js)
 function locaisDoCliente(cliente){
 
-    const locais = new Map();
-
-    cliente.itens.forEach(item => {
-
-        locaisDoItem(item).forEach(local => {
-
-            const chave = chaveCliente(local.endereco);
-
-            if(!locais.has(chave)) locais.set(chave, local);
-        });
-    });
-
-    return [...locais.values()].slice(0, MAX_LOCAIS_CLIENTE);
+    return locaisComCadastro(cliente.itens, cliente.cadastro).slice(0, MAX_LOCAIS_CLIENTE);
 }
 
 
@@ -132,10 +99,11 @@ function desenharLocaisCliente(){
 
         $(lado.bloco).style.display = "";
 
+        // com cadastro, os locais são dele (não só os que já usou)
         $(lado.titulo).innerText =
             locais.length > 1
-                ? `📍 ${cliente.nome} já usou ${locais.length} locais: escolha ${lado.escolha || "um"}`
-                : `📍 Local já usado por ${cliente.nome}`;
+                ? `📍 ${cliente.nome} ${cliente.cadastro ? "tem" : "já usou"} ${locais.length} locais: escolha ${lado.escolha || "um"}`
+                : cliente.cadastro ? `📍 Local de ${cliente.nome}` : `📍 Local já usado por ${cliente.nome}`;
 
         locais.forEach(local => {
 

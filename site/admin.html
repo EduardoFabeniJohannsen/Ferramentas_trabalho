@@ -19,6 +19,8 @@
 <link rel="stylesheet" href="css/admin-uso.css">
 <!-- só dos Nomes dos clientes -->
 <link rel="stylesheet" href="css/admin-clientes.css">
+<!-- só do Cadastro dos clientes -->
+<link rel="stylesheet" href="css/admin-cadastro.css">
 
 </head>
 
@@ -374,6 +376,49 @@ CONTAINER
 
         </div>
 
+        <!-- os locais, contatos, e-mails e pagamento de cada cliente (admin-cadastro.js) -->
+        <div class="secao-cadastro" id="secaoCadastro">
+
+            <h2>📇 Cadastro dos clientes</h2>
+
+            <p class="dica-admin">
+                Os locais (nome, endereço, link do Maps e contato), os e-mails do faturamento e o
+                pagamento de cada cliente, que o formulário da agenda preenche sozinho. Sem cadastro,
+                valem os dos agendamentos anteriores dele; salvo o cadastro, os locais dele vêm
+                primeiro (na ordem que você deixar) e o resto do histórico depois. Os agendamentos já
+                feitos não mudam. O nome do cliente muda nos 🏷️ Nomes dos clientes.
+            </p>
+
+            <div class="barra-admin">
+
+                <button type="button" id="btnCarregarCadastro" data-clique="carregarCadastroAdmin">
+                    🔍 Carregar os clientes
+                </button>
+
+                <span class="contagem" id="contagemCadastro"></span>
+
+            </div>
+
+            <p class="aviso-cadastro" id="avisoCadastro" hidden></p>
+
+            <div id="listaCadastroTudo" hidden>
+
+                <div class="barra-admin">
+
+                    <input type="search" id="filtroCadastro" placeholder="Pesquisar cliente" autocomplete="off" data-entrada="desenharListaCadastro">
+
+                    <button type="button" data-clique="novoClienteCadastro">➕ Novo cliente</button>
+
+                </div>
+
+                <div class="lista-cadastro" id="listaCadastro"></div>
+
+            </div>
+
+            <div class="editor-cadastro" id="editorCadastro" hidden></div>
+
+        </div>
+
         <!-- o que deu errado no navegador de cada pessoa (admin-erros.js) -->
         <div class="secao-erros">
 
@@ -467,6 +512,7 @@ CONTAINER
 <script src="js/menu.js" defer></script>
 <!-- o chaveEmpresa (o mesmo cliente com ou sem LTDA) dos Nomes dos clientes -->
 <script src="js/agendamento-comum.js" defer></script>
+<script src="js/clientes-cadastro.js" defer></script>
 <script src="js/admin/admin-config.js" defer></script>
 <script src="js/admin/admin-dados.js" defer></script>
 <script src="js/admin/admin-motoristas.js" defer></script>
@@ -480,6 +526,10 @@ CONTAINER
 <script src="js/admin/admin-clientes-grupos.js" defer></script>
 <script src="js/admin/admin-clientes-dados.js" defer></script>
 <script src="js/admin/admin-clientes.js" defer></script>
+<script src="js/admin/admin-cadastro-dados.js" defer></script>
+<script src="js/admin/admin-cadastro.js" defer></script>
+<script src="js/admin/admin-cadastro-editor.js" defer></script>
+<script src="js/admin/admin-cadastro-salvar.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>
 
 </body>

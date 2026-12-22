@@ -2,7 +2,8 @@
 // ⏳ Previsão de retorno), ligadas e desligadas nas caixas do topo (guardado no navegador). A coleta
 // agendada vem da agenda (coleta e a recolha da entrega/coleta, de hoje em diante); a previsão de
 // retorno, da função estoque_previsao_retorno (as locadas). Sem a função no banco, a janela avisa e
-// o resto funciona. Banco simulado: nada aqui toca o Supabase de produção.
+// o resto funciona. Clicar no título de uma coluna ordena por ela (de novo inverte; guardado no
+// navegador). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const linhas = [
@@ -34,11 +35,11 @@ const tabelas = {
     "rpc:estoque_previsao_retorno": [
         { filial_id: 1, atualizado_em: agora, locados: {
             WTE14: [
-                { p: "WTE14R003", m: "GENIE", f: "GS3246", a: "2018", r: "10/01/2027" },
+                { p: "WTE14R003", m: "GENIE", f: "GS3246", a: "2018", r: "10/01/2099" },
                 { p: "WTE14R004", m: "GENIE", f: "GS3246", r: "Sem previsão" },
-                { p: "WTE14R005", m: "GENIE", f: "GS3246", r: "15/01/2027" }
+                { p: "WTE14R005", m: "GENIE", f: "GS3246", r: "15/01/2099" }
             ],
-            WAE18: [{ p: "WAE18R050", m: "JLG", f: "E450", r: "05/01/2027" }]
+            WAE18: [{ p: "WAE18R050", m: "JLG", f: "E450", r: "05/01/2099" }]
         } }
     ]
 };
@@ -50,7 +51,7 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
         await pagina.waitForSelector("#listaEstoqueAgenda .estoque-filial");
     };
 
-    // { Itajaí: [[patrimônio, marca, modelo, ano, situação, detalhe], ...], ... }
+    // { Itajaí: [[patrimônio, marca, modelo, ano, situação, retorno, agenda, usar], ...], ... }
     const secoes = () => pagina.$$eval("#listaEstoqueAgenda .estoque-filial", lista => Object.fromEntries(lista.map(secao => [
         secao.querySelector("h4").textContent.split(":")[0],
         [...secao.querySelectorAll("tbody tr")].map(linha => [...linha.children].map(celula => celula.textContent.trim()))
@@ -71,16 +72,17 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
     confere("disponível e manutenção como antes", linhaDo(tudo, "WTE14R001")?.[4] === "Disponível" && linhaDo(tudo, "WTE14R002")?.[4] === "Manutenção", tudo);
 
     const previsao = linhaDo(tudo, "WTE14R003");
-    confere("locada com a previsão de retorno: marca, ano e a data", previsao && previsao[1] === "GENIE" && previsao[3] === "2018" && previsao[4] === "Previsão de retorno" && previsao[5] === "retorno previsto: 10/01/2027", previsao);
+    confere("locada com a previsão de retorno: marca, ano e a data", previsao && previsao[1] === "GENIE" && previsao[3] === "2018" && previsao[4] === "Previsão de retorno" && previsao[5] === "10/01/2099" && previsao[6] === "", previsao);
     confere("locada sem data de previsão não entra", !linhaDo(tudo, "WTE14R004"));
 
     const coleta = linhaDo(tudo, "WTE14R005");
     const dataColeta = await pagina.evaluate((data) => dataLixeira(data), linhas[1].data);
-    confere("locada com coleta agendada: só como coleta, com a data e o cliente (e a marca do estoque)", coleta && coleta[4] === "Coleta agendada" && coleta[5] === `coleta: ${dataColeta} — Cliente Coleta` && coleta[1] === "GENIE", coleta);
+    confere("locada com coleta agendada: só como coleta, com a data e o cliente (e a marca do estoque)", coleta && coleta[4] === "Coleta agendada" && coleta[5] === dataColeta && coleta[6] === "coleta: Cliente Coleta" && coleta[1] === "GENIE", coleta);
     confere("a coleta não aparece duas vezes", Object.values(tudo).flat().filter(linha => linha[0] === "WTE14R005").length === 1);
 
     const joinville = tudo["Joinville"] || [];
     confere("a recolha da entrega/coleta entra na unidade para onde volta (Joinville), sem marca", joinville.length === 1 && joinville[0][0] === "WTE14R006" && joinville[0][4] === "Coleta agendada" && joinville[0][1] === "—", joinville);
+    confere("disponível e manutenção sem data de retorno", linhaDo(tudo, "WTE14R001")[5] === "" && linhaDo(tudo, "WTE14R002")[5] === "");
 
     confere("unidade que não é filial do estoque ganha uma seção só com as coletas", (tudo["Curitiba"] || []).length === 1 && tudo["Curitiba"][0][0] === "WTE14R007", tudo["Curitiba"]);
     confere("a seção de fora explica que é só da agenda", (await pagina.innerText("#listaEstoqueAgenda")).includes("Só as coletas da agenda"));
@@ -91,10 +93,59 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
     let h4 = await titulos();
     confere("o total de cada situação na filial", h4[0] === "Itajaí: 1 disponível(is), 1 em manutenção, 1 com coleta agendada, 1 com previsão de retorno", h4);
 
-    const cores = await pagina.$$eval("#listaEstoqueAgenda tbody tr", lista => lista.map(linha => getComputedStyle(linha.children[4]).color));
+    const cores = await pagina.$$eval("#listaEstoqueAgenda tbody tr .estoque-situacao", lista => lista.map(etiqueta => getComputedStyle(etiqueta).color));
     confere("cada situação com a sua cor", new Set(cores).size === 4, cores);
+    const cabe = await pagina.$$eval("#listaEstoqueAgenda .estoque-filial", lista => lista.every(secao => secao.scrollWidth <= secao.clientWidth));
+    confere("a tabela cabe na janela, sem rolar para o lado", cabe);
+    const sobra = await pagina.$$eval("#listaEstoqueAgenda tbody td", lista => lista.filter(celula => !celula.classList.contains("estoque-cortar") && celula.scrollWidth > celula.clientWidth + 1).map(celula => celula.textContent));
+    confere("nenhum texto passa por cima da coluna do lado", sobra.length === 0, sobra);
     confere("o Usar também nas que vão voltar", await pagina.locator("#listaEstoqueAgenda tbody tr", { hasText: "WTE14R005" }).locator(".estoque-usar button").count() === 1);
     await pagina.screenshot({ path: captura("agenda-estoque-situacoes.png") });
+
+    // ---------- ordenar pelo título da coluna ----------
+    const itajai = async () => ((await secoes())["Itajaí"] || []).map(linha => linha[0]);
+    const primeira = () => pagina.locator("#listaEstoqueAgenda .estoque-filial").first();
+    const ordenar = (coluna) => primeira().locator(`.estoque-ordenar[data-coluna="${coluna}"]`).click();
+    const titulosTabela = () => primeira().locator("th").evaluateAll(lista => lista.map(th => [th.textContent.trim(), th.getAttribute("aria-sort")]));
+
+    confere("de início, na ordem do patrimônio", JSON.stringify(await itajai()) === '["WTE14R001","WTE14R002","WTE14R003","WTE14R005"]', await itajai());
+    let ths = await titulosTabela();
+    confere("os títulos: Patrimônio com ▲ e os outros com ↕", ths[0][0] === "Patrimônio▲" && ths[0][1] === "ascending" && ths[3][0] === "Ano↕" && ths[3][1] === "none" && ths.map(th => th[0].replace(/[▲▼↕]/, "")).join("|") === "Patrimônio|Marca|Modelo|Ano|Situação|Retorno|Agenda|", ths);
+
+    await ordenar("ano");
+    confere("Ano: do mais antigo, e os sem ano no fim", JSON.stringify(await itajai()) === '["WTE14R003","WTE14R001","WTE14R002","WTE14R005"]', await itajai());
+    await ordenar("ano");
+    confere("Ano de novo: do mais novo, e os sem ano continuam no fim", JSON.stringify(await itajai()) === '["WTE14R001","WTE14R003","WTE14R002","WTE14R005"]', await itajai());
+    ths = await titulosTabela();
+    confere("Ano de novo: ▼ no título", ths[3][0] === "Ano▼" && ths[3][1] === "descending" && ths[0][0] === "Patrimônio↕", ths);
+
+    await ordenar("retorno");
+    confere("Retorno: a coleta de amanhã, depois a previsão, e os sem data no fim", JSON.stringify(await itajai()) === '["WTE14R005","WTE14R003","WTE14R001","WTE14R002"]', await itajai());
+    await ordenar("situacao");
+    confere("Situação: disponível, manutenção, coleta e previsão", JSON.stringify(await itajai()) === '["WTE14R001","WTE14R002","WTE14R005","WTE14R003"]', await itajai());
+    await ordenar("agenda");
+    confere("Agenda: as que têm algo na agenda primeiro", (await itajai())[0] === "WTE14R005", await itajai());
+    await ordenar("marca");
+    confere("Marca: GENIE antes de JLG (no empate, o patrimônio)", JSON.stringify(await itajai()) === '["WTE14R003","WTE14R005","WTE14R001","WTE14R002"]', await itajai());
+    const ordemGuardada = await pagina.evaluate(() => JSON.parse(localStorage.getItem(CHAVE_AGENDA_ESTOQUE_ORDEM)));
+    confere("a ordem fica guardada no navegador", JSON.stringify(ordemGuardada) === '{"coluna":"marca","desc":false}', ordemGuardada);
+    await pagina.screenshot({ path: captura("agenda-estoque-ordem.png") });
+
+    await pagina.click("#modalEstoque .btn-fechar");
+    await abrirLupa();
+    confere("fechar e abrir de novo mantém a ordem", JSON.stringify(await itajai()) === '["WTE14R003","WTE14R005","WTE14R001","WTE14R002"]', await itajai());
+
+    // celular: os títulos viram botões pequenos em cima, e ordenam igual
+    await pagina.setViewportSize({ width: 420, height: 900 });
+    confere("celular: os botões de ordenar aparecem", await primeira().locator(".estoque-ordenar").first().isVisible());
+    await ordenar("modelo");
+    confere("celular: ordenar funciona", JSON.stringify(await itajai()) === '["WTE14R001","WTE14R002","WTE14R003","WTE14R005"]', await itajai());
+    await pagina.screenshot({ path: captura("agenda-estoque-ordem-celular.png") });
+    await pagina.setViewportSize({ width: 1500, height: 1000 });
+
+    await pagina.evaluate(() => localStorage.removeItem(CHAVE_AGENDA_ESTOQUE_ORDEM));
+    await pagina.click("#modalEstoque .btn-fechar");
+    await abrirLupa();
 
     await pagina.click("#listaEstoqueAgenda .estoque-topo button");
     tudo = await secoes();

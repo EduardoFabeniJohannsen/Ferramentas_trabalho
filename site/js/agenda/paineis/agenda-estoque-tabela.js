@@ -2,7 +2,7 @@
 // AGENDA - CONSULTA AO ESTOQUE: TABELA
 // ======================================
 // Consulta ao estoque: data da publicação (destaque se antiga), as seções da janela (cada filial com
-// as máquinas nas quatro situações) e a tabela.
+// as máquinas nas quatro situações) e a tabela, na ordem escolhida (agenda-estoque-ordem.js).
 
 // "há 40 minutos", "há 15 horas", "há 1 dia e 3 horas"
 function tempoDesde(milissegundos){
@@ -133,13 +133,10 @@ function criarTabelaEstoque(maquinas, reservas){
     // não escolhem máquina
     const podeUsar = agendamentoReservaMaquina(estoqueItemAberto);
 
-    [
-        "Patrimônio", "Marca", "Modelo", "Ano", "Situação", "",
-        ...(podeUsar ? [""] : [])
-    ].forEach(titulo => {
+    // cada título ordena pela sua coluna; o do Usar fica vazio
+    COLUNAS_ESTOQUE.forEach(coluna => cabecalho.appendChild(criarTituloEstoque(coluna)));
 
-        cabecalho.appendChild(criar("th", "", titulo));
-    });
+    if(podeUsar) cabecalho.appendChild(criar("th"));
 
     const topo = criar("thead");
 
@@ -149,23 +146,37 @@ function criarTabelaEstoque(maquinas, reservas){
 
     const corpo = criar("tbody");
 
-    maquinas.forEach(maquina => {
+    ordenarMaquinasEstoque(maquinas, reservas).forEach(maquina => {
 
         const linha = criar("tr");
 
         linha.appendChild(criar("td", "estoque-patrimonio", maquina.p));
 
-        // relatório sem a coluna Marca: o nome do equipamento ajuda no lugar
-        linha.appendChild(criar("td", "", maquina.m || maquina.e || "—"));
+        // relatório sem a coluna Marca: o nome do equipamento ajuda no lugar.
+        // Texto comprido corta com "..." e aparece inteiro ao parar o mouse
+        [maquina.m || maquina.e || "—", maquina.f || maquina.modelo].forEach(texto => {
 
-        linha.appendChild(criar("td", "", maquina.f || maquina.modelo));
+            const celula = criar("td", "estoque-cortar", texto);
+
+            celula.title = texto;
+
+            linha.appendChild(celula);
+        });
 
         linha.appendChild(criar("td", "", maquina.a || "—"));
 
         const situacao =
             SITUACOES_ESTOQUE.find(outra => outra.chave === maquina.situacao);
 
-        linha.appendChild(criar("td", situacao.classe, situacao.nome));
+        const celulaSituacao = criar("td");
+
+        celulaSituacao.appendChild(
+            criar("span", `estoque-situacao ${situacao.classe}`, situacao.nome)
+        );
+
+        linha.appendChild(celulaSituacao);
+
+        linha.appendChild(criar("td", "estoque-retorno", retornoDaMaquina(maquina).texto));
 
         const reserva = reservas[maquina.p.toUpperCase()];
 
@@ -179,7 +190,7 @@ function criarTabelaEstoque(maquinas, reservas){
             );
         }
 
-        // a coleta ou o retorno previsto e, se tiver, a demanda em que ela já está
+        // o cliente da coleta e, se tiver, a demanda em que ela já está
         const celulaReserva = criar("td", "estoque-reserva");
 
         const detalhe = detalheSituacao(maquina);

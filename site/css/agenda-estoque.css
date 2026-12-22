@@ -1,6 +1,9 @@
 /* Agenda: consulta ao estoque (botão 🔍 da linha). */
 
-/* consulta ao estoque (botão 🔍 da linha) */
+/* consulta ao estoque (botão 🔍 da linha): larga, para as colunas caberem */
+#modalEstoque .modal-agenda{
+    max-width:1000px;
+}
 .estoque-topo{
     display:flex;
     flex-wrap:wrap;
@@ -64,28 +67,87 @@
 }
 .estoque-tabela{
     width:100%;
-    min-width:560px;
+    min-width:760px;
     margin-top:6px;
     border-collapse:collapse;
     table-layout:fixed;
     font-size:13px;
 }
-/* mesmas colunas nas duas filiais; o aviso de reserva fica com o espaço maior */
+/* mesmas colunas nas duas filiais (a largura é sem os 16px de espaço de cada
+   lado); a Agenda (cliente da coleta e a demanda) fica com o que sobrar */
 .estoque-tabela th:nth-child(1){
-    width:86px;
+    width:92px;
+}
+.estoque-tabela th:nth-child(2){
+    width:96px;
+}
+.estoque-tabela th:nth-child(3){
+    width:104px;
 }
 .estoque-tabela th:nth-child(4){
-    width:52px;
+    width:40px;
 }
-/* "Coleta agendada" e "Previsão de retorno" em duas linhas */
 .estoque-tabela th:nth-child(5){
-    width:84px;
+    width:146px;
 }
 .estoque-tabela th:nth-child(6){
-    width:26%;
+    width:76px;
 }
-.estoque-tabela th:nth-child(7){
-    width:64px;
+.estoque-tabela th:nth-child(8){
+    width:56px;
+}
+/* o título é um botão que ordena pela coluna (agenda-estoque-ordem.js) */
+.estoque-ordenar{
+    display:inline-flex;
+    gap:4px;
+    align-items:center;
+    margin:0;
+    padding:2px 0;
+    border:none;
+    border-radius:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    text-transform:inherit;
+    white-space:nowrap;
+    cursor:pointer;
+}
+.estoque-ordenar:hover{
+    background:none;
+    text-decoration:underline;
+}
+.estoque-seta{
+    font-size:10px;
+    opacity:.45;
+}
+.estoque-tabela th[aria-sort="ascending"],
+.estoque-tabela th[aria-sort="descending"]{
+    opacity:1;
+}
+.estoque-ordenar.ativa{
+    color:#93c5fd;
+}
+.estoque-ordenar.ativa .estoque-seta{
+    opacity:1;
+}
+/* marca e modelo compridos cortam com "..." (inteiros ao parar o mouse) */
+.estoque-cortar{
+    overflow:hidden;
+    white-space:nowrap;
+    text-overflow:ellipsis;
+}
+/* a situação vira uma etiqueta da cor dela */
+.estoque-situacao{
+    display:inline-block;
+    padding:2px 9px;
+    border-radius:999px;
+    font-size:12px;
+    white-space:nowrap;
+    background:rgba(148,163,184,.14);
+}
+.estoque-retorno{
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
 }
 /* "Qual equipamento trocar?" (vários equipamentos no agendamento) */
 .estoque-escolha{
@@ -116,21 +178,29 @@
     padding:3px 10px;
     font-size:12px;
 }
+.estoque-disponivel{
+    font-weight:bold;
+    color:#67e8f9;
+    background:rgba(103,232,249,.12);
+}
 .estoque-em-manutencao{
     font-weight:bold;
     color:#f87171;
+    background:rgba(248,113,113,.14);
 }
 /* volta para o pátio numa coleta da agenda */
 .estoque-coleta-agendada{
     font-weight:bold;
     color:#4ade80;
+    background:rgba(74,222,128,.14);
 }
 /* locada, com a data da previsão de retorno */
 .estoque-previsao-retorno{
     font-weight:bold;
     color:#c4b5fd;
+    background:rgba(196,181,253,.16);
 }
-/* a coleta ou o retorno previsto, antes da demanda (que fica na cor do aviso) */
+/* o cliente da coleta, antes da demanda (que fica na cor do aviso) */
 .estoque-detalhe{
     color:#cbd5e1;
 }
@@ -156,8 +226,9 @@
 }
 .estoque-tabela th,
 .estoque-tabela td{
-    padding:5px 8px;
+    padding:6px 8px;
     text-align:left;
+    vertical-align:middle;
     border-bottom:1px solid #334155;
 }
 .estoque-tabela th{
@@ -174,8 +245,9 @@
     color:#fbbf24;
 }
 /* ===== Celular: cada máquina é um bloco, sem rolar para o lado =====
-   em cima o patrimônio, a situação e o Usar; embaixo marca · modelo · ano e,
-   se tiver, a demanda em que ela já está */
+   em cima o patrimônio, a situação e o Usar; embaixo marca · modelo · ano ·
+   retorno e, se tiver, o cliente da coleta e a demanda em que ela já está.
+   Os títulos viram botões pequenos, em cima, para ordenar */
 @media (max-width:600px){
     .estoque-filial{
         overflow-x:visible;
@@ -185,11 +257,34 @@
         min-width:0;
         table-layout:auto;
     }
-    .estoque-tabela thead{
-        display:none;
-    }
+    .estoque-tabela thead,
     .estoque-tabela tbody{
         display:block;
+    }
+    .estoque-tabela thead tr{
+        gap:6px;
+        padding:4px 0 8px;
+    }
+    .estoque-tabela thead tr::after{
+        display:none;
+    }
+    .estoque-tabela th,
+    .estoque-tabela th:nth-child(n){
+        width:auto;
+        padding:0;
+        border:none;
+        opacity:1;
+    }
+    .estoque-tabela th:empty{
+        display:none;
+    }
+    .estoque-ordenar{
+        padding:4px 8px;
+        border:1px solid #334155;
+        border-radius:6px;
+    }
+    .estoque-cortar{
+        white-space:normal;
     }
     .estoque-tabela tr{
         display:flex;
@@ -238,10 +333,20 @@
     .estoque-tabela td:nth-child(4){
         order:7;
     }
+    .estoque-tabela td:nth-child(6){
+        order:7;
+        font-size:12px;
+        opacity:.75;
+    }
     .estoque-tabela td:nth-child(3)::before,
     .estoque-tabela td:nth-child(4)::before{
         content:"·";
         margin-right:8px;
+    }
+    .estoque-tabela td:nth-child(6)::before{
+        content:"· retorno";
+        margin-right:5px;
+        word-spacing:5px;
     }
     .estoque-tabela td.estoque-reserva{
         order:8;
@@ -269,6 +374,9 @@
     body.tema-claro .estoque-tabela tr{
         border-bottom-color:var(--claro-linha);
     }
+    body.tema-claro .estoque-ordenar{
+        border-color:var(--claro-linha);
+    }
 }
 body.tema-claro .estoque-tabela th,
 body.tema-claro .estoque-tabela td{
@@ -277,8 +385,14 @@ body.tema-claro .estoque-tabela td{
 body.tema-claro .estoque-reserva{
     color:#a14a09;
 }
+body.tema-claro .estoque-disponivel{
+    color:#0e7490;
+}
 body.tema-claro .estoque-em-manutencao{
     color:#b91c1c;
+}
+body.tema-claro .estoque-ordenar.ativa{
+    color:#1d4ed8;
 }
 body.tema-claro .estoque-coleta-agendada{
     color:#15803d;

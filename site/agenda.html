@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="css/agenda-historico.css">
 <link rel="stylesheet" href="css/agenda-estoque.css">
 <link rel="stylesheet" href="css/agenda-formulario.css">
+<link rel="stylesheet" href="css/agenda-carga.css">
 <link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/agenda-demanda.css">
 <link rel="stylesheet" href="css/agenda-administrativo.css">
@@ -670,8 +671,9 @@ MODAL (novo / editar)
                     </div>
 
                     <!-- o veículo do motorista carrega as máquinas? Depois da Proposta, para não
-                         desmanchar os pares de campos (agenda-carga-veiculo.js) -->
-                    <p class="largo aviso-carga" id="avisoCargaVeiculo" hidden></p>
+                         desmanchar os pares de campos (agenda-carga-veiculo.js), com o desenho
+                         da carga (agenda-carga-desenho.js) -->
+                    <div class="largo aviso-carga" id="avisoCargaVeiculo" hidden></div>
 
                     <div class="esconde-sem-proposta">
                         <label for="agPeriodo">Período</label>
@@ -1696,6 +1698,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 <script src="js/agenda/formulario/agenda-clientes-locais.js" defer></script>
 <script src="js/agenda/formulario/agenda-frete-local.js" defer></script>
 <script src="js/agenda/formulario/agenda-carga-veiculo.js" defer></script>
+<script src="js/agenda/formulario/agenda-carga-desenho.js" defer></script>
 <script src="js/agenda/formulario/agenda-ficha-locacao.js" defer></script>
 <script src="js/agenda/formulario/agenda-nf-cobranca.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido.js" defer></script>

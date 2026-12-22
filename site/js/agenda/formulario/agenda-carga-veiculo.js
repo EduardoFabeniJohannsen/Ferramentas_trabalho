@@ -6,9 +6,10 @@
 // somado contra a capacidade de carga, a largura e o comprimento contra os do veículo (máquinas
 // estreitas vão lado a lado) e a altura: a da prancha (a maior das duas, com e sem patola) mais a
 // altura retraída da máquina não pode passar de 4,40 m. A máquina de recolha conta à parte (vai na
-// volta). Não carrega: diz o que passa e quem da transportadora carrega. Sem motorista, ou com
-// motorista sem veículo, avisa quando nenhum veículo da transportadora carrega (ou só alguns). Só
-// avisa: salvar continua livre.
+// volta). Não carrega: diz o que passa e quem da transportadora carrega. Com o veículo do motorista,
+// embaixo vem o 📐 Desenho da carga (agenda-carga-desenho.js). Sem motorista, ou com motorista sem
+// veículo, avisa quando nenhum veículo da transportadora carrega (ou só alguns). Só avisa: salvar
+// continua livre.
 //
 // A conta (o que passa em cada veículo) fica em carga-veiculo.js, que o 🚚 Quem carrega do estoque
 // também usa. As medidas são as da versão da máquina quando o patrimônio está no pátio (a marca e o
@@ -303,7 +304,15 @@ function atualizarCargaVeiculo(){
 
     const linhas = linhasCargaVeiculo();
 
-    caixa.replaceChildren(...linhas.map(([classe, texto]) => criar("span", classe, texto)));
+    // o desenho só com o veículo do motorista (o do ✅ ou do ⚠️)
+    const veiculo = linhas.length && veiculoDoFormulario($("agTransportadora").value);
+
+    const desenho = veiculo ? criarDesenhoCarga(veiculo, cargasDoFormulario()) : null;
+
+    caixa.replaceChildren(
+        ...linhas.map(([classe, texto]) => criar("span", classe, texto)),
+        ...(desenho ? [desenho] : [])
+    );
 
     caixa.hidden = !linhas.length;
 }

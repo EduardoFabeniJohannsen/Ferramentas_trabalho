@@ -100,9 +100,11 @@ function medidasParaCarga(nome, versoes){
 }
 
 
-// o comprimento que as máquinas ocupam: as estreitas dividem a fila (lado a lado) quando cabem na
-// largura do veículo; as outras vão uma atrás da outra
-function comprimentoDaCarga(maquinas, largura){
+// as filas da carga, da frente para trás: as estreitas dividem a fila (lado a lado) quando cabem na
+// largura do veículo; as outras vão uma atrás da outra. [{ largura, comprimento, maquinas }] (a
+// máquina sem largura fica sozinha numa fila, com largura Infinity). O desenho do formulário da
+// agenda (agenda-carga-desenho.js) usa as mesmas filas
+function filasDaCarga(maquinas, largura){
 
     const filas = [];
 
@@ -120,13 +122,22 @@ function comprimentoDaCarga(maquinas, largura){
 
                 fila.comprimento = Math.max(fila.comprimento, numeroCarga(maquina.comprimento));
 
+                fila.maquinas.push(maquina);
+
             }else{
 
-                filas.push({ largura: larga || Infinity, comprimento: numeroCarga(maquina.comprimento) });
+                filas.push({ largura: larga || Infinity, comprimento: numeroCarga(maquina.comprimento), maquinas: [maquina] });
             }
         });
 
-    return somaCarga(filas.map(fila => fila.comprimento));
+    return filas;
+}
+
+
+// o comprimento que as máquinas ocupam: o das filas somadas
+function comprimentoDaCarga(maquinas, largura){
+
+    return somaCarga(filasDaCarga(maquinas, largura).map(fila => fila.comprimento));
 }
 
 

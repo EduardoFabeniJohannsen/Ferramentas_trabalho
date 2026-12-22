@@ -175,7 +175,7 @@
 .aviso-carga[hidden]{
     display:none;
 }
-.aviso-carga span{
+.aviso-carga > span{
     display:block;
 }
 .aviso-carga .carga-aviso{

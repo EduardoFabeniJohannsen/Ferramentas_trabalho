@@ -1,10 +1,5 @@
 /* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário, tempo por página, botões e dia a dia; o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
 
-.secao-uso{
-    margin-top:28px;
-    padding-top:4px;
-    border-top:1px solid #334155;
-}
 .secao-uso h3{
     margin:18px 0 6px;
     font-size:15px;

@@ -212,6 +212,8 @@ function desenharAparelhos(){
     $("tituloAparelhos").innerText =
         pendentes ? `Aparelhos (${pendentes} aguardando)` : "Aparelhos";
 
+    contarAbaAdmin("contaAbaAparelhos", pendentes);
+
     if(falhaAparelhos){
 
         $("contagemAparelhos").innerText = "";

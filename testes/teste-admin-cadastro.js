@@ -145,7 +145,7 @@ let navegador = null;
     let confirmacao = "";
     pagina.on("dialog", dialogo => { confirmacao = dialogo.message(); return dialogo.accept(); });
     await pagina.goto("http://site.test/admin.html");
-    await pagina.waitForSelector("#btnCarregarCadastro");
+    await pagina.waitForSelector("#abasAdmin button[data-arg=cadastro]");
 
     const esperar = async (condicao, argumento) => {
         for(let vez = 0; vez < 80; vez++){
@@ -179,10 +179,14 @@ let navegador = null;
     const enderecos = async () => (await locais()).map(local => local.endereco);
     const salvar = async () => { await pagina.click("#btnSalvarCadastro"); await pagina.waitForTimeout(150); };
 
-    // ---------- a lista ----------
-    confere("a seção aparece no Admin sem ler nada antes do 🔍", await pagina.isVisible("#secaoCadastro") && await pagina.isHidden("#listaCadastroTudo") && await pagina.isHidden("#editorCadastro"));
-    await pagina.click("#btnCarregarCadastro");
+    // ---------- a aba e a lista ----------
+    confere("o Admin abre na aba dos 👥 Usuários: o 📇 Cadastro escondido e sem ler os clientes",
+        await pagina.isVisible("#secaoUsuarios") && await pagina.isHidden("#secaoCadastro") && await pagina.evaluate(() => agendaCadastroAdmin === null));
+    await pagina.click("#abasAdmin button[data-arg=cadastro]");
     await esperar(() => document.querySelectorAll("#listaCadastro .cliente-cadastro").length > 0);
+    confere("abrir a aba do 📇 Cadastro já carrega os clientes (sem o 🔍); as outras seções somem",
+        await pagina.isVisible("#secaoCadastro") && await pagina.isHidden("#secaoUsuarios") && await pagina.isHidden("#secaoErros") &&
+        (await pagina.getAttribute("#abasAdmin button[data-arg=cadastro]", "aria-pressed")) === "true");
     let clientes = await lista();
     confere("um cliente por nome (com ou sem LTDA juntos, o nome mais usado), os só do cadastro também, em ordem; sem o cliente em branco",
         JSON.stringify(clientes.map(c => c.nome)) === JSON.stringify(["Construtora Alfa Ltda", "Delta Montagens", "Gama Engenharia", "Mercado Beta"]), clientes.map(c => c.nome));
@@ -362,6 +366,11 @@ let navegador = null;
     const largura = await pagina.evaluate(() => document.querySelector("#editorCadastro .local-cadastro").scrollWidth <= document.querySelector("#editorCadastro").clientWidth + 1);
     confere("celular: os campos em uma coluna, sem passar da largura", largura);
     await pagina.locator("#secaoCadastro").screenshot({ path: path.join(saida, "admin-cadastro-celular.png") });
+
+    // a última aba aberta volta aberta (e já carregada)
+    await pagina.reload();
+    await esperar(() => document.querySelectorAll("#listaCadastro .cliente-cadastro").length > 0);
+    confere("recarregar a página volta na aba do 📇 Cadastro, já carregada", await pagina.isVisible("#secaoCadastro") && await pagina.isHidden("#secaoUsuarios"));
 
     confere("sem erros na página", erros.length === 0, erros);
 

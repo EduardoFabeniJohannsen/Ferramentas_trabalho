@@ -127,7 +127,7 @@ let navegador = null;
     let aceitar = true;
     pagina.on("dialog", dialogo => { confirmacao = dialogo.message(); return aceitar ? dialogo.accept() : dialogo.dismiss(); });
     await pagina.goto("http://site.test/admin.html");
-    await pagina.waitForSelector("#btnProcurarClientes");
+    await pagina.waitForSelector("#abasAdmin button[data-arg=nomes]");
 
     const esperar = async (condicao) => {
         for(let vez = 0; vez < 80; vez++){
@@ -169,7 +169,9 @@ let navegador = null;
     confere("cliente em branco não conta; a distância para no limite", !contas.vazio && contas.distancias[0] === 1 && contas.distancias[1] === 3, contas.distancias);
 
     // ---------- a seção ----------
-    confere("a seção aparece no Admin, sem ler a agenda antes do 🔍", await pagina.isVisible("#secaoClientes") && await pagina.isHidden("#ferramentasClientes") && (await pagina.innerText("#gruposClientes")) === "");
+    confere("a aba dos 🏷️ Nomes começa escondida", await pagina.isHidden("#secaoClientes"));
+    await pagina.click("#abasAdmin button[data-arg=nomes]");
+    confere("a aba dos 🏷️ Nomes abre a seção, sem ler a agenda antes do 🔍", await pagina.isVisible("#secaoClientes") && await pagina.isHidden("#ferramentasClientes") && (await pagina.innerText("#gruposClientes")) === "");
     await pagina.click("#btnProcurarClientes");
     await esperar(() => document.querySelectorAll(".grupo-clientes").length > 0);
     const cartoes = () => pagina.evaluate(() => [...document.querySelectorAll(".grupo-clientes")].map(cartao => ({

@@ -1,6 +1,7 @@
 // Fila "Gerar no Zoho" (gerar-propostas.html): cartões, ⏳ há quanto tempo espera (e a cor), ✋ Estou
 // gerando (Soltar, Assumir), 📋 Copiar (e o desconto e a locação complementar no formato do Zoho), o Nº do Zoho no ✅ Gerada (e guardado enquanto recarrega), ✏️
-// Nº depois, ↩️ Voltar, a busca nas Geradas, proposta nova chegando na hora, 🗑️ Excluir, 📄 Abrir na
+// Nº depois, ↩️ Voltar, a busca nas Geradas, proposta nova chegando na hora (com o 🔔 toque ou o 🐦
+// bem-te-vi, também depois de a página recarregar sozinha), 🗑️ Excluir, 📄 Abrir na
 // tela de propostas, ✏️ Editar (corrigir o cliente, com a Oportunidade e a Proposta ZOHO acompanhando
 // o nome, e os textos), antes do SQL das colunas novas e do
 // ✏️, sem a tabela e celular. O lado da tela de
@@ -190,6 +191,16 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         confere("🔔 desliga: guardado no navegador e não toca mais", (await som()) === "🔕 Som desligado" && (await pagina.evaluate(() => localStorage.getItem("gerarSomDesligado"))) === "1" && (await notas()).length === 2, [await som(), await notas()]);
         await pagina.click("#btnSomGerar");
         confere("🔔 liga de novo e toca para ouvir como é", (await som()) === "🔔 Som ligado" && (await pagina.evaluate(() => localStorage.getItem("gerarSomDesligado"))) === null && (await notas()).length === 4, [await som(), await notas()]);
+
+        // 🐦 o assobio do bem-te-vi
+        confere("a caixa do som começa no 🔔 Toque", (await pagina.inputValue("#tipoSomGerar")) === "toque");
+        await pagina.selectOption("#tipoSomGerar", "bem-te-vi");
+        confere("escolher o 🐦 Bem-te-vi guarda no navegador e toca para ouvir (as três notas do assobio)",
+            (await pagina.evaluate(() => localStorage.getItem("gerarSomTipo"))) === "bem-te-vi" && JSON.stringify((await notas()).slice(4)) === "[2000,2700,3000]", await notas());
+        await pagina.evaluate(() => tocarSomGerar());
+        confere("proposta nova: toca o bem-te-vi", JSON.stringify((await notas()).slice(7)) === "[2000,2700,3000]", await notas());
+        await pagina.selectOption("#tipoSomGerar", "toque");
+        confere("voltar para o 🔔 Toque: guarda e toca as duas notas", (await pagina.evaluate(() => localStorage.getItem("gerarSomTipo"))) === "toque" && JSON.stringify((await notas()).slice(10)) === "[880,1320]", await notas());
         const delta = cartao(9);
         confere("sem texto: 📋 desligado e um traço", await delta.locator(".texto-gerar button").first().isDisabled());
 
@@ -366,6 +377,27 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         confere("mais de 2 h: vermelha", (await zeta.locator(".espera-gerar").innerText()) === "⏳ há 2 h 1 min" && (await zeta.locator(".espera-gerar").getAttribute("class")) === "espera-gerar espera-atrasada", await zeta.locator(".espera-gerar").innerText());
         confere("o cartão é o mesmo (só o tempo mudou)", await zeta.evaluate(c => c.__marca === 1));
         confere("tempo passando: sem erros na página", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // =============== o som depois de a página recarregar sozinha (versão nova) ===============
+    {
+        // o Chrome deixa tocar sem outro clique quando a aba já tinha um clique antes de recarregar
+        const { contexto, pagina, erros } = await abrir("gerar-propostas.html", FILA, { extra: { __somLiberado: true } });
+        await pagina.waitForSelector(".cartao-gerar");
+        await pagina.evaluate(() => localStorage.setItem("gerarSomTipo", "bem-te-vi"));
+        await pagina.reload();
+        await pagina.waitForSelector(".cartao-gerar");
+        confere("recarregou depois de um clique: o som já fica ligado, sem pedir outro clique", (await pagina.innerText("#btnSomGerar")) === "🔔 Som ligado" && await pagina.locator("#btnSomGerar.som-travado-gerar").count() === 0, await pagina.innerText("#btnSomGerar"));
+        confere("e continua com o som escolhido", (await pagina.inputValue("#tipoSomGerar")) === "bem-te-vi");
+        await pagina.evaluate(() => { window.__notas = []; tocarSomGerar(); });
+        confere("proposta nova toca sem ninguém clicar", JSON.stringify(await pagina.evaluate(() => window.__notas)) === "[2000,2700,3000]", await pagina.evaluate(() => window.__notas));
+        // desligado: nem prepara o som ao abrir
+        await pagina.evaluate(() => localStorage.setItem("gerarSomDesligado", "1"));
+        await pagina.reload();
+        await pagina.waitForSelector(".cartao-gerar");
+        confere("desligado: ao abrir, nem prepara o som", (await pagina.evaluate(() => window.__audios)) === undefined && (await pagina.innerText("#btnSomGerar")) === "🔕 Som desligado");
+        confere("som depois de recarregar: sem erros na página", erros.length === 0, erros);
         await contexto.close();
     }
 

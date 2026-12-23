@@ -534,6 +534,19 @@ MODAL (novo / editar)
                     📜 Histórico
                 </button>
 
+                <!-- os campos que aparecem para cada usuário e a ordem deles (agenda-form-campos-painel.js) -->
+                <button
+                    type="button"
+                    id="btnCamposForm"
+                    class="btn-secundario"
+                    data-clique="alternarCamposFormulario"
+                    aria-expanded="false"
+                    aria-controls="painelCamposForm"
+                    title="Escolher quais campos aparecem neste formulário e em que ordem (só para você)"
+                >
+                    ⚙️ Campos
+                </button>
+
                 <button
                     type="button"
                     class="btn-fechar"
@@ -543,6 +556,23 @@ MODAL (novo / editar)
                     ×
                 </button>
 
+            </div>
+
+        </div>
+
+        <!-- ⚙️ Campos: marcar os campos que aparecem e mudar a ordem de cada etapa -->
+        <div class="painel-campos-form" id="painelCamposForm" hidden>
+
+            <p class="campos-dica">
+                Marque os campos que você usa e mude a ordem com ↑ ↓ (no computador, também arrastando a linha). Vale só para você, neste navegador.
+                O campo escondido continua guardando o que tem; se o 💾 Salvar pedir um campo escondido, ele aparece.
+            </p>
+
+            <div class="campos-etapas" id="listaCamposForm"></div>
+
+            <div class="campos-rodape">
+                <button type="button" class="btn-secundario" data-clique="restaurarCamposFormulario">↺ Todos, na ordem padrão</button>
+                <button type="button" data-clique="fecharCamposFormulario">Pronto</button>
             </div>
 
         </div>
@@ -1691,6 +1721,8 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 <script src="js/agenda/tipos/agenda-manutencao.js" defer></script>
 <script src="js/agenda/formulario/agenda-rascunho.js" defer></script>
 <script src="js/agenda/formulario/agenda-etapas.js" defer></script>
+<script src="js/agenda/formulario/agenda-form-campos-usuario.js" defer></script>
+<script src="js/agenda/formulario/agenda-form-campos-painel.js" defer></script>
 <script src="js/agenda/formulario/agenda-modal.js" defer></script>
 <script src="js/agenda/formulario/agenda-salvar.js" defer></script>
 <script src="js/agenda/tipos/agenda-coleta.js" defer></script>

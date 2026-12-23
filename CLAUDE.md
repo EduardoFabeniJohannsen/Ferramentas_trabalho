@@ -42,7 +42,8 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 - `agenda.html`: o campo.
 - `agenda-form-campos.js`: em `CAMPOS_AGENDA` (`[campo, id do elemento]`). Texto de várias linhas também entra em `CAMPOS_VARIAS_LINHAS`. Caixa de marcar também entra e vale true/false (como o Contrato BID; no `paraBanco`, como o `pedidoCompra`). O rascunho e o 📆 Duplicar usam essa lista sozinhos.
 - `agenda-banco.js`: em `CAMPOS_BANCO` (campo → coluna). Número ou data: `doBanco` e `paraBanco`.
-- `agenda-salvar.js`: validação. Se a coluna depende de SQL novo, use o padrão `naoVai`.
+- `agenda-salvar.js`: validação. Se a coluna depende de SQL novo, use o padrão `naoVai`. O aviso de erro do campo diz qual é ele no 3º argumento do `avisoFormulario` (a chave do item do ⚙️ Campos), para o campo aparecer se o usuário o escondeu.
+- `agenda-form-campos-usuario.js`: o campo entra num item de `ITENS_FORMULARIO` (o ⚙️ Campos: esconder e mudar a ordem), um item novo ou junto do campo a que ele pertence; dica ou aviso do campo vão no mesmo item. O `teste-agenda-campos-usuario.js` acusa pedaço das etapas fora dos itens.
 - Rótulos: `agenda-offline-envio.js` (`ROTULOS_CAMPOS_OFFLINE`) e `agenda-historico-texto.js` (`CAMPOS_HISTORICO`, pelo nome da coluna).
 - SQL da coluna fora do repositório.
 

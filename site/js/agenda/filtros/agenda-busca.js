@@ -1,19 +1,30 @@
 // ======================================
 // AGENDA - PESQUISA
 // ======================================
-// Pesquisa 🔍 da barra por endereço, cliente (ou nome do local) e patrimônio; todas as palavras
-// precisam aparecer. Também busca no banco os agendamentos de antes dos DIAS_PASSADOS_AGENDA (até
-// 200, marcados com `antigo`, somem ao limpar). Esc ou × limpa. Carregar antes de agenda-init.js.
-// Nos já carregados, acha também a ficha de locação: o número, "aguardando csc" e "bid".
+// Pesquisa 🔍 da barra por endereço, cliente (ou nome do local), patrimônio, nº da proposta, card e
+// ficha de locação (o número, "aguardando csc" e "bid"); todas as palavras precisam aparecer. Também
+// busca no banco os agendamentos de antes dos DIAS_PASSADOS_AGENDA (até 200, marcados com `antigo`,
+// somem ao limpar). Esc ou × limpa. Carregar antes de agenda-init.js.
 //
-// Campo 🔍 da barra: procura por endereço, cliente (ou nome do local) e
-// patrimônio. A página só carrega os últimos DIAS_PASSADOS_AGENDA dias;
-// com a pesquisa, também busca no banco os agendamentos mais antigos que
-// combinam (marcados com antigo = true, somem quando a pesquisa é limpa).
-// Pesquisando, os filtros de data e de status e o modo não escondem nada
-// (tipo e transportadora continuam valendo). Carregar antes de agenda-init.js.
+// Na coleta com mais de um contrato, acha a proposta e a ficha de cada um nos já carregados; nos
+// antigos, o banco procura só nas colunas (a proposta e a ficha de cima). Se o banco recusar a
+// pesquisa com a proposta, o card e a ficha (coluna de outro tipo), pesquisa sem eles.
+//
+// Pesquisando, os filtros de data e de status e o modo não escondem nada (tipo e transportadora
+// continuam valendo).
 
 const LIMITE_BUSCA_ANTIGOS = 200;
+
+// onde o banco procura os antigos
+const COLUNAS_BUSCA_ANTIGOS = [
+    "cliente", "origem_nome", "origem_endereco", "destino_nome", "destino_endereco", "plataforma", "plataforma_recolha"
+];
+
+// o nº da proposta, o card e a ficha
+const COLUNAS_BUSCA_NUMEROS = ["proposta", "card", "ficha_locacao"];
+
+// true = o banco recusou a pesquisa com eles: as próximas vão sem
+let buscaSemNumeros = false;
 
 let timerBuscaAgenda = null;
 
@@ -50,7 +61,10 @@ function itemCombinaBusca(item){
                 item.destinoEndereco,
                 item.plataforma,
                 item.plataformaRecolha,
-                // a ficha de locação (ou "aguardando csc") e "bid" (agenda-ficha-locacao.js)
+                // as propostas de todos os contratos da coleta
+                textoPropostasAgendamento(item),
+                item.card,
+                // a ficha de locação de cada contrato (ou "aguardando csc") e "bid" (agenda-ficha-locacao.js)
                 textoBuscaFicha(item)
             ].join(" ")
         );
@@ -63,6 +77,44 @@ function itemCombinaBusca(item){
 function removerAntigosBusca(){
 
     agendamentos = agendamentos.filter(item => !item.antigo);
+}
+
+
+// os antigos (de antes do limite) com o termo em alguma dessas colunas
+function consultarAntigosAgenda(colunas, padrao){
+
+    return supabaseClient
+        .from(TABELA_AGENDAMENTOS)
+        .select("*")
+        .lt("data", dataISO(-DIAS_PASSADOS_AGENDA))
+        .is("excluido_em", null)
+        .or(colunas.map(coluna => `${coluna}.ilike.${padrao}`).join(","))
+        .order("data", { ascending: false })
+        .limit(LIMITE_BUSCA_ANTIGOS);
+}
+
+
+// a pesquisa com a proposta, o card e a ficha; se o banco recusar e sem eles
+// der certo, as próximas já vão sem eles
+async function pesquisarAntigosAgenda(padrao){
+
+    if(buscaSemNumeros) return consultarAntigosAgenda(COLUNAS_BUSCA_ANTIGOS, padrao);
+
+    const resposta =
+        await consultarAntigosAgenda([...COLUNAS_BUSCA_ANTIGOS, ...COLUNAS_BUSCA_NUMEROS], padrao);
+
+    if(!resposta.error) return resposta;
+
+    const semNumeros = await consultarAntigosAgenda(COLUNAS_BUSCA_ANTIGOS, padrao);
+
+    if(!semNumeros.error){
+
+        buscaSemNumeros = true;
+
+        console.warn("[agenda] A pesquisa dos antigos segue sem a proposta, o card e a ficha:", detalhesErro(resposta.error));
+    }
+
+    return semNumeros;
 }
 
 
@@ -93,29 +145,7 @@ async function buscarAntigosAgenda(){
 
     try{
 
-        const padrao = `%${termo}%`;
-
-        const { data, error } =
-            await supabaseClient
-                .from(TABELA_AGENDAMENTOS)
-                .select("*")
-                .lt("data", dataISO(-DIAS_PASSADOS_AGENDA))
-                .is("excluido_em", null)
-                .or(
-                    [
-                        "cliente",
-                        "origem_nome",
-                        "origem_endereco",
-                        "destino_nome",
-                        "destino_endereco",
-                        "plataforma",
-                        "plataforma_recolha"
-                    ]
-                        .map(coluna => `${coluna}.ilike.${padrao}`)
-                        .join(",")
-                )
-                .order("data", { ascending: false })
-                .limit(LIMITE_BUSCA_ANTIGOS);
+        const { data, error } = await pesquisarAntigosAgenda(`%${termo}%`);
 
         if(error) throw error;
 

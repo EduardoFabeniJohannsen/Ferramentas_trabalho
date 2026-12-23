@@ -4,15 +4,16 @@
 // Versão do sistema (VERSAO_SISTEMA), $, criar() (cria elemento com classe e texto), semAcento()
 // (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
 // salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), a fila de propostas para gerar no Zoho
-// (tabela, canal de avisos com ouvirPropostasGerar e contarPropostasParaGerar, para o menu), formatadores,
-// copiar() e mostrarToast().
+// (tabela, canal de avisos com ouvirPropostasGerar e contarPropostasParaGerar, para o menu), a leitura de
+// uma tabela inteira do Supabase, de 1000 em 1000 (lerTodasAsLinhas), formatadores, copiar() e
+// mostrarToast().
 
 // ======================================
 // VERSÃO DO SISTEMA
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.140.1";
+const VERSAO_SISTEMA = "16.140.2";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -172,6 +173,32 @@ async function contarPropostasParaGerar(){
 
         return 0;
     }
+}
+
+
+// o Supabase devolve no máximo 1000 linhas por consulta (o resto some sem erro): lê de 1000 em
+// 1000 até acabar. criarConsulta() monta a consulta de novo a cada página (from, select, filtros e
+// uma ordem sem empate, como o id: sem ela uma linha pode repetir ou faltar entre as páginas).
+// limite = trava contra laço sem fim
+async function lerTodasAsLinhas(criarConsulta, limite = 100000){
+
+    const tamanhoPagina = 1000;
+
+    let linhas = [];
+
+    for(let inicio = 0; inicio < limite; inicio += tamanhoPagina){
+
+        const { data, error } =
+            await criarConsulta().range(inicio, inicio + tamanhoPagina - 1);
+
+        if(error) throw error;
+
+        linhas = linhas.concat(data || []);
+
+        if((data || []).length < tamanhoPagina) break;
+    }
+
+    return linhas;
 }
 
 

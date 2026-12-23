@@ -1,6 +1,8 @@
 # Roda os testes a cada envio para a main. Não bloqueia a publicação do site, que o
 # publicar.yml faz à parte: se algo falhar, o commit ganha um X vermelho e o GitHub
-# avisa por e-mail. Também dá para rodar à mão na aba Actions (Run workflow).
+# avisa por e-mail. O teste que falha tenta de novo até 3 vezes (testes/rodar.js): o que
+# passa só tentando de novo fica verde, com um aviso amarelo de "instável" na rodada.
+# Também dá para rodar à mão na aba Actions (Run workflow).
 name: Testes
 
 on:

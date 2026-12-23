@@ -49,6 +49,13 @@
     color:#fef3c7;
 }
 
+/* qual som toca: do tamanho do texto, ao lado do 🔔 */
+.abas-gerar .tipo-som-gerar{
+    width:auto;
+    margin:0;
+    padding:8px 10px;
+}
+
 /* busca (só nas Geradas) */
 .busca-gerar{
     display:flex;

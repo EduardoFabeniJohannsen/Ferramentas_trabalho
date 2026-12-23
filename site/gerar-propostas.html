@@ -53,7 +53,7 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
             (últimos 30 dias), de onde dá para voltar. Nome ou texto errado? ✏️ Editar corrige
             aqui mesmo, e quem mandou vê o que foi corrigido. 📄 Abrir leva a proposta para a tela
             de Propostas, para refazer as contas. 🗑️ Excluir apaga de vez. Chegou proposta nova,
-            toca um aviso (🔔 liga e desliga).
+            toca um aviso (🔔 liga e desliga; ao lado, escolha o toque ou o 🐦 bem-te-vi).
         </p>
 
         <!-- abas (gerar-lista.js) -->
@@ -75,6 +75,12 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
             <button type="button" id="btnSomGerar" class="btn-som-gerar" data-clique="alternarSomGerar">
                 🔔 Som
             </button>
+
+            <!-- qual som toca (gerar-som.js): escolher toca para ouvir -->
+            <select id="tipoSomGerar" class="tipo-som-gerar" data-mudanca="escolherSomGerar" title="Qual som toca quando chega proposta nova (escolher toca para ouvir)">
+                <option value="toque">🔔 Toque</option>
+                <option value="bem-te-vi">🐦 Bem-te-vi</option>
+            </select>
 
         </div>
 

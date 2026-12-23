@@ -33,7 +33,9 @@ const ERROS_IGNORADOS = /404|ERR_FAILED/;
 // (o erro que devolve), __semExcluir (sem a policy de excluir: não apaga e não dá erro),
 // __semColunasNovas (antes do SQL do Nº do Zoho e do ✋: gravar essas colunas dá erro) e
 // __semEditar (antes do SQL do ✏️ Editar: mudar cliente, textos ou dados dá erro de permissão).
-// O som (Web Audio) também é de mentira: cada nota tocada vai para window.__notas (a frequência).
+// O som (Web Audio) também é de mentira: cada nota tocada vai para window.__notas (a frequência do
+// começo). Como no navegador, ele nasce parado ("suspended") e liga no resume() do primeiro clique;
+// __somLiberado faz ele nascer tocando (a aba recarregou sozinha depois de um clique: o Chrome deixa).
 const clienteFalso = `
 window.supabase = { createClient(){
     window.__fila = window.__fila || [];
@@ -214,10 +216,10 @@ function iniciar(corpo){
                 // o som de mentira (gerar-som.js): cada nota tocada entra em __notas
                 window.__notas = [];
                 window.AudioContext = class {
-                    constructor(){ this.state = "running"; this.currentTime = 0; this.destination = {}; }
-                    resume(){ return Promise.resolve(); }
+                    constructor(){ this.state = window.__somLiberado ? "running" : "suspended"; this.currentTime = 0; this.destination = {}; window.__audios = (window.__audios || 0) + 1; }
+                    resume(){ if(this.state !== "running"){ this.state = "running"; this.onstatechange?.(); } return Promise.resolve(); }
                     createOscillator(){
-                        const nota = { type: "", frequency: { setValueAtTime: (valor) => { nota.hz = valor; } }, connect: (no) => no, stop(){} };
+                        const nota = { type: "", frequency: { setValueAtTime: (valor) => { nota.hz = valor; }, exponentialRampToValueAtTime: (valor) => { nota.ate = valor; } }, connect: (no) => no, stop(){} };
                         nota.start = () => window.__notas.push(nota.hz);
                         return nota;
                     }

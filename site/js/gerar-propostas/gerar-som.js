@@ -1,31 +1,49 @@
 // ======================================
 // GERAR NO ZOHO - AVISO SONORO
 // ======================================
-// Um toque curto (duas notas) quando chega proposta nova na fila, junto com o "📝 Nova proposta para
-// gerar" (avisarPropostasNovas, em gerar-dados.js), também com a aba escondida. O 🔔 ao lado das
-// abas liga e desliga (fica guardado no navegador; começa ligado) e, ligando, toca para ouvir como
-// é. O navegador só deixa tocar depois de um clique ou tecla na página: até lá o botão mostra
-// "🔔 Clique para ativar o som". O som é feito na hora (Web Audio), sem arquivo.
+// Um som curto quando chega proposta nova na fila, junto com o "📝 Nova proposta para gerar"
+// (avisarPropostasNovas, em gerar-dados.js), também com a aba escondida: o 🔔 Toque (duas notas) ou
+// o 🐦 Bem-te-vi (o assobio, em três notas), escolhido na caixa ao lado (escolher toca para ouvir).
+// O 🔔 liga e desliga. Os dois ficam guardados no navegador; começa ligado, com o toque. O navegador
+// só deixa tocar depois de um clique ou tecla na aba: até lá o botão mostra "🔔 Clique para ativar o
+// som". O som é feito na hora (Web Audio), sem arquivo.
 //
-// O primeiro clique ou tecla em qualquer lugar destrava o som (o do próprio 🔔
-// destrava lá dentro, sem desligar). Sem Web Audio no navegador, só o aviso
-// escrito continua.
+// O som é preparado já ao abrir a página: quando ela recarrega sozinha (versão nova do sistema,
+// atualizacao-sistema.js) e a pessoa já tinha clicado nesta aba antes, o Chrome deixa tocar sem
+// outro clique. Antes, ele só era preparado no primeiro clique, e o som travava a cada versão nova.
+// O primeiro clique ou tecla em qualquer lugar destrava o som (o do próprio 🔔 destrava lá dentro,
+// sem desligar). Sem Web Audio no navegador, só o aviso escrito continua.
 
 // "1" = desligado (sem nada guardado, toca)
 const CHAVE_SOM_GERAR = "gerarSomDesligado";
 
-// as notas do toque: [frequência (Hz), começa (s), dura (s)]
-const NOTAS_SOM_GERAR = [[880, 0, 0.18], [1320, 0.16, 0.3]];
+// qual som toca (sem nada guardado: o toque)
+const CHAVE_TIPO_SOM_GERAR = "gerarSomTipo";
+
+// as notas de cada som: [frequência no começo (Hz), no fim (Hz), começa (s), dura (s)]
+const SONS_GERAR = {
+    toque: [[880, 880, 0, 0.18], [1320, 1320, 0.16, 0.3]],
+    // o assobio do bem-te-vi: o "bem" curto subindo, o "te" curto e o "viii" comprido, descendo
+    "bem-te-vi": [[2000, 2600, 0, 0.1], [2700, 2500, 0.16, 0.1], [3000, 2200, 0.34, 0.46]]
+};
 
 const VOLUME_SOM_GERAR = 0.25;
 
-// criado no primeiro clique ou tecla (antes disso o navegador não deixa tocar)
+// preparado ao abrir (se o som está ligado) ou no primeiro clique ou tecla
 let audioGerar = null;
 
 
 function somGerarLigado(){
 
-    return localStorage.getItem(CHAVE_SOM_GERAR) !== "1";
+    return lerLocal(CHAVE_SOM_GERAR) !== "1";
+}
+
+
+function tipoSomGerar(){
+
+    const tipo = lerLocal(CHAVE_TIPO_SOM_GERAR);
+
+    return SONS_GERAR[tipo] ? tipo : "toque";
 }
 
 
@@ -35,23 +53,30 @@ function somGerarTravado(){
 }
 
 
+// sem clique, o navegador cria o som parado ("suspended"), menos quando esta
+// aba já tinha um clique antes de recarregar: aí ele já nasce tocando
+function criarAudioGerar(){
+
+    if(audioGerar) return;
+
+    const Audio = window.AudioContext || window.webkitAudioContext;
+
+    if(!Audio) return;
+
+    audioGerar = new Audio();
+
+    audioGerar.onstatechange = desenharBotaoSomGerar;
+}
+
+
 // um clique ou tecla na página: o navegador passa a deixar tocar
 function destravarSomGerar(){
 
     try{
 
-        if(!audioGerar){
+        criarAudioGerar();
 
-            const Audio = window.AudioContext || window.webkitAudioContext;
-
-            if(!Audio) return;
-
-            audioGerar = new Audio();
-
-            audioGerar.onstatechange = desenharBotaoSomGerar;
-        }
-
-        if(audioGerar.state === "suspended") audioGerar.resume().catch(() => {});
+        if(audioGerar?.state === "suspended") audioGerar.resume().catch(() => {});
 
     }catch(erro){
 
@@ -66,7 +91,7 @@ function tocarNotasGerar(){
 
     const inicio = audioGerar.currentTime;
 
-    NOTAS_SOM_GERAR.forEach(([frequencia, comeca, dura]) => {
+    SONS_GERAR[tipoSomGerar()].forEach(([de, ate, comeca, dura]) => {
 
         const nota = audioGerar.createOscillator();
 
@@ -74,7 +99,10 @@ function tocarNotasGerar(){
 
         nota.type = "sine";
 
-        nota.frequency.setValueAtTime(frequencia, inicio + comeca);
+        nota.frequency.setValueAtTime(de, inicio + comeca);
+
+        // o assobio escorrega de uma altura para a outra
+        if(ate !== de) nota.frequency.exponentialRampToValueAtTime(ate, inicio + comeca + dura);
 
         // entra e sai suave (sem estalo)
         volume.gain.setValueAtTime(0.0001, inicio + comeca);
@@ -92,13 +120,10 @@ function tocarNotasGerar(){
 }
 
 
-// chegou proposta nova (gerar-dados.js). Desligado ou ainda travado: não toca
-// (travado, o botão pede o clique)
-function tocarSomGerar(){
+// toca já (o 🔔 ligando e a escolha do som, para ouvir como é)
+function tocarAgoraGerar(){
 
-    if(!somGerarLigado()) return;
-
-    if(somGerarTravado()) return desenharBotaoSomGerar();
+    if(!audioGerar) return;
 
     try{
 
@@ -108,6 +133,18 @@ function tocarSomGerar(){
 
         console.warn("[gerar] Não foi possível tocar o aviso:", erro?.message || erro);
     }
+}
+
+
+// chegou proposta nova (gerar-dados.js). Desligado ou ainda travado: não toca
+// (travado, o botão pede o clique)
+function tocarSomGerar(){
+
+    if(!somGerarLigado()) return;
+
+    if(somGerarTravado()) return desenharBotaoSomGerar();
+
+    tocarAgoraGerar();
 }
 
 
@@ -148,29 +185,48 @@ function alternarSomGerar(){
 
     if(!travado){
 
-        if(somGerarLigado()) localStorage.setItem(CHAVE_SOM_GERAR, "1");
+        if(somGerarLigado()) gravarLocal(CHAVE_SOM_GERAR, "1");
 
-        else localStorage.removeItem(CHAVE_SOM_GERAR);
+        else removerLocal(CHAVE_SOM_GERAR);
     }
 
     desenharBotaoSomGerar();
 
-    if(!somGerarLigado() || !audioGerar) return;
-
-    try{
-
-        tocarNotasGerar();
-
-    }catch(erro){
-
-        console.warn("[gerar] Não foi possível tocar o aviso:", erro?.message || erro);
-    }
+    if(somGerarLigado()) tocarAgoraGerar();
 }
 
 
-// o init chama: o botão e o destravar no primeiro clique ou tecla (o do 🔔 fica
-// com o alternarSomGerar, que sabe que estava travado)
+// a caixa do som (data-mudanca): guarda e toca para ouvir, mesmo desligado
+function escolherSomGerar(){
+
+    const tipo = $("tipoSomGerar").value;
+
+    if(!SONS_GERAR[tipo]) return;
+
+    gravarLocal(CHAVE_TIPO_SOM_GERAR, tipo);
+
+    destravarSomGerar();
+
+    tocarAgoraGerar();
+}
+
+
+// o init chama: o som preparado já (se está ligado), o botão, a caixa do som e
+// o destravar no primeiro clique ou tecla (o do 🔔 fica com o alternarSomGerar,
+// que sabe que estava travado)
 function prepararSomGerar(){
+
+    if(somGerarLigado()){
+
+        try{
+
+            criarAudioGerar();
+
+        }catch(erro){
+
+            console.warn("[gerar] Sem som neste navegador:", erro?.message || erro);
+        }
+    }
 
     const destravar = (evento) => {
 
@@ -180,6 +236,8 @@ function prepararSomGerar(){
     };
 
     ["pointerdown", "keydown", "click"].forEach(tipo => document.addEventListener(tipo, destravar));
+
+    if($("tipoSomGerar")) $("tipoSomGerar").value = tipoSomGerar();
 
     desenharBotaoSomGerar();
 }

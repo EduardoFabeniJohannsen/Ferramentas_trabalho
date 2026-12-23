@@ -441,9 +441,14 @@ function criarDesenhoCarga(veiculo, cargas, escolha){
 
     caixa.open = !desenhoCargaFechado;
 
-    caixa.addEventListener("toggle", () => { desenhoCargaFechado = !caixa.open; });
+    const titulo = criar("summary", "", "📐 Desenho da carga");
 
-    caixa.append(criar("summary", "", "📐 Desenho da carga"), escolha);
+    // guarda no clique, antes de abrir ou fechar (o teclado também clica). O "toggle" chega depois:
+    // se o aviso redesenhou nesse meio tempo, o do desenho antigo e o do novo (que já nasce aberto)
+    // desfaziam a escolha
+    titulo.addEventListener("click", () => { desenhoCargaFechado = caixa.open; });
+
+    caixa.append(titulo, escolha);
 
     comMaquinas.forEach(carga => {
 

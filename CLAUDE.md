@@ -19,7 +19,7 @@ Antes de mexer, leia o `ARQUIVOS.md`: o que cada arquivo faz, a ordem dos script
 
 1. `npm run mapa`
 2. `npm test -- --mudados`: os testes rápidos e os ligados ao que mudou. A rodada completa roda no GitHub a cada envio.
-3. Confira a rodada do GitHub do último envio pela API pública (o `gh` não está instalado): `https://api.github.com/repos/EduardoFabeniJohannsen/Ferramentas_trabalho/actions/runs?per_page=1`.
+3. Confira a rodada dos **Testes** do último envio pela API pública (o `gh` não está instalado): `https://api.github.com/repos/EduardoFabeniJohannsen/Ferramentas_trabalho/actions/workflows/testes.yml/runs?per_page=1`. Use o endereço do `testes.yml`: a lista geral (`/actions/runs`) mistura o "Publicar site", que passa sempre. Se falhou, as anotações dizem qual teste e quais verificações: `/check-runs/<id do job>/annotations` (o id sai de `/actions/runs/<id da rodada>/jobs`). O registro inteiro pede login.
 
 Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/teste-agenda-frete-frustrado.js`).
 

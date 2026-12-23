@@ -93,7 +93,9 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     // ---------- o veículo do motorista não carrega ----------
     await pagina.evaluate(() => abrirModalAgenda(1));
     await pagina.waitForSelector(".modal-overlay.aberto");
-    await esperar();
+    // os veículos e o folder chegam depois de abrir: espera o desenho (um tempo fixo não basta
+    // numa máquina lenta, como a do GitHub)
+    await pagina.waitForSelector("#avisoCargaVeiculo .carga-desenho", { timeout: 10000 });
     let texto = await aviso();
     confere("a prancha do João não carrega o WAD44: o peso, o comprimento e a altura (a largura cabe)",
         texto.includes(
@@ -153,6 +155,13 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     confere("fechou o desenho: fica fechado", (await desenho())?.aberto === false);
     await pagina.click("#avisoCargaVeiculo .carga-desenho summary");
     confere("abre de novo", (await desenho())?.aberto === true);
+    // o clique vale na hora: o navegador avisa que fechou (toggle) depois, e o aviso pode ter sido
+    // redesenhado nesse meio tempo
+    await pagina.evaluate(() => { document.querySelector("#avisoCargaVeiculo .carga-desenho summary").click(); atualizarCargaVeiculo(); });
+    await esperar();
+    confere("fechou e o aviso redesenhou logo em seguida: continua fechado", (await desenho())?.aberto === false);
+    await pagina.click("#avisoCargaVeiculo .carga-desenho summary");
+    confere("e abre de novo", (await desenho())?.aberto === true);
 
     await motorista("Zé");
     texto = await aviso();
@@ -171,7 +180,7 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere, visivel, salvar, u
     confere("escolher o veículo não conta como alteração do agendamento", (await pagina.evaluate(() => formularioAlterado)) === false);
     await pagina.locator("#avisoCargaVeiculo").screenshot({ path: captura("agenda-carga-desenho-escolha.png") });
     await motorista("Pedro");
-    confere("trocou o motorista: volta para o veículo dele", (await desenho()).escolha.find(opcao => opcao[1])?.[0].startsWith("Carreta"));
+    confere("trocou o motorista: volta para o veículo dele", (await desenho())?.escolha.find(opcao => opcao[1])?.[0].startsWith("Carreta"));
     await motorista("Zé");
 
     await motorista("");

@@ -1,0 +1,96 @@
+// Propostas: as tabelas de preços e de fretes vêm inteiras do Supabase, mesmo com mais de 1000 linhas
+// (o Supabase entrega no máximo 1000 por consulta e o resto some sem erro): lerTodasAsLinhas, de
+// helpers.js, lê de 1000 em 1000, na ordem do id. Banco simulado, sem página: só os scripts.
+const fs = require("fs");
+const vm = require("vm");
+const path = require("path");
+const raiz = path.resolve(__dirname, "..", "site", "js");
+
+let falhas = 0;
+const confere = (nome, ok, extra) => {
+    if(!ok) falhas++;
+    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
+};
+
+// 3 transportadoras × 39 modelos × 20 cidades = 2340 fretes; 52 modelos × 13 prazos = 676 preços
+const fretes = [];
+["Jean", "Magnus", "R R"].forEach(transportadora => {
+    for(let m = 1; m <= 39; m++){
+        for(let c = 1; c <= 20; c++){
+            fretes.push({ id: fretes.length + 1, transportadora, modelo: `WTE${m}`, cidade: `Cidade ${c}`, valor: 100 + c });
+        }
+    }
+});
+const precos = [];
+for(let m = 1; m <= 52; m++){
+    [1, 2, 3, 4, 5, 6, 7, 10, 14, 15, 21, 28, 30].forEach(dias => precos.push({ id: precos.length + 1, modelo: `WTE${m}`, dias, valor: 50 * dias }));
+}
+
+// o Supabase de mentira: no máximo 1000 linhas por consulta, como o de verdade
+const consultas = [];
+const supabaseFalso = {
+    from(tabela){
+        const pedido = { tabela, ordem: "", faixa: null };
+        consultas.push(pedido);
+        const linhas = tabela === "tabela_fretes" ? fretes : precos;
+        const q = {
+            select: () => q,
+            order: (coluna) => { pedido.ordem = coluna; return q; },
+            range: (de, ate) => { pedido.faixa = [de, ate]; return q; },
+            then: (ok) => {
+                const [de, ate] = pedido.faixa || [0, linhas.length - 1];
+                return Promise.resolve({ data: linhas.slice(de, Math.min(ate + 1, de + 1000)), error: null }).then(ok);
+            }
+        };
+        return q;
+    }
+};
+
+(async () => {
+
+    const guardado = {};
+    const ctx = {
+        console: { log(){}, warn(){}, error: (...a) => console.error(...a) },
+        document: { querySelectorAll: () => [], getElementById: () => null },
+        localStorage: { getItem: (c) => guardado[c] ?? null, setItem: (c, v) => { guardado[c] = String(v); }, removeItem: (c) => { delete guardado[c]; } },
+        supabaseClient: supabaseFalso,
+        carregarPerfil: async () => ({}),
+        temAcesso: () => true,
+        preencherListaCidades: () => {},
+        preencherListaEquipamentos: () => {}
+    };
+    vm.createContext(ctx);
+    for(const arquivo of ["helpers.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
+        vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ctx, { filename: arquivo });
+    }
+
+    await vm.runInContext("carregarFretes()", ctx);
+    const doFrete = consultas.filter(pedido => pedido.tabela === "tabela_fretes");
+    const contagem = vm.runInContext(`({
+        transportadoras: Object.keys(tabelasFrete).length,
+        modelos: Object.values(tabelasFrete).map(porModelo => Object.keys(porModelo).length),
+        ultimo: tabelasFrete["R R"]?.WTE39?.["CIDADE 20"],
+        cidades: Object.keys(nomesCidades).length,
+        erro: erroTabelaFretes
+    })`, ctx);
+    confere("fretes: as 2340 linhas, de 1000 em 1000 (3 consultas), na ordem do id",
+        doFrete.length === 3 && doFrete.every(pedido => pedido.ordem === "id") && JSON.stringify(doFrete.map(pedido => pedido.faixa)) === "[[0,999],[1000,1999],[2000,2999]]", doFrete);
+    confere("fretes: todas as transportadoras, com todos os modelos (a última linha também)",
+        contagem.transportadoras === 3 && contagem.modelos.every(n => n === 39) && contagem.ultimo === 120 && contagem.cidades === 20 && !contagem.erro, contagem);
+    confere("fretes: a cópia offline guarda todas", JSON.parse(guardado.cacheTabelaFretes || "{}").linhas?.length === 2340);
+
+    await vm.runInContext("carregarTabela()", ctx);
+    const doPreco = consultas.filter(pedido => pedido.tabela === "tabela_precos");
+    const modelos = vm.runInContext("Object.keys(tabelaPrecos).length", ctx);
+    confere("preços: menos de 1000 linhas, uma consulta só, na ordem do id; todos os modelos",
+        doPreco.length === 1 && doPreco[0].ordem === "id" && modelos === 52 && vm.runInContext("tabelaPrecos.WTE52[30]", ctx) === 1500, { doPreco, modelos });
+
+    // lerTodasAsLinhas: o erro do banco chega a quem chamou (as Propostas usam a cópia offline)
+    ctx.__falha = () => ({ range: () => Promise.resolve({ data: null, error: { message: "sem rede" } }) });
+    const erro = await vm.runInContext("lerTodasAsLinhas(__falha).then(() => '', e => e.message)", ctx);
+    confere("o erro do banco não vira lista vazia", erro === "sem rede", erro);
+
+    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
+    process.exitCode = falhas ? 1 : 0;
+
+})().catch(e => { console.error(e); process.exit(1); });

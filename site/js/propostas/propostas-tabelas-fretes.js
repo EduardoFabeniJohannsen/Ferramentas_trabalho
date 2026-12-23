@@ -1,7 +1,7 @@
 // ======================================
 // PROPOSTAS - TABELA DE FRETES
 // ======================================
-// Carregamento de tabela_fretes.
+// Carregamento de tabela_fretes (inteira, de 1000 em 1000: lerTodasAsLinhas, helpers.js).
 
 // ======================================
 // CARREGAR FRETES
@@ -74,14 +74,14 @@ async function carregarFretes(){
 
     try{
 
-        const { data, error } =
-            await supabaseClient
-                .from("tabela_fretes")
-                .select("transportadora, modelo, cidade, valor");
-
-        if(error){
-            throw error;
-        }
+        // são milhares de linhas (transportadora × modelo × cidade): numa consulta só, o Supabase
+        // entregava só as primeiras 1000 e o frete de parte das cidades sumia sem aviso
+        const data =
+            await lerTodasAsLinhas(() =>
+                supabaseClient
+                    .from("tabela_fretes")
+                    .select("transportadora, modelo, cidade, valor")
+                    .order("id"));
 
         processarLinhasFretes(data);
 

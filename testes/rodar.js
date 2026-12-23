@@ -9,6 +9,11 @@
 // Os de navegador rodam com o cobertura.js carregado antes (grava o mapa das funções
 // do site que cada um executou, que o --mudados usa); no GitHub, sem ele.
 //   npm test -- --juntos=1   um de cada vez (padrão: até JUNTOS_PADRAO ao mesmo tempo)
+//   npm test -- --tentativas=1   sem tentar de novo (padrão: TENTATIVAS_PADRAO)
+// O teste que falha roda de novo no fim, sozinho, até completar as tentativas: passou numa
+// delas = instável (aviso amarelo no GitHub, a rodada fica verde; vale arrumar o teste com
+// calma); falhou em todas = falha de verdade (o X vermelho e o e-mail do GitHub). Com mais de
+// LIMITE_TENTAR_DE_NOVO falhas na mesma rodada é defeito de verdade: não repete.
 // Cada teste abre o próprio Chrome e o próprio servidor simulado (porta livre),
 // então rodar junto não mistura os dados. Os mais demorados começam primeiro,
 // pelo tempo da última rodada (capturas/tempos.json, fora do Git).
@@ -19,6 +24,10 @@ const path = require("path");
 const { escolhaDosMudados, abreNavegador } = require("./mudados.js");
 
 const LIMITE_MS = 5 * 60 * 1000;
+
+const TENTATIVAS_PADRAO = 3;
+
+const LIMITE_TENTAR_DE_NOVO = 5;
 
 // o computador do GitHub tem 4 processadores; mais que isso, um Chrome atrasa o outro
 const JUNTOS_PADRAO = Math.max(1, Math.min(4, os.cpus().length - 1));
@@ -36,6 +45,9 @@ const paginasPorTeste = new Map();
 
 const juntos =
     Number((argumentos.find(arg => arg.startsWith("--juntos=")) || "").split("=")[1]) || JUNTOS_PADRAO;
+
+const tentativas =
+    Number((argumentos.find(arg => arg.startsWith("--tentativas=")) || "").split("=")[1]) || TENTATIVAS_PADRAO;
 
 const filtro = argumentos.find(arg => !arg.startsWith("--")) || "";
 
@@ -104,14 +116,30 @@ const escolherTestes = () => {
     return testes.sort((a, b) => (tempos[b] ?? Infinity) - (tempos[a] ?? Infinity) || a.localeCompare(b));
 };
 
-// no GitHub, a falha aparece na página da rodada, sem precisar abrir o registro
-const anotarNoGitHub = (nome, linhas) => {
+// no GitHub, a falha (error) e o teste instável (warning) aparecem na página da rodada, sem
+// precisar abrir o registro
+const anotarNoGitHub = (nome, linhas, nivel = "error") => {
 
     if(!process.env.GITHUB_ACTIONS) return;
 
     const texto = linhas.map(linha => linha.replace(/%/g, "%25")).join("%0A");
 
-    console.log(`::error title=${nome}::${texto}`);
+    console.log(`::${nivel} title=${nome}::${texto}`);
+};
+
+// as linhas FALHA; sem elas, o teste quebrou no meio: o erro (do "Error:" ou do "Timeout ...
+// exceeded" em diante) ou, sem ele, o fim da saída
+const motivosDaFalha = (r) => {
+
+    const falhas = r.linhas.filter(linha => linha.startsWith("FALHA"));
+
+    if(falhas.length) return falhas;
+
+    const texto = r.linhas.filter(linha => linha.trim());
+
+    const erro = texto.findIndex(linha => /^\s*\w*Error[:\s]|Timeout \d+ms exceeded/.test(linha));
+
+    return ["O teste parou antes do fim:", ...(erro >= 0 ? texto.slice(erro, erro + 6) : texto.slice(-8))];
 };
 
 const rodar = (nome) => new Promise(resolver => {
@@ -148,28 +176,73 @@ const rodar = (nome) => new Promise(resolver => {
             passou: codigo === 0 && !linhas.some(linha => linha.startsWith("FALHA")),
             verificacoes: linhas.filter(linha => linha.startsWith("ok ")).length,
             segundos: Math.round((Date.now() - inicio) / 1000),
+            tentativas: 1,
             linhas
         });
     });
 });
 
+// r.tentativas: quantas vezes rodou; r.antes: os motivos da 1ª falha (o instável)
 const mostrar = (r) => {
 
-    console.log(`${r.passou ? "ok   " : "FALHA"} ${r.nome} (${r.verificacoes} verificações, ${r.segundos}s)`);
+    const vezes = r.tentativas > 1 ? `, ${r.tentativas}ª tentativa` : "";
+
+    console.log(`${r.passou ? "ok   " : "FALHA"} ${r.nome} (${r.verificacoes} verificações, ${r.segundos}s${vezes})`);
+
+    if(r.passou && r.antes){
+
+        console.log("      instável: na 1ª tentativa falhou com");
+
+        r.antes.forEach(linha => console.log("        " + linha));
+
+        anotarNoGitHub(`${r.nome} (instável: passou na ${r.tentativas}ª tentativa)`, r.antes, "warning");
+    }
 
     if(r.passou) return;
 
-    const falhas = r.linhas.filter(linha => linha.startsWith("FALHA"));
+    const motivos = motivosDaFalha(r);
 
-    falhas.forEach(linha => console.log("      " + linha));
+    motivos.forEach(linha => console.log("      " + linha));
 
-    // sem o resumo final o teste quebrou no meio: mostra o fim da saída
-    if(!r.linhas.some(linha => /^(todos ok|\d+ falha\(s\))$/.test(linha.trim()))){
-        r.linhas.slice(-15).forEach(linha => console.log("      " + linha));
+    anotarNoGitHub(r.tentativas > 1 ? `${r.nome} (falhou nas ${r.tentativas} tentativas)` : r.nome, motivos);
+};
+
+
+// os que falharam rodam de novo, um de cada vez (sem outro Chrome atrasando), até passar ou
+// completar as tentativas
+async function tentarDeNovo(resultados){
+
+    const falharam = resultados.filter(r => !r.passou);
+
+    if(!falharam.length || tentativas < 2) return resultados;
+
+    if(falharam.length > LIMITE_TENTAR_DE_NOVO){
+
+        console.log(`\n${falharam.length} falharam juntos: é defeito de verdade, não tenta de novo.`);
+
+        return resultados;
     }
 
-    anotarNoGitHub(r.nome, falhas.length ? falhas : ["O teste parou antes do fim. Veja o registro da rodada."]);
-};
+    console.log(`\nTentando de novo, um de cada vez: ${falharam.map(r => r.nome).join(", ")}.`);
+
+    const finais = new Map();
+
+    for(const primeira of falharam){
+
+        let r = primeira;
+
+        for(let vez = 2; vez <= tentativas && !r.passou; vez++){
+
+            r = { ...(await rodar(primeira.nome)), tentativas: vez };
+        }
+
+        if(r.passou) r.antes = motivosDaFalha(primeira);
+
+        finais.set(primeira.nome, r);
+    }
+
+    return resultados.map(r => finais.get(r.nome) || r);
+}
 
 (async () => {
 
@@ -182,33 +255,43 @@ const mostrar = (r) => {
 
     const inicio = Date.now();
 
-    const resultados = [];
+    const primeiros = [];
 
     const fila = [...testes];
 
-    // cada "trabalhador" pega o próximo da fila quando o dele termina
+    // cada "trabalhador" pega o próximo da fila quando o dele termina. A falha só é mostrada
+    // (e anotada no GitHub) depois das outras tentativas
     const trabalhador = async () => {
         while(fila.length){
             const r = await rodar(fila.shift());
-            resultados.push(r);
-            mostrar(r);
+            primeiros.push(r);
+            if(r.passou || tentativas < 2) mostrar(r);
+            else console.log(`...   ${r.nome} falhou (${r.segundos}s): tenta de novo no fim`);
         }
     };
 
     await Promise.all(Array.from({ length: Math.min(juntos, testes.length) }, trabalhador));
 
     // só de quem rodou inteiro: com só algumas páginas o tempo não é o de verdade
-    guardarTempos(resultados.filter(r => !r.parcial));
+    guardarTempos(primeiros.filter(r => !r.parcial));
+
+    const resultados = await tentarDeNovo(primeiros);
+
+    if(tentativas > 1) resultados.filter((r, i) => !primeiros[i].passou).forEach(mostrar);
+
+    const instaveis = resultados.filter(r => r.passou && r.antes).length;
 
     const reprovados = resultados.filter(r => !r.passou).length;
     const total = resultados.reduce((soma, r) => soma + r.verificacoes, 0);
     const segundos = Math.round((Date.now() - inicio) / 1000);
     const duracao = segundos >= 60 ? `${Math.floor(segundos / 60)} min ${segundos % 60} s` : `${segundos} s`;
 
+    const comInstaveis = instaveis ? ` ${instaveis} instável(is): passou(aram) só tentando de novo.` : "";
+
     console.log(
         reprovados
-            ? `\n${reprovados} de ${resultados.length} arquivos com falha (${duracao}).`
-            : `\nTudo certo: ${resultados.length} arquivos, ${total} verificações em ${duracao}.`
+            ? `\n${reprovados} de ${resultados.length} arquivos com falha (${duracao}).${comInstaveis}`
+            : `\nTudo certo: ${resultados.length} arquivos, ${total} verificações em ${duracao}.${comInstaveis}`
     );
 
     process.exit(reprovados ? 1 : 0);

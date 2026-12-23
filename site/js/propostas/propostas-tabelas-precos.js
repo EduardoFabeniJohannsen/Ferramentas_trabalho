@@ -1,7 +1,8 @@
 // ======================================
 // PROPOSTAS - TABELA DE PREÇOS
 // ======================================
-// Cópia offline (localStorage, de preços e de fretes) e carregamento de tabela_precos.
+// Cópia offline (localStorage, de preços e de fretes) e carregamento de tabela_precos (inteira, de 1000
+// em 1000: lerTodasAsLinhas, helpers.js).
 
 // ======================================
 // CÓPIA OFFLINE DAS TABELAS
@@ -83,14 +84,13 @@ async function carregarTabela() {
 
     try {
 
-        const { data, error } =
-            await supabaseClient
-                .from("tabela_precos")
-                .select("modelo, dias, valor");
-
-        if (error) {
-            throw error;
-        }
+        // modelo × prazo: passando de 1000 linhas, o Supabase entrega só as primeiras numa consulta
+        const data =
+            await lerTodasAsLinhas(() =>
+                supabaseClient
+                    .from("tabela_precos")
+                    .select("modelo, dias, valor")
+                    .order("id"));
 
         processarLinhasPrecos(data);
 

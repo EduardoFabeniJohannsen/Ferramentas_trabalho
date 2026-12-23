@@ -201,6 +201,10 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
     const colUltimaMov =
         cabecalho.findIndex(c => c.startsWith("ultima mov"));
 
+    // relatório com todas as filiais: a filial de cada máquina (estoque-filiais.js)
+    const colFilial =
+        colunaFilial(cabecalho, linhas.slice(indiceCabecalho + 1));
+
     const statusPorTexto = {};
 
     STATUS_ESTOQUE.forEach(item => {
@@ -232,6 +236,13 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
     const vistos = new Map();
 
     const desconhecidos = new Set();
+
+    // os nomes de filial que o site não conhece, e quantas máquinas ficaram de fora por isso
+    const filiaisDesconhecidas = new Set();
+
+    let semFilial = 0;
+
+    if(colFilial >= 0) resultado.comFilial = true;
 
     for(let i = indiceCabecalho + 1; i < linhas.length; i++){
 
@@ -303,6 +314,18 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
             continue;
         }
 
+        const filial =
+            colFilial >= 0 ? filialDoTexto(linha[colFilial]) : "";
+
+        if(colFilial >= 0 && !filial){
+
+            semFilial++;
+
+            filiaisDesconhecidas.add(String(linha[colFilial] ?? "").trim() || "(vazio)");
+
+            continue;
+        }
+
         const linhaExcel = primeiraLinha + i;
 
         if(vistos.has(patrimonio)){
@@ -323,6 +346,8 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
         }
 
         const item = { p: patrimonio };
+
+        if(filial) item.fi = filial;
 
         if(cliente) item.c = cliente;
 
@@ -364,6 +389,13 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
 
         resultado.avisos.push(
             `${resultado.ignoradas} linha(s) com status não reconhecido ficaram de fora: ${[...desconhecidos].join(", ")}`
+        );
+    }
+
+    if(semFilial){
+
+        resultado.avisos.push(
+            `${semFilial} máquina(s) de filial que o site não conhece ficaram de fora: ${[...filiaisDesconhecidas].join(", ")}`
         );
     }
 

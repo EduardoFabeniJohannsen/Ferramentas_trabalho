@@ -1,8 +1,10 @@
 // ======================================
 // ESTOQUE - DESENHO DO RESUMO
 // ======================================
-// HTML dos cards de status e avisos (um aviso por linha). Na vista 📍 Nos clientes, no lugar dos
-// cards vão as obras (desenharObras, estoque-obras.js).
+// HTML dos cards de status e avisos (um aviso por linha), com os 🔎 Filtros aplicados
+// (estoque-filtros.js): com filtro, os cards sem máquina somem. Cada máquina mostra a marca, o modelo
+// de fábrica e o ano e, em "Todas as filiais", a filial. Na vista 📍 Nos clientes, no lugar dos cards
+// vão as obras (desenharObras, estoque-obras.js).
 
 // ======================================
 // DESENHAR RESUMO
@@ -55,6 +57,28 @@ function compararMaquinas(a, b, chaveStatus){
 }
 
 
+// "JLG 1930ES · 2019" e, em "Todas as filiais" (ou na prévia com todas), a filial
+function htmlInfoMaquina(maquina){
+
+    const info =
+        [[maquina.m, maquina.f].filter(Boolean).join(" "), maquina.a]
+            .filter(Boolean)
+            .join(" · ");
+
+    return info ? `<span class="info">${escaparHtml(info)}</span>` : "";
+}
+
+
+// o patrimônio, com a filial ao lado quando a máquina diz qual é
+function htmlPatrimonioMaquina(maquina){
+
+    const filial =
+        maquina.fi ? `<span class="tag-filial">${escaparHtml(nomeFilial(maquina.fi))}</span>` : "";
+
+    return `<span class="linha-pat"><span class="pat">${escaparHtml(maquina.p)}</span>${filial}</span>`;
+}
+
+
 function htmlItemModelo(item, chaveStatus){
 
     const quantidade = item.lista.length;
@@ -75,7 +99,7 @@ function htmlItemModelo(item, chaveStatus){
             .sort((a, b) => compararMaquinas(a, b, chaveStatus))
             .map(maquina =>
                 `<li>
-                    <span class="pat">${escaparHtml(maquina.p)}</span>${
+                    ${htmlPatrimonioMaquina(maquina)}${htmlInfoMaquina(maquina)}${
                     maquina.c
                         ? `<span class="cli">${escaparHtml(maquina.c)}</span>`
                         : ""
@@ -106,17 +130,22 @@ function desenharResumo(dados){
 
     dadosExibidos = dados;
 
+    // os 🔎 Filtros (a ficha do patrimônio procura no estoque inteiro: dadosExibidos)
+    const filtrado = filtrarEstoqueParaTela(dados);
+
     // 📍 Nos clientes: as obras onde estão as máquinas (a pesquisa filtra as obras)
-    if(vistaEstoque === "obras") return desenharObras(dados);
+    if(vistaEstoque === "obras") return desenharObras(filtrado);
 
     const busca = textoBusca();
 
     if(busca){
 
-        area.innerHTML = htmlBusca(dados, busca);
+        area.innerHTML = htmlBusca(filtrado, busca);
 
         return;
     }
+
+    const comFiltro = temFiltroEstoque();
 
     area.innerHTML =
         STATUS_ESTOQUE.map(status => {
@@ -124,11 +153,14 @@ function desenharResumo(dados){
             const grupos =
                 montarGrupos(
                     status.chave,
-                    dados.status?.[status.chave] || {}
+                    filtrado.status?.[status.chave] || {}
                 );
 
             const total =
-                dados.totais?.[status.chave] || 0;
+                filtrado.totais?.[status.chave] || 0;
+
+            // com filtro, só os status que têm máquina
+            if(comFiltro && !total) return "";
 
             const corpo =
                 grupos.length
@@ -139,7 +171,7 @@ function desenharResumo(dados){
                     : `<p class="vazio-estoque">Nenhuma máquina</p>`;
 
             return `
-                <div class="card-status ${status.chave}">
+                <div class="card-status ${status.chave}${total ? "" : " sem-maquina"}">
                     <div class="card-status-topo">
                         <h3>${status.nome}</h3>
                         <span class="total">${total}</span>
@@ -147,7 +179,7 @@ function desenharResumo(dados){
                     ${corpo}
                 </div>
             `;
-        }).join("");
+        }).join("") || `<p class="vazio-estoque">Nenhuma máquina com estes filtros.</p>`;
 }
 
 
@@ -204,7 +236,9 @@ function mostrarPublicado(){
     if(!resumoPublicado){
 
         $("estoqueAtualizado").innerText =
-            `Nenhum resumo publicado ainda para ${FILIAIS[filialAtual].nome}.`;
+            filialAtual === FILIAL_TODAS
+                ? "Nenhuma filial com estoque publicado ainda."
+                : `Nenhum resumo publicado ainda para ${nomeFilial(filialAtual)}.`;
 
         $("resumoEstoque").innerHTML = "";
 
@@ -218,8 +252,11 @@ function mostrarPublicado(){
             ? ` (por ${resumoPublicado.atualizado_por})`
             : "";
 
+    // "Todas as filiais": a hora de cada filial
     $("estoqueAtualizado").innerText =
-        `ATUALIZADO: ${formatarDataHora(resumoPublicado.atualizado_em)}${por}`;
+        resumoPublicado.porFilial
+            ? `ATUALIZADO: ${textoAtualizadoFiliais(resumoPublicado.porFilial)}`
+            : `ATUALIZADO: ${formatarDataHora(resumoPublicado.atualizado_em)}${por}`;
 
     desenharResumo(resumoPublicado.dados);
 

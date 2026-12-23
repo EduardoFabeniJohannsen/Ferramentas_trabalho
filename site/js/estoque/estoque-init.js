@@ -1,7 +1,8 @@
 // ======================================
 // ESTOQUE - INIT
 // ======================================
-// Ligações iniciais (restaura a filial salva). Sempre o ÚLTIMO script da página.
+// Ligações iniciais (restaura a filial salva, ou "Todas as filiais"; no celular, o envio começa
+// fechado). Sempre o ÚLTIMO script da página.
 
 // ======================================
 // INIT
@@ -22,26 +23,22 @@
 
         document.querySelector(".troca-filial").style.display = "none";
 
-        document.querySelector(".barra-upload").style.display = "none";
+        $("dobraEnvio").style.display = "none";
 
         return;
     }
 
     const salva = lerLocal(CHAVE_FILIAL_ESTOQUE);
 
-    if(FILIAIS[salva]) filialAtual = salva;
+    if(FILIAIS[salva] || (salva === FILIAL_TODAS && liberadas.length > 1)) filialAtual = salva;
 
     // filial salva (ou padrão) sem acesso: usa a primeira liberada
-    if(!liberadas.includes(filialAtual)) filialAtual = liberadas[0];
+    if(filialAtual !== FILIAL_TODAS && !liberadas.includes(filialAtual)) filialAtual = liberadas[0];
 
-    // esconde o botão das filiais sem acesso (e a troca, se sobrou só uma)
-    document.querySelectorAll(".btn-filial").forEach(botao => {
+    // a caixa Filial: as liberadas (e "Todas as filiais", com mais de uma); com uma só, some
+    desenharEscolhaFilial();
 
-        if(!liberadas.includes(botao.dataset.filial)){
-
-            botao.style.display = "none";
-        }
-    });
+    $("escolhaFilial").addEventListener("change", (evento) => trocarFilial(evento.target.value));
 
     if(liberadas.length === 1){
 
@@ -49,6 +46,11 @@
     }
 
     atualizarFilialNaTela();
+
+    // no computador o envio fica aberto; no celular, fechado (quem consulta quase nunca envia)
+    $("dobraEnvio").open = !celularEstoque();
+
+    ligarFiltrosEstoque();
 
     // a vista da última vez: 📦 Resumo ou 📍 Nos clientes (estoque-obras.js)
     mudarVistaEstoque(lerLocal(CHAVE_VISTA_ESTOQUE));

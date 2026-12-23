@@ -13,7 +13,7 @@ const confere = (nome, ok, extra) => {
 
     const ctx = { document: { querySelectorAll: () => [] } };
     vm.createContext(ctx);
-    for(const f of ["helpers.js", "estoque/estoque-config.js", "estoque/estoque-parser.js"]){
+    for(const f of ["helpers.js", "unidades-wrental.js", "estoque/estoque-config.js", "estoque/estoque-filiais.js", "estoque/estoque-parser.js"]){
         vm.runInContext(fs.readFileSync(path.join(raiz, "js", f), "utf8"), ctx);
     }
     const resumir = (linhas) => { ctx.__l = linhas; return vm.runInContext("resumirEstoque(__l, 'x.xlsx')", ctx); };
@@ -105,6 +105,40 @@ const confere = (nome, ok, extra) => {
     const outrosNomes = resumir([["Patrimônio", "Status", "Obra", "Contrato", "Endereço"], ["WTE14046", "Locado - Locação", "Galpão", "999", "Rua A, 1 - CENTRO JOINVILLE SC"]]);
     const outro = outrosNomes.status.locado.WTE14[0];
     confere("aceita Obra, Contrato e Endereço", outro.o === "Galpão" && outro.ct === "999" && outro.en === "Rua A, 1 - CENTRO JOINVILLE SC", outro);
+
+    // ---------- a planilha com todas as filiais ----------
+    const nomes = vm.runInContext(`["W RENTAL ITAJAI", "Filial Joinville - SC", "W Rental Içara", "CURITIBA/PR", "Ponta Grossa", "ELDORADO DO SUL",
+        "Eldorado", "Ijuí", "INDAIATUBA", "Vale do Paraíba", "JACAREI", "Porto Alegre", "", "Itajaíba"].map(filialDoTexto)`, ctx);
+    confere("filial pelo nome: com ou sem acento, no meio do texto, os apelidos; outro nome não",
+        JSON.stringify(nomes) === JSON.stringify(["ITAJAI", "JOINVILLE", "ICARA", "CURITIBA", "PONTA_GROSSA", "ELDORADO_DO_SUL", "ELDORADO_DO_SUL", "IJUI", "INDAIATUBA", "JACAREI", "JACAREI", "", "", ""]), nomes);
+    const todas = resumir([
+        ["Patrimônio", "Status", "Localização", "Empresa", "Filial"],
+        ["WAE18R001", "Disponível", "Pátio", "W RENTAL LOCACAO", "W RENTAL ITAJAI"],
+        ["WTE14046", "Locado - Locação", "CLIENTE X", "W RENTAL LOCACAO", "W RENTAL CURITIBA"],
+        ["WTE14047", "Disponível", "", "W RENTAL LOCACAO", "Curitiba"],
+        ["WTE14048", "Disponível", "", "W RENTAL LOCACAO", "FILIAL PORTO ALEGRE"],
+        ["WAD16001", "Manutenção", "", "W RENTAL LOCACAO", "Joinville"]
+    ]);
+    confere("acha a coluna da filial (a Empresa não é: não traz o nome das filiais) e marca cada máquina",
+        todas.comFilial && todas.status.disponivel.WAE18[0].fi === "ITAJAI" && todas.status.locado.WTE14[0].fi === "CURITIBA" && todas.status.manutencao.WAD16[0].fi === "JOINVILLE", todas.status);
+    confere("filial que o site não conhece: fica de fora, com o aviso dizendo qual",
+        todas.totais.disponivel === 2 && todas.avisos.some(t => t === "1 máquina(s) de filial que o site não conhece ficaram de fora: FILIAL PORTO ALEGRE"), todas.avisos);
+    confere("planilha de uma filial só: sem filial nas máquinas", !comMarca.comFilial && !("fi" in a));
+    const unidade = resumir([["Patrimônio", "Status", "Unidade"], ["WAE18R001", "Disponível", "Itajaí"], ["WAE18R002", "Disponível", "Itajaí"], ["WAE18R003", "Disponível", "outra"]]);
+    confere("coluna Unidade também; a maioria precisa ser filial", unidade.comFilial && unidade.totais.disponivel === 2);
+    const poucas = resumir([["Patrimônio", "Status", "Base"], ["WAE18R001", "Disponível", "Itajaí"], ["WAE18R002", "Disponível", "x"], ["WAE18R003", "Disponível", "y"]]);
+    confere("coluna que quase nunca traz filial não é a da filial", !poucas.comFilial && poucas.totais.disponivel === 3);
+
+    ctx.__todas = todas;
+    const separado = vm.runInContext("separarPorFilial(__todas)", ctx);
+    confere("separa por filial, na ordem das filiais, sem a filial nas máquinas e com os avisos da planilha",
+        JSON.stringify(Object.keys(separado)) === '["ITAJAI","JOINVILLE","CURITIBA"]' && separado.CURITIBA.totais.locado === 1 && separado.CURITIBA.totais.disponivel === 1 &&
+        separado.ITAJAI.totais.disponivel === 1 && separado.ITAJAI.totais.locado === 0 && !("fi" in separado.CURITIBA.status.locado.WTE14[0]) &&
+        separado.JOINVILLE.avisos.length === todas.avisos.length && separado.CURITIBA.arquivo === "x.xlsx", separado);
+    const junto = vm.runInContext("juntarFiliais([['CURITIBA', separarPorFilial(__todas).CURITIBA], ['ITAJAI', { status: { disponivel: { WAE18: [{ p: 'WAE18R009' }] } }, totais: { disponivel: 1 }, avisos: ['só de Itajaí'] }]])", ctx);
+    confere("junta as filiais: cada máquina com a dela, os totais somados, o mesmo aviso uma vez só",
+        junto.totais.disponivel === 2 && junto.totais.locado === 1 && junto.status.disponivel.WAE18[0].fi === "ITAJAI" && junto.status.disponivel.WTE14[0].fi === "CURITIBA" &&
+        junto.avisos.includes("Itajaí: só de Itajaí") && junto.avisos.filter(t => t.includes("PORTO ALEGRE")).length === 1, junto);
 
     console.log(falhas ? `${falhas} falha(s)` : "todos ok");
 process.exitCode = falhas ? 1 : 0;

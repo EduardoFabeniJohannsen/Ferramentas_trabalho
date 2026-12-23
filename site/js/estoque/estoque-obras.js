@@ -5,9 +5,9 @@
 
 const CHAVE_VISTA_ESTOQUE = "estoqueVista";
 
-const DICA_BUSCA_RESUMO = "🔍 Buscar modelo ou patrimônio (ex: WAD26 ou WTE14046)";
+const DICA_BUSCA_RESUMO = "🔍 Modelo ou patrimônio (ex: WAD26)";
 
-const DICA_BUSCA_OBRAS = "🔍 Cidade, cliente, obra ou patrimônio (ex: Brusque)";
+const DICA_BUSCA_OBRAS = "🔍 Cidade, cliente, obra ou patrimônio";
 
 // até quantas obras na lista as cidades já vêm abertas
 const OBRAS_CIDADES_ABERTAS = 12;

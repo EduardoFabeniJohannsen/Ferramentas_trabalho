@@ -31,6 +31,9 @@ const tipoDoCodigo = (codigo) => TIPOS_FICHA[(String(codigo).match(/^W([A-Z]+?)\
 
 async function carregarEstoqueDasFiliais(){
 
+    // "Todas as filiais" já leu todas (carregarTodasFiliais, estoque-dados.js)
+    if(filialAtual === FILIAL_TODAS) return;
+
     const outras =
         Object.keys(FILIAIS).filter(chave => chave !== filialAtual && temFilial(chave));
 
@@ -76,7 +79,8 @@ function acharPatrimonio(patrimonio){
 
                 const item = lista.find(maquina => maquina.p === patrimonio);
 
-                if(item) return { item, status, filial, modelo };
+                // em "Todas as filiais" (e na prévia com todas), a filial é a da máquina
+                if(item) return { item, status, filial: item.fi || filial, modelo };
             }
         }
     }

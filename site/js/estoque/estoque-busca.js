@@ -72,8 +72,8 @@ function htmlCardBusca(modelo, dados, carga = ""){
 
             linhas.push(`
                 <li>
-                    <span class="pat">${escaparHtml(maquina.p)}</span>
-                    <span class="tag-status ${status.chave}">${status.nome}</span>${
+                    ${htmlPatrimonioMaquina(maquina)}
+                    <span class="tag-status ${status.chave}">${status.nome}</span>${htmlInfoMaquina(maquina)}${
                     maquina.c
                         ? `<span class="cli">${escaparHtml(maquina.c)}</span>`
                         : ""

@@ -29,11 +29,15 @@ const STATUS_ESTOQUE = [
 
     { chave: "manutencao", nome: "Manutenção", excel: "Manutenção" },
 
+    { chave: "inspecao", nome: "Inspeção", excel: "Inspeção" },
+
     { chave: "fora_uso", nome: "Fora de uso", excel: "Fora de Uso" },
 
     { chave: "devolvido", nome: "Devolvido sublocadora", excel: "Devolvido Subl." },
 
-    { chave: "a_vender", nome: "A vender", excel: "A Vender" }
+    { chave: "a_vender", nome: "A vender", excel: "A Vender" },
+
+    { chave: "vendido", nome: "Vendido", excel: "Vendido" }
 ];
 
 // tipo do equipamento = letras do patrimônio depois do W:
@@ -72,14 +76,25 @@ const TIPOS_ESTOQUE = [
 
 const TITULO_OUTROS = "OUTROS";
 
+// o relatório geral traz também o que não é máquina. Pela coluna Grupo: o grupo com uma destas
+// palavras (sem acento, maiúsculo) fica sempre de fora, sem aviso ("CARROS", "04 - MOBILIARIO",
+// "03 - FERRAMENTARIA", "MATERIAL DE EQUIPAMENTO"...). Os grupos das máquinas (Tesouras, Articuladas,
+// Mastros, Telescópica, Individual, Manipulador) não têm nenhuma delas: um grupo novo aparece no
+// estoque até entrar aqui
+const GRUPOS_FORA_DO_ESTOQUE = [
+    "CARRO", "VEICULO", "MOBILIARIO", "MOVEIS", "FERRAMENTA", "DIVERSOS", "MATERIAL", "CONSUMO",
+    "SERVICO", "INFORMATICA", "ESCRITORIO"
+];
+
 // nome mostrado na tela quando difere do modelo calculado
 // (vazio: mostra o modelo como foi calculado)
 const ROTULO_MODELO = {};
 
-// cada filial tem a sua linha na tabela resumo_estoque (coluna id): as unidades da W Rental
-// (unidades-wrental.js), na ordem de lá. { ITAJAI: { id: 1, nome: "Itajaí", apelidos } }
+// cada filial tem a sua linha na tabela resumo_estoque (coluna id): as unidades da W Rental e as
+// filiais só do estoque (FILIAIS_WRENTAL, unidades-wrental.js), na ordem de lá.
+// { ITAJAI: { id: 1, nome: "Itajaí", apelidos } }
 const FILIAIS = Object.fromEntries(
-    UNIDADES_WRENTAL.map(unidade => [
+    FILIAIS_WRENTAL.map(unidade => [
         unidade.filial,
         { id: unidade.idEstoque, nome: unidade.cidade, apelidos: unidade.apelidos }
     ])

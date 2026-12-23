@@ -108,9 +108,13 @@ const confere = (nome, ok, extra) => {
 
     // ---------- a planilha com todas as filiais ----------
     const nomes = vm.runInContext(`["W RENTAL ITAJAI", "Filial Joinville - SC", "W Rental Içara", "CURITIBA/PR", "Ponta Grossa", "ELDORADO DO SUL",
-        "Eldorado", "Ijuí", "INDAIATUBA", "Vale do Paraíba", "JACAREI", "Porto Alegre", "", "Itajaíba"].map(filialDoTexto)`, ctx);
-    confere("filial pelo nome: com ou sem acento, no meio do texto, os apelidos; outro nome não",
-        JSON.stringify(nomes) === JSON.stringify(["ITAJAI", "JOINVILLE", "ICARA", "CURITIBA", "PONTA_GROSSA", "ELDORADO_DO_SUL", "ELDORADO_DO_SUL", "IJUI", "INDAIATUBA", "JACAREI", "JACAREI", "", "", ""]), nomes);
+        "Eldorado", "Ijuí", "INDAIATUBA", "Vale do Paraíba", "JACAREI", "Porto Alegre", "", "Itajaíba",
+        "P.GROSSA", "V. PARAÍBA", "CAXIAS", "Caxias do Sul"].map(filialDoTexto)`, ctx);
+    confere("filial pelo nome: com ou sem acento, no meio do texto, os apelidos (os do relatório geral também); outro nome não",
+        JSON.stringify(nomes) === JSON.stringify(["ITAJAI", "JOINVILLE", "ICARA", "CURITIBA", "PONTA_GROSSA", "ELDORADO_DO_SUL", "ELDORADO_DO_SUL", "IJUI", "INDAIATUBA", "JACAREI", "JACAREI", "", "", "",
+            "PONTA_GROSSA", "JACAREI", "CAXIAS_DO_SUL", "CAXIAS_DO_SUL"]), nomes);
+    confere("Caxias do Sul é filial do estoque (id 10), mas não unidade da agenda (sem endereço)",
+        vm.runInContext("FILIAIS.CAXIAS_DO_SUL.id === 10 && FILIAIS.CAXIAS_DO_SUL.nome === 'Caxias do Sul' && !UNIDADES_WRENTAL.some(u => u.filial === 'CAXIAS_DO_SUL')", ctx));
     const todas = resumir([
         ["Patrimônio", "Status", "Localização", "Empresa", "Filial"],
         ["WAE18R001", "Disponível", "Pátio", "W RENTAL LOCACAO", "W RENTAL ITAJAI"],
@@ -139,6 +143,31 @@ const confere = (nome, ok, extra) => {
     confere("junta as filiais: cada máquina com a dela, os totais somados, o mesmo aviso uma vez só",
         junto.totais.disponivel === 2 && junto.totais.locado === 1 && junto.status.disponivel.WAE18[0].fi === "ITAJAI" && junto.status.disponivel.WTE14[0].fi === "CURITIBA" &&
         junto.avisos.includes("Itajaí: só de Itajaí") && junto.avisos.filter(t => t.includes("PORTO ALEGRE")).length === 1, junto);
+
+    // ---------- o relatório geral: Inspeção, Vendido e o que não é máquina ----------
+    const geral = resumir([
+        ["Patrimônio", "Status", "Empresa", "Equipamento", "Grupo"],
+        ["WTE14001", "Inspeção", "ITAJAÍ", "TESOURA ELÉTRICA 14M", "TESOURAS ELÉTRICAS"],
+        ["WAD16001", "Vendido", "CAXIAS", "ARTICULADA DIESEL 16M", "ARTICULADAS DIESEL"],
+        ["WMS050001", "Locado - Locação", "CURITIBA", "MASTRO SELECIONADOR DE ESTOQUE", "MASTROS ELÉTRICOS"],
+        ["WCEL001", "Disponível", "ITAJAÍ", "CELULAR LG", "03 - FERRAMENTARIA"],
+        ["WCEL032", "Disponível", "ELDORADO", "CELULAR/SMARTPHONE", "04 - MOBILIARIO"],
+        ["WCEL001R", "Disponível", "ELDORADO", "CELULAR MOTOROLA", "DIVERSOS"],
+        ["TQ03", "Disponível", "ELDORADO", "TORQUÍMETRO", "03 - FERRAMENTARIA"],
+        ["GOL2020", "Vendido", "P.GROSSA", "GOL 1.0", "CARROS"],
+        ["WMOD001", "Em análise", "PORTO ALEGRE", "MODEM", "MATERIAL DE EQUIPAMENTO"],
+        ["WSRV1", "Disponível", "ELDORADO", "SERVIDOR", "SERVIÇO SEM RETENÇÃO INSS"],
+        ["WTE14002", "Disponível", "V. PARAÍBA", "TESOURA ELÉTRICA 14M", "TESOURAS ELÉTRICAS"],
+        ["WTE14003", "Disponível", "P.GROSSA", "TESOURA ELÉTRICA 14M", ""]
+    ]);
+    confere("Inspeção e Vendido entram, cada um no seu",
+        geral.totais.inspecao === 1 && geral.status.inspecao.WTE14[0].fi === "ITAJAI" &&
+            geral.totais.vendido === 1 && geral.status.vendido.WAD16[0].fi === "CAXIAS_DO_SUL", geral.totais);
+    confere("o que não é máquina (pelo grupo) fica de fora, sem aviso, nem de status nem de filial",
+        geral.totais.disponivel === 2 && geral.totais.locado === 1 && !geral.ignoradas && !geral.avisos.some(t => /status|filial/.test(t)), geral);
+    confere("máquina de grupo sem nome continua; as das filiais do relatório geral também",
+        geral.status.disponivel.WTE14.map(m => m.fi).join() === "JACAREI,PONTA_GROSSA", geral.status.disponivel);
+    confere("sem a coluna Grupo, nada sai por ela", resumir([["Patrimônio", "Status"], ["WCEL001", "Disponível"]]).totais.disponivel === 1);
 
     console.log(falhas ? `${falhas} falha(s)` : "todos ok");
 process.exitCode = falhas ? 1 : 0;

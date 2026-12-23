@@ -4,8 +4,8 @@
 // Consulta ao estoque: lê pela função `estoque_disponiveis` e descobre quais máquinas já estão em
 // alguma demanda.
 
-// cada filial é uma linha da tabela resumo_estoque: { 1: "Itajaí", ... } (unidades-wrental.js)
-const NOMES_FILIAIS_ESTOQUE = Object.fromEntries(UNIDADES_WRENTAL.map(unidade => [unidade.idEstoque, unidade.cidade]));
+// cada filial é uma linha da tabela resumo_estoque: { 1: "Itajaí", ... } (FILIAIS_WRENTAL, unidades-wrental.js)
+const NOMES_FILIAIS_ESTOQUE = Object.fromEntries(FILIAIS_WRENTAL.map(unidade => [unidade.idEstoque, unidade.cidade]));
 
 // passou disso sem publicar: a data do estoque fica em destaque
 const LIMITE_ESTOQUE_ANTIGO_MS = 12 * 60 * 60 * 1000;

@@ -7,9 +7,10 @@
 // para gerar guarda o do frete) e gerarStatus() (Autorizado e ICMS na página inicial; FreteZOHO ou
 // FreteZOHOLocComp pelo botão Copiar frete da proposta, conforme a locação complementar do ⚙️. Na
 // locação complementar, entrega e retirada saem uma em cada linha, recuadas embaixo do "FRETE
-// INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR"). Todo texto do frete leva o CNPJ de cada nota: a NF de
-// remessa pela filial de onde a máquina sai (Itajaí ou Joinville) e a cobrança da locação pela
-// matriz Eldorado.
+// INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR"). Todo texto do frete termina com as observações da
+// proposta: o CNPJ de cada nota (a NF de remessa pela filial de onde a máquina sai, Itajaí ou
+// Joinville, e a cobrança da locação pela matriz Eldorado), o valor sujeito a alterações e a
+// validade (7 dias depois do dia do orçamento).
 
 // ======================================
 // CIDADE DE SAÍDA DO FRETE
@@ -90,13 +91,21 @@ function fretesCobrados(){
 // Autorizado e ICMS: botões da página inicial. FreteZOHO e FreteZOHOLocComp:
 // o "Copiar frete" da proposta escolhe um pelo ⚙️ (propostas-textos.js).
 
-// o CNPJ de cada nota, em todo texto do frete (com ou sem locação complementar
-// e com as duas bonificadas): a NF de remessa sai pela filial de onde a
-// máquina sai
-function linhasCnpjZoho(){
+// a proposta vale por tantos dias depois do orçamento (dias corridos)
+const DIAS_VALIDADE_PROPOSTA = 7;
+
+
+// as observações da proposta, em todo texto do frete (com ou sem locação
+// complementar e com as duas bonificadas): o CNPJ de cada nota (a NF de remessa
+// sai pela filial de onde a máquina sai), o valor sujeito a alterações e até
+// quando a proposta vale (o dia do orçamento é o de hoje: o 📤 Mandar para
+// gerar guarda o texto com a data do dia em que mandou)
+function observacoesFreteZoho(){
 
     return `- CNPJ da NF de remessa - Filial de ${obterCidadeSaida().filial}
-- CNPJ da cobrança da locação - Matriz Eldorado`;
+- CNPJ da cobrança da locação - Matriz Eldorado
+- Valor sujeito a alterações conforme mercado, impostos etc.
+- Proposta válida até ${dataBR(dataISO(DIAS_VALIDADE_PROPOSTA))}`;
 }
 
 
@@ -171,7 +180,7 @@ function textoStatus(tipo){
     // sem locação complementar (sem boleto, valores nem transportadores)
     if(semFrete && (tipo === "FreteZOHO" || tipo === "FreteZOHOLocComp")){
 
-        return { texto: `${linhasFreteZoho}\n${linhasCnpjZoho()}`, aviso: "Frete bonificado copiado" };
+        return { texto: `${linhasFreteZoho}\n${observacoesFreteZoho()}`, aviso: "Frete bonificado copiado" };
     }
 
 
@@ -190,7 +199,7 @@ ${linhasFreteZoho}
 - Valores sujeitos à alteração no retorno conforme reajustes de mercado, combustível, pedágios e inflação do período (IPCA).
 - Alteração de endereço de entrega/coleta poderá alterar o valor do frete.
 
-${linhasCnpjZoho()}
+${observacoesFreteZoho()}
 
 Transportadores Indicados:
 Dionizio Transportes:
@@ -209,7 +218,7 @@ RR Guinchos:
 `- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR
   - ${nomeZoho("entrega", "ENTREGA")} ( ${saida} x ${cidade} )
   - ${nomeZoho("retirada", "RETIRADA")} ( ${cidade} x ${saida} )
-${linhasCnpjZoho()}`,
+${observacoesFreteZoho()}`,
 
 
         ICMS:

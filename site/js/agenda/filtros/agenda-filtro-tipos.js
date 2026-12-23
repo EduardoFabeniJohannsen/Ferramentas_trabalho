@@ -6,7 +6,7 @@
 //
 // Igual ao de status: no botão "Tipos" vem a lista com caixinhas e dá para
 // marcar a combinação que quiser ver (ex: Entrega + Coleta). Os tipos
-// desmarcados ficam salvos por usuário neste navegador (agendaTipos).
+// desmarcados ficam salvos por usuário neste navegador e no perfil (agendaTipos, agenda-preferencias.js).
 // Na expedição o filtro some e não vale: lá os tipos já são os de TIPOS_EXPEDICAO.
 
 

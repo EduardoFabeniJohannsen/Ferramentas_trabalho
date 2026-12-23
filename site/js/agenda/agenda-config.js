@@ -10,7 +10,8 @@
 // ======================================
 // Os dados ficam no Supabase (tabelas "agendamentos" e "motoristas").
 // Qualquer usuário logado lê e altera (policies de RLS no Supabase).
-// Modo, ordem e filtros são preferências salvas só neste navegador.
+// Modo e ordem ficam só neste navegador; as escolhas de cada usuário (colunas, botões, filtros,
+// etapas e o ⚙️ Campos) ficam também no perfil, no banco (agenda-preferencias.js), menos a largura.
 // Depende de supabase-config.js, auth-guard.js e helpers.js
 // (precisam vir carregados antes).
 
@@ -139,38 +140,38 @@ const CHAVE_AGENDA_ORDEM = "agendaOrdem";
 
 const CHAVE_AGENDA_TEMA = "agendaTema";
 
-// ordem das colunas de cada usuário (uma por modo), neste navegador
+// ordem das colunas de cada usuário (uma por modo), neste navegador e no perfil (agenda-preferencias.js)
 const CHAVE_AGENDA_COLUNAS = "agendaColunas";
 
-// colunas que cada usuário ligou ou desligou (uma lista por modo), neste navegador
+// colunas que cada usuário ligou ou desligou (uma lista por modo), neste navegador e no perfil (agenda-preferencias.js)
 const CHAVE_AGENDA_COLUNAS_VISIVEIS = "agendaColunasVisiveis";
 
 // botões da linha que cada usuário ocultou e os ocultos por padrão que ele
-// ligou (valem nos dois modos), neste navegador: { ocultos: [], mostrados: [] }.
+// ligou (valem nos dois modos), neste navegador e no perfil (agenda-preferencias.js): { ocultos: [], mostrados: [] }.
 // Salvo antes desta versão é só a lista dos ocultos.
 const CHAVE_AGENDA_BOTOES = "agendaBotoes";
 
-// largura das colunas de cada usuário (uma por modo), neste navegador
+// largura das colunas de cada usuário (uma por modo), só neste navegador (depende da tela)
 const CHAVE_AGENDA_LARGURAS = "agendaLarguras";
 
-// status desmarcados no filtro por cada usuário (uma lista por modo), neste
-// navegador: { expedicao: [], transportador: [] } (agenda-filtro-status.js)
+// status desmarcados no filtro por cada usuário (uma lista por modo), neste navegador e no perfil (agenda-preferencias.js):
+// { expedicao: [], transportador: [] } (agenda-filtro-status.js)
 const CHAVE_AGENDA_STATUS = "agendaStatus";
 
 // tipos desmarcados no filtro por cada usuário (só valem no transportador),
-// neste navegador: ["Coleta", ...] (agenda-filtro-tipos.js)
+// neste navegador e no perfil (agenda-preferencias.js): ["Coleta", ...] (agenda-filtro-tipos.js)
 const CHAVE_AGENDA_TIPOS = "agendaTipos";
 
 // motoristas MARCADOS no filtro por cada usuário (uma lista por modo; null =
-// todos), neste navegador: { expedicao: null, transportador: ["João"] }
+// todos), neste navegador e no perfil (agenda-preferencias.js): { expedicao: null, transportador: ["João"] }
 // (agenda-filtro-motoristas.js)
 const CHAVE_AGENDA_MOTORISTAS = "agendaMotoristas";
 
-// etapas do formulário que cada usuário deixou recolhidas, neste navegador
+// etapas do formulário que cada usuário deixou recolhidas, neste navegador e no perfil (agenda-preferencias.js)
 const CHAVE_AGENDA_ETAPAS = "agendaEtapas";
 
 // os campos do formulário que cada usuário escondeu e a ordem deles em cada etapa (o ⚙️ Campos),
-// neste navegador: { ordem: { demanda: ["cliente", ...] }, ocultos: ["card", ...] }
+// neste navegador e no perfil (agenda-preferencias.js): { ordem: { demanda: ["cliente", ...] }, ocultos: ["card", ...] }
 // (agenda-form-campos-usuario.js)
 const CHAVE_AGENDA_CAMPOS_FORM = "agendaCamposForm";
 

@@ -205,9 +205,13 @@
     // é de cada usuário) e busca tudo no Supabase
     renderizarAgenda();
 
-    obterUsuarioAgenda().then(usuario => {
+    obterUsuarioAgenda().then(async usuario => {
 
         usuarioAgenda = usuario;
+
+        // as escolhas guardadas no perfil (feitas em outro aparelho) passam para o navegador
+        // antes de a agenda ler (agenda-preferencias.js; não dá erro: sem banco, valem as daqui)
+        await baixarPreferenciasAgenda();
 
         carregarOrdemColunas();
 

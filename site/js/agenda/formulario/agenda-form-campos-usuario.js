@@ -8,7 +8,8 @@
 // escondido só some da tela: o que ele tem continua sendo salvo. Se o 💾 Salvar reclama de um
 // campo escondido, ele aparece até fechar o formulário.
 //
-// Sem escolha: todos os campos, na ordem do agenda.html. Fica salvo neste navegador, por usuário,
+// Sem escolha: todos os campos, na ordem do agenda.html. Fica salvo neste navegador e no perfil
+// (agenda-preferencias.js), por usuário,
 // só o que difere do padrão: { ordem: { demanda: [chaves] }, ocultos: [chaves] }. Campo novo do
 // formulário entra num item daqui: todo filho da grade de uma etapa precisa estar em um item
 // (filhosForaDosItens; o teste-agenda-campos-usuario.js confere), senão ele vai para o alto da

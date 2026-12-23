@@ -22,10 +22,7 @@ const COLUNAS_CADASTRO_CLIENTES =
 // a tabela ainda não existe no banco (o SQL não rodou)
 function faltaTabelaCadastro(erro){
 
-    const mensagem = String(erro?.message || "");
-
-    return ["PGRST205", "42P01"].includes(erro?.code) ||
-        (mensagem.includes(TABELA_CADASTRO_CLIENTES) && /exist|find|schema cache/i.test(mensagem));
+    return faltaTabelaNoBanco(erro, TABELA_CADASTRO_CLIENTES);
 }
 
 

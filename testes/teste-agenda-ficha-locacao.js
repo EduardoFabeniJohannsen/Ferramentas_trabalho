@@ -45,7 +45,7 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, s
     }));
     confere("troca técnica: a referência digitada ganha a ficha", outras.troca === "TROCA 123 - Ficha: 9001", outras.troca);
     confere("referência digitada sem a ficha ganha \" - Ficha: N\"; com ela, fica como está", outras.manual === "ORÇAMENTO ALFA - Proposta: 712804 - Ficha: 4521" && outras.jaTem === "ALFA FICHA 4521", outras);
-    confere("coleta com dois contratos: a ficha vale para o primeiro", JSON.stringify(outras.contratos) === JSON.stringify(["EPSILON_28 DIAS - Ficha: 7777", "ZETA_16 DIAS - Proposta: 717000"]), outras.contratos);
+    confere("coleta com dois contratos: a ficha de cima é a do 1º; o 2º, sem ficha, vai com a proposta", JSON.stringify(outras.contratos) === JSON.stringify(["EPSILON_28 DIAS - Ficha: 7777", "ZETA_16 DIAS - Proposta: 717000"]), outras.contratos);
 
     // ---------- a coluna Ficha ----------
     confere("transportador: a coluna Ficha começa oculta", !(await pagina.$$eval(".ag-tabela thead th", l => l.map(t => t.textContent.trim()))).includes("Ficha"));

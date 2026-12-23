@@ -113,7 +113,9 @@ function valorHistorico(coluna, valor){
             .map(contrato => [
                 contrato?.cliente || "sem cliente",
                 contrato?.proposta ? `proposta ${contrato.proposta}` : "",
-                contrato?.periodo || ""
+                contrato?.periodo || "",
+                contrato?.ficha ? `ficha ${contrato.ficha}` : "",
+                contrato?.referencia ? `referência "${contrato.referencia}"` : ""
             ].filter(Boolean).join(" · "))
             .join("; ");
     }

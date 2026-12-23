@@ -308,6 +308,10 @@ tr.ag-item select.tag-select option{
 .tag.ficha-aguardando{
     background:#a16207;
 }
+/* entre as fichas da coleta com mais de um contrato */
+.ficha-mais{
+    color:#94a3b8;
+}
 .ficha-bid{
     padding:0 6px;
     border:1px solid #475569;

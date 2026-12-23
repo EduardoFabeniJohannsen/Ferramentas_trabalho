@@ -36,7 +36,7 @@ const LOG = [
     { id: 6, quando: atras(2), acao: "criou", agendamento_id: "2", email: "bruno@wrental.com", tipo: "Coleta", cliente: "Beta Ltda", plataforma: "WTE12R002", data: dia(2),
         antes: null,
         depois: { id: 2, id_local: "abc", tipo: "Coleta", status: "A confirmar", data: dia(2), cliente: "Beta Ltda", plataforma: "WTE12R002", frete_conta: "cliente",
-            pedido_compra: false, prazos_pagamento: [], obs_entrega: "", outros_contratos: [{ cliente: "Beta 2", proposta: "55", periodo: "28 dias" }] } },
+            pedido_compra: false, prazos_pagamento: [], obs_entrega: "", outros_contratos: [{ cliente: "Beta 2", proposta: "55", periodo: "28 dias", ficha: "4521", referencia: "ORÇAMENTO BETA" }] } },
     { id: 5, quando: atras(3), acao: "editou", agendamento_id: "4", email: "ana@wrental.com", tipo: "Entrega", cliente: "<img src=x onerror=window.__xss=1>Gama", plataforma: "WAE15R004", data: dia(3),
         antes: { obs_expedicao: "<b>velha</b>" }, depois: { obs_expedicao: "<img src=x onerror=window.__xss=1>" } },
     { id: 4, quando: atras(24 * 60), acao: "lixeira", agendamento_id: "3", email: "ana@wrental.com", tipo: "Entrega", cliente: "Delta", plataforma: "WAE15R003", data: dia(-1),
@@ -219,7 +219,7 @@ let navegador = null;
 
         // criou: os campos preenchidos (sem o id e o id_local)
         const criou = itens[1];
-        confere("criou: os campos preenchidos, fechados em 'Ver os campos'", criou.resumoCampos === "Ver os 8 campos preenchidos" && criou.mudancas.includes("Tipo: Coleta") && criou.mudancas.includes("Outros contratos: Beta 2 · proposta 55 · 28 dias") && criou.mudancas.includes("Frete por conta de: Cliente") && criou.mudancas.includes("Pedido de compra: Não") && !criou.mudancas.some(m => /id_local|abc/.test(m)), criou);
+        confere("criou: os campos preenchidos, fechados em 'Ver os campos'", criou.resumoCampos === "Ver os 8 campos preenchidos" && criou.mudancas.includes("Tipo: Coleta") && criou.mudancas.includes("Outros contratos: Beta 2 · proposta 55 · 28 dias · ficha 4521 · referência \"ORÇAMENTO BETA\"") && criou.mudancas.includes("Frete por conta de: Cliente") && criou.mudancas.includes("Pedido de compra: Não") && !criou.mudancas.some(m => /id_local|abc/.test(m)), criou);
 
         confere("texto de fora não vira HTML", !(await pagina.evaluate(() => window.__xss)) && itens[2].mudancas[0] === "Observação: <b>velha</b> → <img src=x onerror=window.__xss=1>", itens[2].mudancas);
 

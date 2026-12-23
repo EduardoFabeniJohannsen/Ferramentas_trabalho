@@ -51,22 +51,30 @@
     font-size:18px;
     line-height:1;
 }
-/* outros contratos da coleta: número, cliente, proposta, período e − */
+/* outros contratos da coleta: número, cliente, proposta, período e −; embaixo, a ficha e a referência */
 .ag-contrato-linha{
     display:grid;
     grid-template-columns:22px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) 38px;
     gap:6px;
     align-items:center;
-    margin-bottom:6px;
+    margin-bottom:12px;
 }
 .ag-contrato-linha input{
     margin:0;
 }
 .ag-contrato-linha button{
+    grid-row:1;
+    grid-column:5;
     margin:0;
     padding:8px 0;
     font-size:18px;
     line-height:1;
+}
+.ag-contrato-ficha{
+    grid-column:2;
+}
+.ag-contrato-referencia{
+    grid-column:3 / -1;
 }
 .ag-contrato-numero{
     font-size:13px;
@@ -89,6 +97,10 @@
     }
     .ag-contrato-proposta{
         grid-column:2;
+    }
+    .ag-contrato-linha button{
+        grid-row:2;
+        grid-column:4;
     }
 }
 .prazo-rotulo{

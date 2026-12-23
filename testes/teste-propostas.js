@@ -528,6 +528,9 @@ const confere = (nome, ok, extra) => {
 
     // botão "Copiar frete": segue a locação complementar do ⚙️ (ligada: o frete vai
     // no item, só a rota da entrega e da retirada; desligada: o frete à parte)
+    // as observações do fim: o valor sujeito a alterações e a validade, 7 dias depois de hoje
+    const validade = await pagina.evaluate(() => { const data = new Date(); data.setDate(data.getDate() + 7); return data.toLocaleDateString("pt-BR"); });
+    const OBS = `\n- Valor sujeito a alterações conforme mercado, impostos etc.\n- Proposta válida até ${validade}`;
     const copiarFreteCom = async (locacaoComplementar) => {
         await pagina.evaluate((ligada) => {
             window.__copiado = null;
@@ -544,10 +547,10 @@ const confere = (nome, ok, extra) => {
     await pagina.fill("#cidade", " Brusque ");
     let locComp = await freteLocComp();
     confere("Copiar frete avisa qual copiou", (await pagina.innerText("#toast")).includes("Frete (locação complementar) copiado"), await pagina.innerText("#toast"));
-    confere("Copiar frete (locação complementar): entrega e retirada com as cidades", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
+    confere("Copiar frete (locação complementar): entrega e retirada com as cidades", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS, locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "JOINVILLE"; });
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida, e a NF de remessa pela filial dela", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )\n- CNPJ da NF de remessa - Filial de Joinville\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
+    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida, e a NF de remessa pela filial dela", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )\n- CNPJ da NF de remessa - Filial de Joinville\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS, locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "ITAJAI"; });
     await pagina.fill("#cidade", "");
     locComp = await freteLocComp();
@@ -567,16 +570,16 @@ const confere = (nome, ok, extra) => {
     zap = await zapAtual();
     confere("Zap: entrega bonificada e a retirada com o valor", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: Bonificado de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: R$ 500,00 de Brusque x Itajai" && linhaZap(zap, "Total máquina + seguro").endsWith("R$ 5.000,00*"), [linhaZap(zap, "Frete entrega"), linhaZap(zap, "Frete retirada"), linhaZap(zap, "Total máquina + seguro")]);
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): entrega bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA BONIFICADA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
+    confere("Copiar frete (locação complementar): entrega bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA BONIFICADA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS, locComp);
     let zohoFrete = await freteZoho();
     confere("Copiar frete (normal): BONIFICADO no lugar do valor da entrega", zohoFrete.includes("- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: R$ 500,00 - BRUSQUE x ITAJAÍ"), zohoFrete);
-    confere("Copiar frete (normal): o CNPJ de cada nota, num bloco antes dos transportadores", zohoFrete.includes("o valor do frete.\n\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado\n\nTransportadores Indicados:"), zohoFrete);
+    confere("Copiar frete (normal): as observações (o CNPJ de cada nota, o valor sujeito a alterações e a validade de 7 dias), num bloco antes dos transportadores", zohoFrete.includes("o valor do frete.\n\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS + "\n\nTransportadores Indicados:"), zohoFrete);
 
     await pagina.selectOption("#freteBonificado", "retirada");
     zap = await zapAtual();
     confere("Zap: retirada bonificada", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: R$ 500,00 de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: Bonificado de Brusque x Itajai", [linhaZap(zap, "Frete entrega"), linhaZap(zap, "Frete retirada")]);
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): retirada bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA BONIFICADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
+    confere("Copiar frete (locação complementar): retirada bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA BONIFICADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS, locComp);
     zohoFrete = await freteZoho();
     confere("Copiar frete (normal): retirada bonificada", zohoFrete.includes("- Frete entrega: R$ 500,00 - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ"), zohoFrete);
 
@@ -603,7 +606,7 @@ const confere = (nome, ok, extra) => {
     await pagina.fill("#valorFrete", "");
     zap = await zapAtual();
     confere("Zap: as duas bonificadas, sem o valor do frete e sem a observação", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: Bonificado de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: Bonificado de Brusque x Itajai" && zap.includes("de Brusque x Itajai\n\n🎁 Cortesia") && !zap.includes("terceirizado") && !zap.includes("Locação Complementar") && linhaZap(zap, "Total máquina + seguro") === "💵 *Total máquina + seguro: R$ 5.000,00*", zap);
-    const soBonificados = "- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado";
+    const soBonificados = "- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado" + OBS;
     zohoFrete = await freteZoho();
     locComp = await freteLocComp();
     confere("Copiar frete, com ou sem locação complementar: as duas bonificadas copiam só as duas linhas e o CNPJ de cada nota", zohoFrete === soBonificados && locComp === soBonificados, [zohoFrete, locComp]);

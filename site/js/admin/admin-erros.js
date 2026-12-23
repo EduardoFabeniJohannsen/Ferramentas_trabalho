@@ -324,6 +324,9 @@ function desenharErrosSite(){
     $("btnLimparErros").disabled = !visiveis.length;
 
     $("btnCopiarErros").disabled = !visiveis.length;
+
+    // o botão da aba conta todos, sem o filtro da página
+    contarAbaAdmin("contaAbaErros", agruparErros(errosSite).length);
 }
 
 

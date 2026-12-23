@@ -561,6 +561,9 @@ const confere = (nome, ok, extra) => {
     {
         const { contexto, pagina, servidor, errosPagina, dialogos } = await abrir("admin.html", { linhas: LINHAS_ERROS() });
 
+        confere("o botão da aba ⚠️ Erros conta os erros, com a aba fechada", (await pagina.locator("#contaAbaErros").textContent()) === "3" && await pagina.isHidden("#secaoErros"));
+        await pagina.click("#abasAdmin button[data-arg=erros]");
+
         const linhas = () => pagina.locator("#corpoErros tr").allInnerTexts();
         const toast = () => pagina.innerText("#toast");
 
@@ -593,6 +596,7 @@ const confere = (nome, ok, extra) => {
         lista = await linhas();
         confere("filtra por página", lista.length === 2 && lista.every(linha => linha.includes("Agenda")), lista);
         confere("contagem acompanha o filtro", (await pagina.innerText("#contagemErros")) === "2 erro(s), 5 ocorrência(s)");
+        confere("o número da aba conta todos, sem o filtro", (await pagina.innerText("#contaAbaErros")) === "3");
 
         await pagina.screenshot({ path: path.join(saida, "90-erros-admin.png"), fullPage: true });
 
@@ -633,8 +637,10 @@ const confere = (nome, ok, extra) => {
     // ---------- SQL ainda não rodado e outras falhas ----------
     {
         const { contexto, pagina, servidor, errosPagina, dialogos } = await abrir("admin.html");
+        await pagina.click("#abasAdmin button[data-arg=erros]");
 
         confere("sem erros: avisa", (await pagina.innerText("#corpoErros")).includes("Nenhum erro"));
+        confere("sem erros: o botão da aba fica sem número", await pagina.isHidden("#contaAbaErros"));
 
         servidor.respostaErros = "sem-tabela";
         await pagina.click(".secao-erros button:has-text('Atualizar')");
@@ -692,6 +698,11 @@ const confere = (nome, ok, extra) => {
     // ---------- celular ----------
     {
         const { contexto, pagina } = await abrir("admin.html", { linhas: LINHAS_ERROS(), tela: { width: 400, height: 800 } });
+        await pagina.click("#abasAdmin button[data-arg=erros]");
+        confere("no celular: as abas do Admin não estouram a tela", await pagina.evaluate(() => {
+            const abas = document.querySelector("#abasAdmin");
+            return abas.scrollWidth <= abas.clientWidth && abas.getBoundingClientRect().right <= document.documentElement.clientWidth;
+        }));
         await pagina.screenshot({ path: path.join(saida, "91-erros-celular.png"), fullPage: true });
         confere("no celular: a seção não estoura a tela", await pagina.evaluate(() => {
             const secao = document.querySelector(".secao-erros").getBoundingClientRect();

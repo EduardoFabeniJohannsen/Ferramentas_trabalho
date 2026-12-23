@@ -49,88 +49,114 @@ CONTAINER
 
     <div class="card card-admin">
 
-        <!-- quem está com o sistema aberto agora (admin-online.js) -->
-        <div class="painel-online">
+        <!-- uma seção por vez: cada botão abre a dele (admin-abas.js) -->
+        <nav class="abas-admin" id="abasAdmin" aria-label="Seções do Admin">
 
-            <h3 id="tituloOnline">Online agora: conectando...</h3>
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="usuarios">👥 Usuários</button>
 
-            <ul id="listaOnline"></ul>
-
-        </div>
-
-        <h2>Usuários e acessos</h2>
-
-        <p class="dica-admin">
-            Marque as páginas e filiais de cada usuário. A alteração é salva sozinha
-            e vale no próximo carregamento da página dele. Admin sempre tem acesso a tudo.
-        </p>
-
-        <div class="novo-usuario">
-
-            <input
-                type="text"
-                id="novoEmail"
-                placeholder="E-mail do novo usuário"
-                autocomplete="off"
-            >
-
-            <input
-                type="text"
-                id="novaSenha"
-                placeholder="Senha (mínimo 8 caracteres)"
-                autocomplete="off"
-            >
-
-            <button type="button" id="btnCriarUsuario" data-clique="criarUsuario">
-                + Criar usuário
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="aparelhos">
+                📱 Aparelhos <span class="conta-aba" id="contaAbaAparelhos" title="Aguardando liberação" hidden></span>
             </button>
 
-        </div>
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="uso">📊 Histórico de uso</button>
 
-        <p class="dica-admin">
-            O usuário nasce só com Propostas liberada e já pode entrar. Marque os
-            outros acessos na tabela. Anote a senha para passar à filial: ela não
-            aparece de novo.
-        </p>
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="nomes">🏷️ Nomes dos clientes</button>
 
-        <p class="dica-admin">
-            Login de motorista: crie o usuário, desmarque Propostas, marque "Minhas
-            entregas (motorista)" e escolha na coluna Motorista quem ele é (os
-            motoristas cadastrados em Transportadoras). Ele vê só os agendamentos
-            com o nome dele, sem frete, card, e-mails nem pagamento.
-        </p>
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="cadastro">📇 Cadastro dos clientes</button>
 
-        <div class="barra-admin">
-
-            <input
-                type="text"
-                id="filtroUsuarios"
-                placeholder="Filtrar por e-mail"
-                autocomplete="off"
-            >
-
-            <button type="button" data-clique="carregarPerfisAdmin">
-                ↻ Atualizar
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="erros">
+                ⚠️ Erros <span class="conta-aba" id="contaAbaErros" title="Erros dos últimos 30 dias" hidden></span>
             </button>
 
-            <span class="contagem" id="contagemUsuarios"></span>
+        </nav>
 
-        </div>
+        <!-- quem está online e os acessos de cada login (admin-online.js, admin-tela.js) -->
+        <div class="secao-usuarios" id="secaoUsuarios" data-aba="usuarios">
 
-        <div class="area-admin">
+            <!-- quem está com o sistema aberto agora (admin-online.js) -->
+            <div class="painel-online">
 
-            <table class="tabela-admin">
+                <h3 id="tituloOnline">Online agora: conectando...</h3>
 
-                <thead id="cabecalhoAdmin"></thead>
+                <ul id="listaOnline"></ul>
 
-                <tbody id="corpoAdmin"></tbody>
+            </div>
 
-            </table>
+            <h2>Usuários e acessos</h2>
+
+            <p class="dica-admin">
+                Marque as páginas e filiais de cada usuário. A alteração é salva sozinha
+                e vale no próximo carregamento da página dele. Admin sempre tem acesso a tudo.
+            </p>
+
+            <div class="novo-usuario">
+
+                <input
+                    type="text"
+                    id="novoEmail"
+                    placeholder="E-mail do novo usuário"
+                    autocomplete="off"
+                >
+
+                <input
+                    type="text"
+                    id="novaSenha"
+                    placeholder="Senha (mínimo 8 caracteres)"
+                    autocomplete="off"
+                >
+
+                <button type="button" id="btnCriarUsuario" data-clique="criarUsuario">
+                    + Criar usuário
+                </button>
+
+            </div>
+
+            <p class="dica-admin">
+                O usuário nasce só com Propostas liberada e já pode entrar. Marque os
+                outros acessos na tabela. Anote a senha para passar à filial: ela não
+                aparece de novo.
+            </p>
+
+            <p class="dica-admin">
+                Login de motorista: crie o usuário, desmarque Propostas, marque "Minhas
+                entregas (motorista)" e escolha na coluna Motorista quem ele é (os
+                motoristas cadastrados em Transportadoras). Ele vê só os agendamentos
+                com o nome dele, sem frete, card, e-mails nem pagamento.
+            </p>
+
+            <div class="barra-admin">
+
+                <input
+                    type="text"
+                    id="filtroUsuarios"
+                    placeholder="Filtrar por e-mail"
+                    autocomplete="off"
+                >
+
+                <button type="button" data-clique="carregarPerfisAdmin">
+                    ↻ Atualizar
+                </button>
+
+                <span class="contagem" id="contagemUsuarios"></span>
+
+            </div>
+
+            <div class="area-admin">
+
+                <table class="tabela-admin">
+
+                    <thead id="cabecalhoAdmin"></thead>
+
+                    <tbody id="corpoAdmin"></tbody>
+
+                </table>
+
+            </div>
 
         </div>
 
         <!-- aparelhos de cada login: liberar, desconectar (admin-aparelhos.js) -->
-        <div class="secao-aparelhos">
+        <div class="secao-aparelhos" id="secaoAparelhos" data-aba="aparelhos" hidden>
 
             <h2 id="tituloAparelhos">Aparelhos</h2>
 
@@ -183,7 +209,7 @@ CONTAINER
         </div>
 
         <!-- o que cada login fez: páginas, tempo e botões (admin-uso.js; quem grava é o uso-registro.js) -->
-        <div class="secao-uso" id="secaoUso">
+        <div class="secao-uso" id="secaoUso" data-aba="uso" hidden>
 
             <h2>Histórico de uso</h2>
 
@@ -309,7 +335,7 @@ CONTAINER
         </div>
 
         <!-- o mesmo cliente escrito de jeitos diferentes na agenda (admin-clientes.js) -->
-        <div class="secao-clientes" id="secaoClientes">
+        <div class="secao-clientes" id="secaoClientes" data-aba="nomes" hidden>
 
             <h2>🏷️ Nomes dos clientes</h2>
 
@@ -377,7 +403,7 @@ CONTAINER
         </div>
 
         <!-- os locais, contatos, e-mails e pagamento de cada cliente (admin-cadastro.js) -->
-        <div class="secao-cadastro" id="secaoCadastro">
+        <div class="secao-cadastro" id="secaoCadastro" data-aba="cadastro" hidden>
 
             <h2>📇 Cadastro dos clientes</h2>
 
@@ -420,7 +446,7 @@ CONTAINER
         </div>
 
         <!-- o que deu errado no navegador de cada pessoa (admin-erros.js) -->
-        <div class="secao-erros">
+        <div class="secao-erros" id="secaoErros" data-aba="erros" hidden>
 
             <h2>Erros do sistema</h2>
 
@@ -532,6 +558,7 @@ CONTAINER
 <script src="js/admin/admin-cadastro.js" defer></script>
 <script src="js/admin/admin-cadastro-editor.js" defer></script>
 <script src="js/admin/admin-cadastro-salvar.js" defer></script>
+<script src="js/admin/admin-abas.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>
 
 </body>

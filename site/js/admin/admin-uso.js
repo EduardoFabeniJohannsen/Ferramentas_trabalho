@@ -49,6 +49,8 @@ function verUsoDoUsuario(id){
 
     carregarUsoSite();
 
+    abrirAbaAdmin("uso");
+
     $("secaoUso").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 

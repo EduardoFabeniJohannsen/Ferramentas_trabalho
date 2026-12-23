@@ -1,9 +1,4 @@
 /* ===== Admin: 🏷️ Nomes dos clientes (admin-clientes.js) ===== */
-.secao-clientes{
-    margin-top:28px;
-    padding-top:4px;
-    border-top:1px solid #334155;
-}
 /* a caixinha "Mostrar os ignorados" não estica como as caixas de texto da barra */
 .barra-admin .ignorados-clientes{
     display:flex;

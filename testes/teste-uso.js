@@ -239,6 +239,7 @@ let navegador = null;
         const ultimaBusca = () => pagina.evaluate(() => window.__consultas.filter(c => c.tabela === "uso_site").pop().chamadas);
         const carregado = () => esperar(() => pagina.evaluate(() => !carregandoUso));
         await carregado();
+        await pagina.click("#abasAdmin button[data-arg=uso]");
 
         let linhas = await tabela("corpoUsoUsuarios");
         confere("hoje: uma linha por usuário, mais tempo primeiro; quem não usou no fim (o desativado não aparece)", JSON.stringify(linhas) === JSON.stringify([
@@ -284,9 +285,12 @@ let navegador = null;
         await pagina.selectOption("#filtroUsoUsuario", "");
         await carregado();
         await pagina.evaluate(() => { window.__online = { bia: [{ pagina: "estoque", estado: "usando", desde: Date.now() }] }; desenharUsuariosOnline(); });
+        await pagina.click("#abasAdmin button[data-arg=usuarios]");
         await pagina.click("#listaOnline button.link-uso");
         await carregado();
-        confere("Online agora: clicar no nome abre o histórico da pessoa", (await pagina.inputValue("#filtroUsoUsuario")) === "bia" && (await pagina.innerText("#resumoUsoUsuario")).startsWith("<b>bia</b>@exemplo.com: 1 dia com uso"), await pagina.innerText("#resumoUsoUsuario"));
+        confere("Online agora (aba dos 👥 Usuários): clicar no nome abre a aba do 📊 Histórico de uso com a pessoa",
+            (await pagina.inputValue("#filtroUsoUsuario")) === "bia" && (await pagina.innerText("#resumoUsoUsuario")).startsWith("<b>bia</b>@exemplo.com: 1 dia com uso") &&
+            await pagina.isVisible("#secaoUso") && await pagina.isHidden("#secaoUsuarios"), await pagina.innerText("#resumoUsoUsuario"));
 
         confere("admin: sem erros", erros.length === 0, erros);
         await contexto.close();

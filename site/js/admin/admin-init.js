@@ -6,6 +6,9 @@
 
 (async function init(){
 
+    // a última aba aberta (admin-abas.js)
+    abrirAbaAdminGuardada();
+
     $("filtroUsuarios").addEventListener(
         "input",
         desenharPerfis

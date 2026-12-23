@@ -8,6 +8,8 @@
 // (referenciaZap, agenda-zap.js); sem o número, vai a proposta e o 📋 avisa. Nos outros, o Zap vai
 // com a proposta, como sempre. A pesquisa 🔍 acha o número, "aguardando csc" e "bid". O número da
 // ficha é o número do contrato nos emails do ✉️ (renovação, confirmações e agendamento da coleta).
+// Coleta com mais de um contrato: cada um pode ter a sua ficha (agenda-contratos.js); a coluna e a
+// pesquisa mostram e acham todas, e o Zap do BID leva a de cada contrato.
 //
 // Colunas ficha_locacao e contrato_bid (SQL fora do repositório). Sem o SQL, salvar continua
 // funcionando enquanto a ficha fica vazia e o BID desmarcado: o que fica vazio, e não tinha antes,
@@ -73,13 +75,27 @@ function avisoFichaZap(item){
 // TABELA E PESQUISA
 // ======================================
 
+// as fichas de todos os contratos (na coleta com mais de um, a de cada um),
+// sem repetir; "" não entra
+function fichasDoAgendamento(item){
+
+    if(!item) return [];
+
+    const fichas =
+        contratosDoAgendamento(item).map(contrato => fichaLocacaoNormalizada(contrato.ficha));
+
+    return [...new Set(fichas.filter(Boolean))];
+}
+
+
 // o que a coluna Ficha mostra em texto (a ordem dela usa): o número ou
 // "Aguardando CSC", com " · BID" no contrato BID. Sem nada: vazio
 function textoFichaLocacao(item){
 
-    const ficha = fichaLocacaoNormalizada(item?.fichaLocacao);
-
-    const texto = ficha === FICHA_AGUARDANDO_CSC ? "Aguardando CSC" : ficha;
+    const texto =
+        fichasDoAgendamento(item)
+            .map(ficha => ficha === FICHA_AGUARDANDO_CSC ? "Aguardando CSC" : ficha)
+            .join(" + ");
 
     if(!item?.contratoBid) return texto;
 
@@ -87,28 +103,31 @@ function textoFichaLocacao(item){
 }
 
 
-// a célula da coluna Ficha: o número ou ⏳ Aguardando CSC (amarelo), e a
-// etiqueta BID no contrato BID (null = vazia: some no cartão do celular)
+// a célula da coluna Ficha: o número ou ⏳ Aguardando CSC (amarelo) de cada
+// contrato, com + entre eles, e a etiqueta BID no contrato BID (null = vazia:
+// some no cartão do celular)
 function conteudoCelulaFicha(item){
 
-    const ficha = fichaLocacaoNormalizada(item?.fichaLocacao);
+    const fichas = fichasDoAgendamento(item);
 
-    if(!ficha && !item?.contratoBid) return null;
+    if(!fichas.length && !item?.contratoBid) return null;
 
     const caixa = criar("span", "ficha-celula");
 
-    if(ficha === FICHA_AGUARDANDO_CSC){
+    fichas.forEach((ficha, indice) => {
 
-        caixa.appendChild(criar("span", "tag ficha-aguardando", "⏳ Aguardando CSC"));
+        if(indice) caixa.appendChild(criar("span", "ficha-mais", "+"));
 
-    }else if(ficha){
-
-        caixa.appendChild(criar("span", "", ficha));
-    }
+        caixa.appendChild(
+            ficha === FICHA_AGUARDANDO_CSC
+                ? criar("span", "tag ficha-aguardando", "⏳ Aguardando CSC")
+                : criar("span", "", ficha)
+        );
+    });
 
     if(item?.contratoBid){
 
-        caixa.appendChild(criar("span", "ficha-bid", ficha ? "BID" : "BID, sem ficha"));
+        caixa.appendChild(criar("span", "ficha-bid", fichas.length ? "BID" : "BID, sem ficha"));
     }
 
     return caixa;
@@ -120,7 +139,7 @@ function textoBuscaFicha(item){
 
     return [
         item?.contratoBid ? "bid" : "",
-        fichaLocacaoNormalizada(item?.fichaLocacao)
+        ...fichasDoAgendamento(item)
     ]
         .filter(Boolean)
         .join(" ");

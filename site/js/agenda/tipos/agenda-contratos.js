@@ -2,25 +2,41 @@
 // AGENDA - OUTROS CONTRATOS (coleta)
 // ======================================
 // Coleta de mais de uma proposta no mesmo lugar: 1 cliente com 2 contratos, ou 2 clientes. O
-// primeiro contrato são os campos de sempre (Cliente, Nº da proposta, Período); cada outro é uma
-// linha (cliente, proposta, período), guardada no campo escondido agOutrosContratos e na coluna
+// primeiro contrato são os campos de sempre (Cliente, Nº da proposta, Período, Ficha de locação e
+// Referência); cada outro é um bloco (cliente, proposta, período e, se quiser, a ficha de locação e
+// a referência do Zap digitada à mão), guardado no campo escondido agOutrosContratos e na coluna
 // outros_contratos (lista). As máquinas continuam numa lista só. Na mensagem do Zap vai uma
-// referência por contrato; na lista, os clientes juntos ("Alfa + Beta") e as propostas ("712804 /
-// 713000"). Só na coleta: em outro tipo o bloco some e não conta. Entrega/coleta e troca de
-// contrato: no Zap saem as duas referências digitadas, a da coleta e a da entrega
-// (`agenda-entrega-coleta.js`).
+// referência por contrato, cada uma com a sua (digitada, ou montada sozinha) e, no contrato BID, a
+// sua ficha; na lista, os clientes juntos ("Alfa + Beta"), as propostas ("712804 / 713000") e as
+// fichas ("4521 + 4522", agenda-ficha-locacao.js). Só na coleta: em outro tipo o bloco some e não
+// conta. Entrega/coleta e troca de contrato: no Zap saem as duas referências digitadas, a da coleta
+// e a da entrega (`agenda-entrega-coleta.js`).
+//
+// A ficha e a referência vão dentro da lista (jsonb), sem coluna nova: não precisa de SQL. Os
+// emails do ✉️ continuam com a ficha do 1º contrato.
 
 const TIPO_COM_OUTROS_CONTRATOS = TIPO_COLETA;
 
 
-// { cliente, proposta, periodo } sem espaços sobrando
+// { cliente, proposta, periodo } sem espaços sobrando; a ficha e a referência
+// (do Zap, digitada à mão) só quando preenchidas
 function contratoLimpo(contrato){
 
-    return {
+    const limpo = {
         cliente: String(contrato?.cliente || "").trim().replace(/\s+/g, " "),
         proposta: String(contrato?.proposta || "").trim(),
         periodo: String(contrato?.periodo || "").trim()
     };
+
+    const ficha = String(contrato?.ficha || "").trim().replace(/\s+/g, " ");
+
+    const referencia = String(contrato?.referencia || "").trim();
+
+    if(ficha) limpo.ficha = ficha;
+
+    if(referencia) limpo.referencia = referencia;
+
+    return limpo;
 }
 
 
@@ -44,11 +60,12 @@ function listaOutrosContratos(valor, manterVazias = false){
 
     return (Array.isArray(lista) ? lista : [])
         .map(contratoLimpo)
-        .filter(contrato => manterVazias || contrato.cliente || contrato.proposta || contrato.periodo);
+        .filter(contrato => manterVazias || contrato.cliente || contrato.proposta || contrato.periodo || contrato.ficha || contrato.referencia);
 }
 
 
-// o primeiro (os campos de sempre) e os outros; fora da coleta, só o primeiro
+// o primeiro (os campos de sempre, com a ficha e a referência de cima) e os
+// outros; fora da coleta, só o primeiro
 function contratosDoAgendamento(item){
 
     const outros =
@@ -56,7 +73,7 @@ function contratosDoAgendamento(item){
             ? listaOutrosContratos(item.outrosContratos)
             : [];
 
-    return [contratoLimpo(item), ...outros];
+    return [contratoLimpo({ ...item, ficha: item.fichaLocacao }), ...outros];
 }
 
 
@@ -92,8 +109,9 @@ function textoPropostasAgendamento(item){
 // ======================================
 // Um contrato só: a referência de sempre (referenciaZap, agenda-zap.js). Com
 // mais, as máquinas não são de um contrato só: cada linha sai sem o modelo,
-// CLIENTE_PERÍODO - Proposta: N. A referência digitada à mão e a ficha do
-// contrato BID (agenda-ficha-locacao.js) valem para o primeiro contrato.
+// CLIENTE_PERÍODO - Proposta: N. Cada contrato com a sua referência digitada à
+// mão e, no contrato BID (a caixa de cima vale para todos), a sua ficha
+// (agenda-ficha-locacao.js).
 
 function referenciasZap(item){
 
@@ -105,14 +123,13 @@ function referenciasZap(item){
 
     if(contratos.length === 1) return [referenciaZap(item)];
 
-    return contratos.map((contrato, indice) =>
+    return contratos.map(contrato =>
         referenciaZap({
             ...contrato,
             tipo: item.tipo,
             plataforma: "",
-            ...(indice === 0
-                ? { referencia: item.referencia, contratoBid: item.contratoBid, fichaLocacao: item.fichaLocacao }
-                : { referencia: "" })
+            contratoBid: item.contratoBid,
+            fichaLocacao: contrato.ficha || ""
         })
     );
 }
@@ -144,9 +161,20 @@ function criarCampoContrato(classe, valor, dica, lista){
 }
 
 
+// cliente, proposta e período; embaixo, a ficha e a referência (as duas opcionais)
 function criarLinhaContrato(contrato, numero){
 
     const linha = criar("div", "ag-contrato-linha");
+
+    const referencia =
+        criarCampoContrato("ag-contrato-referencia", contrato.referencia || "", "Referência do Zap (à mão)");
+
+    referencia.title = "A referência deste contrato na mensagem do Zap, digitada à mão. Em branco, ela monta sozinha (CLIENTE_PERÍODO - Proposta: N).";
+
+    const ficha =
+        criarCampoContrato("ag-contrato-ficha", contrato.ficha || "", "Ficha de locação", "listaFichaLocacao");
+
+    ficha.title = "A ficha de locação deste contrato, se tiver: o número, ou AGUARDANDO CSC. No contrato BID, ela vai na referência do Zap.";
 
     const remover = criar("button", "btn-secundario", "−");
 
@@ -161,6 +189,8 @@ function criarLinhaContrato(contrato, numero){
         criarCampoContrato("ag-contrato-cliente", contrato.cliente, "Cliente", "listaClientesAgenda"),
         criarCampoContrato("ag-contrato-proposta", contrato.proposta, "Proposta"),
         criarCampoContrato("ag-contrato-periodo", contrato.periodo, "Período", "listaPeriodos"),
+        ficha,
+        referencia,
         remover
     );
 
@@ -177,7 +207,9 @@ function sincronizarOutrosContratos(){
     const lista = linhas.map(linha => contratoLimpo({
         cliente: linha.querySelector(".ag-contrato-cliente").value,
         proposta: linha.querySelector(".ag-contrato-proposta").value,
-        periodo: linha.querySelector(".ag-contrato-periodo").value
+        periodo: linha.querySelector(".ag-contrato-periodo").value,
+        ficha: linha.querySelector(".ag-contrato-ficha").value,
+        referencia: linha.querySelector(".ag-contrato-referencia").value
     }));
 
     $("agOutrosContratos").value = lista.length ? JSON.stringify(lista) : "";
@@ -244,7 +276,7 @@ function atualizarBlocoOutrosContratos(){
 
     $("rotuloOutrosContratos").innerText =
         temOutros
-            ? "Outros contratos (o 1 é o Cliente, a proposta e o período de cima)"
+            ? "Outros contratos (o 1 é o de cima: Cliente, proposta, período, ficha e referência)"
             : "Mais de um contrato nesta coleta?";
 }
 
@@ -266,6 +298,8 @@ function conferirOutrosContratos(dados){
         if(!contrato.proposta) return { erro: `Informe o nº da proposta do contrato ${numero}` };
 
         if(!contrato.cliente) contrato.cliente = dados.cliente;
+
+        if(contrato.ficha) contrato.ficha = fichaLocacaoNormalizada(contrato.ficha);
 
         if(contrato.periodo){
 

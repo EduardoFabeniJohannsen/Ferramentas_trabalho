@@ -1,7 +1,8 @@
 // Agenda: coleta com mais de um contrato (1 cliente com 2 contratos, ou 2 clientes no mesmo
 // lugar). O 1º contrato são os campos de sempre; os outros, uma linha cada (agenda-contratos.js),
-// gravados em outros_contratos. Confere a lista, a busca, a mensagem do Zap (uma referência por
-// contrato), o formulário (só na coleta, rascunho, erros) e o que vai para o banco.
+// gravados em outros_contratos, cada um com a sua ficha e a sua referência do Zap, se tiver.
+// Confere a lista, a busca, a coluna Ficha, a mensagem do Zap (uma referência por contrato), o
+// formulário (só na coleta, rascunho, erros) e o que vai para o banco.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -33,7 +34,12 @@ const linhas = [
     { ...base, id: 3, tipo: "Coleta", plataforma: "WAE18R003", cliente: "Delta", proposta: "900", periodo: "28 dias", origem_endereco: "Rua Z, Itajaí/SC" },
     // entrega com lista sobrando (o tipo mudou): não conta
     { ...base, id: 4, tipo: "Entrega", plataforma: "WAE18R004", cliente: "Epsilon", proposta: "901", periodo: "28 dias",
-        destino_endereco: "Rua W, Itajaí/SC", outros_contratos: [{ cliente: "Zeta", proposta: "902", periodo: "" }] }
+        destino_endereco: "Rua W, Itajaí/SC", outros_contratos: [{ cliente: "Zeta", proposta: "902", periodo: "" }] },
+    // contrato BID com 3 contratos: cada um com a sua ficha e a sua referência (o 3º sem as duas)
+    { ...base, id: 5, tipo: "Coleta", plataforma: "WAE18R005", cliente: "Omega", proposta: "700101", periodo: "28 dias",
+        origem_endereco: "Rua K, Blumenau/SC", contrato_bid: true, ficha_locacao: "000101/2026", referencia: "ORÇAMENTO OMEGA A",
+        outros_contratos: [{ cliente: "Omega", proposta: "700102", periodo: "16 dias", ficha: "000102/2026", referencia: "ORÇAMENTO OMEGA B" },
+            { cliente: "Omega", proposta: "700103", periodo: "" }] }
 ];
 
 // guarda o que é gravado (insert/update) e devolve a linha como o banco devolveria
@@ -157,7 +163,26 @@ let navegador = null;
     zap = (await doItem(3, "montarTextoZap")).texto || "";
     confere("Zap: um contrato só continua igual (com o modelo)", JSON.stringify(referencias(zap)) === JSON.stringify(["* DELTA_WAE18_28 DIAS - Proposta: 900"]), referencias(zap));
     zap = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(ag => ag.id === 1), referencia: "FICHA 55" }).texto);
-    confere("Zap: a referência digitada à mão vale para o 1º contrato", JSON.stringify(referencias(zap)) === JSON.stringify(["* FICHA 55 - Proposta: 712804", "* CONSTRUTORA ALFA_3 PERIODOS - Proposta: 713000"]), referencias(zap));
+    confere("Zap: a referência digitada à mão de cima é a do 1º contrato", JSON.stringify(referencias(zap)) === JSON.stringify(["* FICHA 55 - Proposta: 712804", "* CONSTRUTORA ALFA_3 PERIODOS - Proposta: 713000"]), referencias(zap));
+    const referenciasFicha = (texto) => texto.split("\n").filter(linha => /^\* .*(Proposta|Ficha):/.test(linha));
+    zap = (await doItem(5, "montarTextoZap")).texto || "";
+    confere("Zap do contrato BID: cada contrato com a sua referência digitada e a sua ficha; o sem as duas monta sozinho, com a proposta",
+        JSON.stringify(referenciasFicha(zap)) === JSON.stringify(["* ORÇAMENTO OMEGA A - Ficha: 000101/2026", "* ORÇAMENTO OMEGA B - Ficha: 000102/2026", "* OMEGA - Proposta: 700103"]), referenciasFicha(zap));
+    zap = await pagina.evaluate(() => montarTextoZap({ ...agendamentos.find(ag => ag.id === 5), contratoBid: false }).texto);
+    confere("Zap sem BID: cada referência digitada com a sua proposta (a ficha fica só para nós)",
+        JSON.stringify(referenciasFicha(zap)) === JSON.stringify(["* ORÇAMENTO OMEGA A - Proposta: 700101", "* ORÇAMENTO OMEGA B - Proposta: 700102", "* OMEGA - Proposta: 700103"]), referenciasFicha(zap));
+
+    // ---------- as fichas na coluna e na pesquisa ----------
+    confere("coluna Ficha (texto e ordem): as fichas de todos os contratos", (await doItem(5, "textoFichaLocacao")) === "000101/2026 + 000102/2026 · BID" && (await doItem(1, "textoFichaLocacao")) === "", await doItem(5, "textoFichaLocacao"));
+    const celulaFicha = await pagina.evaluate(() => [...conteudoCelulaFicha(agendamentos.find(ag => ag.id === 5)).children].map(parte => parte.textContent));
+    confere("célula da Ficha: uma depois da outra, com + entre elas, e o BID", JSON.stringify(celulaFicha) === JSON.stringify(["000101/2026", "+", "000102/2026", "BID"]), celulaFicha);
+    const buscaFicha = await pagina.evaluate(() => {
+        document.getElementById("buscaAgenda").value = "000102";
+        const achou = agendamentos.filter(itemCombinaBusca).map(item => item.id);
+        document.getElementById("buscaAgenda").value = "";
+        return achou;
+    });
+    confere("a pesquisa acha a ficha do outro contrato", JSON.stringify(buscaFicha) === "[5]", buscaFicha);
 
     // ---------- formulário ----------
     const bloco = () => pagina.isVisible("#blocoOutrosContratos");
@@ -175,8 +200,8 @@ let navegador = null;
     await pagina.fill("#agProposta", "712804");
     await pagina.fill("#agPeriodo", "28");
     await pagina.click(".btn-outro-contrato");
-    confere("+ Outro contrato: linha 2 já com o cliente de cima", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Construtora Alfa", "", ""]]), await linhasContrato());
-    confere("com outros contratos, o rótulo explica que o 1 é o de cima", (await pagina.innerText("#rotuloOutrosContratos")).includes("o 1 é o Cliente"));
+    confere("+ Outro contrato: linha 2 já com o cliente de cima (e a ficha e a referência em branco)", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Construtora Alfa", "", "", "", ""]]), await linhasContrato());
+    confere("com outros contratos, o rótulo explica que o 1 é o de cima", (await pagina.innerText("#rotuloOutrosContratos")).includes("o 1 é o de cima"));
     await pagina.screenshot({ path: path.join(saida, "agenda-contratos-formulario.png") });
 
     await pagina.click("#btnSalvarAgenda");
@@ -196,18 +221,20 @@ let navegador = null;
     await pagina.click(".btn-outro-contrato");
     await pagina.locator(".ag-contrato-linha button").nth(2).click();
     confere("− tira a linha", (await linhasContrato()).length === 2);
+    await pagina.locator(".ag-contrato-linha .ag-contrato-ficha").first().fill("ficha nº 4522");
+    await pagina.locator(".ag-contrato-linha .ag-contrato-referencia").first().fill("  ORÇAMENTO DOIS  ");
 
     // rascunho: fechar e abrir de novo traz as linhas
     await pagina.waitForTimeout(700);
     await pagina.evaluate(() => fecharModalAgenda());
     await pagina.evaluate(() => abrirModalAgenda());
-    confere("o rascunho guarda os outros contratos", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Construtora Alfa", "713000", "3p"], ["3", "", "714000", ""]]), await linhasContrato());
+    confere("o rascunho guarda os outros contratos, com a ficha e a referência", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Construtora Alfa", "713000", "3p", "ficha nº 4522", "ORÇAMENTO DOIS"], ["3", "", "714000", "", "", ""]]), await linhasContrato());
 
     await pagina.click("#btnSalvarAgenda");
     await pagina.waitForTimeout(150);
     let gravado = await ultimoGravado();
-    confere("salva os outros contratos: período no formato da agenda e, sem cliente, o de cima", gravado?.modo === "insert" && JSON.stringify(gravado.dados.outros_contratos) === JSON.stringify([
-        { cliente: "Construtora Alfa", proposta: "713000", periodo: "3 períodos" },
+    confere("salva os outros contratos: período no formato da agenda, sem cliente o de cima, a ficha arrumada e a referência; em branco, nem vão", gravado?.modo === "insert" && JSON.stringify(gravado.dados.outros_contratos) === JSON.stringify([
+        { cliente: "Construtora Alfa", proposta: "713000", periodo: "3 períodos", ficha: "4522", referencia: "ORÇAMENTO DOIS" },
         { cliente: "Construtora Alfa", proposta: "714000", periodo: "" }
     ]) && gravado.dados.proposta === "712804" && gravado.dados.cliente === "Construtora Alfa", gravado?.dados.outros_contratos);
     confere("o novo aparece na lista com os 3 contratos", (await titulo(99)).endsWith("— Construtora Alfa (3 contratos)"), await titulo(99));
@@ -225,7 +252,18 @@ let navegador = null;
 
     // editar: as linhas voltam; virar entrega apaga a lista no banco
     await pagina.evaluate(() => abrirModalAgenda(2));
-    confere("editar: as linhas voltam do banco", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Gama SA", "800200", ""]]), await linhasContrato());
+    confere("editar: as linhas voltam do banco", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Gama SA", "800200", "", "", ""]]), await linhasContrato());
+    await pagina.evaluate(() => encerrarModalAgenda());
+    await pagina.evaluate(() => abrirModalAgenda(5));
+    confere("editar: a ficha e a referência de cada contrato voltam", JSON.stringify(await linhasContrato()) === JSON.stringify([["2", "Omega", "700102", "16 dias", "000102/2026", "ORÇAMENTO OMEGA B"], ["3", "Omega", "700103", "", "", ""]]), await linhasContrato());
+    const lugar = await pagina.$eval(".ag-contrato-linha", linha => {
+        const caixa = (classe) => linha.querySelector(classe).getBoundingClientRect();
+        return { proposta: caixa(".ag-contrato-proposta").top, ficha: caixa(".ag-contrato-ficha").top, referencia: caixa(".ag-contrato-referencia").top, cliente: caixa(".ag-contrato-cliente").left, fichaEsquerda: caixa(".ag-contrato-ficha").left };
+    });
+    confere("a ficha e a referência na linha de baixo, a ficha embaixo do cliente", lugar.ficha > lugar.proposta && lugar.ficha === lugar.referencia && lugar.fichaEsquerda === lugar.cliente, lugar);
+    await pagina.locator("#blocoOutrosContratos").screenshot({ path: path.join(saida, "agenda-contratos-fichas.png") });
+    await pagina.evaluate(() => encerrarModalAgenda());
+    await pagina.evaluate(() => abrirModalAgenda(2));
     await pagina.selectOption("#agTipo", "Entrega");
     confere("trocar para entrega esconde o bloco", !(await bloco()));
     await pagina.evaluate(() => { document.getElementById("agDestinoEndereco").value = "Rua Y, Itajaí/SC"; });
@@ -243,9 +281,9 @@ let navegador = null;
         await pagina.evaluate(() => abrirModalAgenda(1));
         const caixa = await pagina.$eval(".ag-contrato-linha", linha => {
             const c = linha.getBoundingClientRect();
-            return { direita: c.right, largura: window.innerWidth, cliente: linha.querySelector(".ag-contrato-cliente").getBoundingClientRect().width };
+            return { direita: c.right, largura: window.innerWidth, cliente: linha.querySelector(".ag-contrato-cliente").getBoundingClientRect().width, referencia: linha.querySelector(".ag-contrato-referencia").getBoundingClientRect().width };
         });
-        confere("celular: a linha cabe na tela e o cliente tem espaço", caixa.direita <= caixa.largura && caixa.cliente > 200, caixa);
+        confere("celular: a linha cabe na tela e o cliente e a referência têm espaço", caixa.direita <= caixa.largura && caixa.cliente > 200 && caixa.referencia > 100, caixa);
         await pagina.screenshot({ path: path.join(saida, "agenda-contratos-celular.png") });
         confere("celular: sem erros", erros.length === 0, erros);
         await contexto.close();

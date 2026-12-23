@@ -58,9 +58,10 @@ const ACESSOS_ADMIN = [
     { chave: "motorista", rotulo: "Minhas entregas (motorista)" }
 ];
 
-// filiais do estoque: as unidades da W Rental (unidades-wrental.js, as mesmas do estoque)
+// filiais do estoque: as unidades da W Rental e as filiais só do estoque (unidades-wrental.js, as
+// mesmas do estoque)
 const FILIAIS_ADMIN =
-    UNIDADES_WRENTAL.map(unidade => ({ chave: unidade.filial, rotulo: unidade.cidade }));
+    FILIAIS_WRENTAL.map(unidade => ({ chave: unidade.filial, rotulo: unidade.cidade }));
 
 const TABELA_PERFIS = "perfis";
 

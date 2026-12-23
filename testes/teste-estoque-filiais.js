@@ -244,7 +244,7 @@ let navegador = null;
     confere("o 📍 Nos clientes também filtra (cidade da obra e marca)", obras.length === 1 && obras[0].startsWith("GAMA SA"), obras);
     await pagina.click(".btn-vista[data-vista='resumo']");
     await pagina.click(".limpar-filtros");
-    confere("Limpar tira todos", await pagina.isHidden("#etiquetasFiltros") && (await pagina.textContent("#numeroFiltros")) === "" && Object.keys(await lerCards(pagina)).length === 7);
+    confere("Limpar tira todos", await pagina.isHidden("#etiquetasFiltros") && (await pagina.textContent("#numeroFiltros")) === "" && Object.keys(await lerCards(pagina)).length === await pagina.evaluate(() => STATUS_ESTOQUE.length));
 
     // trocar de filial: o filtro de filial some (só existe no Todas)
     await pagina.click("#btnFiltros");

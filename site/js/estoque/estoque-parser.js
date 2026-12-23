@@ -4,7 +4,8 @@
 // Relatório bruto -> resumo (resumirEstoque). Guarda também marca, modelo de fábrica e equipamento,
 // usados pela lupa da agenda, e, das máquinas nos clientes, a obra, o endereço dela, a referência,
 // o nome fantasia e a última movimentação (o 📍 Nos clientes). O aviso de patrimônio repetido diz
-// quais são e em que linhas do Excel.
+// quais são e em que linhas do Excel. O que não é máquina (carros, móveis, celulares, ferramentas:
+// a coluna Grupo do relatório diz) fica sempre de fora, sem aviso.
 
 // ======================================
 // PARSER (relatório bruto -> resumo)
@@ -126,6 +127,15 @@ function formatarAnoFabricacao(valor){
 }
 
 
+// o grupo do relatório diz que não é máquina ("CARROS", "04 - MOBILIARIO"): GRUPOS_FORA_DO_ESTOQUE
+function grupoForaDoEstoque(grupo){
+
+    const texto = semAcento(String(grupo ?? "")).toUpperCase();
+
+    return GRUPOS_FORA_DO_ESTOQUE.some(palavra => texto.includes(palavra));
+}
+
+
 // "12", "12 e 87", "12, 40 e 87"
 function textoLinhasExcel(numeros){
 
@@ -201,6 +211,10 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
     const colUltimaMov =
         cabecalho.findIndex(c => c.startsWith("ultima mov"));
 
+    // o grupo do item (Tesouras elétricas, Carros, Mobiliário...): o que não é máquina fica de fora
+    const colGrupo =
+        cabecalho.findIndex(c => c.startsWith("grupo"));
+
     // relatório com todas as filiais: a filial de cada máquina (estoque-filiais.js)
     const colFilial =
         colunaFilial(cabecalho, linhas.slice(indiceCabecalho + 1));
@@ -255,6 +269,9 @@ function resumirEstoque(linhas, nomeArquivo, primeiraLinha = 1){
 
         // pula linha vazia e linha "quebrada" (a de baixo, deslocada)
         if(!/^[A-Z]+\d/.test(patrimonio)) continue;
+
+        // carro, móvel, celular, ferramenta: não entra nem nos avisos
+        if(colGrupo >= 0 && grupoForaDoEstoque(linha[colGrupo])) continue;
 
         let chave =
             statusPorTexto[normalizarTexto(linha[colStatus])];

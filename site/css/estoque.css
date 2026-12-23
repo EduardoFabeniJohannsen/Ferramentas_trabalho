@@ -131,9 +131,11 @@
 .card-status.locado{ border-left-color:#3b82f6; }
 .card-status.locado_manutencao{ border-left-color:#f59e0b; }
 .card-status.manutencao{ border-left-color:#ef4444; }
+.card-status.inspecao{ border-left-color:#f97316; }
 .card-status.fora_uso{ border-left-color:#64748b; }
 .card-status.devolvido{ border-left-color:#a855f7; }
 .card-status.a_vender{ border-left-color:#14b8a6; }
+.card-status.vendido{ border-left-color:#ec4899; }
 .card-status-topo{
     display:flex;
     justify-content:space-between;
@@ -282,9 +284,11 @@ details.modelo-linha[open] > summary{
 .tag-status.locado{ background:#1d4ed8; }
 .tag-status.locado_manutencao{ background:#b45309; }
 .tag-status.manutencao{ background:#b91c1c; }
+.tag-status.inspecao{ background:#c2410c; }
 .tag-status.fora_uso{ background:#475569; }
 .tag-status.devolvido{ background:#7e22ce; }
 .tag-status.a_vender{ background:#0f766e; }
+.tag-status.vendido{ background:#be185d; }
 .lista-busca li{
     flex-direction:row;
     flex-wrap:wrap;

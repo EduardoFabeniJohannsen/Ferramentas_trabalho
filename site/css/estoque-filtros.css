@@ -1,0 +1,259 @@
+/* ===== Estoque: a pesquisa e os 🔎 Filtros (estoque-filtros.js) =====
+   A barra fica no alto da tela ao rolar. No computador o painel abre embaixo dela; no celular,
+   por cima da página, de baixo para cima, com o fundo escuro atrás. */
+.ferramentas-estoque{
+    position:sticky;
+    top:0;
+    z-index:50;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    padding:10px 12px;
+    border:1px solid #334155;
+    border-radius:12px;
+    background:#0f172a;
+    box-shadow:0 8px 20px rgba(0,0,0,0.35);
+}
+.ferramentas-estoque .barra-busca{
+    margin:0;
+    flex-wrap:nowrap;
+}
+.ferramentas-estoque .barra-busca input{
+    flex:1 1 auto;
+    min-width:0;
+    max-width:none;
+}
+.btn-filtros{
+    flex:0 0 auto;
+    margin:0;
+    background:#334155;
+    white-space:nowrap;
+}
+.btn-filtros:hover{
+    background:#475569;
+}
+.btn-filtros.com-filtro{
+    background:#2563eb;
+}
+.numero-filtros:empty{
+    display:none;
+}
+.numero-filtros{
+    display:inline-block;
+    min-width:18px;
+    margin-left:4px;
+    padding:0 5px;
+    border-radius:9px;
+    background:#fff;
+    color:#1d4ed8;
+    font-size:12px;
+    line-height:18px;
+    text-align:center;
+}
+
+/* o que está marcado, embaixo da pesquisa */
+.etiquetas-filtros{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+}
+.sobraram-filtros{
+    color:#94a3b8;
+    font-size:13px;
+}
+.etiqueta-filtro,
+.limpar-filtros{
+    margin:0;
+    padding:4px 10px;
+    border-radius:999px;
+    font-size:13px;
+    font-weight:normal;
+}
+.etiqueta-filtro{
+    background:#1e3a8a;
+}
+.etiqueta-filtro:hover{
+    background:#b91c1c;
+}
+.limpar-filtros{
+    background:transparent;
+    color:#93c5fd;
+    text-decoration:underline;
+}
+
+/* o painel */
+.painel-filtros[hidden],
+.fundo-filtros[hidden]{
+    display:none;
+}
+.painel-filtros{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    border-top:1px solid #334155;
+    padding-top:8px;
+}
+.painel-filtros-topo{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+.btn-fechar-filtros{
+    margin:0;
+    padding:2px 12px;
+    background:#334155;
+    font-size:20px;
+    line-height:1.2;
+}
+.grupos-filtros{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(220px, 1fr));
+    gap:10px;
+    align-items:start;
+    max-height:55vh;
+    overflow:auto;
+}
+.grupo-filtro{
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#111827;
+}
+.grupo-filtro > summary{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 10px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:14px;
+    list-style:none;
+}
+.grupo-filtro > summary::-webkit-details-marker{
+    display:none;
+}
+/* a seta do fim da linha: ▸ fechado, ▾ aberto */
+.grupo-filtro > summary::after{
+    content:"▸";
+    margin-left:auto;
+    color:#94a3b8;
+}
+.grupo-filtro[open] > summary::after{
+    content:"▾";
+}
+.marcados-filtro{
+    padding:0 7px;
+    border-radius:9px;
+    background:#2563eb;
+    font-size:12px;
+}
+.pesquisa-filtro{
+    width:calc(100% - 16px);
+    margin:0 8px 6px;
+    padding:6px 8px;
+    box-sizing:border-box;
+}
+.opcoes-filtro{
+    display:flex;
+    flex-direction:column;
+    max-height:220px;
+    overflow:auto;
+    padding:0 4px 6px;
+}
+.opcao-filtro{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:5px 6px;
+    border-radius:6px;
+    font-size:14px;
+    cursor:pointer;
+}
+.opcao-filtro[hidden]{
+    display:none;
+}
+.opcao-filtro:hover{
+    background:#1e293b;
+}
+.opcao-filtro.marcada{
+    background:#1e3a8a;
+}
+.opcao-filtro input{
+    width:auto;
+    margin:0;
+}
+.opcao-filtro span{
+    flex:1;
+    overflow-wrap:anywhere;
+}
+.opcao-filtro small{
+    color:#94a3b8;
+}
+.painel-filtros-pe{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+}
+.painel-filtros-pe button{
+    margin:0;
+}
+.fundo-filtros{
+    display:none;
+}
+
+/* celular: a barra fica logo abaixo do menu de cima; o painel sobe de baixo */
+@media (max-width:700px){
+    .ferramentas-estoque{
+        top:var(--altura-topbar, 56px);
+        padding:8px;
+        border-radius:10px;
+    }
+    .btn-filtros{
+        padding:10px 12px;
+    }
+    .fundo-filtros:not([hidden]){
+        display:block;
+        position:fixed;
+        inset:0;
+        z-index:1000;
+        background:rgba(0,0,0,0.55);
+    }
+    .painel-filtros{
+        position:fixed;
+        left:0;
+        right:0;
+        bottom:0;
+        z-index:1001;
+        max-height:82vh;
+        padding:12px;
+        border:1px solid #334155;
+        border-radius:16px 16px 0 0;
+        background:#0f172a;
+        box-shadow:0 -10px 30px rgba(0,0,0,0.5);
+    }
+    .grupos-filtros{
+        grid-template-columns:minmax(0, 1fr);
+        max-height:none;
+        flex:1;
+        min-height:0;
+    }
+    .opcoes-filtro{
+        max-height:none;
+    }
+    .opcao-filtro{
+        padding:9px 6px;
+        font-size:15px;
+    }
+    .painel-filtros-pe button{
+        flex:1;
+        padding:12px;
+    }
+    /* com o painel aberto, a página atrás não rola */
+    body.filtros-abertos{
+        overflow:hidden;
+    }
+}
+/* o fundo fica entre a página e a barra (o painel está dentro dela) */
+body.filtros-abertos .ferramentas-estoque{
+    z-index:1001;
+}

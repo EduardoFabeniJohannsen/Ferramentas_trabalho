@@ -26,26 +26,36 @@
 .estoque-topo-linha h2{
     margin:0;
 }
+/* a caixa Filial (as filiais que a pessoa vê e "Todas as filiais") */
 .troca-filial{
     display:inline-flex;
-    border:1px solid #334155;
-    border-radius:8px;
-    overflow:hidden;
-}
-.troca-filial button{
-    margin:0;
-    border-radius:0;
-    background:#0f172a;
+    align-items:center;
+    gap:8px;
     color:#94a3b8;
-    padding:8px 18px;
+    font-size:14px;
 }
-.troca-filial button:hover{
-    background:#1e3a8a;
-    color:#fff;
+.troca-filial select{
+    width:auto;
+    margin:0;
+    padding:8px 10px;
 }
-.troca-filial button.ativo{
-    background:#2563eb;
-    color:#fff;
+/* 📤 Enviar planilha ou folder: dobrável (no celular começa fechado) */
+.dobra-envio{
+    margin:0 0 6px;
+}
+.dobra-envio > summary{
+    width:max-content;
+    max-width:100%;
+    margin-bottom:8px;
+    color:#93c5fd;
+    font-size:14px;
+    cursor:pointer;
+}
+.dobra-envio:not([open]) > summary{
+    margin-bottom:0;
+}
+.barra-vista{
+    margin-top:10px;
 }
 .estoque-atualizado{
     color:#94a3b8;
@@ -199,6 +209,26 @@ details.modelo-linha[open] > summary{
 .lista-maquinas .pat{
     font-weight:bold;
     color:#e5e7eb;
+}
+/* o patrimônio e, em "Todas as filiais", a filial ao lado */
+.linha-pat{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+.tag-filial{
+    padding:1px 7px;
+    border-radius:999px;
+    background:#334155;
+    color:#e2e8f0;
+    font-size:11px;
+    font-weight:bold;
+}
+/* marca, modelo de fábrica e ano */
+.lista-maquinas .info{
+    color:#cbd5e1;
+    font-size:12px;
 }
 .lista-maquinas .cli{
     color:#94a3b8;
@@ -619,6 +649,39 @@ details.modelo-linha[open] > summary{
 /* a barra não tapa a última obra */
 .estoque-pagina.com-marcadas{
     padding-bottom:80px;
+}
+
+/* celular: o título menor, menos borda, os status sem máquina somem e mais lugar para tocar */
+@media (max-width:700px){
+    .card-estoque-topo{
+        padding:14px;
+    }
+    .estoque-topo-linha h2{
+        font-size:20px;
+    }
+    .troca-filial{
+        width:100%;
+    }
+    .troca-filial select{
+        flex:1;
+    }
+    .grade-estoque{
+        gap:10px;
+    }
+    .card-status{
+        padding:12px;
+    }
+    .card-status.sem-maquina{
+        display:none;
+    }
+    details.modelo-linha > summary,
+    div.modelo-linha{
+        padding:9px 8px;
+        font-size:15px;
+    }
+    .lista-maquinas li{
+        padding:8px 10px;
+    }
 }
 
 @media (max-width:600px){

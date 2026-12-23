@@ -16,6 +16,7 @@
 
 <link rel="stylesheet" href="css/mapa.css">
 <link rel="stylesheet" href="css/estoque.css">
+<link rel="stylesheet" href="css/estoque-filtros.css">
 
 </head>
 
@@ -48,33 +49,22 @@ CONTAINER
 
                 <h2 id="tituloEstoque">Estoque de plataformas</h2>
 
-                <div class="troca-filial">
-
-                    <button
-                        type="button"
-                        class="btn-filial ativo"
-                        data-filial="ITAJAI"
-                        data-clique="trocarFilial" data-arg="ITAJAI"
-                    >
-                        Itajaí
-                    </button>
-
-                    <button
-                        type="button"
-                        class="btn-filial"
-                        data-filial="JOINVILLE"
-                        data-clique="trocarFilial" data-arg="JOINVILLE"
-                    >
-                        Joinville
-                    </button>
-
-                </div>
+                <!-- as filiais que a pessoa vê e "Todas as filiais" (estoque-filiais.js) -->
+                <label class="troca-filial">
+                    Filial
+                    <select id="escolhaFilial"></select>
+                </label>
 
             </div>
 
             <p class="estoque-atualizado" id="estoqueAtualizado">
                 Carregando...
             </p>
+
+            <!-- no celular começa fechado: quem consulta quase nunca envia (estoque-init.js) -->
+            <details class="dobra-envio" id="dobraEnvio">
+
+            <summary>📤 Enviar planilha ou folder</summary>
 
             <div class="barra-upload">
 
@@ -102,22 +92,16 @@ CONTAINER
                 >
 
                 <span class="dica">
-                    Suba o Excel bruto do estoque ou o PDF do folder das plataformas. Você confere a prévia antes de publicar.
+                    Suba o Excel bruto do estoque (de uma filial ou com todas: a coluna Filial separa cada uma) ou o PDF do folder das plataformas. Você confere a prévia antes de publicar.
                 </span>
 
             </div>
 
             <p class="estoque-atualizado folder-atualizado" id="folderAtualizado"></p>
 
-            <div class="barra-busca">
+            </details>
 
-                <input
-                    type="text"
-                    id="buscaModelo"
-                    placeholder="🔍 Buscar modelo ou patrimônio (ex: WAD26 ou WTE14046)"
-                    autocomplete="off"
-                    data-entrada="buscarNoEstoque"
-                >
+            <div class="barra-vista">
 
                 <!-- 📦 os cards de status ou 📍 as obras onde estão as máquinas (estoque-obras.js) -->
                 <div class="troca-vista" role="group" aria-label="O que mostrar">
@@ -215,6 +199,55 @@ CONTAINER
             <div class="detalhes-previa-folder" id="detalhesPreviaFolder"></div>
 
         </div>
+
+        <!-- a pesquisa e os 🔎 Filtros: ficam no alto da tela ao rolar (estoque-filtros.js) -->
+        <div class="ferramentas-estoque" id="ferramentasEstoque">
+
+            <div class="barra-busca">
+
+                <input
+                    type="text"
+                    id="buscaModelo"
+                    placeholder="🔍 Modelo ou patrimônio (ex: WAD26)"
+                    autocomplete="off"
+                    data-entrada="buscarNoEstoque"
+                >
+
+                <button
+                    type="button"
+                    class="btn-filtros"
+                    id="btnFiltros"
+                    data-clique="alternarFiltrosEstoque"
+                    aria-expanded="false"
+                    aria-controls="painelFiltros"
+                >
+                    🔎 Filtros <span class="numero-filtros" id="numeroFiltros"></span>
+                </button>
+
+            </div>
+
+            <div class="etiquetas-filtros oculto" id="etiquetasFiltros"></div>
+
+            <div class="painel-filtros" id="painelFiltros" role="dialog" aria-label="Filtros do estoque" hidden>
+
+                <div class="painel-filtros-topo">
+                    <strong>🔎 Filtros</strong>
+                    <button type="button" class="btn-fechar-filtros" data-clique="fecharFiltrosEstoque" aria-label="Fechar os filtros">×</button>
+                </div>
+
+                <div class="grupos-filtros" id="gruposFiltros"></div>
+
+                <div class="painel-filtros-pe">
+                    <button type="button" class="btn-cancelar" data-clique="limparFiltrosEstoque">Limpar filtros</button>
+                    <button type="button" id="btnVerFiltrados" data-clique="fecharFiltrosEstoque">Ver as máquinas</button>
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- no celular, o fundo escuro atrás do painel dos filtros (tocar fecha) -->
+        <div class="fundo-filtros" id="fundoFiltros" data-clique="fecharFiltrosEstoque" hidden></div>
 
         <div class="grade-estoque" id="resumoEstoque"></div>
 
@@ -318,10 +351,13 @@ Rota ↗ de cada cidade (estoque-mapa.js; o mapa é o mesmo da agenda, js/mapa-*
 <script src="js/folder-plataformas.js" defer></script>
 <script src="js/carga-veiculo.js" defer></script>
 <script src="js/estoque/estoque-config.js" defer></script>
+<script src="js/estoque/estoque-filiais.js" defer></script>
 <script src="js/estoque/estoque-cidades.js" defer></script>
 <script src="js/estoque/estoque-parser.js" defer></script>
 <script src="js/estoque/estoque-grupos.js" defer></script>
 <script src="js/estoque/estoque-render.js" defer></script>
+<script src="js/estoque/estoque-filtros-dados.js" defer></script>
+<script src="js/estoque/estoque-filtros.js" defer></script>
 <script src="js/estoque/estoque-busca.js" defer></script>
 <script src="js/estoque/estoque-folder-leitura.js" defer></script>
 <script src="js/estoque/estoque-folder-pdf.js" defer></script>

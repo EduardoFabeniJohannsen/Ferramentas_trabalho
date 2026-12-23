@@ -8,7 +8,7 @@
 // ======================================
 // Qualquer usuário logado sobe o Excel bruto do estoque; o
 // resumo (por status e modelo) é salvo na tabela resumo_estoque
-// (1 linha só, cada envio sobrescreve) e todos veem o mesmo.
+// (uma linha por filial; cada envio sobrescreve a da filial) e todos veem o mesmo.
 // Depende de helpers.js e auth-guard.js (precisam vir antes)
 // e da biblioteca XLSX (SheetJS) carregada no estoque.html.
 
@@ -76,15 +76,19 @@ const TITULO_OUTROS = "OUTROS";
 // (vazio: mostra o modelo como foi calculado)
 const ROTULO_MODELO = {};
 
-// cada filial tem a sua linha na tabela resumo_estoque (coluna id)
-const FILIAIS = {
+// cada filial tem a sua linha na tabela resumo_estoque (coluna id): as unidades da W Rental
+// (unidades-wrental.js), na ordem de lá. { ITAJAI: { id: 1, nome: "Itajaí", apelidos } }
+const FILIAIS = Object.fromEntries(
+    UNIDADES_WRENTAL.map(unidade => [
+        unidade.filial,
+        { id: unidade.idEstoque, nome: unidade.cidade, apelidos: unidade.apelidos }
+    ])
+);
 
-    ITAJAI: { id: 1, nome: "Itajaí" },
+// a escolha "Todas as filiais": as que a pessoa vê, juntas (estoque-filiais.js)
+const FILIAL_TODAS = "TODAS";
 
-    JOINVILLE: { id: 2, nome: "Joinville" }
-};
-
-// o navegador lembra a última filial escolhida
+// o navegador lembra a última filial escolhida (ou TODAS)
 const CHAVE_FILIAL_ESTOQUE = "estoqueFilial";
 
 let filialAtual = "ITAJAI";

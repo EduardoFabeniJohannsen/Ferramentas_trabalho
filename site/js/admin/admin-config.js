@@ -58,13 +58,9 @@ const ACESSOS_ADMIN = [
     { chave: "motorista", rotulo: "Minhas entregas (motorista)" }
 ];
 
-// filiais do estoque (mesmas chaves de FILIAIS em estoque-config.js)
-const FILIAIS_ADMIN = [
-
-    { chave: "ITAJAI", rotulo: "Itajaí" },
-
-    { chave: "JOINVILLE", rotulo: "Joinville" }
-];
+// filiais do estoque: as unidades da W Rental (unidades-wrental.js, as mesmas do estoque)
+const FILIAIS_ADMIN =
+    UNIDADES_WRENTAL.map(unidade => ({ chave: unidade.filial, rotulo: unidade.cidade }));
 
 const TABELA_PERFIS = "perfis";
 

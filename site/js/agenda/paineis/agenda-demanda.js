@@ -14,9 +14,11 @@ let aberturaDemanda = 0;
 // modelos com os agendamentos à vista
 const modelosAbertosDemanda = new Set();
 
-// o estoque que entra na conta: o de Itajaí; os das outras filiais (Joinville)
-// só com o "Somar Joinville no estoque" marcado
+// o estoque que entra na conta: o de Itajaí; o de Joinville só com o "Somar Joinville no
+// estoque" marcado (as outras filiais não entram)
 const FILIAL_PADRAO_DEMANDA = 1;
+
+const FILIAL_JOINVILLE_DEMANDA = 2;
 
 // desmarcado: sem a coluna Sem patrimônio e sem o "(1 sem patrimônio)" no 📋 Copiar
 const CHAVE_SEM_PATRIMONIO_DEMANDA = "demandaSemPatrimonio";
@@ -27,7 +29,7 @@ $("demandaSemPatrimonio").checked = lerLocal(CHAVE_SEM_PATRIMONIO_DEMANDA) !== "
 function filiaisDaDemanda(){
 
     return (estoqueDaDemanda || []).filter(filial =>
-        Number(filial.filial_id) === FILIAL_PADRAO_DEMANDA || $("demandaJoinville").checked
+        Number(filial.filial_id) === FILIAL_PADRAO_DEMANDA || (Number(filial.filial_id) === FILIAL_JOINVILLE_DEMANDA && $("demandaJoinville").checked)
     );
 }
 

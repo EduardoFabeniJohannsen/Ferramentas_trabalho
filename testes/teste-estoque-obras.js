@@ -330,7 +330,7 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
     }));
     confere("📍 Nos clientes: no lugar dos cards, com o filtro e o 🗺️ Mapa; a vista fica guardada",
         trocou.vista === "obras" && trocou.apertado === "true" && trocou.barra && !trocou.cards &&
-            trocou.dica === "🔍 Cidade, cliente, obra ou patrimônio (ex: Brusque)" && trocou.guardada === "obras", trocou);
+            trocou.dica === "🔍 Cidade, cliente, obra ou patrimônio" && trocou.guardada === "obras", trocou);
 
     // ----- as obras por cidade -----
     const vista = await lerObras(pagina);
@@ -569,7 +569,7 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
         dica: document.getElementById("buscaModelo").placeholder,
         cards: !!document.querySelector("#resumoEstoque .card-status.locado")
     }));
-    confere("de volta ao 📦 Resumo: os cards, sem o filtro das obras", !voltou.barra && voltou.cards && voltou.dica === "🔍 Buscar modelo ou patrimônio (ex: WAD26 ou WTE14046)", voltou);
+    confere("de volta ao 📦 Resumo: os cards, sem o filtro das obras", !voltou.barra && voltou.cards && voltou.dica === "🔍 Modelo ou patrimônio (ex: WAD26)", voltou);
     await pagina.fill("#buscaModelo", "WTE14046");
     const fichaObra = await pagina.evaluate(() => {
         const linha = document.querySelector("#resumoEstoque .ficha .ficha-obra");
@@ -584,7 +584,7 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
     await pagina.click(".btn-vista[data-vista='obras']");
 
     // ----- muitas obras: as cidades fechadas -----
-    await pagina.click(".btn-filial[data-filial='JOINVILLE']");
+    await pagina.selectOption("#escolhaFilial", "JOINVILLE");
     await esperar(pagina, () => document.getElementById("resumoObras").textContent.startsWith("13 de 13"));
     let jlle = await lerObras(pagina);
     confere("muitas obras (13): as cidades começam fechadas", igual(jlle.cidades.map(c => [c.nome, c.total, c.aberta]), [
@@ -609,7 +609,7 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
         rotaLonga.destination === "Rua 10, 100 - CENTRO, Joinville - SC" && caminho.length === 9 &&
             caminho[0] === "Rua 1, 10 - CENTRO, Joinville - SC" && caminho[8] === "Rua 9, 90 - CENTRO, Joinville - SC", rotaLonga);
     await clicarBarra(pagina, "limparObrasMarcadas");
-    await pagina.click(".btn-filial[data-filial='ITAJAI']");
+    await pagina.selectOption("#escolhaFilial", "ITAJAI");
     await esperar(pagina, () => document.getElementById("resumoObras").textContent.startsWith("6 de 6"));
 
     // ----- celular -----
@@ -643,7 +643,7 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
     const antigo = await lerObras(pagina);
     confere("estoque publicado antes dos endereços: avisa para subir a planilha de novo",
         antigo.vazio.startsWith("⚠️ Este estoque foi publicado antes de o site guardar os endereços das obras.") && antigo.resumo === "" && !antigo.cidades.length, antigo);
-    await pagina.click(".btn-filial[data-filial='JOINVILLE']");
+    await pagina.selectOption("#escolhaFilial", "JOINVILLE");
     await esperar(pagina, () => !!document.querySelector("#resumoEstoque .vazio-estoque"));
     const semLocadas = await lerObras(pagina);
     confere("sem máquina locada: avisa (sem o 0 de 0 obras)", semLocadas.vazio === "Nenhuma máquina locada neste estoque." && semLocadas.resumo === "", semLocadas);

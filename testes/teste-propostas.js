@@ -547,7 +547,7 @@ const confere = (nome, ok, extra) => {
     confere("Copiar frete (locação complementar): entrega e retirada com as cidades", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "JOINVILLE"; });
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
+    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida, e a NF de remessa pela filial dela", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )\n- CNPJ da NF de remessa - Filial de Joinville\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "ITAJAI"; });
     await pagina.fill("#cidade", "");
     locComp = await freteLocComp();

@@ -9,7 +9,7 @@
 // ======================================
 // No botão "Status" você vê a lista com caixinhas e marca a combinação
 // que quer ver (ex: Confirmado + Em rota).
-// A escolha fica salva neste navegador, separada por usuário e por modo (a
+// A escolha fica salva neste navegador e no perfil (agenda-preferencias.js), separada por usuário e por modo (a
 // da expedição não mexe na do transportador): recarregar a página ou a
 // atualização sozinha do sistema não traz de volta os status desmarcados.
 

@@ -7,7 +7,7 @@
 // quando as larguras são fixas. Carregar antes de agenda-init.js.
 //
 // Botão 🔘 Botões da barra: cada usuário escolhe quais botões aparecem em
-// cada agendamento. Vale nos dois modos e fica salvo neste navegador,
+// cada agendamento. Vale nos dois modos e fica salvo neste navegador e no perfil (agenda-preferencias.js),
 // separado por usuário. Os botões em si são montados em criarItemAgenda.
 // Os marcados com ocultoPadrao (o 🗑️ Excluir) começam desligados para todo
 // mundo, inclusive quem já tinha salvo a escolha antes: só aparecem se o

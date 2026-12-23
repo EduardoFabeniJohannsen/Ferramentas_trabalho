@@ -5,15 +5,16 @@
 // (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
 // salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), a fila de propostas para gerar no Zoho
 // (tabela, canal de avisos com ouvirPropostasGerar e contarPropostasParaGerar, para o menu), a leitura de
-// uma tabela inteira do Supabase, de 1000 em 1000 (lerTodasAsLinhas), formatadores, copiar() e
-// mostrarToast().
+// uma tabela inteira do Supabase, de 1000 em 1000 (lerTodasAsLinhas), se a tabela ainda não existe no
+// banco (faltaTabelaNoBanco), formatadores, copiar(), mostrarToast() e quem quer saber de cada
+// gravação no navegador (ouvirGravarLocal).
 
 // ======================================
 // VERSÃO DO SISTEMA
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.140.2";
+const VERSAO_SISTEMA = "16.141.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -199,6 +200,16 @@ async function lerTodasAsLinhas(criarConsulta, limite = 100000){
     }
 
     return linhas;
+}
+
+
+// a tabela ainda não existe no banco (o SQL dela não rodou): quem chama segue sem ela
+function faltaTabelaNoBanco(erro, tabela){
+
+    const mensagem = String(erro?.message || "");
+
+    return ["PGRST205", "42P01"].includes(erro?.code) ||
+        (mensagem.includes(tabela) && /exist|find|schema cache/i.test(mensagem));
 }
 
 
@@ -438,7 +449,33 @@ const mostrarToast = (msg, erro = false) => {
 // ======================================
 // O navegador pode bloquear o armazenamento ou guardar algo corrompido: aqui
 // isso vira "não tem nada salvo" e a página segue. (O auth-guard.js carrega
-// antes deste arquivo e tem o próprio tratamento.)
+// antes deste arquivo e tem o próprio tratamento.) Cada gravação avisa quem pediu
+// (ouvirGravarLocal: a agenda sobe as preferências do perfil, agenda-preferencias.js).
+
+const ouvintesGravarLocal = [];
+
+function ouvirGravarLocal(funcao){
+
+    ouvintesGravarLocal.push(funcao);
+}
+
+
+// um erro de quem ouve não atrapalha a gravação
+function avisarGravouLocal(chave){
+
+    ouvintesGravarLocal.forEach(funcao => {
+
+        try{
+
+            funcao(chave);
+
+        }catch(erro){
+
+            console.error(`[${chave}] Erro ao avisar a gravação:`, erro);
+        }
+    });
+}
+
 
 function lerLocal(chave){
 
@@ -483,7 +520,11 @@ function gravarLocal(chave, valor){
     }catch(erro){
 
         console.error(`[${chave}] Erro ao salvar:`, erro);
+
+        return;
     }
+
+    avisarGravouLocal(chave);
 }
 
 
@@ -502,5 +543,9 @@ function removerLocal(chave){
     }catch(erro){
 
         console.error(`[${chave}] Erro ao apagar:`, erro);
+
+        return;
     }
+
+    avisarGravouLocal(chave);
 }

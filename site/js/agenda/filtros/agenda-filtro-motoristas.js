@@ -10,7 +10,7 @@
 // os que quiser ver (ex: João + Pedro). Vale nos dois modos.
 // Guarda os MARCADOS, não os desmarcados: um motorista que aparece depois não
 // entra num filtro já feito ("só o João" continua só o João). Fica salvo por
-// usuário e por modo neste navegador (agendaMotoristas), como o status.
+// usuário e por modo neste navegador e no perfil (agendaMotoristas, agenda-preferencias.js), como o status.
 
 
 function chaveMotoristasFiltro(){

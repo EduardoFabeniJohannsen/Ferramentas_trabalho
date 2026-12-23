@@ -8,7 +8,7 @@
 // Clicar no título de uma etapa (Demanda, Local e entrega, Faturamento)
 // recolhe ou abre o conteúdo dela, pra ir direto ao que interessa. Só
 // esconde: o que está preenchido continua sendo salvo. O que cada usuário
-// deixou recolhido fica neste navegador. Carregar depois de agenda-utils.js
+// deixou recolhido fica neste navegador e no perfil (agenda-preferencias.js). Carregar depois de agenda-utils.js
 // e antes de agenda-modal.js.
 
 function chaveEtapas(){

@@ -5,7 +5,8 @@
 // terceira volta à ordem normal (data e horário). Horário ▼ = dias mais recentes primeiro, ainda
 // separados por dia; outra coluna ordena a lista inteira, sem a separação por dia, com a data em
 // cima do horário. Vazio fica no fim; o empate segue a ordem normal. A linha da contagem avisa
-// ("Ordenado por...") e tem o ↺ Ordem normal. Salva por usuário (`agendaOrdemColuna`). Carregar
+// ("Ordenado por...") e tem o ↺ Ordem normal. Salva por usuário (`agendaOrdemColuna`, também no perfil:
+// agenda-preferencias.js). Carregar
 // depois de agenda-ordem.js.
 
 const CHAVE_AGENDA_ORDEM_COLUNA = "agendaOrdemColuna";

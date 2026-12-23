@@ -60,7 +60,7 @@ function colunasAtuais(){
 // ======================================
 // ORDEM DAS COLUNAS (arrastar o título)
 // ======================================
-// Cada usuário arruma as colunas como quiser; fica salvo neste navegador
+// Cada usuário arruma as colunas como quiser; fica salvo neste navegador e no perfil (agenda-preferencias.js)
 // (separado por usuário e por modo). Só os botões ficam sempre à direita.
 
 async function obterUsuarioAgenda(){

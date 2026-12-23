@@ -544,10 +544,10 @@ const confere = (nome, ok, extra) => {
     await pagina.fill("#cidade", " Brusque ");
     let locComp = await freteLocComp();
     confere("Copiar frete avisa qual copiou", (await pagina.innerText("#toast")).includes("Frete (locação complementar) copiado"), await pagina.innerText("#toast"));
-    confere("Copiar frete (locação complementar): entrega e retirada com as cidades", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )", locComp);
+    confere("Copiar frete (locação complementar): entrega e retirada com as cidades", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "JOINVILLE"; });
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )", locComp);
+    confere("Copiar frete (locação complementar): sai da cidade de saída escolhida", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( JOINVILLE x BRUSQUE )\n  - RETIRADA ( BRUSQUE x JOINVILLE )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     await pagina.evaluate(() => { cidadeSaidaAtual = "ITAJAI"; });
     await pagina.fill("#cidade", "");
     locComp = await freteLocComp();
@@ -567,15 +567,16 @@ const confere = (nome, ok, extra) => {
     zap = await zapAtual();
     confere("Zap: entrega bonificada e a retirada com o valor", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: Bonificado de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: R$ 500,00 de Brusque x Itajai" && linhaZap(zap, "Total máquina + seguro").endsWith("R$ 5.000,00*"), [linhaZap(zap, "Frete entrega"), linhaZap(zap, "Frete retirada"), linhaZap(zap, "Total máquina + seguro")]);
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): entrega bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA BONIFICADA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )", locComp);
+    confere("Copiar frete (locação complementar): entrega bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA BONIFICADA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     let zohoFrete = await freteZoho();
     confere("Copiar frete (normal): BONIFICADO no lugar do valor da entrega", zohoFrete.includes("- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: R$ 500,00 - BRUSQUE x ITAJAÍ"), zohoFrete);
+    confere("Copiar frete (normal): o CNPJ de cada nota, num bloco antes dos transportadores", zohoFrete.includes("o valor do frete.\n\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado\n\nTransportadores Indicados:"), zohoFrete);
 
     await pagina.selectOption("#freteBonificado", "retirada");
     zap = await zapAtual();
     confere("Zap: retirada bonificada", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: R$ 500,00 de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: Bonificado de Brusque x Itajai", [linhaZap(zap, "Frete entrega"), linhaZap(zap, "Frete retirada")]);
     locComp = await freteLocComp();
-    confere("Copiar frete (locação complementar): retirada bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA BONIFICADA ( BRUSQUE x ITAJAÍ )", locComp);
+    confere("Copiar frete (locação complementar): retirada bonificada", locComp === "- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR\n  - ENTREGA ( ITAJAÍ x BRUSQUE )\n  - RETIRADA BONIFICADA ( BRUSQUE x ITAJAÍ )\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado", locComp);
     zohoFrete = await freteZoho();
     confere("Copiar frete (normal): retirada bonificada", zohoFrete.includes("- Frete entrega: R$ 500,00 - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ"), zohoFrete);
 
@@ -602,10 +603,10 @@ const confere = (nome, ok, extra) => {
     await pagina.fill("#valorFrete", "");
     zap = await zapAtual();
     confere("Zap: as duas bonificadas, sem o valor do frete e sem a observação", linhaZap(zap, "Frete entrega") === "🚚 Frete entrega: Bonificado de Itajai x Brusque" && linhaZap(zap, "Frete retirada") === "🚚 Frete retirada: Bonificado de Brusque x Itajai" && zap.includes("de Brusque x Itajai\n\n🎁 Cortesia") && !zap.includes("terceirizado") && !zap.includes("Locação Complementar") && linhaZap(zap, "Total máquina + seguro") === "💵 *Total máquina + seguro: R$ 5.000,00*", zap);
-    const soBonificados = "- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ";
+    const soBonificados = "- Frete entrega: BONIFICADO - ITAJAÍ x BRUSQUE\n- Frete retirada: BONIFICADO - BRUSQUE x ITAJAÍ\n- CNPJ da NF de remessa - Filial de Itajaí\n- CNPJ da cobrança da locação - Matriz Eldorado";
     zohoFrete = await freteZoho();
     locComp = await freteLocComp();
-    confere("Copiar frete, com ou sem locação complementar: as duas bonificadas copiam só as duas linhas", zohoFrete === soBonificados && locComp === soBonificados, [zohoFrete, locComp]);
+    confere("Copiar frete, com ou sem locação complementar: as duas bonificadas copiam só as duas linhas e o CNPJ de cada nota", zohoFrete === soBonificados && locComp === soBonificados, [zohoFrete, locComp]);
     await pagina.fill("#cidade", "");
     zohoFrete = await freteZoho();
     confere("Copiar frete com as duas bonificadas ainda pede a cidade", zohoFrete === "" && (await pagina.innerText("#toast")).includes("Informe a cidade"), [zohoFrete, await pagina.innerText("#toast")]);

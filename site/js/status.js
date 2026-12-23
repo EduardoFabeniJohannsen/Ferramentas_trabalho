@@ -7,7 +7,8 @@
 // para gerar guarda o do frete) e gerarStatus() (Autorizado e ICMS na página inicial; FreteZOHO ou
 // FreteZOHOLocComp pelo botão Copiar frete da proposta, conforme a locação complementar do ⚙️. Na
 // locação complementar, entrega e retirada saem uma em cada linha, recuadas embaixo do "FRETE
-// INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR").
+// INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR"). Todo texto do frete leva o CNPJ de cada nota: a NF de
+// remessa pela filial de Itajaí e a cobrança da locação pela matriz Eldorado.
 
 // ======================================
 // CIDADE DE SAÍDA DO FRETE
@@ -85,6 +86,13 @@ function fretesCobrados(){
 // Autorizado e ICMS: botões da página inicial. FreteZOHO e FreteZOHOLocComp:
 // o "Copiar frete" da proposta escolhe um pelo ⚙️ (propostas-textos.js).
 
+// o CNPJ de cada nota, em todo texto do frete (com ou sem locação complementar
+// e com as duas bonificadas)
+const LINHAS_CNPJ_ZOHO =
+`- CNPJ da NF de remessa - Filial de Itajaí
+- CNPJ da cobrança da locação - Matriz Eldorado`;
+
+
 // o nome no aviso de copiado
 const NOMES_STATUS = {
     autorizado: "Autorizado",
@@ -156,7 +164,7 @@ function textoStatus(tipo){
     // sem locação complementar (sem boleto, valores nem transportadores)
     if(semFrete && (tipo === "FreteZOHO" || tipo === "FreteZOHOLocComp")){
 
-        return { texto: linhasFreteZoho, aviso: "Frete bonificado copiado" };
+        return { texto: `${linhasFreteZoho}\n${LINHAS_CNPJ_ZOHO}`, aviso: "Frete bonificado copiado" };
     }
 
 
@@ -175,6 +183,8 @@ ${linhasFreteZoho}
 - Valores sujeitos à alteração no retorno conforme reajustes de mercado, combustível, pedágios e inflação do período (IPCA).
 - Alteração de endereço de entrega/coleta poderá alterar o valor do frete.
 
+${LINHAS_CNPJ_ZOHO}
+
 Transportadores Indicados:
 Dionizio Transportes:
 47 9784-0248
@@ -191,7 +201,8 @@ RR Guinchos:
         FreteZOHOLocComp:
 `- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR
   - ${nomeZoho("entrega", "ENTREGA")} ( ${saida} x ${cidade} )
-  - ${nomeZoho("retirada", "RETIRADA")} ( ${cidade} x ${saida} )`,
+  - ${nomeZoho("retirada", "RETIRADA")} ( ${cidade} x ${saida} )
+${LINHAS_CNPJ_ZOHO}`,
 
 
         ICMS:

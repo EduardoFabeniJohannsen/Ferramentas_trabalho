@@ -1,4 +1,4 @@
-/* Agenda: formulário do agendamento (locais do cliente, faturamento, plataformas, etapas e retirada). */
+/* Agenda: formulário do agendamento (locais do cliente, faturamento, plataformas, etapas, retirada e o ⚙️ Campos de cada usuário). */
 
 /* locais que o cliente já usou (agenda-clientes.js): nome do local e cidade */
 .locais-cliente .chips{
@@ -313,5 +313,126 @@
     /* uma coluna só: a caixa Contrato BID fica embaixo da ficha */
     .opcao-bid{
         padding:0 0 8px;
+    }
+}
+
+/* ===== ⚙️ Campos: os campos de cada usuário (agenda-form-campos-*.js) ===== */
+/* o campo que o usuário escondeu some, mesmo que o tipo o mostre; a etapa sem nenhum também */
+.etapa-grade > .oculto-usuario,
+.etapa.etapa-sem-campos{
+    display:none !important;
+}
+.painel-campos-form{
+    margin:12px 20px 0;
+    padding:12px 14px;
+    border:1px solid #334155;
+    border-radius:10px;
+    background:#0f172a;
+}
+.painel-campos-form[hidden]{
+    display:none;
+}
+.campos-dica{
+    margin:0 0 10px;
+    font-size:12px;
+    color:#94a3b8;
+}
+.campos-etapas{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(250px, 1fr));
+    gap:10px 14px;
+    align-items:start;
+}
+.campos-etapa-titulo{
+    margin:0 0 4px;
+    font-weight:bold;
+    font-size:13px;
+}
+.campos-etapa-demanda .campos-etapa-titulo{
+    color:#60a5fa;
+}
+.campos-etapa-local .campos-etapa-titulo{
+    color:#fbbf24;
+}
+.campos-etapa-faturamento .campos-etapa-titulo{
+    color:#4ade80;
+}
+.campos-lista{
+    margin:0;
+    padding:0;
+    list-style:none;
+}
+.campo-linha{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    padding:2px 4px;
+    border-top:2px solid transparent;
+    border-bottom:2px solid transparent;
+    border-radius:6px;
+}
+.campo-linha:hover{
+    background:#1e293b;
+}
+.campo-linha.escondido .campo-rotulo span{
+    color:#64748b;
+    text-decoration:line-through;
+}
+.campo-linha.arrastando{
+    opacity:.4;
+}
+.campo-linha.solta-antes{
+    border-top-color:#3b82f6;
+}
+.campo-linha.solta-depois{
+    border-bottom-color:#3b82f6;
+}
+.campo-alca{
+    cursor:grab;
+    color:#64748b;
+}
+.campo-rotulo{
+    display:flex;
+    flex:1 1 auto;
+    align-items:center;
+    gap:6px;
+    min-width:0;
+    margin:0;
+    font-size:13px;
+    cursor:pointer;
+}
+.campo-rotulo input{
+    flex:0 0 auto;
+    width:auto;
+    margin:0;
+}
+.campo-mover{
+    flex:0 0 auto;
+    margin:0;
+    padding:2px 8px;
+    font-size:13px;
+    background:#334155;
+}
+.campo-mover:disabled{
+    visibility:hidden;
+}
+.campos-rodape{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:10px;
+}
+
+@media(max-width:600px){
+    .painel-campos-form{
+        margin:10px 10px 0;
+    }
+    /* o dedo não arrasta: só ↑ ↓, maiores */
+    .campo-alca{
+        display:none;
+    }
+    .campo-mover{
+        padding:6px 12px;
     }
 }

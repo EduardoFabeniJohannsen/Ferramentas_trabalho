@@ -2,7 +2,8 @@
 // AGENDA - ETAPAS DO FORMULÁRIO (RECOLHER)
 // ======================================
 // Etapas do formulário (Demanda, Local e entrega, Faturamento) que recolhem ao clicar no título;
-// salva por usuário; avisoFormulario() abre a etapa com erro. Carregar antes de agenda-modal.js.
+// salva por usuário; avisoFormulario() abre a etapa com erro (e mostra o campo que o usuário
+// escondeu no ⚙️ Campos). Carregar antes de agenda-modal.js.
 //
 // Clicar no título de uma etapa (Demanda, Local e entrega, Faturamento)
 // recolhe ou abre o conteúdo dela, pra ir direto ao que interessa. Só
@@ -89,10 +90,14 @@ function aplicarEtapasSalvas(){
 
 
 // Erro de validação ao salvar: avisa e abre a etapa onde está o problema
-// (só na tela, sem mudar o que o usuário deixou salvo).
-function avisoFormulario(mensagem, etapa){
+// (só na tela, sem mudar o que o usuário deixou salvo). campo = o item do ⚙️ Campos com o
+// problema (agenda-form-campos-usuario.js): se o usuário o escondeu, ele aparece até fechar o
+// formulário; sem campo, aparecem todos os escondidos.
+function avisoFormulario(mensagem, etapa, campo){
 
     if(etapa) mostrarEtapa(etapa, true, false);
+
+    revelarCamposDoAviso(campo);
 
     mostrarToast(mensagem, true);
 }

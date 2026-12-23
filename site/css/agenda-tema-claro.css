@@ -187,3 +187,29 @@ body.tema-claro .ficha-bid{
 body.tema-claro .ficha-bid{
     border-color:#94a3b8;
 }
+
+/* ⚙️ Campos do formulário (agenda-formulario.css) */
+body.tema-claro .painel-campos-form{
+    background:var(--claro-campo);
+    border-color:var(--claro-linha);
+}
+body.tema-claro .campos-dica,
+body.tema-claro .campo-alca{
+    color:#52617a;
+}
+body.tema-claro .campo-linha:hover{
+    background:var(--claro-card);
+}
+body.tema-claro .campo-mover{
+    background:var(--claro-botao);
+    color:#0f172a;
+}
+body.tema-claro .campos-etapa-demanda .campos-etapa-titulo{
+    color:#1d4ed8;
+}
+body.tema-claro .campos-etapa-local .campos-etapa-titulo{
+    color:#a14a09;
+}
+body.tema-claro .campos-etapa-faturamento .campos-etapa-titulo{
+    color:#15803d;
+}

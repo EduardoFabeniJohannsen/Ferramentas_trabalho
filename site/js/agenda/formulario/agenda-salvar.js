@@ -46,13 +46,13 @@ async function salvarAgendamento(){
     // agenda antes de ter data e transportador definidos
     if(!dados.plataforma){
 
-        return avisoFormulario("Informe a plataforma", "demanda");
+        return avisoFormulario("Informe a plataforma", "demanda", "plataforma");
     }
 
     // entre unidades: o cliente é a unidade de destino (agenda-unidades.js)
     if(dados.tipo === TIPO_TRANSFERENCIA_UNIDADES && erroTransferenciaUnidades()){
 
-        return avisoFormulario(erroTransferenciaUnidades(), "local");
+        return avisoFormulario(erroTransferenciaUnidades(), "local", "unidades");
     }
 
     // manutenção terceirizada: a oficina, o frete nosso, nada do contrato e a
@@ -63,14 +63,14 @@ async function salvarAgendamento(){
 
     if(!dados.cliente){
 
-        return avisoFormulario("Informe o cliente", "demanda");
+        return avisoFormulario("Informe o cliente", "demanda", "cliente");
     }
 
     if(
         dados.frete &&
         !Number.isFinite(brToNumber(dados.frete))
     ){
-        return avisoFormulario("Frete inválido", "local");
+        return avisoFormulario("Frete inválido", "local", "frete");
     }
 
     // frete dividido entre o cliente e nossa conta (agenda-utils.js)
@@ -78,12 +78,12 @@ async function salvarAgendamento(){
 
         if(!(brToNumber(dados.frete) > 0)){
 
-            return avisoFormulario("Informe o frete", "local");
+            return avisoFormulario("Informe o frete", "local", "frete");
         }
 
         if(!freteDivididoValido(partesFrete(dados))){
 
-            return avisoFormulario("A parte por nossa conta precisa ser maior que zero e menor que o frete", "local");
+            return avisoFormulario("A parte por nossa conta precisa ser maior que zero e menor que o frete", "local", "frete");
         }
 
     }else{
@@ -98,7 +98,8 @@ async function salvarAgendamento(){
 
             return avisoFormulario(
                 dados.tipo === TIPO_ENTREGA_COLETA ? "Informe a máquina de coleta" : "Informe a máquina de recolha da troca",
-                "demanda"
+                "demanda",
+                "recolha"
             );
         }
 
@@ -114,7 +115,8 @@ async function salvarAgendamento(){
     ){
         return avisoFormulario(
             "Horário inválido (use 08:00, CONFIRMAR ou IMEDIATO)",
-            "demanda"
+            "demanda",
+            "horario"
         );
     }
 
@@ -125,7 +127,7 @@ async function salvarAgendamento(){
             idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null
         );
 
-    if(erroCarregamento) return avisoFormulario(erroCarregamento, "demanda");
+    if(erroCarregamento) return avisoFormulario(erroCarregamento, "demanda", "carregamento");
 
     // período: 16 dias, 3 períodos ou Anual (valor antigo, sem mexer, passa)
     const periodo = normalizarPeriodo(dados.periodo);
@@ -134,7 +136,7 @@ async function salvarAgendamento(){
 
         if(dados.periodo !== valoresOriginais.periodo){
 
-            return avisoFormulario(periodo.erro, "demanda");
+            return avisoFormulario(periodo.erro, "demanda", "periodo");
         }
 
     }else{
@@ -163,12 +165,12 @@ async function salvarAgendamento(){
     // troca de contrato: o frete da coleta soma no total (agenda-troca-contrato.js)
     const erroFreteTroca = conferirFreteTroca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
-    if(erroFreteTroca) return avisoFormulario(erroFreteTroca, "local");
+    if(erroFreteTroca) return avisoFormulario(erroFreteTroca, "local", "frete");
 
     // outros contratos: só na coleta (agenda-contratos.js)
     const contratos = conferirOutrosContratos(dados);
 
-    if(contratos.erro) return avisoFormulario(contratos.erro, "demanda");
+    if(contratos.erro) return avisoFormulario(contratos.erro, "demanda", "outrosContratos");
 
     dados.outrosContratos = contratos.lista;
 
@@ -187,7 +189,7 @@ async function salvarAgendamento(){
 
     if(faturamento.erro){
 
-        return avisoFormulario(faturamento.erro, "faturamento");
+        return avisoFormulario(faturamento.erro, "faturamento", "faturamento");
     }
 
     Object.assign(dados, faturamento.dados);
@@ -197,6 +199,7 @@ async function salvarAgendamento(){
 
         return avisoFormulario(
             "Sem internet: o PDF do pedido só pode ser anexado ou apagado com internet. Desfaça a mudança do PDF para salvar neste aparelho",
+            "faturamento",
             "faturamento"
         );
     }
@@ -275,7 +278,7 @@ async function salvarAgendamento(){
 
         renderizarAgenda();
 
-        return avisoFormulario(pdf.erro, "faturamento");
+        return avisoFormulario(pdf.erro, "faturamento", "faturamento");
     }
 
     salvandoAgendamento = false;

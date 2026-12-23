@@ -136,6 +136,9 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
     // etapas recolhidas como o usuário deixou
     aplicarEtapasSalvas();
 
+    // os campos que o usuário escolheu ver, na ordem dele (agenda-form-campos-painel.js)
+    prepararCamposFormulario();
+
     atualizarBotoesModal(!!item, !!rascunho);
 
     if(aviso){

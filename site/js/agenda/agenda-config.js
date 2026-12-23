@@ -169,6 +169,11 @@ const CHAVE_AGENDA_MOTORISTAS = "agendaMotoristas";
 // etapas do formulário que cada usuário deixou recolhidas, neste navegador
 const CHAVE_AGENDA_ETAPAS = "agendaEtapas";
 
+// os campos do formulário que cada usuário escondeu e a ordem deles em cada etapa (o ⚙️ Campos),
+// neste navegador: { ordem: { demanda: ["cliente", ...] }, ocultos: ["card", ...] }
+// (agenda-form-campos-usuario.js)
+const CHAVE_AGENDA_CAMPOS_FORM = "agendaCamposForm";
+
 // rascunhos do formulário (o que foi digitado e não foi salvo)
 const CHAVE_AGENDA_RASCUNHOS = "agendaRascunhos";
 

@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="css/agenda-demanda.css">
 <link rel="stylesheet" href="css/agenda-administrativo.css">
 <link rel="stylesheet" href="css/agenda-renovacao.css">
+<link rel="stylesheet" href="css/fotos.css">
 <link rel="stylesheet" href="css/agenda-celular.css">
 <!-- sempre o último: o fundo claro troca as cores dos outros -->
 <link rel="stylesheet" href="css/agenda-tema-claro.css">
@@ -1633,6 +1634,58 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
                 <button type="button" id="btnCopiarEmailConfirmacao" data-clique="copiarEmailConfirmacao">📋 Copiar email</button>
             </div>
 
+            <!-- as fotos do sistema, cada uma com o 📋 Copiar (agenda-fotos.js) -->
+            <div id="fotosConfirmacao" class="fotos-confirmacao"></div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =========================
+📷 FOTOS DA ENTREGA (botão 📷 da linha): as do motorista (Minhas entregas) e as que o
+escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-fotos.js)
+========================= -->
+
+<div id="modalFotos" class="modal-overlay">
+
+    <div class="modal-agenda modal-fotos">
+
+        <div class="modal-agenda-topo">
+
+            <div class="modal-titulo">
+                <h3>📷 Fotos da entrega</h3>
+                <span id="resumoFotos" class="resumo-demanda"></span>
+            </div>
+
+            <button
+                type="button"
+                class="btn-fechar"
+                data-clique="fecharFotosAgenda"
+                title="Fechar"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <div class="modal-corpo">
+
+            <!-- o campo de arquivo fica dentro do rótulo: clicar no botão abre a escolha das fotos -->
+            <div class="fotos-adicionar">
+                <label class="btn-foto-agenda">📷 Pôr fotos da máquina
+                    <input type="file" accept="image/*" multiple hidden data-tipo="maquina" data-mudanca="adicionarFotosAgenda" data-elemento>
+                </label>
+                <label class="btn-foto-agenda">📝 Pôr o canhoto assinado
+                    <input type="file" accept="image/*" multiple hidden data-tipo="canhoto" data-mudanca="adicionarFotosAgenda" data-elemento>
+                </label>
+                <span id="envioFotos" class="envio-fotos"></span>
+            </div>
+
+            <div id="galeriaFotosAgenda"></div>
+
         </div>
 
     </div>
@@ -1752,6 +1805,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 <script src="js/mapa-locais.js" defer></script>
 <script src="js/mapa-google.js" defer></script>
 <script src="js/mapa-paradas.js" defer></script>
+<script src="js/fotos-entregas.js" defer></script>
 <script src="js/agenda/paineis/agenda-mapa.js" defer></script>
 <script src="js/agenda/paineis/agenda-demanda-calculo.js" defer></script>
 <script src="js/agenda/paineis/agenda-demanda-tabela.js" defer></script>
@@ -1766,6 +1820,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 <script src="js/agenda/mensagens/agenda-email-confirmacao-texto.js" defer></script>
 <script src="js/agenda/mensagens/agenda-email-confirmacao.js" defer></script>
 <script src="js/agenda/mensagens/agenda-emails.js" defer></script>
+<script src="js/agenda/paineis/agenda-fotos.js" defer></script>
 <script src="js/agenda/dados/agenda-tempo-real.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-dados.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-fila.js" defer></script>

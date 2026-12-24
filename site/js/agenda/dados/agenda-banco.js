@@ -373,6 +373,10 @@ async function recarregarAgenda(manual){
     // veículos e folder do aviso de carga (agenda-veiculos.js): sem esperar, não atrasa a lista
     carregarVeiculosAgenda(manual);
 
+    // quantas fotos cada agendamento tem, para o 📷 da linha (agenda-fotos.js): sem esperar
+    // (sem internet a leitura demora); o número muda no lugar quando chegam
+    carregarFotosAgenda();
+
     await Promise.all([
         carregarAgenda(),
         carregarMotoristas(),

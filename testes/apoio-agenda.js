@@ -43,11 +43,16 @@ const captura = (nome) => path.join(saida, nome);
 
 // o supabase-js trocado por este: select devolve as linhas da tabela (a 2ª página vem
 // vazia), insert/update devolvem a linha gravada e guardam tudo em window.__gravados
-// ({ tabela, modo, dados }); o que o storage apaga vai para window.__removidos. Função do
-// banco (rpc) devolve tabelas["rpc:<nome>"] (sem ela, null)
+// ({ tabela, modo, dados }); o delete vai para window.__apagados ({ tabela, filtros }); o que o
+// storage apaga vai para window.__removidos e o que sobe, para window.__enviados ({ caminho, tipo,
+// tamanho }); o download devolve uma imagem PNG pequena. tabelas["erro:<tabela>"] = o erro que
+// toda consulta dela devolve (tabela sem o SQL). Função do banco (rpc) devolve
+// tabelas["rpc:<nome>"] (sem ela, null)
 const clienteFalso = (tabelas) => `
 window.__gravados = [];
 window.__removidos = [];
+window.__apagados = [];
+window.__enviados = [];
 window.supabase = { createClient(){
     const tabelas = ${JSON.stringify(tabelas)};
     const consulta = (tabela) => {
@@ -57,6 +62,7 @@ window.supabase = { createClient(){
         const q = new Proxy(function(){}, {
             get(_, nome){
                 if(nome === "then"){
+                    if(tabelas["erro:" + tabela]) return (ok) => ok({ data: null, error: tabelas["erro:" + tabela] });
                     if(gravando){
                         const original = (tabelas[tabela] || []).find(l => l.id === gravando.id) || {};
                         const linha = { ...original, id: 99, ...gravando };
@@ -68,7 +74,12 @@ window.supabase = { createClient(){
                 }
                 if(nome === "range") return (a) => { inicio = a; return q; };
                 if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };
-                if(nome === "eq") return (coluna, valor) => { if(gravando && coluna === "id") gravando.id = valor; return q; };
+                if(nome === "delete") return () => { modo = "delete"; window.__apagados.push({ tabela, filtros: [] }); return q; };
+                if(nome === "eq") return (coluna, valor) => {
+                    if(gravando && coluna === "id") gravando.id = valor;
+                    if(modo === "delete") window.__apagados[window.__apagados.length - 1].filtros.push([coluna, valor]);
+                    return q;
+                };
                 return () => q;
             }
         });
@@ -84,7 +95,11 @@ window.supabase = { createClient(){
         },
         storage: { from: () => ({
             remove: async (caminhos) => { window.__removidos.push(...caminhos); return { data: null, error: null }; },
-            upload: async () => ({ data: null, error: null }),
+            upload: async (caminho, arquivo) => { window.__enviados.push({ caminho, tipo: arquivo?.type, tamanho: arquivo?.size }); return { data: { path: caminho }, error: null }; },
+            download: async () => {
+                const bytes = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAGElEQVR4nGM4YSN3IkXuRI/ciS1yDDg5AEESEGkPOdNJAAAAAElFTkSuQmCC"), c => c.charCodeAt(0));
+                return { data: new Blob([bytes], { type: "image/png" }), error: null };
+            },
             createSignedUrl: async () => ({ data: { signedUrl: "#" }, error: null })
         }) }
     };

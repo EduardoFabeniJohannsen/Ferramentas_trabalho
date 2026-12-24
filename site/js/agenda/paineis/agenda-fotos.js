@@ -1,0 +1,309 @@
+// ======================================
+// AGENDA - FOTOS DA ENTREGA (📷)
+// ======================================
+// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em dois blocos (📷 máquina e 📝 canhoto), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantas fotos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
+
+
+// fotos criadas até tantos dias antes do 1º dia da agenda (carregamento na véspera)
+const DIAS_FOTOS_ANTES_AGENDA = 7;
+
+// id do agendamento -> [fotos], lido com a agenda
+let fotosAgenda = new Map();
+
+let semSqlFotosAgenda = false;
+
+// o agendamento da janela aberta
+let itemFotosAgenda = null;
+
+// só a leitura mais nova vale (duas recargas seguidas: a primeira pode chegar depois)
+let leituraFotosAgenda = 0;
+
+
+// chamada a cada recarga da agenda, sem esperar (agenda-banco.js): a lista não espera as
+// fotos (sem internet, a leitura demora); sem internet, fica o que tinha
+async function carregarFotosAgenda(){
+
+    const esta = ++leituraFotosAgenda;
+
+    try{
+
+        await prepararQuemFotos();
+
+        const desde = dataISO(-(DIAS_PASSADOS_AGENDA + DIAS_FOTOS_ANTES_AGENDA));
+
+        const fotos = fotosPorAgendamento(await lerFotosEntregas({ desde }));
+
+        if(esta !== leituraFotosAgenda) return;
+
+        fotosAgenda = fotos;
+
+        semSqlFotosAgenda = false;
+
+    }catch(erro){
+
+        if(esta !== leituraFotosAgenda) return;
+
+        semSqlFotosAgenda = faltaSqlFotos(erro);
+
+        if(!semSqlFotosAgenda) console.warn("[agenda] Falha ao carregar as fotos:", erro);
+    }
+
+    atualizarBotoesFotos();
+}
+
+
+// o número de fotos no canto do 📷 (data-fotos) e o title
+function marcarQuantasFotos(botao, id){
+
+    const quantas = (fotosAgenda.get(id) || []).length;
+
+    botao.title = quantas
+        ? `Fotos da entrega: ${quantas === 1 ? "1 foto" : `${quantas} fotos`} (ver, copiar para o Outlook, pôr mais)`
+        : "Fotos da entrega: pôr as fotos da máquina e do canhoto (as que chegaram pelo WhatsApp)";
+
+    if(quantas) botao.dataset.fotos = String(quantas);
+
+    else delete botao.dataset.fotos;
+}
+
+
+// os 📷 que já estão na tela, sem redesenhar a lista
+function atualizarBotoesFotos(){
+
+    document.querySelectorAll(".ag-botoes .btn-fotos[data-agendamento]").forEach(botao => {
+
+        marcarQuantasFotos(botao, Number(botao.dataset.agendamento));
+    });
+}
+
+
+// o 📷 da linha (agenda-linhas.js)
+function prepararBotaoFotos(botao, item){
+
+    botao.dataset.agendamento = item.id;
+
+    marcarQuantasFotos(botao, Number(item.id));
+
+    botao.addEventListener("click", () => abrirFotosAgenda(item));
+}
+
+
+// as fotos do agendamento lidas agora do banco (null = não deu: sem SQL ou sem internet)
+async function lerFotosDoAgendamento(item){
+
+    try{
+
+        await prepararQuemFotos();
+
+        const fotos = await lerFotosEntregas({ ids: [Number(item.id)] });
+
+        fotosAgenda.set(Number(item.id), fotos);
+
+        semSqlFotosAgenda = false;
+
+        return fotos;
+
+    }catch(erro){
+
+        semSqlFotosAgenda = faltaSqlFotos(erro);
+
+        if(!semSqlFotosAgenda) console.warn("[agenda] Falha ao ler as fotos do agendamento:", erro);
+
+        return null;
+    }
+}
+
+
+function avisoFotos(texto, classe = "fotos-dica"){
+
+    return criar("p", classe, texto);
+}
+
+
+// ======================================
+// A JANELA DO 📷
+// ======================================
+
+async function abrirFotosAgenda(item){
+
+    itemFotosAgenda = item;
+
+    $("resumoFotos").innerText = [item.cliente, item.plataforma, dataBR(item.data)].filter(Boolean).join(" · ");
+
+    $("envioFotos").innerText = "";
+
+    $("galeriaFotosAgenda").replaceChildren(avisoFotos("Carregando as fotos..."));
+
+    $("modalFotos").classList.add("aberto");
+
+    await lerFotosDoAgendamento(item);
+
+    if(itemFotosAgenda === item) desenharFotosAgenda();
+}
+
+
+function fecharFotosAgenda(){
+
+    $("modalFotos")?.classList.remove("aberto");
+
+    itemFotosAgenda = null;
+
+    // pôs ou tirou foto: o número do 📷 da linha
+    atualizarBotoesFotos();
+}
+
+
+function desenharFotosAgenda(){
+
+    const item = itemFotosAgenda;
+
+    if(!item) return;
+
+    const caixa = $("galeriaFotosAgenda");
+
+    const enviando = !!$("envioFotos").innerText;
+
+    document.querySelectorAll("#modalFotos .btn-foto-agenda").forEach(botao => botao.classList.toggle("desligado", enviando || semSqlFotosAgenda));
+
+    document.querySelectorAll("#modalFotos .btn-foto-agenda input").forEach(campo => { campo.disabled = enviando || semSqlFotosAgenda; });
+
+    if(semSqlFotosAgenda){
+
+        caixa.replaceChildren(avisoFotos(AVISO_SEM_SQL_FOTOS, "fotos-aviso"));
+
+        return;
+    }
+
+    const fotos = fotosAgenda.get(Number(item.id)) || [];
+
+    caixa.replaceChildren(
+        fotos.length
+            ? galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto) })
+            : avisoFotos("Nenhuma foto ainda. O motorista põe pela Minhas entregas; aqui dá para pôr as que chegaram pelo WhatsApp.")
+    );
+}
+
+
+// o campo de arquivo da janela (data-elemento): data-tipo diz se é máquina ou canhoto
+async function adicionarFotosAgenda(campo){
+
+    const item = itemFotosAgenda;
+
+    const arquivos = [...(campo.files || [])];
+
+    const tipo = campo.dataset.tipo;
+
+    campo.value = "";
+
+    if(!item || !arquivos.length || !TIPOS_FOTO[tipo]) return;
+
+    const id = Number(item.id);
+
+    let enviadas = 0;
+
+    try{
+
+        for(const [posicao, arquivo] of arquivos.entries()){
+
+            $("envioFotos").innerText = arquivos.length > 1 ? `Enviando ${posicao + 1} de ${arquivos.length}...` : "Enviando a foto...";
+
+            desenharFotosAgenda();
+
+            const foto = await enviarFotoEntrega(id, tipo, arquivo);
+
+            fotosAgenda.set(id, [...(fotosAgenda.get(id) || []), foto]);
+
+            enviadas++;
+        }
+
+        mostrarToast(enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada");
+
+    }catch(erro){
+
+        console.error("[agenda] Falha ao enviar a foto:", erro);
+
+        if(faltaSqlFotos(erro)) semSqlFotosAgenda = true;
+
+        const antes = enviadas ? ` (${enviadas} de ${arquivos.length} já tinham ido)` : "";
+
+        mostrarToast(mensagemErroFoto(erro) + antes, true);
+
+    }finally{
+
+        $("envioFotos").innerText = "";
+
+        if(enviadas) avisarMudancaNaAgenda();
+
+        if(itemFotosAgenda === item) desenharFotosAgenda();
+    }
+}
+
+
+async function apagarFotoAgenda(foto){
+
+    if(!confirm("Apagar esta foto? Ela sai do sistema para todos.")) return;
+
+    const id = Number(foto.agendamento_id);
+
+    try{
+
+        await apagarFotoEntrega(foto);
+
+        fotosAgenda.set(id, (fotosAgenda.get(id) || []).filter(outra => outra.id !== foto.id));
+
+        avisarMudancaNaAgenda();
+
+        mostrarToast("Foto apagada");
+
+    }catch(erro){
+
+        console.error("[agenda] Falha ao apagar a foto:", erro);
+
+        mostrarToast(erro?.message?.startsWith("Só quem") ? erro.message : "Não deu para apagar a foto: confira a internet", true);
+    }
+
+    if(itemFotosAgenda) desenharFotosAgenda();
+
+    if(itemConfirmacao && Number(itemConfirmacao.id) === id) mostrarFotosConfirmacao(itemConfirmacao);
+}
+
+
+// ======================================
+// NA JANELA DO ✉️ (CONFIRMAÇÃO DE ENTREGA E DE COLETA)
+// ======================================
+
+// chamada ao abrir a confirmação (agenda-email-confirmacao.js)
+async function mostrarFotosConfirmacao(item){
+
+    const caixa = $("fotosConfirmacao");
+
+    caixa.replaceChildren(avisoFotos("Carregando as fotos do sistema..."));
+
+    const fotos = await lerFotosDoAgendamento(item);
+
+    // a janela fechou ou mudou de agendamento enquanto lia
+    if(itemConfirmacao !== item) return;
+
+    if(semSqlFotosAgenda){
+
+        caixa.replaceChildren(avisoFotos(AVISO_SEM_SQL_FOTOS, "fotos-aviso"));
+
+        return;
+    }
+
+    if(!fotos){
+
+        caixa.replaceChildren(avisoFotos("Não deu para ler as fotos do sistema: confira a internet.", "fotos-aviso"));
+
+        return;
+    }
+
+    caixa.replaceChildren(
+        ...(fotos.length
+            ? [
+                avisoFotos("Fotos do sistema: 📋 Copiar uma de cada vez e colar no Outlook, embaixo do texto."),
+                galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto) })
+            ]
+            : [avisoFotos("Nenhuma foto no sistema para este agendamento (o 📷 da linha põe as que chegaram pelo WhatsApp).")])
+    );
+}

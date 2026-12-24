@@ -3,7 +3,7 @@
 // ======================================
 // Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
 // Zap, 🧾 faturamento, 💳 pedido de card, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
-// ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📆 duplicar, 🔍
+// ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📷 fotos da entrega, 📆 duplicar, 🔍
 // estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
 // agenda-offline-tela.js).
 
@@ -217,6 +217,25 @@ function criarItemAgenda(item){
     }
 
     if(botaoLigado("renovacao")) botoes.appendChild(botaoEmail);
+
+    // 📷 fotos da entrega (agenda-fotos.js), com o número delas no canto; o
+    // agendamento que ainda não subiu (feito sem internet) não tem id: invisível, para alinhar
+    const botaoFotos = criar("button", "btn-fotos", "📷");
+
+    botaoFotos.type = "button";
+
+    if(Number(item.id) > 0){
+
+        prepararBotaoFotos(botaoFotos, item);
+
+    }else{
+
+        botaoFotos.style.visibility = "hidden";
+
+        botaoFotos.tabIndex = -1;
+    }
+
+    if(botaoLigado("fotos")) botoes.appendChild(botaoFotos);
 
     // mesma demanda em outro dia (agenda-coleta.js)
     const botaoDuplicar = criar("button", "btn-duplicar", "📆");

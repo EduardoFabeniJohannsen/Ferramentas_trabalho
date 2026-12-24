@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - DADOS
 // ======================================
-// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). Recarrega quando a agenda avisa que mudou (o mesmo canal da agenda-tempo-real.js), ao voltar para a aba e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
+// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). Recarrega quando a agenda avisa que mudou (o mesmo canal da agenda-tempo-real.js), ao voltar para a aba e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
@@ -91,9 +91,15 @@ async function carregarEntregasMotorista(){
 
                 if(error) throw error;
 
+                const entregas = Array.isArray(data?.entregas) ? data.entregas : [];
+
+                // as fotos de cada entrega (motorista-fotos.js): sem esperar, a lista aparece
+                // antes e as fotos entram no cartão quando chegam
+                atualizarFotosMotorista(entregas);
+
                 dadosMotorista = {
                     motorista: data?.motorista || null,
-                    entregas: Array.isArray(data?.entregas) ? data.entregas : []
+                    entregas
                 };
             }
 

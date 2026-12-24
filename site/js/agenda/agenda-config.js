@@ -128,6 +128,7 @@ const BOTOES_LINHA = [
     { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)" },
     // o id continua "renovacao" (era só o da renovação) para valer a escolha já salva
     { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)" },
+    { id: "fotos", rotulo: "📷 Fotos da entrega (máquina e canhoto)" },
     { id: "duplicar", rotulo: "📆 Duplicar (outro dia)" },
     { id: "estoque", rotulo: "🔍 Consultar estoque" },
     { id: "editar", rotulo: "✏️ Editar" },

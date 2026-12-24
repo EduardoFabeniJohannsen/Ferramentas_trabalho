@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina e 📝 Canhoto assinado abrem a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou. Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina e 📝 Canhoto assinado abrem a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria), e, nos tipos com NF de remessa, o ✍️ Assinar na tela (motorista-assinatura.js). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // id do agendamento -> [fotos] das entregas da lista
@@ -33,6 +33,9 @@ async function atualizarFotosMotorista(entregas){
 
         semSqlFotosMotorista = false;
 
+        // leu: tem internet (as guardadas sobem sem a lista esperar)
+        enviarAssinaturasPendentes();
+
     }catch(erro){
 
         if(esta !== leituraFotosMotorista) return;
@@ -43,6 +46,13 @@ async function atualizarFotosMotorista(entregas){
     }
 
     document.querySelectorAll(".fotos-motorista").forEach(bloco => preencherFotosMotorista(bloco, Number(bloco.dataset.agendamento)));
+}
+
+
+// a entrega da lista (os dados da última carga)
+function entregaDoMotorista(id){
+
+    return (dadosMotorista?.entregas || []).find(entrega => Number(entrega.id) === Number(id)) || null;
 }
 
 
@@ -78,9 +88,27 @@ function preencherFotosMotorista(bloco, id){
 
     const botoes = criar("div", "botoes-fotos-motorista");
 
-    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => botoes.appendChild(botaoEnviarFotoMotorista(id, tipo, info)));
+    // a NF é o escritório que põe (no 📷 da agenda)
+    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => { if(!info.escritorio) botoes.appendChild(botaoEnviarFotoMotorista(id, tipo, info)); });
+
+    if(podeAssinarNaTela(entregaDoMotorista(id))){
+
+        const assinar = criar("button", "btn-foto-motorista foto-assinar", "✍️ Assinar na tela");
+
+        assinar.type = "button";
+
+        assinar.title = "O cliente assina com o dedo (sem caneta no local): vira o canhoto assinado";
+
+        assinar.addEventListener("click", () => abrirAssinatura(id));
+
+        botoes.appendChild(assinar);
+    }
 
     const partes = [botoes];
+
+    const pendentes = blocoPendentesMotorista(id);
+
+    if(pendentes) partes.push(pendentes);
 
     const envio = enviosFotosMotorista.get(id);
 
@@ -125,7 +153,15 @@ async function enviarFotosMotorista(id, tipo, arquivos){
 
     let enviadas = 0;
 
+    let local = null;
+
     try{
+
+        enviosFotosMotorista.set(id, "Pegando a localização...");
+
+        redesenharFotosMotorista(id);
+
+        local = await localizacaoAgora();
 
         for(const [posicao, arquivo] of arquivos.entries()){
 
@@ -133,14 +169,17 @@ async function enviarFotosMotorista(id, tipo, arquivos){
 
             redesenharFotosMotorista(id);
 
-            const foto = await enviarFotoEntrega(id, tipo, arquivo);
+            const foto = await enviarFotoEntrega(id, tipo, arquivo, { desenhar: await carimboDaFoto(arquivo, local) });
 
             fotosMotorista.set(id, [...(fotosMotorista.get(id) || []), foto]);
 
             enviadas++;
         }
 
-        mostrarToast(enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada");
+        // sem o local, o carimbo diz o motivo; o motorista fica sabendo para ligar o GPS
+        const semLocal = local?.erro ? ` (sem o local: ${local.erro})` : "";
+
+        mostrarToast((enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada") + semLocal, !!semLocal);
 
     }catch(erro){
 

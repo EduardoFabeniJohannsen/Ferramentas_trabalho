@@ -1656,7 +1656,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
         <div class="modal-agenda-topo">
 
             <div class="modal-titulo">
-                <h3>📷 Fotos da entrega</h3>
+                <h3>📷 Fotos e NF da entrega</h3>
                 <span id="resumoFotos" class="resumo-demanda"></span>
             </div>
 
@@ -1680,6 +1680,10 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
                 </label>
                 <label class="btn-foto-agenda">📝 Pôr o canhoto assinado
                     <input type="file" accept="image/*" multiple hidden data-tipo="canhoto" data-mudanca="adicionarFotosAgenda" data-elemento>
+                </label>
+                <!-- a NF (PDF ou foto): o motorista abre na Minhas entregas para o cliente conferir antes de assinar na tela -->
+                <label class="btn-foto-agenda foto-nf">📄 Pôr a NF de remessa
+                    <input type="file" accept="application/pdf,image/*" multiple hidden data-tipo="nf" data-mudanca="adicionarFotosAgenda" data-elemento>
                 </label>
                 <span id="envioFotos" class="envio-fotos"></span>
             </div>

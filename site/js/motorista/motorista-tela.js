@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista por dia (de hoje em diante; os últimos 7 dias ficam em "Dias anteriores", fechado): horário, tipo e status, máquina (e a que volta, na troca e na entrega/coleta), carregamento em outro dia, cliente, saída e entrega com o botão do mapa, contato com Ligar e WhatsApp, e a observação de entrega. Cancelado fica apagado. Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista por dia (de hoje em diante; os últimos 7 dias ficam em "Dias anteriores", fechado): horário, tipo e status, máquina (e a que volta, na troca e na entrega/coleta), carregamento em outro dia, cliente, saída e entrega com o botão do mapa, contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Cancelado fica apagado e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -148,6 +148,9 @@ function cartaoEntregaMotorista(entrega){
     const observacao = String(entrega.obs_entrega || "").trim();
 
     if(observacao) cartao.appendChild(linhaMotorista("📝 Observação", observacao, "linha-observacao"));
+
+    // 📷 máquina e 📝 canhoto (motorista-fotos.js)
+    if(status !== "Cancelado") cartao.appendChild(blocoFotosMotorista(entrega));
 
     return cartao;
 }

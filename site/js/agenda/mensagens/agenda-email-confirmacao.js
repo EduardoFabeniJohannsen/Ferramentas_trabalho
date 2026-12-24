@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: A JANELA
 // ======================================
-// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
@@ -58,6 +58,9 @@ function abrirConfirmacaoAgenda(item, tipo){
     $("modalConfirmacao").classList.add("aberto");
 
     desenharConfirmacao();
+
+    // as fotos do sistema, com o 📋 Copiar de cada uma (agenda-fotos.js)
+    mostrarFotosConfirmacao(item);
 }
 
 

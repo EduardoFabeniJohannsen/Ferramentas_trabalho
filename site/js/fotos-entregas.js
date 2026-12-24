@@ -1,0 +1,467 @@
+// ======================================
+// FOTOS DAS ENTREGAS (COMUM)
+// ======================================
+// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js). Reduz a foto no aparelho antes de subir (lado maior de 1600 px, JPEG), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos, avisa e não quebra.
+//
+// A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
+// só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
+// diz (o SQL fica fora do repositório): quem tem a agenda vê e põe foto em qualquer
+// agendamento; o motorista, só nos dele (os da Minhas entregas); apagar, só quem enviou e o admin.
+
+
+const BUCKET_FOTOS = "fotos-entregas";
+
+const TABELA_FOTOS = "fotos_entregas";
+
+// na ordem em que aparecem
+const TIPOS_FOTO = {
+    maquina: { icone: "📷", rotulo: "Fotos da máquina" },
+    canhoto: { icone: "📝", rotulo: "Canhoto assinado" }
+};
+
+// o lado maior da foto que sobe (o canhoto continua legível) e a qualidade do JPEG
+const LADO_MAIOR_FOTO = 1600;
+
+const QUALIDADE_FOTO = 0.75;
+
+const AVISO_SEM_SQL_FOTOS = "As fotos ainda não estão liberadas no Supabase (falta rodar o SQL das fotos).";
+
+
+// caminho -> Promise<{ blob, url }>: a mesma foto não baixa duas vezes
+const arquivosFotos = new Map();
+
+// { id, email, admin } do login, para saber em quais fotos aparece o 🗑️
+let quemFotos = null;
+
+
+// a tabela ou o bucket das fotos ainda não existem no banco
+function faltaSqlFotos(erro){
+
+    return faltaTabelaNoBanco(erro, TABELA_FOTOS) || /bucket not found/i.test(String(erro?.message || ""));
+}
+
+
+function mensagemErroFoto(erro){
+
+    const texto = String(erro?.message || "");
+
+    if(faltaSqlFotos(erro)) return AVISO_SEM_SQL_FOTOS;
+
+    if(/failed to fetch|network|load failed|timeout/i.test(texto)){
+
+        return "Sem internet: a foto não foi. Tente de novo quando tiver sinal (ela continua no aparelho).";
+    }
+
+    if(erro?.code === "42501" || /row-level security|unauthorized|permission/i.test(texto)){
+
+        return "Sem permissão para pôr foto neste agendamento.";
+    }
+
+    return `Não deu para enviar a foto: ${texto || "motivo desconhecido"}`;
+}
+
+
+async function prepararQuemFotos(){
+
+    if(quemFotos) return quemFotos;
+
+    let id = "";
+
+    let email = "";
+
+    let admin = false;
+
+    try{
+
+        const { data } = await supabaseClient.auth.getSession();
+
+        id = data?.session?.user?.id || "";
+
+        email = data?.session?.user?.email || "";
+
+        admin = await ehAdmin();
+
+    }catch(erro){
+
+        console.warn("[fotos] Não deu para saber quem está no login:", erro);
+    }
+
+    quemFotos = { id, email, admin };
+
+    return quemFotos;
+}
+
+
+function podeApagarFoto(foto){
+
+    return !!quemFotos && (quemFotos.admin || (!!foto.usuario && foto.usuario === quemFotos.id));
+}
+
+
+// ======================================
+// LER, ENVIAR E APAGAR
+// ======================================
+
+// as fotos dos agendamentos (ids) ou as criadas desde a data (desde, AAAA-MM-DD)
+async function lerFotosEntregas({ ids, desde } = {}){
+
+    if(ids && !ids.length) return [];
+
+    return lerTodasAsLinhas(() => {
+
+        let consulta =
+            supabaseClient
+                .from(TABELA_FOTOS)
+                .select("id, agendamento_id, tipo, caminho, usuario, email, criado_em");
+
+        if(ids) consulta = consulta.in("agendamento_id", ids);
+
+        if(desde) consulta = consulta.gte("criado_em", desde);
+
+        return consulta.order("id");
+    });
+}
+
+
+// id do agendamento -> [fotos], na ordem em que chegaram
+function fotosPorAgendamento(fotos){
+
+    const mapa = new Map();
+
+    fotos.forEach(foto => {
+
+        const id = Number(foto.agendamento_id);
+
+        if(!mapa.has(id)) mapa.set(id, []);
+
+        mapa.get(id).push(foto);
+    });
+
+    return mapa;
+}
+
+
+// reduz, sobe o arquivo e grava a linha; a linha que não entrou leva o arquivo junto
+async function enviarFotoEntrega(agendamentoId, tipo, arquivo){
+
+    const foto = await reduzirFoto(arquivo);
+
+    const sorteio = Math.random().toString(36).slice(2, 8);
+
+    const caminho = `${agendamentoId}/${tipo}-${Date.now()}-${sorteio}.jpg`;
+
+    const { error: erroArquivo } =
+        await supabaseClient
+            .storage
+            .from(BUCKET_FOTOS)
+            .upload(caminho, foto, { contentType: "image/jpeg", upsert: false });
+
+    if(erroArquivo) throw erroArquivo;
+
+    const { data, error } =
+        await supabaseClient
+            .from(TABELA_FOTOS)
+            .insert({ agendamento_id: agendamentoId, tipo, caminho })
+            .select()
+            .single();
+
+    if(error){
+
+        await supabaseClient.storage.from(BUCKET_FOTOS).remove([caminho]).catch(() => {});
+
+        throw error;
+    }
+
+    arquivosFotos.set(caminho, Promise.resolve({ blob: foto, url: URL.createObjectURL(foto) }));
+
+    const quem = await prepararQuemFotos();
+
+    return { usuario: quem.id, email: quem.email, criado_em: new Date().toISOString(), ...data, agendamento_id: agendamentoId, tipo, caminho };
+}
+
+
+// sai do banco e do bucket; o banco diz não (0 linhas) para quem não enviou nem é admin
+async function apagarFotoEntrega(foto){
+
+    const { data, error } =
+        await supabaseClient
+            .from(TABELA_FOTOS)
+            .delete()
+            .eq("id", foto.id)
+            .select("id");
+
+    if(error) throw error;
+
+    if(!data?.length) throw new Error("Só quem enviou a foto (ou o admin) pode apagar");
+
+    const { error: erroArquivo } = await supabaseClient.storage.from(BUCKET_FOTOS).remove([foto.caminho]);
+
+    if(erroArquivo) console.warn("[fotos] A foto saiu da lista, mas o arquivo ficou no bucket:", erroArquivo);
+
+    arquivosFotos.get(foto.caminho)?.then(({ url }) => URL.revokeObjectURL(url)).catch(() => {});
+
+    arquivosFotos.delete(foto.caminho);
+}
+
+
+// ======================================
+// A IMAGEM (REDUZIR, MOSTRAR, COPIAR, BAIXAR)
+// ======================================
+
+function carregarImagem(url){
+
+    return new Promise((ok, falha) => {
+
+        const imagem = new Image();
+
+        imagem.onload = () => ok(imagem);
+
+        imagem.onerror = () => falha(new Error("Não deu para abrir a imagem (formato não aceito?)"));
+
+        imagem.src = url;
+    });
+}
+
+
+// o fundo branco: PNG transparente não fica preto no JPEG
+function imagemNoCanvas(imagem, largura, altura){
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = largura;
+
+    canvas.height = altura;
+
+    const contexto = canvas.getContext("2d");
+
+    contexto.fillStyle = "#ffffff";
+
+    contexto.fillRect(0, 0, largura, altura);
+
+    contexto.drawImage(imagem, 0, 0, largura, altura);
+
+    return canvas;
+}
+
+
+function blobDoCanvas(canvas, tipo, qualidade){
+
+    return new Promise((ok, falha) => {
+
+        canvas.toBlob(blob => blob ? ok(blob) : falha(new Error("Não deu para preparar a foto")), tipo, qualidade);
+    });
+}
+
+
+// lado maior de LADO_MAIOR_FOTO px (a menor não aumenta), em JPEG
+async function reduzirFoto(arquivo){
+
+    const url = URL.createObjectURL(arquivo);
+
+    try{
+
+        const imagem = await carregarImagem(url);
+
+        const escala = Math.min(1, LADO_MAIOR_FOTO / Math.max(imagem.naturalWidth, imagem.naturalHeight));
+
+        const largura = Math.max(1, Math.round(imagem.naturalWidth * escala));
+
+        const altura = Math.max(1, Math.round(imagem.naturalHeight * escala));
+
+        return await blobDoCanvas(imagemNoCanvas(imagem, largura, altura), "image/jpeg", QUALIDADE_FOTO);
+
+    }finally{
+
+        URL.revokeObjectURL(url);
+    }
+}
+
+
+function arquivoDaFoto(caminho){
+
+    if(!arquivosFotos.has(caminho)){
+
+        const promessa = (async () => {
+
+            const { data, error } = await supabaseClient.storage.from(BUCKET_FOTOS).download(caminho);
+
+            if(error || !data) throw error || new Error("Foto vazia");
+
+            return { blob: data, url: URL.createObjectURL(data) };
+        })();
+
+        // falhou: tenta de novo da próxima vez
+        promessa.catch(() => arquivosFotos.delete(caminho));
+
+        arquivosFotos.set(caminho, promessa);
+    }
+
+    return arquivosFotos.get(caminho);
+}
+
+
+// a área de transferência só aceita PNG
+async function pngDaFoto(caminho){
+
+    const { url } = await arquivoDaFoto(caminho);
+
+    const imagem = await carregarImagem(url);
+
+    return blobDoCanvas(imagemNoCanvas(imagem, imagem.naturalWidth, imagem.naturalHeight), "image/png");
+}
+
+
+async function copiarFotoEntrega(foto){
+
+    try{
+
+        if(!window.ClipboardItem || !navigator.clipboard?.write) throw new Error("navegador sem copiar imagem");
+
+        // a promessa vai direto no ClipboardItem: o navegador guarda o clique enquanto a foto prepara
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": pngDaFoto(foto.caminho) })]);
+
+        mostrarToast("Foto copiada: cole no Outlook (Ctrl+V)");
+
+    }catch(erro){
+
+        console.error("[fotos] Falha ao copiar a foto:", erro);
+
+        mostrarToast("Não deu para copiar a foto: use o ⬇️ Baixar", true);
+    }
+}
+
+
+async function baixarFotoEntrega(foto){
+
+    try{
+
+        const { url } = await arquivoDaFoto(foto.caminho);
+
+        const link = criar("a");
+
+        link.href = url;
+
+        link.download = `foto-${foto.agendamento_id}-${foto.tipo}-${foto.id}.jpg`;
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+    }catch(erro){
+
+        console.error("[fotos] Falha ao baixar a foto:", erro);
+
+        mostrarToast("Não deu para baixar a foto: confira a internet", true);
+    }
+}
+
+
+// ======================================
+// A GALERIA
+// ======================================
+
+// "joao · 24/12 14:32" (o e-mail inteiro fica no title)
+function legendaFoto(foto){
+
+    const quem = String(foto.email || "").split("@")[0];
+
+    const quando = foto.criado_em
+        ? new Date(foto.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "")
+        : "";
+
+    return [quem, quando].filter(Boolean).join(" · ");
+}
+
+
+function botaoFoto(texto, titulo, acao, classe = ""){
+
+    const botao = criar("button", `btn-foto ${classe}`.trim(), texto);
+
+    botao.type = "button";
+
+    botao.title = titulo;
+
+    botao.addEventListener("click", acao);
+
+    return botao;
+}
+
+
+function cartaoFoto(foto, opcoes){
+
+    const cartao = criar("figure", "foto-entrega");
+
+    const link = criar("a", "abrir-foto");
+
+    link.target = "_blank";
+
+    link.rel = "noopener";
+
+    link.title = "Abrir a foto inteira";
+
+    const imagem = criar("img", "miniatura-foto");
+
+    imagem.alt = TIPOS_FOTO[foto.tipo]?.rotulo || "Foto";
+
+    link.appendChild(imagem);
+
+    cartao.appendChild(link);
+
+    arquivoDaFoto(foto.caminho)
+        .then(({ url }) => { imagem.src = url; link.href = url; })
+        .catch(() => { cartao.classList.add("foto-falhou"); imagem.alt = "Não deu para abrir a foto"; });
+
+    const legenda = criar("figcaption", "legenda-foto", legendaFoto(foto));
+
+    legenda.title = foto.email || "";
+
+    cartao.appendChild(legenda);
+
+    const botoes = criar("div", "botoes-foto");
+
+    if(opcoes.copiar) botoes.appendChild(botaoFoto("📋 Copiar", "Copiar a foto para colar no Outlook", () => copiarFotoEntrega(foto), "btn-copiar-foto"));
+
+    botoes.appendChild(botaoFoto("⬇️", "Baixar a foto", () => baixarFotoEntrega(foto), "btn-baixar-foto"));
+
+    if(opcoes.aoApagar && podeApagarFoto(foto)){
+
+        botoes.appendChild(botaoFoto("🗑️", "Apagar a foto", () => opcoes.aoApagar(foto), "btn-apagar-foto"));
+    }
+
+    cartao.appendChild(botoes);
+
+    return cartao;
+}
+
+
+// um bloco por tipo (só os que têm foto). opcoes: { copiar: true (📋, para o Outlook),
+// aoApagar(foto) (o 🗑️, nas fotos que o login pode apagar) }
+function galeriaFotosEntrega(fotos, opcoes = {}){
+
+    const galeria = criar("div", "galeria-fotos");
+
+    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
+
+        const doTipo = fotos.filter(foto => foto.tipo === tipo);
+
+        if(!doTipo.length) return;
+
+        const grupo = criar("div", "grupo-fotos");
+
+        grupo.dataset.tipo = tipo;
+
+        grupo.appendChild(criar("h4", "titulo-grupo-fotos", `${info.icone} ${info.rotulo} (${doTipo.length})`));
+
+        const lista = criar("div", "lista-fotos");
+
+        doTipo.forEach(foto => lista.appendChild(cartaoFoto(foto, opcoes)));
+
+        grupo.appendChild(lista);
+
+        galeria.appendChild(grupo);
+    });
+
+    return galeria;
+}

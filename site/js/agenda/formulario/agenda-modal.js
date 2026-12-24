@@ -316,6 +316,9 @@ document.addEventListener("keydown", (evento) => {
 
         fecharConfirmacaoAgenda();
 
+        // agenda-fotos.js: só se estiver aberta (fechar atualiza o número do 📷 da linha)
+        if(itemFotosAgenda) fecharFotosAgenda();
+
         fecharMenuEmails();
     }
 });

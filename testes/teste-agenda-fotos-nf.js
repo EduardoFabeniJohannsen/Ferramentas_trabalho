@@ -1,0 +1,231 @@
+// NF de remessa e assinatura na tela. Na agenda: o 📄 Pôr a NF de remessa da janela do 📷 (PDF sobe
+// como está), o quadro do PDF (baixa, sem o 📋 Copiar), o title do 📷 com fotos e NF e o aviso sem o
+// SQL da NF. Na Minhas entregas (motorista.html, aberta na mesma sessão): o carimbo das fotos (dia,
+// hora e local; foto antiga da galeria diz quando foi tirada e de onde foi enviada; a data do EXIF),
+// a NF no cartão, o ✍️ Assinar na tela (o painel, as conferências, o canhoto que sobe) e a assinatura
+// guardada sem internet, que sobe quando a internet volta. Banco simulado: nada aqui toca o Supabase de produção.
+const fs = require("fs");
+const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
+
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAGElEQVR4nGM4YSN3IkXuRI/ciS1yDDg5AEESEGkPOdNJAAAAAElFTkSuQmCC", "base64");
+const PDF = Buffer.from("%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n");
+
+// um JPEG só com o EXIF (DateTimeOriginal 2026:12:24 10:05:00), como a câmera grava
+const tiff = Buffer.alloc(64);
+tiff.write("II", 0); tiff.writeUInt16LE(42, 2); tiff.writeUInt32LE(8, 4);
+tiff.writeUInt16LE(1, 8); tiff.writeUInt16LE(0x8769, 10); tiff.writeUInt16LE(4, 12); tiff.writeUInt32LE(1, 14); tiff.writeUInt32LE(26, 18);
+tiff.writeUInt16LE(1, 26); tiff.writeUInt16LE(0x9003, 28); tiff.writeUInt16LE(2, 30); tiff.writeUInt32LE(20, 32); tiff.writeUInt32LE(44, 36);
+tiff.write("2026:12:24 10:05:00\0", 44, "latin1");
+const JPEG_EXIF = [...Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE1, 0x00, 0x48]), Buffer.from("Exif\0\0", "latin1"), tiff, Buffer.from([0xFF, 0xD9])])];
+
+const linhas = [
+    { id: 1, tipo: "Entrega", status: "Confirmado", data: dia(0), horario: "08:00", plataforma: "WAE18R001", cliente: "Construtora Alfa",
+        proposta: "700201", periodo: "28 dias", transportadora: "Trans A", destino_endereco: "Rua X, 10, Brusque/SC", frete: 350, frete_conta: "nossa" }
+];
+
+const fotos = [
+    { id: 11, agendamento_id: 1, tipo: "maquina", caminho: "1/maquina-1.jpg", usuario: "u2", email: "joao@motoristas.com", criado_em: `${dia(0)}T14:32:00Z` },
+    { id: 21, agendamento_id: 1, tipo: "nf", caminho: "1/nf-1.pdf", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:00:00Z` }
+];
+
+const entregasMotorista = {
+    motorista: { id: 7, nome: "João Silva", transportadora: "Trans A" },
+    entregas: [
+        { id: 1, data: dia(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Construtora Alfa",
+            destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC", nf_remessa: "4521" },
+        { id: 2, data: dia(0), horario: "10:00", tipo: "Coleta", status: "Confirmado", plataforma: "WTE12C002", cliente: "Obra Beta" },
+        { id: 3, data: dia(1), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta" }
+    ]
+};
+
+const esperar = async (pagina, teste, arg, tempo = 4000) => {
+    const fim = Date.now() + tempo;
+    while(Date.now() < fim){
+        if(await pagina.evaluate(teste, arg).catch(() => false)) return true;
+        await pagina.waitForTimeout(50);
+    }
+    return false;
+};
+
+abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, contexto, confere, linhaDe, ultimoGravado }) => {
+
+    // ---------- agenda: a NF na janela do 📷 ----------
+    const botao = linhaDe("WAE18R001").locator(".btn-fotos");
+    await esperar(pagina, () => !!document.querySelector(".btn-fotos[data-fotos]"));
+    confere("o title do 📷 separa fotos e NF", (await botao.getAttribute("title")).includes("1 foto e a NF"), await botao.getAttribute("title"));
+    await botao.click();
+    await pagina.waitForSelector("#modalFotos.aberto");
+    confere("janela: 📷 Fotos e NF da entrega", (await pagina.innerText("#modalFotos h3")).includes("Fotos e NF"));
+    confere("o 📄 Pôr a NF de remessa aceita PDF e foto", await pagina.evaluate(() => document.querySelector('#modalFotos input[data-tipo="nf"]').accept === "application/pdf,image/*"));
+    await esperar(pagina, () => !!document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"]'));
+    confere("a NF tem o bloco dela, por último", JSON.stringify(await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent))) ===
+        JSON.stringify(["📷 Fotos da máquina (1)", "📄 NF de remessa (1)"]));
+    confere("o PDF: quadro que baixa (sem miniatura), sem o 📋 Copiar, com o ⬇️", await pagina.evaluate(() => {
+        const cartao = document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega');
+        const link = cartao.querySelector(".abrir-foto");
+        return link.classList.contains("arquivo-pdf") && link.download === "nf-1-21.pdf" && !cartao.querySelector("img") &&
+            !cartao.querySelector(".btn-copiar-foto") && !!cartao.querySelector(".btn-baixar-foto");
+    }));
+
+    await pagina.setInputFiles('#modalFotos input[data-tipo="nf"]', { name: "nf-4521.pdf", mimeType: "application/pdf", buffer: PDF });
+    await esperar(pagina, () => window.__enviados.length === 1 && !document.getElementById("envioFotos").innerText);
+    const enviado = await pagina.evaluate(() => window.__enviados[0]);
+    confere("o PDF sobe como está (.pdf, application/pdf, mesmo tamanho)", /^1\/nf-\d+-[a-z0-9]+\.pdf$/.test(enviado.caminho) && enviado.tipo === "application/pdf" && enviado.tamanho === PDF.length, enviado);
+    const gravado = await ultimoGravado("fotos_entregas");
+    confere("vira a linha do tipo nf", gravado.dados.tipo === "nf" && gravado.dados.caminho === enviado.caminho, gravado);
+    confere("avisa NF enviada", (await pagina.innerText("#toast")).includes("NF enviada"), await pagina.innerText("#toast"));
+    confere("aparece no bloco da NF", (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega').count()) === 2);
+    await pagina.click('#modalFotos [data-clique="fecharFotosAgenda"]');
+    confere("o title do 📷 conta as NFs", (await botao.getAttribute("title")).includes("1 foto e 2 NFs"), await botao.getAttribute("title"));
+
+    const semSqlNf = await pagina.evaluate(() => {
+        const mime = { error: "invalid_mime_type", message: "mime type application/pdf is not supported" };
+        const regra = { code: "23514", message: 'new row for relation "fotos_entregas" violates check constraint "fotos_entregas_tipo_check"' };
+        return [faltaSqlNf(mime), faltaSqlNf(regra), faltaSqlFotos(mime), faltaSqlFotos(regra), mensagemErroFoto(mime)];
+    });
+    confere("sem o SQL da NF: reconhece (sem confundir com a falta do SQL das fotos)", semSqlNf[0] && semSqlNf[1] && !semSqlNf[2] && !semSqlNf[3] && semSqlNf[4].includes("SQL da NF"), semSqlNf);
+    const grande = await pagina.evaluate(() => enviarFotoEntrega(1, "nf", new File([new Uint8Array(6 * 1024 * 1024)], "x.pdf", { type: "application/pdf" })).then(() => "foi", e => e.message));
+    confere("PDF de mais de 5 MB não sobe", grande.includes("5 MB"), grande);
+
+    // ---------- Minhas entregas ----------
+    const motorista = await contexto.newPage();
+    const erros = [];
+    motorista.on("pageerror", e => erros.push(e.message));
+    motorista.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Falha ao/.test(m.text())) erros.push(m.text()); });
+    // o GPS do celular (http não tem: o site publicado é https)
+    await motorista.addInitScript(() => {
+        Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
+            getCurrentPosition: (ok) => setTimeout(() => ok({ coords: { latitude: -26.91234, longitude: -48.66123, accuracy: 12.4 } }), 10)
+        } });
+    });
+    await motorista.setViewportSize({ width: 420, height: 900 });
+    await motorista.goto("http://agenda.test/motorista.html");
+    await motorista.waitForSelector(".entrega-motorista");
+    await esperar(motorista, () => !!document.querySelector('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"]'));
+
+    // o carimbo
+    const carimbos = await motorista.evaluate(() => {
+        const agora = new Date(2026, 11, 24, 14, 32);
+        const local = { latitude: -26.91234, longitude: -48.66123, precisao: 12.4 };
+        return [
+            linhasCarimbo(agora, null, local),
+            linhasCarimbo(agora, new Date(2026, 11, 24, 14, 27), local),
+            linhasCarimbo(agora, new Date(2026, 11, 24, 10, 5), local),
+            linhasCarimbo(agora, null, { erro: "sem permissão de localização" })
+        ];
+    });
+    confere("carimbo da foto na hora: dia, hora e local, numa linha", JSON.stringify(carimbos[0]) === JSON.stringify(["24/12/2026 14:32 · Local: -26.91234, -48.66123 (± 12 m)"]), carimbos[0]);
+    confere("tirada há 5 min ainda é na hora (vale a hora da foto)", JSON.stringify(carimbos[1]) === JSON.stringify(["24/12/2026 14:27 · Local: -26.91234, -48.66123 (± 12 m)"]), carimbos[1]);
+    confere("foto antiga da galeria: quando foi tirada e, à parte, quando e de onde foi enviada",
+        JSON.stringify(carimbos[2]) === JSON.stringify(["Foto de 24/12/2026 10:05", "Enviada em 24/12/2026 14:32 · local do envio: -26.91234, -48.66123 (± 12 m)"]), carimbos[2]);
+    confere("sem GPS: o carimbo diz o motivo", carimbos[3][0].endsWith("Local: sem permissão de localização"), carimbos[3]);
+    const exif = await motorista.evaluate(async (bytes) => {
+        const data = await dataTiradaFoto(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }));
+        const png = await dataTiradaFoto(new Blob([new Uint8Array(bytes)], { type: "image/png" }));
+        return [data && [data.getFullYear(), data.getMonth() + 1, data.getDate(), data.getHours(), data.getMinutes()], png];
+    }, JPEG_EXIF);
+    confere("lê a data que a câmera gravou (EXIF); PNG não tem", JSON.stringify(exif) === JSON.stringify([[2026, 12, 24, 10, 5], null]), exif);
+    const pixels = await motorista.evaluate(async () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 800; canvas.height = 600;
+        const contexto = canvas.getContext("2d");
+        contexto.fillStyle = "#fff"; contexto.fillRect(0, 0, 800, 600);
+        const original = await new Promise(ok => canvas.toBlob(ok, "image/png"));
+        const reduzida = await reduzirFoto(original, await carimboDaFoto(original, { latitude: -26.9, longitude: -48.6, precisao: 5 }));
+        const imagem = await createImageBitmap(reduzida);
+        contexto.drawImage(imagem, 0, 0);
+        return [contexto.getImageData(400, 10, 1, 1).data[0], contexto.getImageData(780, 595, 1, 1).data[0]];
+    });
+    confere("o carimbo fica gravado embaixo da foto (faixa escura; o resto como estava)", pixels[0] > 240 && pixels[1] < 140, pixels);
+
+    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
+    await esperar(motorista, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));
+    confere("a foto do motorista sobe (com o GPS: o aviso não fala do local)", (await motorista.innerText("#toast")) === "Foto enviada", await motorista.innerText("#toast"));
+
+    // a NF e o ✍️ no cartão
+    const botoes = await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())]));
+    confere("✍️ Assinar na tela só nos tipos com NF de remessa; a NF o motorista não põe",
+        JSON.stringify(botoes) === JSON.stringify([["1", ["📷 Fotos da máquina", "📝 Canhoto assinado", "✍️ Assinar na tela"]], ["2", ["📷 Fotos da máquina", "📝 Canhoto assinado"]], ["3", ["📷 Fotos da máquina", "📝 Canhoto assinado", "✍️ Assinar na tela"]]]), botoes);
+    confere("a NF que o escritório pôs aparece no cartão (PDF, sem 🗑️)", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .arquivo-pdf').count()) === 1 &&
+        (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .btn-apagar-foto').count()) === 0);
+
+    // ---------- a assinatura ----------
+    await motorista.click('.entrega-motorista[data-id="1"] .foto-assinar');
+    await motorista.waitForSelector("#painelAssinatura:not([hidden])");
+    const texto = await motorista.innerText("#textoAssinatura");
+    confere("o painel: o recebimento com o nº da NF, a máquina, o cliente e o local",
+        texto.includes("Recebi os equipamentos abaixo, da NF de remessa nº 4521.") && texto.includes("Equipamento: WAE18R001") && texto.includes("Cliente: Construtora Alfa") && texto.includes("Local: Obra Alfa · Rua X, 10, Brusque/SC"), texto);
+    confere("o 📄 Abrir a NF de remessa, para o cliente conferir", (await motorista.innerText("#nfAssinatura")).includes("📄 Abrir a NF de remessa"));
+    await motorista.click("#btnSalvarAssinatura");
+    confere("sem o nome: avisa", (await motorista.innerText("#avisoAssinatura")).includes("nome de quem recebeu"), await motorista.innerText("#avisoAssinatura"));
+    await motorista.fill("#nomeAssinatura", "Fulano de Tal");
+    await motorista.click("#btnSalvarAssinatura");
+    confere("sem a assinatura: avisa", (await motorista.innerText("#avisoAssinatura")).includes("Falta a assinatura"), await motorista.innerText("#avisoAssinatura"));
+
+    const assinar = async () => {
+        const caixa = await motorista.locator("#quadroAssinatura").boundingBox();
+        await motorista.mouse.move(caixa.x + 30, caixa.y + 150);
+        await motorista.mouse.down();
+        for(const [x, y] of [[80, 90], [130, 160], [190, 70], [250, 150], [320, 100]]) await motorista.mouse.move(caixa.x + x, caixa.y + y, { steps: 4 });
+        await motorista.mouse.up();
+    };
+    await assinar();
+    confere("o dedo desenha no quadro (a dica e o aviso somem)", await motorista.evaluate(() => tracosAssinatura === 1 &&
+        document.getElementById("painelAssinatura").classList.contains("assinado") && !document.getElementById("avisoAssinatura").innerText));
+    await motorista.fill("#documentoAssinatura", "12.345.678-9");
+    await motorista.screenshot({ path: captura("motorista-assinatura.png") });
+
+    // o canhoto que sobe (a imagem vai para capturas/, para ver)
+    const canhoto = await motorista.evaluate(() => {
+        const canvas = canvasCanhotoDigital(entregaAssinatura, "Fulano de Tal", "12.345.678-9");
+        desenharCarimbo(canvas, linhasCarimbo(new Date(), null, { latitude: -26.91234, longitude: -48.66123, precisao: 12 }));
+        return { largura: canvas.width, altura: canvas.height, png: canvas.toDataURL("image/png") };
+    });
+    fs.writeFileSync(captura("motorista-canhoto-assinado.png"), Buffer.from(canhoto.png.split(",")[1], "base64"));
+    confere("o canhoto: 1200 px de largura, com espaço para texto, assinatura e carimbo", canhoto.largura === 1200 && canhoto.altura > 600 && canhoto.altura < 1200, [canhoto.largura, canhoto.altura]);
+
+    await motorista.click("#btnSalvarAssinatura");
+    await esperar(motorista, () => document.getElementById("painelAssinatura").hidden);
+    const subiu = await motorista.evaluate(() => ({ arquivo: window.__enviados.at(-1), linha: window.__gravados.filter(g => g.tabela === "fotos_entregas").at(-1) }));
+    confere("salvar: o canhoto sobe como JPEG, no 📝 Canhoto assinado da entrega", /^1\/canhoto-/.test(subiu.arquivo.caminho) && subiu.arquivo.tipo === "image/jpeg" &&
+        subiu.linha.dados.tipo === "canhoto" && subiu.linha.dados.agendamento_id === 1, subiu);
+    confere("fecha e avisa", (await motorista.innerText("#toast")).includes("Assinatura salva"), await motorista.innerText("#toast"));
+    confere("aparece no cartão", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="canhoto"] .foto-entrega').count()) === 1);
+
+    await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    confere("abre limpo (nome, documento e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("documentoAssinatura").value && tracosAssinatura === 0));
+    confere("sem o nº da NF: o canhoto diz a NF desta entrega", (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa desta entrega") && !(await motorista.innerText("#nfAssinatura")));
+    await motorista.keyboard.press("Escape");
+    confere("Esc fecha", await motorista.evaluate(() => document.getElementById("painelAssinatura").hidden));
+
+    // ---------- sem internet: fica guardada e sobe depois ----------
+    await motorista.evaluate(() => {
+        window.__storageDeVerdade = supabaseClient.storage.from;
+        supabaseClient.storage.from = () => ({ upload: async () => ({ data: null, error: { message: "Failed to fetch" } }), remove: async () => ({ error: null }) });
+    });
+    const enviadosAntes = await motorista.evaluate(() => window.__enviados.length);
+    await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    await motorista.fill("#nomeAssinatura", "Ciclano");
+    await assinar();
+    await motorista.click("#btnSalvarAssinatura");
+    await esperar(motorista, () => document.getElementById("painelAssinatura").hidden);
+    confere("sem internet: fecha e avisa que ficou guardada", (await motorista.innerText("#toast")).includes("ficou guardada no celular"), await motorista.innerText("#toast"));
+    const guardadas = await motorista.evaluate(() => JSON.parse(localStorage.getItem("motoristaAssinaturasPendentes") || "[]").map(p => [p.agendamento, p.imagem.slice(0, 23)]));
+    confere("a imagem pronta fica no celular", JSON.stringify(guardadas) === JSON.stringify([[3, "data:image/jpeg;base64,"]]), guardadas);
+    confere("o cartão mostra a guardada, com o Enviar agora e o ⬇️ Baixar", (await motorista.innerText('.fotos-motorista[data-agendamento="3"] .pendentes-assinatura')).includes("esperando internet") &&
+        (await motorista.locator('.fotos-motorista[data-agendamento="3"] .pendentes-assinatura button').count()) === 2);
+    await esperar(motorista, () => [...document.querySelectorAll(".fotos-motorista .miniatura-foto")].every(img => img.complete && img.naturalWidth > 0));
+    await motorista.screenshot({ path: captura("motorista-fotos-nf.png"), fullPage: true });
+
+    await motorista.evaluate(() => { supabaseClient.storage.from = window.__storageDeVerdade; window.dispatchEvent(new Event("online")); });
+    await esperar(motorista, () => !localStorage.getItem("motoristaAssinaturasPendentes"));
+    const depois = await motorista.evaluate(() => window.__enviados.slice(-1)[0]);
+    confere("a internet voltou: sobe sozinha e sai do celular", (await motorista.evaluate(() => window.__enviados.length)) === enviadosAntes + 1 && /^3\/canhoto-/.test(depois.caminho) &&
+        !(await motorista.evaluate(() => localStorage.getItem("motoristaAssinaturasPendentes"))), depois);
+    confere("o aviso some do cartão e o canhoto aparece", (await motorista.locator('.fotos-motorista[data-agendamento="3"] .pendentes-assinatura').count()) === 0 &&
+        (await motorista.locator('.fotos-motorista[data-agendamento="3"] .grupo-fotos[data-tipo="canhoto"] .foto-entrega').count()) === 1);
+    confere("avisa", (await motorista.innerText("#toast")).includes("assinatura guardada foi enviada"), await motorista.innerText("#toast"));
+
+    confere("Minhas entregas sem erros", erros.length === 0, erros);
+    await motorista.close();
+});

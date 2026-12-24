@@ -147,7 +147,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await linhaDe("WAE18R001").locator(".btn-fotos").click();
     await esperar(pagina, () => document.getElementById("galeriaFotosAgenda").innerText.includes("falta rodar o SQL"));
     confere("sem o SQL: a janela avisa e não deixa pôr foto", (await pagina.innerText("#galeriaFotosAgenda")).includes("falta rodar o SQL") &&
-        (await pagina.locator("#modalFotos .btn-foto-agenda.desligado").count()) === 2, await pagina.innerText("#galeriaFotosAgenda"));
+        (await pagina.locator("#modalFotos .btn-foto-agenda.desligado").count()) === 3, await pagina.innerText("#galeriaFotosAgenda"));
     await pagina.evaluate(() => { window.lerFotosEntregas = window.__lerFotosDeVerdade; fecharFotosAgenda(); });
 
     // ---------- a foto reduzida antes de subir ----------
@@ -178,8 +178,10 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await esperar(motorista, () => document.querySelectorAll(".fotos-motorista .foto-entrega").length === 2);
 
     const blocos = await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())]));
+    // (o ✍️ Assinar na tela das entregas: teste-agenda-fotos-nf.js)
+    const assinar = "✍️ Assinar na tela";
     confere("Minhas entregas: 📷 máquina e 📝 canhoto em cada entrega, menos na cancelada",
-        JSON.stringify(blocos) === JSON.stringify([["1", ["📷 Fotos da máquina", "📝 Canhoto assinado"]], ["2", []], ["3", ["📷 Fotos da máquina", "📝 Canhoto assinado"]]]), blocos);
+        JSON.stringify(blocos) === JSON.stringify([["1", ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar]], ["2", []], ["3", ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar]]]), blocos);
     confere("abre a câmera ou a galeria (sem forçar a câmera)", await motorista.evaluate(() => {
         const campo = document.querySelector(".fotos-motorista .foto-maquina input");
         return campo.type === "file" && campo.accept === "image/*" && campo.multiple && !campo.hasAttribute("capture");

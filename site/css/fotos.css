@@ -1,7 +1,8 @@
 /* As fotos das entregas (js/fotos-entregas.js): a galeria (um bloco por tipo, as miniaturas com quem
-   enviou e quando, e os botões), os botões de pôr foto da Minhas entregas (grandes, para o dedo) e a
-   janela do 📷 da agenda (com as fotos também na confirmação do ✉️). Carregado pela agenda e pela
-   Minhas entregas; o fundo claro da agenda fica no fim deste arquivo. */
+   enviou e quando, o quadro da NF em PDF e os botões), os botões de pôr foto e o ✍️ Assinar na tela
+   da Minhas entregas (grandes, para o dedo), as assinaturas guardadas sem internet, o painel da
+   assinatura e a janela do 📷 da agenda (com as fotos também na confirmação do ✉️). Carregado pela
+   agenda e pela Minhas entregas; o fundo claro da agenda fica no fim deste arquivo. */
 
 /* ===== Galeria ===== */
 .galeria-fotos{
@@ -47,6 +48,25 @@
 }
 .foto-falhou .abrir-foto{
     outline:1px dashed #f87171;
+}
+/* a NF em PDF: sem miniatura, o quadro baixa o arquivo */
+.abrir-foto.arquivo-pdf{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    color:#e2e8f0;
+    text-decoration:none;
+    text-align:center;
+}
+.icone-pdf{
+    font-size:40px;
+    line-height:1;
+}
+.rotulo-pdf{
+    font-size:13px;
+    padding:0 6px;
 }
 .legenda-foto{
     font-size:12px;
@@ -118,12 +138,185 @@
 .btn-foto-motorista.foto-canhoto{
     background:#7c3aed;
 }
+button.btn-foto-motorista{
+    width:auto;
+    margin:0;
+    border:none;
+    font-weight:normal;
+}
+.btn-foto-motorista.foto-assinar{
+    background:#15803d;
+}
+.btn-foto-motorista.foto-assinar:hover{
+    background:#166534;
+}
 .btn-foto-motorista.desligado{
     opacity:.5;
     cursor:default;
 }
 .fotos-motorista .lista-fotos{
     grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));
+}
+
+/* ===== Minhas entregas: a assinatura guardada sem internet ===== */
+.pendentes-assinatura{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    margin-top:8px;
+    padding:8px 10px;
+    border:1px solid #b45309;
+    border-radius:8px;
+    background:rgba(180, 83, 9, .15);
+}
+.pendentes-assinatura p{
+    flex:1 1 100%;
+    margin:0;
+    font-size:13px;
+    color:#fbbf24;
+}
+.pendentes-assinatura .btn-foto{
+    margin:0;
+    padding:8px 12px;
+    font-size:13px;
+}
+.pendentes-assinatura .btn-baixar-pendente{
+    background:#334155;
+}
+
+/* ===== Minhas entregas: o painel da assinatura (tela cheia) ===== */
+.painel-assinatura{
+    position:fixed;
+    inset:0;
+    z-index:1200;
+    overflow-y:auto;
+    background:#1e293b;
+}
+.painel-assinatura[hidden]{
+    display:none;
+}
+body.assinatura-aberta{
+    overflow:hidden;
+}
+.assinatura-caixa{
+    max-width:640px;
+    margin:0 auto;
+    padding:12px 16px 24px;
+}
+.assinatura-topo{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+}
+.assinatura-topo h3{
+    margin:0;
+}
+.btn-fechar-assinatura{
+    flex:none;
+    min-width:44px;
+    margin:0;
+    padding:2px 14px;
+    font-size:22px;
+    line-height:1.6;
+}
+.texto-assinatura{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    margin:12px 0;
+    padding:10px 12px;
+    border-radius:8px;
+    background:#0f172a;
+    font-size:14px;
+    color:#cbd5e1;
+}
+.texto-assinatura strong{
+    color:#f8fafc;
+}
+.nf-assinatura{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:10px;
+}
+.nf-assinatura:empty{
+    display:none;
+}
+.nf-assinatura .btn-foto{
+    margin:0;
+    background:#0369a1;
+}
+.campo-assinatura{
+    display:block;
+    font-size:13px;
+    color:#94a3b8;
+}
+.campo-assinatura input{
+    margin-top:4px;
+}
+.area-assinatura{
+    position:relative;
+    margin-top:4px;
+}
+/* o dedo desenha em vez de rolar a tela */
+.quadro-assinatura{
+    display:block;
+    width:100%;
+    height:220px;
+    border-radius:8px;
+    background:#ffffff;
+    touch-action:none;
+    cursor:crosshair;
+}
+.dica-assinatura{
+    position:absolute;
+    left:16px;
+    right:16px;
+    bottom:28px;
+    padding-top:4px;
+    border-top:1px solid #94a3b8;
+    font-size:13px;
+    color:#64748b;
+    pointer-events:none;
+}
+.painel-assinatura.assinado .dica-assinatura{
+    visibility:hidden;
+}
+.botoes-assinatura{
+    display:flex;
+    gap:8px;
+    margin-top:10px;
+}
+.botoes-assinatura button{
+    margin:0;
+}
+.btn-limpar-assinatura{
+    background:#334155;
+}
+.btn-limpar-assinatura:hover{
+    background:#475569;
+}
+.btn-salvar-assinatura{
+    flex:1;
+    background:#15803d;
+}
+.btn-salvar-assinatura:hover{
+    background:#166534;
+}
+.btn-salvar-assinatura:disabled{
+    opacity:.6;
+    cursor:default;
+}
+.aviso-assinatura{
+    min-height:1.2em;
+    margin:8px 0 0;
+    font-size:14px;
+    color:#94a3b8;
+}
+.aviso-assinatura.erro{
+    color:#fbbf24;
 }
 
 /* ===== Agenda: a janela do 📷 e as fotos na confirmação do ✉️ ===== */
@@ -147,6 +340,12 @@
 }
 .btn-foto-agenda:hover{
     background:#075985;
+}
+.btn-foto-agenda.foto-nf{
+    background:#475569;
+}
+.btn-foto-agenda.foto-nf:hover{
+    background:#334155;
 }
 .btn-foto-agenda.desligado{
     opacity:.5;
@@ -172,6 +371,9 @@ body.tema-claro .foto-entrega{
 }
 body.tema-claro .abrir-foto{
     background:#e2e8f0;
+}
+body.tema-claro .abrir-foto.arquivo-pdf{
+    color:#0f172a;
 }
 body.tema-claro .legenda-foto,
 body.tema-claro .fotos-dica,

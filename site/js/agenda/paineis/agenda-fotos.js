@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - FOTOS DA ENTREGA (📷)
 // ======================================
-// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em dois blocos (📷 máquina e 📝 canhoto), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantas fotos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
+// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas, com o carimbo do dia, da hora e do local, e o canhoto assinado na tela) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em blocos (📷 máquina, 📝 canhoto e 📄 NF de remessa, que só o escritório põe: PDF ou foto, e o motorista abre para o cliente conferir antes de assinar na tela), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantos arquivos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
 
 
 // fotos criadas até tantos dias antes do 1º dia da agenda (carregamento na véspera)
@@ -52,14 +52,22 @@ async function carregarFotosAgenda(){
 }
 
 
-// o número de fotos no canto do 📷 (data-fotos) e o title
+// o número de arquivos no canto do 📷 (data-fotos) e o title ("2 fotos e a NF")
 function marcarQuantasFotos(botao, id){
 
-    const quantas = (fotosAgenda.get(id) || []).length;
+    const arquivos = fotosAgenda.get(id) || [];
+
+    const quantas = arquivos.length;
+
+    const notas = arquivos.filter(foto => foto.tipo === "nf").length;
+
+    const fotos = quantas - notas;
+
+    const partes = [fotos === 1 ? "1 foto" : fotos ? `${fotos} fotos` : "", notas === 1 ? "a NF" : notas ? `${notas} NFs` : ""].filter(Boolean);
 
     botao.title = quantas
-        ? `Fotos da entrega: ${quantas === 1 ? "1 foto" : `${quantas} fotos`} (ver, copiar para o Outlook, pôr mais)`
-        : "Fotos da entrega: pôr as fotos da máquina e do canhoto (as que chegaram pelo WhatsApp)";
+        ? `Fotos da entrega: ${partes.join(" e ")} (ver, copiar para o Outlook, pôr mais)`
+        : "Fotos da entrega: pôr as fotos da máquina e do canhoto (as que chegaram pelo WhatsApp) e a NF de remessa";
 
     if(quantas) botao.dataset.fotos = String(quantas);
 
@@ -179,12 +187,12 @@ function desenharFotosAgenda(){
     caixa.replaceChildren(
         fotos.length
             ? galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto) })
-            : avisoFotos("Nenhuma foto ainda. O motorista põe pela Minhas entregas; aqui dá para pôr as que chegaram pelo WhatsApp.")
+            : avisoFotos("Nenhuma foto ainda. O motorista põe pela Minhas entregas; aqui dá para pôr as que chegaram pelo WhatsApp e a NF de remessa (o motorista abre para o cliente conferir antes de assinar na tela).")
     );
 }
 
 
-// o campo de arquivo da janela (data-elemento): data-tipo diz se é máquina ou canhoto
+// o campo de arquivo da janela (data-elemento): data-tipo diz se é máquina, canhoto ou NF
 async function adicionarFotosAgenda(campo){
 
     const item = itemFotosAgenda;
@@ -205,7 +213,7 @@ async function adicionarFotosAgenda(campo){
 
         for(const [posicao, arquivo] of arquivos.entries()){
 
-            $("envioFotos").innerText = arquivos.length > 1 ? `Enviando ${posicao + 1} de ${arquivos.length}...` : "Enviando a foto...";
+            $("envioFotos").innerText = arquivos.length > 1 ? `Enviando ${posicao + 1} de ${arquivos.length}...` : "Enviando...";
 
             desenharFotosAgenda();
 
@@ -216,7 +224,9 @@ async function adicionarFotosAgenda(campo){
             enviadas++;
         }
 
-        mostrarToast(enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada");
+        const nome = tipo === "nf" ? ["NF enviada", "NFs enviadas"] : ["Foto enviada", "fotos enviadas"];
+
+        mostrarToast(enviadas > 1 ? `${enviadas} ${nome[1]}` : nome[0]);
 
     }catch(erro){
 
@@ -241,7 +251,7 @@ async function adicionarFotosAgenda(campo){
 
 async function apagarFotoAgenda(foto){
 
-    if(!confirm("Apagar esta foto? Ela sai do sistema para todos.")) return;
+    if(!confirm(`Apagar ${foto.tipo === "nf" ? "esta NF" : "esta foto"}? Ela sai do sistema para todos.`)) return;
 
     const id = Number(foto.agendamento_id);
 
@@ -253,7 +263,7 @@ async function apagarFotoAgenda(foto){
 
         avisarMudancaNaAgenda();
 
-        mostrarToast("Foto apagada");
+        mostrarToast(foto.tipo === "nf" ? "NF apagada" : "Foto apagada");
 
     }catch(erro){
 

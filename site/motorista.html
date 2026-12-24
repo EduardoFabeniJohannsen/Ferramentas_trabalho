@@ -128,6 +128,58 @@ Rota ↗ de cada dia (motorista-mapa.js; o mapa é o mesmo da agenda, js/mapa-*.
 </div>
 
 
+<!-- =========================
+ASSINATURA NA TELA (✍️ do cartão): o cliente confere a NF e assina com o dedo; vira o 📝 Canhoto
+assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
+========================= -->
+
+<div
+    id="painelAssinatura"
+    class="painel-assinatura"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="tituloAssinatura"
+    hidden
+>
+
+    <div class="assinatura-caixa">
+
+        <div class="assinatura-topo">
+            <h3 id="tituloAssinatura">✍️ Assinatura de quem recebeu</h3>
+            <button type="button" class="btn-fechar-assinatura" data-clique="fecharAssinatura" title="Fechar" aria-label="Fechar a assinatura">×</button>
+        </div>
+
+        <!-- o recebimento (NF de remessa), a máquina, o cliente e o local -->
+        <p id="textoAssinatura" class="texto-assinatura"></p>
+
+        <!-- a NF que o escritório pôs no 📷 da agenda, para o cliente conferir -->
+        <div id="nfAssinatura" class="nf-assinatura"></div>
+
+        <label class="campo-assinatura">Nome de quem recebeu
+            <input id="nomeAssinatura" type="text" maxlength="80" autocomplete="off">
+        </label>
+
+        <label class="campo-assinatura">Documento (RG ou CPF), se quiser
+            <input id="documentoAssinatura" type="text" maxlength="30" autocomplete="off">
+        </label>
+
+        <div class="area-assinatura">
+            <canvas id="quadroAssinatura" class="quadro-assinatura"></canvas>
+            <span class="dica-assinatura">Assine aqui com o dedo</span>
+        </div>
+
+        <div class="botoes-assinatura">
+            <button type="button" class="btn-limpar-assinatura" data-clique="limparAssinatura">Limpar</button>
+            <button type="button" id="btnSalvarAssinatura" class="btn-salvar-assinatura" data-clique="salvarAssinatura">✅ Salvar assinatura</button>
+        </div>
+
+        <p id="avisoAssinatura" class="aviso-assinatura" role="status"></p>
+
+    </div>
+
+</div>
+
+
 <div id="toast"></div>
 
 
@@ -154,7 +206,10 @@ Rota ↗ de cada dia (motorista-mapa.js; o mapa é o mesmo da agenda, js/mapa-*.
 <script src="js/motorista/motorista-texto.js" defer></script>
 <script src="js/motorista/motorista-dados.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
+<script src="js/motorista/motorista-carimbo.js" defer></script>
 <script src="js/motorista/motorista-fotos.js" defer></script>
+<script src="js/motorista/motorista-assinatura.js" defer></script>
+<script src="js/motorista/motorista-pendentes.js" defer></script>
 <script src="js/motorista/motorista-mapa.js" defer></script>
 <script src="js/motorista/motorista-init.js" defer></script>
 

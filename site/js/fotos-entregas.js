@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS (COMUM)
 // ======================================
-// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js). Reduz a foto no aparelho antes de subir (lado maior de 1600 px, JPEG), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos, avisa e não quebra.
+// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar na tela. Reduz a foto no aparelho antes de subir (lado maior de 1600 px, JPEG; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
 //
 // A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
 // só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
@@ -13,10 +13,11 @@ const BUCKET_FOTOS = "fotos-entregas";
 
 const TABELA_FOTOS = "fotos_entregas";
 
-// na ordem em que aparecem
+// na ordem em que aparecem; escritorio: só o 📷 da agenda põe (o motorista só abre)
 const TIPOS_FOTO = {
     maquina: { icone: "📷", rotulo: "Fotos da máquina" },
-    canhoto: { icone: "📝", rotulo: "Canhoto assinado" }
+    canhoto: { icone: "📝", rotulo: "Canhoto assinado" },
+    nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true }
 };
 
 // o lado maior da foto que sobe (o canhoto continua legível) e a qualidade do JPEG
@@ -25,6 +26,11 @@ const LADO_MAIOR_FOTO = 1600;
 const QUALIDADE_FOTO = 0.75;
 
 const AVISO_SEM_SQL_FOTOS = "As fotos ainda não estão liberadas no Supabase (falta rodar o SQL das fotos).";
+
+const AVISO_SEM_SQL_NF = "A NF ainda não está liberada no Supabase (falta rodar o SQL da NF e da assinatura).";
+
+// o mesmo limite do bucket (o PDF sobe como está)
+const LIMITE_PDF_BYTES = 5 * 1024 * 1024;
 
 
 // caminho -> Promise<{ blob, url }>: a mesma foto não baixa duas vezes
@@ -41,13 +47,35 @@ function faltaSqlFotos(erro){
 }
 
 
+// as fotos já funcionam, mas o bucket ainda não aceita PDF ou a tabela ainda não aceita o tipo nf
+function faltaSqlNf(erro){
+
+    return /mime type .*not supported|invalid_mime_type|fotos_entregas_tipo_check/i.test(`${erro?.error || ""} ${erro?.message || ""}`);
+}
+
+
+// o envio falhou por falta de internet (o arquivo continua no aparelho)
+function erroDeInternet(erro){
+
+    return /failed to fetch|network|load failed|timeout/i.test(String(erro?.message || ""));
+}
+
+
+function ehPdf(foto){
+
+    return /\.pdf$/i.test(String(foto?.caminho || ""));
+}
+
+
 function mensagemErroFoto(erro){
 
     const texto = String(erro?.message || "");
 
     if(faltaSqlFotos(erro)) return AVISO_SEM_SQL_FOTOS;
 
-    if(/failed to fetch|network|load failed|timeout/i.test(texto)){
+    if(faltaSqlNf(erro)) return AVISO_SEM_SQL_NF;
+
+    if(erroDeInternet(erro)){
 
         return "Sem internet: a foto não foi. Tente de novo quando tiver sinal (ela continua no aparelho).";
     }
@@ -141,20 +169,26 @@ function fotosPorAgendamento(fotos){
 }
 
 
-// reduz, sobe o arquivo e grava a linha; a linha que não entrou leva o arquivo junto
-async function enviarFotoEntrega(agendamentoId, tipo, arquivo){
+// reduz (o PDF sobe como está), sobe o arquivo e grava a linha; a linha que não entrou leva o
+// arquivo junto. opcoes: { desenhar(canvas) (por cima da foto, antes de virar JPEG), pronta: true
+// (já reduzida por quem chama: sobe como está) }
+async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
-    const foto = await reduzirFoto(arquivo);
+    const pdf = arquivo.type === "application/pdf";
+
+    if(pdf && arquivo.size > LIMITE_PDF_BYTES) throw new Error("o PDF passa de 5 MB");
+
+    const foto = pdf || opcoes.pronta ? arquivo : await reduzirFoto(arquivo, opcoes.desenhar);
 
     const sorteio = Math.random().toString(36).slice(2, 8);
 
-    const caminho = `${agendamentoId}/${tipo}-${Date.now()}-${sorteio}.jpg`;
+    const caminho = `${agendamentoId}/${tipo}-${Date.now()}-${sorteio}.${pdf ? "pdf" : "jpg"}`;
 
     const { error: erroArquivo } =
         await supabaseClient
             .storage
             .from(BUCKET_FOTOS)
-            .upload(caminho, foto, { contentType: "image/jpeg", upsert: false });
+            .upload(caminho, foto, { contentType: pdf ? "application/pdf" : "image/jpeg", upsert: false });
 
     if(erroArquivo) throw erroArquivo;
 
@@ -253,8 +287,8 @@ function blobDoCanvas(canvas, tipo, qualidade){
 }
 
 
-// lado maior de LADO_MAIOR_FOTO px (a menor não aumenta), em JPEG
-async function reduzirFoto(arquivo){
+// lado maior de LADO_MAIOR_FOTO px (a menor não aumenta), em JPEG; desenhar(canvas) vai por cima
+async function reduzirFoto(arquivo, desenhar){
 
     const url = URL.createObjectURL(arquivo);
 
@@ -268,7 +302,11 @@ async function reduzirFoto(arquivo){
 
         const altura = Math.max(1, Math.round(imagem.naturalHeight * escala));
 
-        return await blobDoCanvas(imagemNoCanvas(imagem, largura, altura), "image/jpeg", QUALIDADE_FOTO);
+        const canvas = imagemNoCanvas(imagem, largura, altura);
+
+        if(desenhar) desenhar(canvas);
+
+        return await blobDoCanvas(canvas, "image/jpeg", QUALIDADE_FOTO);
 
     }finally{
 
@@ -341,7 +379,7 @@ async function baixarFotoEntrega(foto){
 
         link.href = url;
 
-        link.download = `foto-${foto.agendamento_id}-${foto.tipo}-${foto.id}.jpg`;
+        link.download = ehPdf(foto) ? `nf-${foto.agendamento_id}-${foto.id}.pdf` : `foto-${foto.agendamento_id}-${foto.tipo}-${foto.id}.jpg`;
 
         document.body.appendChild(link);
 
@@ -389,6 +427,23 @@ function botaoFoto(texto, titulo, acao, classe = ""){
 }
 
 
+// o PDF não tem miniatura: o quadro baixa o arquivo (o celular abre no leitor de PDF)
+function miniaturaPdf(foto, link){
+
+    link.removeAttribute("target");
+
+    link.download = `nf-${foto.agendamento_id}-${foto.id}.pdf`;
+
+    link.title = "Baixar e abrir a NF (PDF)";
+
+    link.classList.add("arquivo-pdf");
+
+    link.appendChild(criar("span", "icone-pdf", "📄"));
+
+    link.appendChild(criar("span", "rotulo-pdf", "Abrir a NF (PDF)"));
+}
+
+
 function cartaoFoto(foto, opcoes){
 
     const cartao = criar("figure", "foto-entrega");
@@ -405,12 +460,14 @@ function cartaoFoto(foto, opcoes){
 
     imagem.alt = TIPOS_FOTO[foto.tipo]?.rotulo || "Foto";
 
-    link.appendChild(imagem);
+    if(ehPdf(foto)) miniaturaPdf(foto, link);
+
+    else link.appendChild(imagem);
 
     cartao.appendChild(link);
 
     arquivoDaFoto(foto.caminho)
-        .then(({ url }) => { imagem.src = url; link.href = url; })
+        .then(({ url }) => { if(!ehPdf(foto)) imagem.src = url; link.href = url; })
         .catch(() => { cartao.classList.add("foto-falhou"); imagem.alt = "Não deu para abrir a foto"; });
 
     const legenda = criar("figcaption", "legenda-foto", legendaFoto(foto));
@@ -421,13 +478,13 @@ function cartaoFoto(foto, opcoes){
 
     const botoes = criar("div", "botoes-foto");
 
-    if(opcoes.copiar) botoes.appendChild(botaoFoto("📋 Copiar", "Copiar a foto para colar no Outlook", () => copiarFotoEntrega(foto), "btn-copiar-foto"));
+    if(opcoes.copiar && !ehPdf(foto)) botoes.appendChild(botaoFoto("📋 Copiar", "Copiar a foto para colar no Outlook", () => copiarFotoEntrega(foto), "btn-copiar-foto"));
 
-    botoes.appendChild(botaoFoto("⬇️", "Baixar a foto", () => baixarFotoEntrega(foto), "btn-baixar-foto"));
+    botoes.appendChild(botaoFoto("⬇️", ehPdf(foto) ? "Baixar a NF (para anexar no Outlook)" : "Baixar a foto", () => baixarFotoEntrega(foto), "btn-baixar-foto"));
 
     if(opcoes.aoApagar && podeApagarFoto(foto)){
 
-        botoes.appendChild(botaoFoto("🗑️", "Apagar a foto", () => opcoes.aoApagar(foto), "btn-apagar-foto"));
+        botoes.appendChild(botaoFoto("🗑️", foto.tipo === "nf" ? "Apagar a NF" : "Apagar a foto", () => opcoes.aoApagar(foto), "btn-apagar-foto"));
     }
 
     cartao.appendChild(botoes);

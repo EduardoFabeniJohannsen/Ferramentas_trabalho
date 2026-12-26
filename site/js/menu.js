@@ -50,6 +50,9 @@
 
         { arquivo: "analise-movimentacoes.html", rotulo: "🔄 Análise de movimentações" },
 
+        // a página do login da transportadora (as viagens dela, com o frete e as fotos)
+        { arquivo: "viagens.html", rotulo: "🛣️ Viagens" },
+
         // a página do login de motorista (só as entregas dele)
         { arquivo: "motorista.html", rotulo: "🚛 Minhas entregas" },
 

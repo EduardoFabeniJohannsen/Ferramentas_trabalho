@@ -164,8 +164,11 @@
     padding:0;
     cursor:pointer;
 }
-/* coluna Motorista (admin-motoristas.js) */
-.tabela-admin .select-motorista-admin{
+/* colunas Motorista (admin-motoristas.js), Transportadora (admin-transportadora.js) e Grupo
+   (admin-grupos.js) */
+.tabela-admin .select-motorista-admin,
+.tabela-admin .select-transportadora-admin,
+.tabela-admin .select-grupo-admin{
     width:auto;
     min-width:150px;
     max-width:220px;
@@ -175,6 +178,30 @@
 }
 .tabela-admin tr.inativo td{
     opacity:.5;
+}
+/* terceiro: a página que não vale para ele fica travada e apagada */
+.tabela-admin tr.terceiro td.col-usuario{
+    border-left:3px solid #fbb315;
+}
+.tabela-admin td.travada{
+    background:rgba(148,163,184,.08);
+}
+.tabela-admin td.travada input[type="checkbox"]{
+    cursor:not-allowed;
+    opacity:.35;
+}
+/* o 🔑 que troca a senha, ao lado do usuário (admin-logins.js) */
+.tabela-admin .btn-senha-admin{
+    margin:0 0 0 8px;
+    padding:2px 6px;
+    font-size:12px;
+    line-height:1.2;
+    background:transparent;
+    border:1px solid #334155;
+}
+.tabela-admin .btn-senha-admin:hover,
+.tabela-admin .btn-senha-admin:focus-visible{
+    border-color:#94a3b8;
 }
 .novo-usuario{
     display:flex;
@@ -194,6 +221,39 @@
     min-width:200px;
 }
 .novo-usuario button{
+    margin:0;
+}
+.novo-usuario select{
+    width:auto;
+    margin:0;
+    min-width:180px;
+}
+.novo-usuario select[hidden]{
+    display:none;
+}
+/* o endereço, o usuário e a senha do login criado, para copiar (admin-logins.js) */
+.acesso-login{
+    margin:8px 0 12px;
+    padding:12px;
+    border:1px solid #0aac23;
+    border-radius:8px;
+    background:rgba(10,172,35,.08);
+}
+.acesso-login[hidden]{
+    display:none;
+}
+.acesso-login pre{
+    margin:8px 0;
+    white-space:pre-wrap;
+    font-family:inherit;
+    font-size:14px;
+}
+.botoes-acesso-login{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+.botoes-acesso-login button{
     margin:0;
 }
 

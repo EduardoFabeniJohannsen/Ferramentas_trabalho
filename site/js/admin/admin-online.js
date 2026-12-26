@@ -72,7 +72,7 @@ function pessoasOnline(){
             return {
                 id,
                 perfil: !!perfil,
-                nome: perfil ? (perfil.email || id) : "Usuário não identificado",
+                nome: perfil ? (usuarioDoLogin(perfil.email) || id) : "Usuário não identificado",
                 estado: ordenadas[0].estado,
                 abas: ordenadas
             };

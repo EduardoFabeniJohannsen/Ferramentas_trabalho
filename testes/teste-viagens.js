@@ -1,0 +1,245 @@
+// Login da transportadora: a página "Viagens" (viagens.html). As viagens do mês pela função
+// viagens_transportadora (o período do mês, ◀ e ▶), o resumo (viagens, o frete por conta da W Rental
+// e do cliente, o total e as sem canhoto; a cancelada não conta), cada viagem (o frete e quem paga, o
+// ⚠️ Sem canhoto, o motorista ou "ainda sem motorista", contato com Ligar e WhatsApp), os motoristas
+// dela e quem tem login, os filtros (motorista, só sem canhoto), texto de fora nunca vira HTML, as
+// fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela), o 📥 Excel,
+// a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
+// "Ver como" do admin e o celular. Banco simulado: nada aqui toca o Supabase de produção.
+const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
+
+// uma imagem PNG pequena de verdade (o envio reduz e vira JPEG)
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAGElEQVR4nGM4YSN3IkXuRI/ciS1yDDg5AEESEGkPOdNJAAAAAElFTkSuQmCC", "base64");
+const arquivo = (nome) => ({ name: nome, mimeType: "image/png", buffer: PNG });
+
+const VIAGENS = [
+    // já feita, por conta da W Rental, sem o canhoto: ⚠️
+    { id: 1, data: dia(-1), horario: "08:00", tipo: "Entrega", status: "Concluído", plataforma: "WAE18R001", cliente: "Construtora Alfa", motorista: "João Silva",
+        destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC", contato: "Carlos (47) 99999-1234", obs_entrega: "Portão 3\nfalar com a segurança",
+        frete: 650, frete_conta: "nossa", nf_remessa: "12345", referencia: "OC 77" },
+    // cancelada: fica na lista, sem contar e sem fotos
+    { id: 4, data: dia(-1), horario: "10:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon", motorista: "João Silva", frete: 300, frete_conta: "nossa" },
+    // hoje, por conta do cliente, com o canhoto; o cliente e o link vêm de fora
+    { id: 2, data: dia(0), horario: "CONFIRMAR", tipo: "Entrega", status: "Confirmado", plataforma: "WTE14L039", cliente: "<img src=x onerror=window.__xss=1>Gama",
+        motorista: "Pedro Souza", destino_nome: "Obra Gama", link_destino: "javascript:window.__xss=1", frete: 400, frete_conta: "cliente" },
+    // depois, dividido, ainda sem motorista
+    { id: 3, data: dia(2), horario: "07:30", tipo: "Coleta", status: "A confirmar", plataforma: "WTE8C15", cliente: "Diagonal", motorista: "",
+        origem_nome: "Diagonal Tecidos", origem_endereco: "Rua C, 10 - Centro, Gaspar - SC", frete: 900, frete_conta: "dividido", frete_nossa: 600 },
+    // sem o valor do frete
+    { id: 5, data: dia(2), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", motorista: "João Silva",
+        origem_nome: "Obra 1", destino_nome: "Obra 2", contato_origem: "Paulo 47 99111-2222", contato: "Rita", frete: null }
+];
+
+const RESPOSTA = {
+    transportadora: { id: 1, nome: "Trans A" },
+    motoristas: [{ id: 7, nome: "João Silva", login: true }, { id: 8, nome: "Pedro Souza", login: false }],
+    viagens: VIAGENS
+};
+
+// o login dos testes é o "u1": só a foto 22 é dele
+const FOTOS = [
+    { id: 21, agendamento_id: 2, tipo: "canhoto", caminho: "2/canhoto-1.jpg", usuario: "u2", email: "pedro@motoristas.com", criado_em: `${dia(0)}T14:32:00Z` },
+    { id: 22, agendamento_id: 2, tipo: "maquina", caminho: "2/maquina-1.jpg", usuario: "u1", email: "t@t", criado_em: `${dia(0)}T14:40:00Z` }
+];
+
+// "AAAA-MM" -> o que a página pede ao banco
+const periodo = (mes) => {
+    const [ano, numero] = mes.split("-").map(Number);
+    return { p_de: `${mes}-01`, p_ate: `${mes}-${String(new Date(ano, numero, 0).getDate()).padStart(2, "0")}` };
+};
+const mesAnterior = (mes) => {
+    const [ano, numero] = mes.split("-").map(Number);
+    const data = new Date(ano, numero - 2, 1);
+    return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}`;
+};
+
+// (a CSP barra o waitForFunction: confere de tempo em tempo)
+const esperar = async (pagina, teste, arg, tempo = 4000) => {
+    const fim = Date.now() + tempo;
+    while(Date.now() < fim){
+        if(await pagina.evaluate(teste, arg).catch(() => false)) return true;
+        await pagina.waitForTimeout(50);
+    }
+    return false;
+};
+
+abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entregas: FOTOS }, async ({ pagina, confere, erros, dialogos }) => {
+
+    const mes = dia(0).slice(0, 7);
+    const pedidos = () => pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").map(([, args]) => args));
+    const cartao = (id) => pagina.locator(`.viagem[data-id="${id}"]`);
+    const ids = () => pagina.$$eval(".viagem", cartoes => cartoes.map(c => c.dataset.id));
+    const resumo = () => pagina.$$eval("#resumoViagens .item-resumo-viagens", itens => itens.map(item =>
+        [item.querySelector(".rotulo-resumo-viagens").textContent, item.querySelector(".valor-resumo-viagens").textContent]));
+
+    // ---------- a página ----------
+    confere("título da página", (await pagina.title()) === "Viagens");
+    confere("pede as viagens do mês, sem escolher a transportadora (o banco usa a do login)", JSON.stringify(await pedidos()) === JSON.stringify([periodo(mes)]), await pedidos());
+    confere("o mês na barra e a transportadora no alto", (await pagina.inputValue("#viagensMes")) === mes && (await pagina.innerText("#viagensQuem")) === "Trans A");
+    confere("o Ver como é só do admin", !(await pagina.isVisible("#viagensVerComo")));
+    confere("as viagens por dia, hoje em destaque", JSON.stringify(await ids()) === '["1","4","2","3","5"]' &&
+        (await pagina.locator(".dia-viagens").count()) === 3 && (await pagina.locator(".dia-viagens.dia-hoje .viagem").count()) === 1, await ids());
+
+    // a lista não espera as fotos: as contagens (e o ⚠️) entram quando elas chegam
+    await esperar(pagina, () => document.querySelector('.fotos-viagem[data-agendamento="2"] .contagem-fotos-viagem')?.textContent === "📷 1 · 📝 1");
+    const contagens = await pagina.$$eval(".fotos-viagem", blocos => blocos.map(b => [b.dataset.agendamento, b.querySelector(".contagem-fotos-viagem").textContent]));
+    confere("quantas fotos cada viagem tem (a cancelada fica sem o bloco)",
+        JSON.stringify(contagens) === JSON.stringify([["1", "Nenhuma foto ainda"], ["2", "📷 1 · 📝 1"], ["3", "Nenhuma foto ainda"], ["5", "Nenhuma foto ainda"]]), contagens);
+    confere("as imagens só baixam ao abrir as fotos da viagem", (await pagina.locator(".foto-entrega").count()) === 0);
+
+    confere("o resumo: a cancelada não conta, a W Rental e o cliente separados", JSON.stringify(await resumo()) === JSON.stringify([
+        ["Viagens (+ 1 cancelada)", "4"], ["Por conta da W Rental", "R$ 1.250,00"], ["Por conta do cliente", "R$ 700,00"],
+        ["Total dos fretes", "R$ 1.950,00"], ["⚠️ Sem canhoto", "1"]
+    ]), await resumo());
+    confere("avisa a viagem sem o valor do frete", (await pagina.innerText("#resumoViagens .nota-resumo-viagens")).startsWith("1 viagem(ns) sem o valor do frete"));
+
+    const fretes = await pagina.$$eval(".viagem", cartoes => cartoes.map(c => c.querySelector(".frete-viagem").textContent));
+    confere("o frete de cada viagem e quem paga", JSON.stringify(fretes) === JSON.stringify([
+        "R$ 650,00 · por conta da W Rental", "R$ 300,00 · por conta da W Rental", "R$ 400,00 · por conta do cliente",
+        "R$ 900,00 · W Rental R$ 600,00 + cliente R$ 300,00", "Frete não informado"
+    ]), fretes);
+    const semCanhoto = await pagina.$$eval(".viagem.sem-canhoto", cartoes => cartoes.map(c => c.dataset.id));
+    confere("⚠️ Sem canhoto só na entrega já feita sem o 📝 (a de hoje tem; a cancelada e a coleta não precisam)",
+        JSON.stringify(semCanhoto) === '["1"]' && (await cartao(1).locator(".selo-sem-canhoto").count()) === 1, semCanhoto);
+
+    const texto1 = await cartao(1).innerText();
+    confere("a viagem: máquina, cliente, motorista, saída e entrega, contato, observação, NF e referência",
+        ["WAE18R001", "Construtora Alfa", "João Silva", "W Rental", "Obra Alfa", "Rua X, 10, Brusque/SC", "Carlos (47) 99999-1234",
+            "Portão 3\nfalar com a segurança", "remessa 12345", "OC 77"].every(texto => texto1.includes(texto)), texto1);
+    confere("📞 Ligar e 💬 WhatsApp do contato", (await cartao(1).locator('a[href="tel:+5547999991234"]').count()) === 1 &&
+        (await cartao(1).locator('a[href="https://wa.me/5547999991234"]').count()) === 1);
+    confere("o 📍 Mapa busca o endereço", (await cartao(1).locator(".link-mapa-viagem").getAttribute("href")).startsWith("https://www.google.com/maps/search/?api=1&query=Rua"));
+    confere("sem motorista: diz que ainda não tem", (await cartao(3).innerText()).includes("ainda sem motorista"));
+    confere("cancelada: apagada", await cartao(4).evaluate(c => c.classList.contains("cancelada")));
+    confere("texto de fora nunca vira HTML", await pagina.evaluate(() => !window.__xss && !document.querySelector(".viagem img")) &&
+        (await cartao(2).innerText()).includes("<img src=x onerror=window.__xss=1>Gama"));
+    confere("link estranho não vira link", (await pagina.locator('.viagem a[href^="javascript"]').count()) === 0);
+    const motoristas = await pagina.$$eval("#motoristasViagens .motorista-viagens", l => l.map(m => m.textContent));
+    confere("os motoristas dela e quem tem login", JSON.stringify(motoristas) === JSON.stringify(["João Silva 🔑 tem login", "Pedro Souza · sem login"]), motoristas);
+    await pagina.screenshot({ path: captura("viagens.png"), fullPage: true });
+
+    // ---------- os filtros ----------
+    const opcoes = await pagina.$$eval("#viagensMotorista option", l => l.map(o => o.textContent));
+    confere("filtro: os motoristas e as sem motorista", JSON.stringify(opcoes) === JSON.stringify(["Todos os motoristas", "João Silva", "Pedro Souza", "(Sem motorista)"]), opcoes);
+    await pagina.selectOption("#viagensMotorista", "Pedro Souza");
+    confere("filtro do motorista: só as dele, e o resumo segue", JSON.stringify(await ids()) === '["2"]' && (await resumo())[0][1] === "1" && (await resumo())[2][1] === "R$ 400,00", await resumo());
+    await pagina.selectOption("#viagensMotorista", "__sem__");
+    confere("(Sem motorista): as que ainda não têm", JSON.stringify(await ids()) === '["3"]', await ids());
+    await pagina.selectOption("#viagensMotorista", "");
+    await pagina.check("#viagensSoSemCanhoto");
+    confere("só sem canhoto", JSON.stringify(await ids()) === '["1"]', await ids());
+    await pagina.uncheck("#viagensSoSemCanhoto");
+
+    // ---------- 📥 Excel (a planilha simulada guarda as linhas e o nome do arquivo) ----------
+    await pagina.evaluate(() => {
+        window.XLSX = {
+            utils: { json_to_sheet: (linhas) => { window.__linhasExcel = linhas; return {}; }, encode_col: (i) => String.fromCharCode(65 + i), book_new: () => ({}), book_append_sheet: () => {} },
+            writeFile: (livro, nome) => { window.__arquivoExcel = nome; }
+        };
+    });
+    await pagina.click("#btnExcelViagens");
+    await esperar(pagina, () => !!window.__arquivoExcel);
+    const excel = await pagina.evaluate(() => ({ nome: window.__arquivoExcel, linhas: window.__linhasExcel }));
+    const linhaExcel = (maquina) => excel.linhas.find(linha => linha["Equipamento"] === maquina) || {};
+    confere("📥 Excel: o nome do arquivo com a transportadora e o mês", excel.nome === `Viagens Trans A ${mes}.xlsx`, excel.nome);
+    confere("📥 Excel: uma linha por viagem e a do total", excel.linhas?.length === 6 && excel.linhas[5]["Dia"] === "Total", excel.linhas?.length);
+    confere("📥 Excel: o frete e quem paga", linhaExcel("WTE8C15")["Frete (R$)"] === 900 && linhaExcel("WTE8C15")["Por conta de"] === "Dividido" &&
+        linhaExcel("WTE8C15")["W Rental (R$)"] === 600 && linhaExcel("WTE8C15")["Cliente (R$)"] === 300, linhaExcel("WTE8C15"));
+    confere("📥 Excel: o canhoto que falta", linhaExcel("WAE18R001")["Canhoto"] === "Falta" && linhaExcel("WTE14L039")["Canhoto"] === "Ok" && linhaExcel("WTE8C15")["Canhoto"] === "");
+    confere("📥 Excel: a cancelada fica, sem frete", linhaExcel("WAD16011")["Status"] === "Cancelado" && linhaExcel("WAD16011")["Frete (R$)"] === null, linhaExcel("WAD16011"));
+    const total = excel.linhas[5];
+    confere("📥 Excel: o total sem a cancelada", total["Frete (R$)"] === 1950 && total["W Rental (R$)"] === 1250 && total["Cliente (R$)"] === 700, total);
+
+    // ---------- as fotos ----------
+    await cartao(2).locator(".btn-ver-fotos-viagem").click();
+    await esperar(pagina, () => document.querySelectorAll('.fotos-viagem[data-agendamento="2"] .foto-entrega').length === 2);
+    const botoes = (await cartao(2).locator(".btn-foto-viagem").allTextContents()).map(texto => texto.trim());
+    confere("aberta: põe 📷 e 📝 (a NF é o escritório que põe)", JSON.stringify(botoes) === JSON.stringify(["📷 Fotos da máquina", "📝 Canhoto assinado"]), botoes);
+    confere("🗑️ só na foto que o login mandou", (await cartao(2).locator('.grupo-fotos[data-tipo="maquina"] .btn-apagar-foto').count()) === 1 &&
+        (await cartao(2).locator('.grupo-fotos[data-tipo="canhoto"] .btn-apagar-foto').count()) === 0);
+    confere("as outras viagens continuam fechadas", (await pagina.locator(".foto-entrega").count()) === 2);
+
+    await cartao(1).locator(".btn-ver-fotos-viagem").click();
+    await pagina.setInputFiles('.fotos-viagem[data-agendamento="1"] .foto-canhoto input', arquivo("canhoto.png"));
+    await esperar(pagina, () => window.__enviados.length === 1 && !document.querySelector(".viagem.sem-canhoto"));
+    const enviado = await pagina.evaluate(() => ({ arquivo: window.__enviados[0], linha: window.__gravados.filter(g => g.tabela === "fotos_entregas").pop() }));
+    confere("📝 o canhoto sobe na pasta da viagem", /^1\/canhoto-/.test(enviado.arquivo?.caminho) && enviado.arquivo.tipo === "image/jpeg" &&
+        enviado.linha?.dados.agendamento_id === 1 && enviado.linha.dados.tipo === "canhoto", enviado);
+    confere("o ⚠️ Sem canhoto sai e o resumo conta de novo", (await pagina.locator(".viagem.sem-canhoto").count()) === 0 && (await resumo())[4][1] === "0", await resumo());
+    confere("a foto aparece aberta, com o 🗑️", (await cartao(1).locator(".foto-entrega").count()) === 1 && (await cartao(1).locator(".btn-apagar-foto").count()) === 1);
+
+    await cartao(2).locator('.grupo-fotos[data-tipo="maquina"] .btn-apagar-foto').click();
+    await esperar(pagina, () => window.__removidos.length === 1);
+    confere("apagar pergunta antes e tira o arquivo", dialogos.some(d => d.startsWith("Apagar esta foto?")) &&
+        JSON.stringify(await pagina.evaluate(() => window.__removidos)) === '["2/maquina-1.jpg"]');
+    confere("a contagem muda", (await cartao(2).locator(".contagem-fotos-viagem").textContent()) === "📝 1");
+
+    // ---------- o mês e a recarga ----------
+    let antes = (await pedidos()).length;
+    await pagina.click('[data-clique="mudarMesViagens"][data-arg="-1"]');
+    await esperar(pagina, (n) => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").length > n, antes);
+    confere("◀ pede o mês anterior", JSON.stringify((await pedidos()).pop()) === JSON.stringify(periodo(mesAnterior(mes))) && (await pagina.inputValue("#viagensMes")) === mesAnterior(mes), (await pedidos()).pop());
+    await pagina.click('[data-clique="mudarMesViagens"][data-arg="1"]');
+    await esperar(pagina, (n) => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").length > n + 1, antes);
+    confere("▶ volta para este mês", JSON.stringify((await pedidos()).pop()) === JSON.stringify(periodo(mes)) && (await pagina.inputValue("#viagensMes")) === mes);
+
+    antes = (await pedidos()).length;
+    await pagina.evaluate(() => window.__ouvintes.filter(o => o.canal === "agenda-mudancas").forEach(o => { o.aviso(); o.aviso(); }));
+    await esperar(pagina, (n) => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").length > n, antes);
+    await pagina.waitForTimeout(900);
+    confere("a agenda avisou que mudou (2 avisos seguidos): recarrega uma vez", (await pedidos()).length === antes + 1, (await pedidos()).length - antes);
+
+    // ---------- os avisos ----------
+    await pagina.evaluate(async () => {
+        window.__rpcDeVerdade = supabaseClient.rpc;
+        supabaseClient.rpc = async () => ({ data: null, error: { message: "Failed to fetch" } });
+        await carregarViagens();
+    });
+    confere("sem internet: a lista fica e aparece o aviso", (await pagina.locator(".viagem").count()) === 5 &&
+        (await pagina.innerText("#toast")).includes("Não deu para atualizar as viagens"), await pagina.innerText("#toast"));
+    // (a falha vai para o console de propósito: não conta como erro da página)
+    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[viagens] Falha ao carregar as viagens")));
+
+    await pagina.evaluate(async () => {
+        supabaseClient.rpc = async () => ({ data: null, error: { code: "PGRST202", message: "Could not find the function public.viagens_transportadora" } });
+        await carregarViagens();
+    });
+    confere("sem o SQL no banco: diz o que falta", (await pagina.innerText("#listaViagens")).includes("Falta rodar no Supabase o SQL dos terceiros"), await pagina.innerText("#listaViagens"));
+
+    await pagina.evaluate(async () => {
+        supabaseClient.rpc = async () => ({ data: { transportadora: null, motoristas: [], viagens: [] }, error: null });
+        await carregarViagens();
+    });
+    confere("login sem transportadora ligada: avisa para falar com a W Rental", (await pagina.innerText("#listaViagens")).includes("ainda não está ligado a uma transportadora"), await pagina.innerText("#listaViagens"));
+
+    // o botão não fica desligado: desligado, ele engole o toque e tocar nele não fecharia o ☰ Menu
+    await pagina.click("#btnExcelViagens");
+    confere("📥 Excel sem viagem na tela: avisa em vez de ficar desligado", (await pagina.innerText("#toast")).includes("Nenhuma viagem na tela para o Excel"), await pagina.innerText("#toast"));
+
+    // ---------- admin: ver como a transportadora ----------
+    await pagina.evaluate(async () => {
+        supabaseClient.rpc = window.__rpcDeVerdade;
+        adminNaPaginaViagens = true;
+        await prepararVerComoViagens();
+        await carregarViagens();
+    });
+    antes = (await pedidos()).length;
+    const transportadoras = await pagina.$$eval("#viagensVerComoSelect option", l => l.map(o => o.textContent));
+    confere("admin: o Ver como aparece com as transportadoras", (await pagina.isVisible("#viagensVerComo")) && JSON.stringify(transportadoras) === '["Escolha a transportadora","Trans A"]', transportadoras);
+    confere("admin: sem escolher, pede para escolher (e não consulta)", (await pagina.innerText("#listaViagens")).includes("Escolha uma transportadora acima"), await pagina.innerText("#listaViagens"));
+    await pagina.selectOption("#viagensVerComoSelect", "1");
+    await esperar(pagina, () => document.querySelectorAll(".viagem").length === 5);
+    confere("admin: escolher pede as viagens daquela transportadora", JSON.stringify((await pedidos()).slice(antes)) === JSON.stringify([{ ...periodo(mes), p_transportadora_id: 1 }]), (await pedidos()).slice(antes));
+    confere("admin: a escolha fica guardada no aparelho", (await pagina.evaluate(() => localStorage.getItem("viagensVerComo"))) === "1");
+
+    // ---------- celular ----------
+    await pagina.setViewportSize({ width: 390, height: 900 });
+    await pagina.waitForTimeout(100);
+    const celular = await pagina.evaluate(() => ({
+        rola: document.documentElement.scrollWidth > window.innerWidth,
+        locais: getComputedStyle(document.querySelector(".locais-viagem")).gridTemplateColumns.split(" ").length
+    }));
+    confere("celular: nada rola para o lado, um local embaixo do outro", !celular.rola && celular.locais === 1, celular);
+    await pagina.screenshot({ path: captura("viagens-celular.png"), fullPage: true });
+
+}, { esperar: ".viagem" });

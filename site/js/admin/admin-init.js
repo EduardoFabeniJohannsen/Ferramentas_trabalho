@@ -41,11 +41,13 @@
     // o tempo de "parado há 12 min" continua contando sem ninguém avisar
     setInterval(desenharUsuariosOnline, 30000);
 
-    // a coluna Motorista precisa da lista dos motoristas: desenha de novo quando
-    // as duas chegarem
-    await Promise.all([carregarMotoristasAdmin(), carregarPerfisAdmin()]);
+    // as colunas Motorista e Transportadora (e o novo login de terceiro) precisam
+    // das listas: desenha de novo quando as três chegarem
+    await Promise.all([carregarMotoristasAdmin(), carregarTransportadorasAdmin(), carregarPerfisAdmin()]);
 
     desenharPerfis();
+
+    atualizarNovoLogin();
 
     // o histórico mostra o e-mail de cada login e quem não usou: depois dos perfis
     carregarUsoSite();

@@ -140,11 +140,11 @@ function preencherCaixaUso(id, primeira, opcoes){
 
 function preencherCaixasUso(){
 
-    const usuarios = new Map(perfisAdmin.map(perfil => [perfil.id, perfil.email || perfil.id]));
+    const usuarios = new Map(perfisAdmin.map(perfil => [perfil.id, usuarioDoLogin(perfil.email) || perfil.id]));
 
     usoSite.forEach(visita => {
 
-        if(!usuarios.has(visita.usuario)) usuarios.set(visita.usuario, visita.email || visita.usuario);
+        if(!usuarios.has(visita.usuario)) usuarios.set(visita.usuario, usuarioDoLogin(visita.email) || visita.usuario);
     });
 
     preencherCaixaUso("filtroUsoUsuario", "Todos os usuários", usuarios);

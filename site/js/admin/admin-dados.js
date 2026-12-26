@@ -1,15 +1,24 @@
 // ======================================
 // ADMIN - SUPABASE (perfis)
 // ======================================
-// Ler e salvar os acessos de cada usuário (tabela "perfis", com o motorista do login em
-// `motorista_id`) e criar usuário pela função `criar-usuario`. Só admin enxerga todos e altera
-// (policies de RLS). Sem a coluna `motorista_id` no banco (SQL do login de motorista não aplicado),
-// lê e salva sem ela.
+// Ler e salvar os acessos de cada usuário (tabela "perfis": o grupo, o motorista do login em
+// `motorista_id` e a transportadora em `transportadora_id`) e criar usuário pela função
+// `criar-usuario`. Só admin enxerga todos e altera (policies de RLS). Lê todas as colunas (`*`):
+// coluna que o banco ainda não tem (o SQL dela não rodou) só não vem, e a tela desliga o que
+// depende dela.
 
-// com a coluna do login de motorista (perfis.motorista_id) quando o banco já tem
-function camposPerfisAdmin(){
+// as colunas que vieram nas linhas dizem quais o banco já tem (sem linha nenhuma, fica como estava)
+function conferirColunasPerfisAdmin(linhas){
 
-    return "id, email, acessos, filiais, ativo" + (semColunaMotoristaAdmin ? "" : ", motorista_id");
+    if(!linhas.length) return;
+
+    const tem = (coluna) => linhas.some(linha => coluna in linha);
+
+    semColunaMotoristaAdmin = !tem("motorista_id");
+
+    semColunaGrupoAdmin = !tem("grupo");
+
+    semColunaTransportadoraAdmin = !tem("transportadora_id");
 }
 
 
@@ -19,25 +28,17 @@ async function carregarPerfisAdmin(){
 
     try{
 
-        const consultar = () =>
-            supabaseClient
+        const { data, error } =
+            await supabaseClient
                 .from(TABELA_PERFIS)
-                .select(camposPerfisAdmin())
+                .select("*")
                 .order("email");
-
-        let { data, error } = await consultar();
-
-        // SQL do login de motorista ainda não aplicado: o resto funciona sem a coluna
-        if(error && !semColunaMotoristaAdmin && faltaColunaMotoristaAdmin(error)){
-
-            semColunaMotoristaAdmin = true;
-
-            ({ data, error } = await consultar());
-        }
 
         if(error) throw error;
 
-        perfisAdmin = data;
+        perfisAdmin = data || [];
+
+        conferirColunasPerfisAdmin(perfisAdmin);
 
     }catch(erro){
 
@@ -64,7 +65,7 @@ async function salvarPerfilAdmin(perfil, dados){
             .from(TABELA_PERFIS)
             .update(dados)
             .eq("id", perfil.id)
-            .select(camposPerfisAdmin());
+            .select("*");
 
     if(error || !data || !data.length){
 

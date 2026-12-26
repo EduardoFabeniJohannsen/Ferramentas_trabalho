@@ -197,7 +197,7 @@ function paginaMaisUsada(visitas){
 
 function nomeUsuarioUso(id, email){
 
-    return perfisAdmin.find(perfil => perfil.id === id)?.email || email || id;
+    return usuarioDoLogin(perfisAdmin.find(perfil => perfil.id === id)?.email || email) || id;
 }
 
 

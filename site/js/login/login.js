@@ -1,10 +1,11 @@
 // ======================================
 // LOGIN
 // ======================================
-// Tela de login: com sessão vai direto para as propostas; senão entra com e-mail e senha do
-// Supabase (Enter no campo de senha também entra), com o token do captcha (login-captcha.js). Avisa
-// quando o Supabase bloqueia por excesso de tentativas (429). Fica em arquivo, não dentro do HTML,
-// por causa da CSP.
+// Tela de login: com sessão vai direto para as propostas (o auth-guard.js leva o terceiro para a
+// página dele); senão entra com e-mail e senha do Supabase (Enter no campo de senha também entra),
+// com o token do captcha (login-captcha.js). O login de terceiro pode ser um usuário simples, sem
+// e-mail (joao.dionizio), que vira o e-mail dele (login-usuario.js). Avisa quando o Supabase
+// bloqueia por excesso de tentativas (429). Fica em arquivo, não dentro do HTML, por causa da CSP.
 
 // pequeno helper local (helpers.js não é carregado aqui)
 const $ = (id) => document.getElementById(id);
@@ -44,7 +45,7 @@ function textoErroLogin(error){
         return "A verificação de segurança falhou. Tente de novo.";
     }
 
-    return "E-mail ou senha inválidos";
+    return "E-mail (ou usuário) ou senha inválidos";
 }
 
 
@@ -67,8 +68,9 @@ async function fazerLogin(){
 
     if(entrandoLogin) return;
 
+    // o usuário simples do login de terceiro vira o e-mail dele (login-usuario.js)
     const email =
-        $("loginEmail").value.trim();
+        emailDoLogin($("loginEmail").value);
 
     const senha =
         $("loginSenha").value;
@@ -81,7 +83,7 @@ async function fazerLogin(){
     if(!email || !senha){
 
         erroEl.innerText =
-            "Preencha e-mail e senha";
+            "Preencha o e-mail (ou o usuário) e a senha";
 
         return;
     }

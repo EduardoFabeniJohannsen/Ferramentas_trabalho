@@ -64,6 +64,7 @@ window.supabase = { createClient(){
 }};`;
 
 const authFalso = (arquivo) => `
+const RECURSOS_TERCEIRO = ["motorista", "viagens"];
 function ehAdmin(){ return Promise.resolve(!!window.__admin); }
 function temAcesso(){ return true; }
 function temFilial(){ return true; }
@@ -111,16 +112,19 @@ function responderFalso(tabela, chamadas){
     if(tabela === "perfis"){
         const update = chamou("update");
         const campos = String((chamou("select") || [, [""]])[1][0] || "");
-        if(window.__semColuna && campos.includes("motorista_id")) return { data: null, error: { code: "42703", message: "column perfis.motorista_id does not exist" } };
+        // sem o SQL da coluna: pedir ou gravar motorista_id dá erro, e o "*" vem sem ela
+        const pedeColuna = campos.includes("motorista_id") || (update && "motorista_id" in update[1][0]);
+        if(window.__semColuna && pedeColuna) return { data: null, error: { code: "42703", message: "column perfis.motorista_id does not exist" } };
+        const linha = (perfil) => { const copia = { ...perfil }; if(window.__semColuna) delete copia.motorista_id; return copia; };
         if(update){
             (window.__updates = window.__updates || []).push(update[1][0]);
             if(window.__falharUpdate) return { data: null, error: { message: "falhou" } };
             const id = chamou("eq")[1][1];
             const perfil = window.__perfis.find(p => p.id === id);
             Object.assign(perfil, update[1][0]);
-            return { data: [{ ...perfil }], error: null };
+            return { data: [linha(perfil)], error: null };
         }
-        return { data: umaLinha ? null : window.__perfis.map(p => ({ ...p })), error: null };
+        return { data: umaLinha ? null : window.__perfis.map(linha), error: null };
     }
     return { data: umaLinha ? null : [], error: null, count: 0 };
 }
@@ -398,8 +402,8 @@ const confere = (nome, ok, extra) => {
         const caixa = pagina.locator("#corpoAdmin tr", { hasText: "ana@" }).locator('input[title="Leads"]');
         await caixa.check();
         await esperar(pagina, () => (window.__updates || []).length === 1);
-        const campos = await pagina.evaluate(() => window.__chamadas.filter(([tabela, nome]) => tabela === "perfis" && nome === "select").map(([, , args]) => args[0]).pop());
-        confere("Admin sem o SQL: marcar acesso continua salvando (sem a coluna)", !campos.includes("motorista_id") && (await caixa.isChecked()), campos);
+        const enviado = await pagina.evaluate(() => window.__updates[0]);
+        confere("Admin sem o SQL: marcar acesso continua salvando (sem a coluna)", !("motorista_id" in enviado) && (await caixa.isChecked()), enviado);
         await contexto.close();
     }
 

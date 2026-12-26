@@ -29,6 +29,7 @@ const PAGINAS = {
     "analise-fretes.html": "analise-fretes",
     "analise-movimentacoes.html": "analise-movimentacoes",
     "leads.html": "leads",
+    "viagens.html": "viagens",
     "motorista.html": "motorista"
 };
 
@@ -74,7 +75,8 @@ function paginasDoTeste(todas){
     return ficam;
 }
 
-// usuario: null = sem login; acessos e ativo vêm da tabela "perfis" simulada
+// usuario: null = sem login; acessos, ativo e grupo ("terceiro": transportadora e motorista)
+// vêm da tabela "perfis" simulada
 const clienteFalso = (usuario) => `
 window.supabase = { createClient(url, chave, opcoes){
     const usuario = ${JSON.stringify(usuario)};
@@ -83,7 +85,7 @@ window.supabase = { createClient(url, chave, opcoes){
     const tabelas = (usuario && usuario.tabelas) || {};
     const consulta = (tabela) => {
         let umaLinha = false;
-        const perfil = usuario && { acessos: usuario.acessos || [], filiais: [], ativo: usuario.ativo !== false };
+        const perfil = usuario && { acessos: usuario.acessos || [], filiais: usuario.filiais || [], ativo: usuario.ativo !== false, grupo: usuario.grupo || "colaborador" };
         const q = new Proxy(function(){}, {
             get(_, nome){
                 if(nome === "then") return (ok) => ok({

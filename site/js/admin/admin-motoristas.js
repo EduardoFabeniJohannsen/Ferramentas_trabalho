@@ -4,16 +4,6 @@
 // Coluna "Motorista" da tabela de usuários: qual motorista cadastrado (página Transportadoras) é este login (perfis.motorista_id). Com o acesso "Minhas entregas (motorista)", ele vê em motorista.html só os agendamentos com o nome dele, pela função entregas_motorista. Sem a coluna no banco (SQL não aplicado), a lista fica desligada com o aviso. Carregar depois de admin-dados.js e antes de admin-tela.js.
 
 
-// "column perfis.motorista_id does not exist" (o SQL ainda não rodou)
-function faltaColunaMotoristaAdmin(erro){
-
-    return (
-        ["PGRST204", "42703"].includes(erro?.code) ||
-        /column/i.test(String(erro?.message || ""))
-    ) && /motorista_id/.test(String(erro?.message || ""));
-}
-
-
 async function carregarMotoristasAdmin(){
 
     try{

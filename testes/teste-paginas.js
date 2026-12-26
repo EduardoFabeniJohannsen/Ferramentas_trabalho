@@ -37,7 +37,10 @@ const { raiz, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = req
         .replace("style-src 'self' 'unsafe-inline';", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com;")
         .replace("img-src 'self' data:;", "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com;")
         .replace("https://get.geojs.io;", "https://get.geojs.io https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; worker-src 'self' blob:; frame-src 'self' https://*.google.com;");
-    const cspDaPagina = { "login.html": cspLogin, "agenda.html": cspMapa, "motorista.html": cspMapa, "estoque.html": cspMapa };
+    // Viagens (as fotos das viagens, sem mapa): a padrão + blob: nas imagens (a foto vem do
+    // supabase-js como blob:, e a que sobe é reduzida no aparelho, fotos-entregas.js)
+    const cspFotos = (cspPadrao || "").replace("img-src 'self' data:;", "img-src 'self' data: blob:;");
+    const cspDaPagina = { "login.html": cspLogin, "agenda.html": cspMapa, "motorista.html": cspMapa, "estoque.html": cspMapa, "viagens.html": cspFotos };
 
     confere("CSP: só scripts do próprio site", /(^|; )script-src 'self'(;|$)/.test(cspPadrao || ""), cspPadrao);
     confere("CSP: dados só para o Supabase do projeto", /connect-src 'self' https:\/\/qhneylwmrzuesaloqetr\.supabase\.co wss:\/\/qhneylwmrzuesaloqetr\.supabase\.co https:\/\/get\.geojs\.io;/.test(cspPadrao || ""), cspPadrao);

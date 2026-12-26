@@ -99,7 +99,7 @@ function emailDoAparelho(aparelho){
 
     const perfil = perfisAdmin.find(item => item.id === aparelho.usuario);
 
-    return perfil ? perfil.email : "(usuário removido)";
+    return perfil ? usuarioDoLogin(perfil.email) : "(usuário removido)";
 }
 
 

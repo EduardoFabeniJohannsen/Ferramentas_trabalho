@@ -1,0 +1,488 @@
+/* =========================
+VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computador e no celular
+========================= */
+
+.card-viagens{
+    width:100%;
+    max-width:980px;
+    text-align:left;
+}
+
+.card-viagens h2{
+    text-align:center;
+}
+
+.viagens-quem{
+    text-align:center;
+    font-size:16px;
+    font-weight:600;
+    color:#93c5fd;
+}
+
+.viagens-quem:empty{
+    display:none;
+}
+
+.viagens-ver-como{
+    display:block;
+    margin:10px 0;
+    font-size:13px;
+    color:#94a3b8;
+}
+
+/* só o admin (o display acima ganharia do hidden) */
+.viagens-ver-como[hidden]{
+    display:none;
+}
+
+.viagens-ver-como select{
+    margin:4px 0 0;
+}
+
+
+/* a barra: o mês, os filtros, Atualizar e Excel */
+
+.viagens-barra{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 12px;
+    margin:10px 0 14px;
+}
+
+.viagens-mes{
+    display:flex;
+    align-items:center;
+    gap:6px;
+}
+
+.viagens-barra input[type="month"],
+.viagens-barra select{
+    width:auto;
+    margin:0;
+}
+
+.viagens-barra button{
+    width:auto;
+    margin:0;
+    padding:10px 16px;
+    border:none;
+    border-radius:8px;
+    background:#2563eb;
+    color:#fff;
+    font-size:15px;
+    cursor:pointer;
+}
+
+.viagens-mes button{
+    padding:10px 12px;
+    background:#334155;
+}
+
+.viagens-barra #btnExcelViagens{
+    background:#15803d;
+}
+
+.viagens-barra button:disabled{
+    opacity:.6;
+    cursor:default;
+}
+
+.viagens-so-sem-canhoto{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:14px;
+    color:#cbd5e1;
+    cursor:pointer;
+}
+
+.viagens-so-sem-canhoto input{
+    width:auto;
+    margin:0;
+}
+
+.viagens-atualizado{
+    font-size:13px;
+    color:#94a3b8;
+}
+
+
+/* o resumo do mês */
+
+.resumo-viagens{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:8px;
+    margin:0 0 10px;
+}
+
+.resumo-viagens:empty{
+    display:none;
+}
+
+.item-resumo-viagens{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    padding:10px 12px;
+    border-radius:10px;
+    background:#0f172a;
+    border-top:3px solid #334155;
+}
+
+.rotulo-resumo-viagens{
+    font-size:12px;
+    color:#94a3b8;
+}
+
+.valor-resumo-viagens{
+    font-size:18px;
+}
+
+.item-resumo-viagens.resumo-wrental{
+    border-top-color:#3b82f6;
+}
+
+.item-resumo-viagens.resumo-cliente{
+    border-top-color:#a855f7;
+}
+
+.item-resumo-viagens.resumo-alerta{
+    border-top-color:#f59e0b;
+    color:#fde68a;
+}
+
+.nota-resumo-viagens{
+    grid-column:1 / -1;
+    margin:0;
+    font-size:13px;
+    color:#fbbf24;
+}
+
+
+/* os motoristas dela */
+
+.motoristas-viagens{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    margin:0 0 14px;
+    font-size:13px;
+}
+
+.motoristas-viagens:empty{
+    display:none;
+}
+
+.motorista-viagens{
+    padding:3px 10px;
+    border-radius:999px;
+    background:#334155;
+    color:#e2e8f0;
+}
+
+.motorista-viagens.com-login{
+    background:#14532d;
+    color:#bbf7d0;
+}
+
+.aviso-viagens{
+    padding:14px;
+    border-radius:10px;
+    background:#0f172a;
+    color:#cbd5e1;
+    text-align:center;
+    line-height:1.4;
+}
+
+.aviso-viagens.aviso-erro{
+    color:#fecaca;
+    border:1px solid #7f1d1d;
+}
+
+
+/* um dia */
+
+.dia-viagens{
+    margin:0 0 18px;
+}
+
+.titulo-dia-viagens{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:8px;
+    margin:0 0 8px;
+    padding:8px 10px;
+    border-radius:8px;
+    background:#0f172a;
+    font-size:16px;
+}
+
+.dia-hoje .titulo-dia-viagens{
+    background:#1d4ed8;
+    color:#fff;
+}
+
+.quantas-viagens{
+    font-size:12px;
+    font-weight:400;
+    opacity:.8;
+    white-space:nowrap;
+}
+
+
+/* uma viagem */
+
+.viagem{
+    margin:0 0 10px;
+    padding:12px;
+    border-radius:10px;
+    background:#0f172a;
+    border-left:4px solid #3b82f6;
+    line-height:1.4;
+}
+
+.viagem.concluida{
+    border-left-color:#22c55e;
+}
+
+.viagem.sem-canhoto{
+    border-left-color:#f59e0b;
+}
+
+.viagem.cancelada{
+    border-left-color:#ef4444;
+    opacity:.55;
+}
+
+.viagem.cancelada .horario-viagem,
+.viagem.cancelada .frete-viagem{
+    text-decoration:line-through;
+}
+
+.topo-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 8px;
+    margin-bottom:6px;
+}
+
+.horario-viagem{
+    font-size:20px;
+    font-weight:700;
+    margin-right:4px;
+}
+
+.tipo-viagem,
+.status-viagem,
+.selo-sem-canhoto{
+    padding:2px 8px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+    background:#334155;
+    color:#e2e8f0;
+}
+
+.status-a-confirmar{ background:#78350f; color:#fde68a; }
+.status-confirmado{ background:#1e3a8a; color:#bfdbfe; }
+.status-em-rota{ background:#581c87; color:#e9d5ff; }
+.status-concluido{ background:#14532d; color:#bbf7d0; }
+.status-cancelado{ background:#7f1d1d; color:#fecaca; }
+
+.selo-sem-canhoto{
+    background:#92400e;
+    color:#fef3c7;
+}
+
+/* o frete fica na ponta direita */
+.frete-viagem{
+    margin-left:auto;
+    padding:4px 10px;
+    border-radius:8px;
+    background:#1e293b;
+    font-size:14px;
+    font-weight:600;
+    color:#bbf7d0;
+}
+
+.card-viagens .linha-viagem{
+    margin:4px 0;
+    overflow-wrap:anywhere;
+}
+
+/* contato, observação e referências: as quebras de linha digitadas na agenda aparecem */
+.linha-viagem > span:last-child{
+    white-space:pre-line;
+}
+
+.rotulo-viagem{
+    color:#94a3b8;
+    font-size:13px;
+}
+
+.linha-equipamento-viagem{
+    font-weight:600;
+}
+
+.sem-motorista-viagem > span:last-child{
+    color:#fbbf24;
+    font-style:italic;
+}
+
+.linha-observacao-viagem{
+    padding:6px 8px;
+    border-radius:6px;
+    background:#1e293b;
+}
+
+.locais-viagem{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin:8px 0;
+}
+
+.local-viagem{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+    padding:8px;
+    border-radius:8px;
+    background:#1e293b;
+    overflow-wrap:anywhere;
+}
+
+.endereco-viagem{
+    font-size:13px;
+    color:#cbd5e1;
+}
+
+.contato-viagem{
+    margin:6px 0;
+}
+
+.botoes-contato-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:4px;
+}
+
+/* botões grandes para o dedo */
+.link-viagem{
+    display:inline-block;
+    padding:8px 12px;
+    border-radius:8px;
+    background:#334155;
+    color:#e2e8f0;
+    font-size:14px;
+    text-decoration:none;
+}
+
+.link-mapa-viagem{
+    align-self:flex-start;
+    margin-top:6px;
+    background:#1d4ed8;
+    color:#fff;
+}
+
+.link-ligar-viagem{
+    background:#15803d;
+    color:#fff;
+}
+
+.link-zap-viagem{
+    background:#166534;
+    color:#fff;
+}
+
+
+/* as fotos da viagem (viagens-fotos.js; a galeria é a do css/fotos.css) */
+
+.fotos-viagem{
+    margin-top:10px;
+    padding-top:10px;
+    border-top:1px dashed #334155;
+}
+
+.topo-fotos-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px 10px;
+}
+
+.contagem-fotos-viagem{
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.topo-fotos-viagem .btn-ver-fotos-viagem{
+    width:auto;
+    margin:0;
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    background:#334155;
+    color:#e2e8f0;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.botoes-fotos-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+}
+
+.btn-foto-viagem{
+    display:inline-block;
+    padding:10px 14px;
+    border-radius:8px;
+    background:#0369a1;
+    color:#fff;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.btn-foto-viagem.foto-canhoto{
+    background:#7c3aed;
+}
+
+.btn-foto-viagem.desligado{
+    opacity:.5;
+    cursor:default;
+}
+
+.fotos-viagem .lista-fotos{
+    grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));
+}
+
+
+@media(max-width:560px){
+
+    .container:has(.card-viagens){
+        padding-left:10px;
+        padding-right:10px;
+    }
+
+    .card-viagens{
+        padding:12px;
+    }
+
+    .locais-viagem{
+        grid-template-columns:1fr;
+    }
+
+    /* no celular o frete desce para a linha dele */
+    .frete-viagem{
+        margin-left:0;
+    }
+}

@@ -3,7 +3,9 @@
 // ======================================
 // Incluir em toda página que precisa de login (depois de supabase-config.js). Sem sessão ativa
 // manda pra login.html antes da página aparecer; depois confere perfil (com cache), acesso à página
-// e filial, e mostra os itens `.so-admin` para admin. Sair (fazerLogout): na agenda, com alteração
+// e filial, e mostra os itens `.so-admin` para admin. O login de terceiro (grupo "terceiro" no
+// perfil: transportadora e motorista) só abre as páginas de terceiro (RECURSOS_TERCEIRO), mesmo com
+// outra marcada no Admin, e não vê filial do estoque. Sair (fazerLogout): na agenda, com alteração
 // feita sem internet que ainda não subiu, pergunta antes e apaga a fila e a cópia do aparelho
 // (confirmarSaidaOffline). Ao abrir, a sessão vem de lerSessao(): com login salvo no aparelho,
 // espera no máximo 1,5 s sem internet (8 s com) e segue com o login salvo, porque sem internet o
@@ -203,13 +205,19 @@ async function ehAdmin(){
 //   minúsculas: index, propostas, agenda, estoque, tabelas, weg,
 //   transportadoras = só ver) mais "fretes" (dados das tabelas de frete);
 // - filiais: filiais do estoque que ele enxerga (ITAJAI, JOINVILLE);
-// - ativo: false bloqueia o usuário.
+// - ativo: false bloqueia o usuário;
+// - grupo: "colaborador" (W Rental) ou "terceiro" (transportadora,
+//   motorista): o terceiro só tem as páginas de RECURSOS_TERCEIRO, mesmo
+//   com outra marcada (o banco recusa o resto, em tem_acesso).
 // Admin (app_metadata.role) tem acesso a tudo. Sem linha no
 // banco (ou sem conexão e sem cópia salva), só "propostas".
 // Isso só controla a tela; o que protege os dados é o RLS.
 // O perfil fica copiado no navegador pra funcionar sem internet.
 
 const CHAVE_PERFIL_CACHE = "authPerfil";
+
+// as páginas de terceiro: Minhas entregas (motorista) e Viagens (transportadora)
+const RECURSOS_TERCEIRO = ["motorista", "viagens"];
 
 let perfilUsuario = null;
 
@@ -271,7 +279,8 @@ async function buscarPerfil(){
         admin: false,
         acessos: ["propostas"],
         filiais: [],
-        ativo: true
+        ativo: true,
+        grupo: "colaborador"
     };
 
     let usuario = null;
@@ -290,15 +299,18 @@ async function buscarPerfil(){
                     admin: true,
                     acessos: [],
                     filiais: [],
-                    ativo: true
+                    ativo: true,
+                    grupo: "colaborador"
                 };
 
             }else{
 
+                // "*": antes do SQL dos terceiros a coluna grupo não existe, e
+                // pedir ela pelo nome daria erro (o login ficaria só com Propostas)
                 const { data: linha, error } =
                     await supabaseClient
                         .from("perfis")
-                        .select("acessos, filiais, ativo")
+                        .select("*")
                         .eq("id", usuario.id)
                         .maybeSingle();
 
@@ -310,7 +322,8 @@ async function buscarPerfil(){
                             admin: false,
                             acessos: linha.acessos || [],
                             filiais: linha.filiais || [],
-                            ativo: linha.ativo !== false
+                            ativo: linha.ativo !== false,
+                            grupo: linha.grupo === "terceiro" ? "terceiro" : "colaborador"
                         }
                         : padrao;
             }
@@ -334,27 +347,30 @@ async function buscarPerfil(){
 }
 
 
-// "admin" é só pra admin; o resto vem da lista de acessos
+// "admin" é só pra admin; o resto vem da lista de acessos (o terceiro, só
+// as páginas de terceiro)
 function temAcesso(recurso){
 
     if(!perfilUsuario) return false;
 
     if(recurso === "admin") return perfilUsuario.admin;
 
-    return (
-        perfilUsuario.admin ||
-        perfilUsuario.acessos.includes(recurso)
-    );
+    if(perfilUsuario.admin) return true;
+
+    if(perfilUsuario.grupo === "terceiro" && !RECURSOS_TERCEIRO.includes(recurso)) return false;
+
+    return perfilUsuario.acessos.includes(recurso);
 }
 
 
+// o estoque das filiais é só de colaborador
 function temFilial(filial){
 
     if(!perfilUsuario) return false;
 
     return (
         perfilUsuario.admin ||
-        perfilUsuario.filiais.includes(filial)
+        (perfilUsuario.grupo !== "terceiro" && perfilUsuario.filiais.includes(filial))
     );
 }
 
@@ -405,6 +421,7 @@ const PAGINAS_DESTINO = [
     "gerar-propostas.html",
     "analise-fretes.html",
     "analise-movimentacoes.html",
+    "viagens.html",
     "motorista.html"
 ];
 

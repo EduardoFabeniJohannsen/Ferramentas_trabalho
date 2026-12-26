@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- já abre a conexão com o banco enquanto os arquivos baixam -->
+<link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
+
+<title>Viagens</title>
+
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="icon.png">
+
+<link rel="stylesheet" href="css/viagens.css">
+<link rel="stylesheet" href="css/fotos.css">
+
+</head>
+
+<body>
+
+<!-- =========================
+TOPBAR
+========================= -->
+
+<div class="topbar">
+
+    <!-- links das outras páginas: montados pelo js/menu.js -->
+
+    <button data-clique="fazerLogout">Sair</button>
+
+    <div class="versao" id="versaoSistema"></div>
+
+</div>
+
+
+<!-- =========================
+CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
+========================= -->
+
+<div class="container">
+
+    <div class="card card-viagens">
+
+        <h2>🛣️ Viagens</h2>
+
+        <!-- a transportadora do login (viagens-tela.js) -->
+        <p class="viagens-quem" id="viagensQuem"></p>
+
+        <!-- só o admin: ver as viagens de qualquer transportadora (viagens-dados.js) -->
+        <label class="viagens-ver-como" id="viagensVerComo" hidden>
+            Ver como a transportadora
+            <select id="viagensVerComoSelect" data-mudanca="trocarVerComoViagens"></select>
+        </label>
+
+        <div class="viagens-barra">
+
+            <div class="viagens-mes">
+
+                <button type="button" data-clique="mudarMesViagens" data-arg="-1" title="Mês anterior" aria-label="Mês anterior">◀</button>
+
+                <input type="month" id="viagensMes" data-mudanca="escolherMesViagens" aria-label="Mês">
+
+                <button type="button" data-clique="mudarMesViagens" data-arg="1" title="Próximo mês" aria-label="Próximo mês">▶</button>
+
+            </div>
+
+            <select id="viagensMotorista" data-mudanca="desenharViagens" aria-label="Motorista">
+                <option value="">Todos os motoristas</option>
+            </select>
+
+            <label class="viagens-so-sem-canhoto">
+                <input type="checkbox" id="viagensSoSemCanhoto" data-mudanca="desenharViagens">
+                Só sem canhoto
+            </label>
+
+            <button type="button" id="btnAtualizarViagens" data-clique="carregarViagens">↻ Atualizar</button>
+
+            <!-- a planilha das viagens da tela, para fechar o mês (viagens-excel.js) -->
+            <button type="button" id="btnExcelViagens" data-clique="baixarExcelViagens">📥 Excel</button>
+
+            <span class="viagens-atualizado" id="viagensAtualizado"></span>
+
+        </div>
+
+        <!-- quantas viagens, o frete de cada lado e quantas sem o canhoto -->
+        <div id="resumoViagens" class="resumo-viagens"></div>
+
+        <!-- os motoristas dela e quem já tem login -->
+        <div id="motoristasViagens" class="motoristas-viagens"></div>
+
+        <!-- as viagens por dia (viagens-tela.js) -->
+        <div id="listaViagens" class="lista-viagens"></div>
+
+    </div>
+
+</div>
+
+
+<div id="toast"></div>
+
+
+<script src="js/vendor/supabase-2.45.0.js" defer></script>
+<script src="js/acoes.js" defer></script>
+<script src="js/supabase-config.js" defer></script>
+<script src="js/registro-erros.js" defer></script>
+<script src="js/arquivo-faltando.js" defer></script>
+<script src="js/dispositivo.js" defer></script>
+<script src="js/auth-guard.js" defer></script>
+
+<script src="js/helpers.js" defer></script>
+<script src="js/atualizacao-sistema.js" defer></script>
+<script src="js/presenca.js" defer></script>
+<script src="js/uso-registro.js" defer></script>
+<script src="js/menu.js" defer></script>
+<script src="js/agendamento-comum.js" defer></script>
+<script src="js/entregas-texto.js" defer></script>
+<script src="js/fotos-entregas.js" defer></script>
+<script src="js/viagens/viagens-calculo.js" defer></script>
+<script src="js/viagens/viagens-dados.js" defer></script>
+<script src="js/viagens/viagens-tela.js" defer></script>
+<script src="js/viagens/viagens-fotos.js" defer></script>
+<script src="js/viagens/viagens-excel.js" defer></script>
+<script src="js/viagens/viagens-init.js" defer></script>
+
+</body>
+
+</html>

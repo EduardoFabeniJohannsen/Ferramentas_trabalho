@@ -1,8 +1,11 @@
 // ======================================
 // ADMIN - TELA
 // ======================================
-// Tabela de usuários com uma caixinha por acesso e por filial, e a coluna
-// Motorista (admin-motoristas.js) logo depois dos acessos.
+// Tabela de usuários com o grupo (admin-grupos.js), uma caixinha por acesso e por filial, e logo
+// depois de cada página de terceiro a coluna de quem é o login: Motorista (admin-motoristas.js) e
+// Transportadora (admin-transportadora.js). O usuário simples aparece sem o domínio
+// (login-usuario.js), com o 🔑 que troca a senha (admin-logins.js). No terceiro, as caixinhas das
+// páginas internas e das filiais ficam travadas.
 
 // liga ou desliga um item de uma lista, sem repetir
 function alternarItemLista(lista, item, ligado){
@@ -14,8 +17,9 @@ function alternarItemLista(lista, item, ligado){
 
 
 // célula com uma caixinha; aoMudar(marcada) devolve true se salvou
-// (se falhar, a caixinha volta pro que estava)
-function criarCaixaAdmin(marcada, rotulo, aoMudar, classe){
+// (se falhar, a caixinha volta pro que estava). travada: não vale para o
+// grupo do login (terceiro), fica desmarcada e desligada
+function criarCaixaAdmin(marcada, rotulo, aoMudar, classe, travada = false){
 
     const td = document.createElement("td");
 
@@ -25,9 +29,22 @@ function criarCaixaAdmin(marcada, rotulo, aoMudar, classe){
 
     caixa.type = "checkbox";
 
-    caixa.checked = marcada;
+    caixa.checked = marcada && !travada;
 
     caixa.title = rotulo;
+
+    if(travada){
+
+        caixa.disabled = true;
+
+        caixa.title = `${rotulo}: não vale para terceiro (só as páginas de terceiro)`;
+
+        td.classList.add("travada");
+
+        td.appendChild(caixa);
+
+        return td;
+    }
 
     caixa.addEventListener(
         "change",
@@ -49,6 +66,42 @@ function criarCaixaAdmin(marcada, rotulo, aoMudar, classe){
 }
 
 
+// a coluna de quem é o login, ao lado da página de terceiro (ACESSOS_ADMIN.coluna)
+const TITULOS_COLUNA_ADMIN = { motorista: "Motorista", transportadora: "Transportadora" };
+
+const CELULAS_COLUNA_ADMIN = {
+    motorista: perfil => criarCelulaMotoristaAdmin(perfil),
+    transportadora: perfil => criarCelulaTransportadoraAdmin(perfil)
+};
+
+
+// o usuário (o simples sem o domínio), com o 🔑 que troca a senha
+function criarCelulaUsuarioAdmin(perfil){
+
+    const td = criar("td", "col-usuario");
+
+    const nome = criar("span", "nome-usuario-admin", usuarioDoLogin(perfil.email) || perfil.id);
+
+    if(ehLoginSimples(perfil.email)) nome.title = "Usuário simples (entra sem e-mail)";
+
+    td.appendChild(nome);
+
+    const senha = criar("button", "btn-senha-admin", "🔑");
+
+    senha.type = "button";
+
+    senha.title = "Trocar a senha";
+
+    senha.setAttribute("aria-label", `Trocar a senha de ${usuarioDoLogin(perfil.email)}`);
+
+    senha.addEventListener("click", () => trocarSenhaAdmin(perfil));
+
+    td.appendChild(senha);
+
+    return td;
+}
+
+
 function desenharCabecalhoAdmin(){
 
     const cabecalho = $("cabecalhoAdmin");
@@ -59,9 +112,13 @@ function desenharCabecalhoAdmin(){
 
     const titulos = [
         { texto: "Usuário", classe: "col-usuario" },
+        { texto: "Grupo", classe: "" },
         { texto: "Ativo", classe: "" },
-        ...ACESSOS_ADMIN.map(acesso => ({ texto: acesso.rotulo, classe: "" })),
-        { texto: "Motorista", classe: "" },
+        // depois de cada página de terceiro, a coluna de quem é o login
+        ...ACESSOS_ADMIN.flatMap(acesso => [
+            { texto: acesso.rotulo, classe: "" },
+            ...(acesso.coluna ? [{ texto: TITULOS_COLUNA_ADMIN[acesso.coluna], classe: "" }] : [])
+        ]),
         ...FILIAIS_ADMIN.map((filial, indice) => ({
             texto: `Estoque ${filial.rotulo}`,
             classe: indice === 0 ? "inicio-grupo" : ""
@@ -96,8 +153,8 @@ function desenharPerfis(){
 
     const visiveis =
         perfisAdmin.filter(perfil =>
-            !filtro ||
-            String(perfil.email || "").toLowerCase().includes(filtro)
+            perfilNoFiltroGrupo(perfil) &&
+            (!filtro || String(perfil.email || "").toLowerCase().includes(filtro))
         );
 
     visiveis.forEach(perfil => {
@@ -106,13 +163,11 @@ function desenharPerfis(){
 
         tr.classList.toggle("inativo", !perfil.ativo);
 
-        const tdUsuario = document.createElement("td");
+        tr.classList.toggle("terceiro", ehTerceiroAdmin(perfil));
 
-        tdUsuario.className = "col-usuario";
+        tr.appendChild(criarCelulaUsuarioAdmin(perfil));
 
-        tdUsuario.innerText = perfil.email || perfil.id;
-
-        tr.appendChild(tdUsuario);
+        tr.appendChild(criarCelulaGrupoAdmin(perfil));
 
         tr.appendChild(
             criarCaixaAdmin(
@@ -171,12 +226,14 @@ function desenharPerfis(){
                         }
 
                         return true;
-                    }
+                    },
+                    "",
+                    acessoTravadoAdmin(perfil, acesso.chave)
                 )
             );
-        });
 
-        tr.appendChild(criarCelulaMotoristaAdmin(perfil));
+            if(acesso.coluna) tr.appendChild(CELULAS_COLUNA_ADMIN[acesso.coluna](perfil));
+        });
 
         FILIAIS_ADMIN.forEach((filial, indice) => {
 
@@ -195,7 +252,8 @@ function desenharPerfis(){
                                 )
                             }
                         ),
-                    indice === 0 ? "inicio-grupo" : ""
+                    indice === 0 ? "inicio-grupo" : "",
+                    ehTerceiroAdmin(perfil)
                 )
             );
         });
@@ -212,7 +270,11 @@ function desenharPerfis(){
 // NOVO USUÁRIO
 // ======================================
 
+// o Tipo do novo usuário: colaborador aqui; transportadora e motorista em
+// admin-logins.js (o login de terceiro já pronto, num passo)
 async function criarUsuario(){
+
+    if(tipoNovoLogin() !== "colaborador") return criarLoginTerceiro();
 
     const campoEmail = $("novoEmail");
 

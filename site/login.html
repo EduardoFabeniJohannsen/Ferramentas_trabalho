@@ -20,11 +20,14 @@
 
         <h2>Login</h2>
 
+        <!-- e-mail, ou o usuário simples do login de terceiro (login-usuario.js) -->
         <input
-            type="email"
+            type="text"
             id="loginEmail"
-            placeholder="E-mail"
+            placeholder="E-mail ou usuário"
             autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
         >
 
         <input
@@ -49,6 +52,7 @@
 <script src="js/vendor/supabase-2.45.0.js" defer></script>
 <script src="js/acoes.js" defer></script>
 <script src="js/supabase-config.js" defer></script>
+<script src="js/login-usuario.js" defer></script>
 
 <script src="js/login/login-captcha.js" defer></script>
 <script src="js/login/login.js" defer></script>

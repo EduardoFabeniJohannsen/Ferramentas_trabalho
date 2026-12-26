@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - MAPA (botão 🗺️ Mapa)
 // ======================================
-// As entregas do motorista de hoje em diante (as canceladas não) no Google Maps, para ver o caminho antes de sair: um pino por local do cliente, na cor do dia e numerado na ordem do horário, com a lista ao lado (no celular, embaixo) e o "Rota ↗" de cada dia, que abre a rota no Google Maps (sai da W Rental Itajaí). A janela do pino mostra tipo, horário, cliente, máquina (e a que volta) e o local, com "Abrir no Google Maps". O mapa em si é o mesmo da agenda (js/mapa-*.js). Abre em tela cheia; × ou Esc fecha. Carregar depois de js/mapa-paradas.js e de motorista-texto.js.
+// As entregas do motorista de hoje em diante (as canceladas não) no Google Maps, para ver o caminho antes de sair: um pino por local do cliente, na cor do dia e numerado na ordem do horário, com a lista ao lado (no celular, embaixo) e o "Rota ↗" de cada dia, que abre a rota no Google Maps (sai da W Rental Itajaí). A janela do pino mostra tipo, horário, cliente, máquina (e a que volta) e o local, com "Abrir no Google Maps". O mapa em si é o mesmo da agenda (js/mapa-*.js). Abre em tela cheia; × ou Esc fecha. Carregar depois de js/mapa-paradas.js e de js/entregas-texto.js.
 
 
 function diaDaEntregaMotorista(entrega){

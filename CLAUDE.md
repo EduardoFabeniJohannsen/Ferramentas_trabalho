@@ -34,7 +34,7 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
   - `agenda-clientes-locais.js` (`ladosLocalCliente`): só se o tipo não tem pátio (os dois lados são do cliente, como a transferência entre obras e a troca de contrato).
 - Zap: `agenda-zap.js`, só se o tipo tem algo próprio (referência, frete em partes); título e locais saem do cadastro.
 - Outros: `agenda-emails.js` (emails de cada tipo) e `agenda-coleta.js`.
-- Outras páginas: `site/js/mapa-links.js` (mapa), `motorista/motorista-texto.js` (Minhas entregas: os locais), o resumo da Análise de movimentações (`movimentos-calculo.js` e `analise-movimentacoes.html`).
+- Outras páginas: `site/js/mapa-links.js` (mapa), `entregas-texto.js` (Minhas entregas e Viagens: os locais), o resumo da Análise de movimentações (`movimentos-calculo.js` e `analise-movimentacoes.html`).
 - Banco: o tipo entra na regra `agendamentos_tipo_check`, por SQL. Sem o SQL, `mensagemErroSalvar` (`agenda-banco.js`) avisa.
 - Testes que listam os tipos: `teste-tipos-agendamento.js` (as listas que saem do cadastro), `teste-agenda.js`, `teste-agenda-tipos.js` e `teste-analise-movimentacoes.js`.
 

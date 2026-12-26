@@ -1,7 +1,8 @@
-// Login (login.html) com o banco simulado (apoio-paginas.js): a página abre, e o captcha
-// da Cloudflare (login-captcha.js) com um Turnstile falso: sem chave, com chave, token que
-// demora, erro, navegador sem suporte e Cloudflare bloqueada. Liga a: login.js,
-// login-captcha.js. Saiu do teste-paginas.js.
+// Login (login.html) com o banco simulado (apoio-paginas.js): a página abre, o usuário simples
+// do login de terceiro (sem e-mail) vira o e-mail dele, e o captcha da Cloudflare
+// (login-captcha.js) com um Turnstile falso: sem chave, com chave, token que demora, erro,
+// navegador sem suporte e Cloudflare bloqueada. Liga a: login.js, login-captcha.js,
+// login-usuario.js. Saiu do teste-paginas.js.
 const fs = require("fs");
 const path = require("path");
 const { raiz, confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
@@ -77,7 +78,20 @@ const { raiz, confere, terminar, abrirNavegador } = require("./apoio-paginas.js"
     const paginaSemChave = await abrir(comCaptcha.contexto, "login.html");
     const semChave = await tentarLogin(paginaSemChave.pagina);
     confere("captcha: sem chave o login vai sem token", semChave.logins.length === 1 && JSON.stringify(semChave.logins[0].options) === "{}", semChave.logins);
-    confere("captcha: senha errada avisa", semChave.erro === "E-mail ou senha inválidos", semChave.erro);
+    confere("captcha: senha errada avisa", semChave.erro === "E-mail (ou usuário) ou senha inválidos", semChave.erro);
+
+    // o usuário simples do login de terceiro (sem @) vira o e-mail dele (login-usuario.js)
+    await paginaSemChave.pagina.fill("#loginEmail", "  Joao.Dionizio ");
+    await paginaSemChave.pagina.fill("#loginSenha", "senha");
+    await paginaSemChave.pagina.click("[data-clique='fazerLogin']");
+    await paginaSemChave.pagina.waitForTimeout(100);
+    const simples = await paginaSemChave.pagina.evaluate(() => (window.__logins || []).pop());
+    confere("login: o usuário simples (sem @) entra como o e-mail dele", simples?.email === "joao.dionizio@login.wrental.invalid", simples?.email);
+    confere("login: o campo aceita o usuário (não é só e-mail)", (await paginaSemChave.pagina.getAttribute("#loginEmail", "type")) === "text");
+    confere("login: a sugestão do usuário (sem acento e sem as palavras vazias)", await paginaSemChave.pagina.evaluate(() =>
+        sugestaoUsuarioSimples("João da Silva", "Transportes Dionízio") === "joao.dionizio" && usuarioSimplesValido("joao.dionizio") &&
+        !usuarioSimplesValido("jo..ao") && !usuarioSimplesValido("joão") && usuarioDoLogin("joao.dionizio@login.wrental.invalid") === "joao.dionizio" &&
+        usuarioDoLogin("ana@empresa.com") === "ana@empresa.com"));
     await paginaSemChave.pagina.close();
 
     chaveTeste = "chave-teste";

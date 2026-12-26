@@ -1,6 +1,7 @@
 // Acessos com o auth-guard real e o banco simulado (apoio-paginas.js): o Admin só para
 // admin, o acesso marcado no Admin (Propostas Zap, análises), quem só tem uma página,
-// o login de motorista, o menu de cada perfil, o usuário desativado e a trava de
+// o login de motorista, o de transportadora (terceiro: só as páginas de terceiro, mesmo
+// com outra marcada), o menu de cada perfil, o usuário desativado e a trava de
 // aparelhos (liberado, pendente, sem internet, desconectado e a seção do Admin).
 // Liga a: auth-guard.js, menu.js, dispositivo.js, admin-config.js, admin-aparelhos.js.
 // Saiu do teste-paginas.js.
@@ -129,6 +130,48 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
     }
 
     await motorista.contexto.close();
+
+    // login de transportadora (grupo terceiro): só as páginas de terceiro, mesmo com uma
+    // página interna e uma filial marcadas por engano no Admin
+    const transportadora = await novoContexto({ acessos: ["viagens", "agenda", "propostas"], filiais: ["ITAJAI"], grupo: "terceiro" });
+
+    {
+        const pagina = await transportadora.contexto.newPage();
+        let aviso = "";
+
+        pagina.on("dialog", d => { aviso = d.message(); d.accept(); });
+
+        await pagina.goto("http://site.test/agenda.html");
+        await pagina.waitForURL("**/viagens.html", { timeout: 5000 }).catch(() => {});
+        for(let i = 0; i < 50 && !(await pagina.evaluate(() => document.documentElement.style.visibility === "" && document.querySelector(".btn-menu-celular")?.style.display === "none").catch(() => false)); i++) await pagina.waitForTimeout(100);
+
+        confere("transportadora (terceiro): a agenda marcada por engano não abre, cai em Viagens", pagina.url().endsWith("/viagens.html") && !aviso, [pagina.url(), aviso]);
+
+        const menu = await pagina.evaluate(() => ({
+            links: [...document.querySelectorAll(".topbar a")].filter(a => a.style.display !== "none").map(a => a.getAttribute("href")),
+            filial: temFilial("ITAJAI"),
+            propostas: temAcesso("propostas"),
+            viagens: temAcesso("viagens")
+        }));
+        confere("terceiro: o menu sem as páginas internas, nem a filial do estoque", menu.links.length === 0 && !menu.filial && !menu.propostas && menu.viagens, menu);
+
+        await pagina.goto("http://site.test/propostas.html");
+        await pagina.waitForURL("**/viagens.html", { timeout: 5000 }).catch(() => {});
+        confere("terceiro: a Propostas também não abre (volta para Viagens)", pagina.url().endsWith("/viagens.html"), pagina.url());
+
+        await pagina.close();
+    }
+
+    await transportadora.contexto.close();
+
+    // o mesmo acesso num colaborador abre a agenda (o grupo é que trava)
+    {
+        const colaborador = await novoContexto({ acessos: ["viagens", "agenda"] });
+        const { pagina } = await abrir(colaborador.contexto, "agenda.html");
+        confere("colaborador com Agenda e Viagens: a agenda abre", pagina.url().endsWith("/agenda.html"), pagina.url());
+        await pagina.close();
+        await colaborador.contexto.close();
+    }
 
     // quem tem só a Propostas não vê no menu as páginas que não abre
     {

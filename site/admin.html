@@ -93,15 +93,29 @@ CONTAINER
             <p class="dica-admin">
                 Marque as páginas e filiais de cada usuário. A alteração é salva sozinha
                 e vale no próximo carregamento da página dele. Admin sempre tem acesso a tudo.
+                O 🤝 Terceiro (transportadora, motorista) só tem as páginas de terceiro:
+                as outras caixinhas ficam travadas, e o banco recusa mesmo marcadas.
             </p>
 
+            <!-- o novo login: colaborador (criar-usuario) ou terceiro já pronto, num passo
+                 (admin-logins.js, pela função gerenciar-logins) -->
             <div class="novo-usuario">
+
+                <select id="novoTipo" data-mudanca="atualizarNovoLogin" title="Que login criar">
+                    <option value="colaborador">🏢 Colaborador W Rental</option>
+                    <option value="transportadora">🚚 Transportadora (login da empresa)</option>
+                    <option value="motorista">👷 Motorista</option>
+                </select>
+
+                <select id="novoQuem" data-mudanca="sugerirUsuarioNovoLogin" title="Quem é o login" hidden></select>
 
                 <input
                     type="text"
                     id="novoEmail"
                     placeholder="E-mail do novo usuário"
                     autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
                 >
 
                 <input
@@ -111,33 +125,51 @@ CONTAINER
                     autocomplete="off"
                 >
 
+                <button type="button" class="btn-gerar-senha" data-clique="gerarSenhaNovoLogin" title="Gerar uma senha fácil de ditar">
+                    🎲 Gerar senha
+                </button>
+
                 <button type="button" id="btnCriarUsuario" data-clique="criarUsuario">
                     + Criar usuário
                 </button>
 
             </div>
 
-            <p class="dica-admin">
+            <p class="dica-admin" id="dicaNovoLogin">
                 O usuário nasce só com Propostas liberada e já pode entrar. Marque os
                 outros acessos na tabela. Anote a senha para passar à filial: ela não
                 aparece de novo.
             </p>
 
-            <p class="dica-admin">
-                Login de motorista: crie o usuário, desmarque Propostas, marque "Minhas
-                entregas (motorista)" e escolha na coluna Motorista quem ele é (os
-                motoristas cadastrados em Transportadoras). Ele vê só os agendamentos
-                com o nome dele, sem frete, card, e-mails nem pagamento.
-            </p>
+            <!-- o endereço, o usuário e a senha do login criado (ou da senha trocada no 🔑),
+                 para mandar pelo WhatsApp; fechar tira a senha da tela -->
+            <div class="acesso-login" id="acessoLogin" hidden>
+
+                <strong id="tituloAcessoLogin"></strong>
+
+                <pre id="textoAcessoLogin"></pre>
+
+                <div class="botoes-acesso-login">
+                    <button type="button" data-clique="copiarAcessoLogin">📋 Copiar para mandar</button>
+                    <button type="button" data-clique="fecharAcessoLogin">✕ Fechar</button>
+                </div>
+
+            </div>
 
             <div class="barra-admin">
 
                 <input
                     type="text"
                     id="filtroUsuarios"
-                    placeholder="Filtrar por e-mail"
+                    placeholder="Filtrar por e-mail ou usuário"
                     autocomplete="off"
                 >
+
+                <select id="filtroGrupoUsuarios" data-mudanca="desenharPerfis" title="Mostrar só um grupo">
+                    <option value="">Todos os grupos</option>
+                    <option value="colaborador">🏢 Colaboradores</option>
+                    <option value="terceiro">🤝 Terceiros</option>
+                </select>
 
                 <button type="button" data-clique="carregarPerfisAdmin">
                     ↻ Atualizar
@@ -656,10 +688,14 @@ CONTAINER
 <script src="js/clientes-cadastro.js" defer></script>
 <!-- as filiais do estoque (as colunas de acesso de cada filial) -->
 <script src="js/unidades-wrental.js" defer></script>
+<script src="js/login-usuario.js" defer></script>
 <script src="js/admin/admin-config.js" defer></script>
 <script src="js/admin/admin-dados.js" defer></script>
 <script src="js/admin/admin-motoristas.js" defer></script>
+<script src="js/admin/admin-transportadora.js" defer></script>
+<script src="js/admin/admin-grupos.js" defer></script>
 <script src="js/admin/admin-tela.js" defer></script>
+<script src="js/admin/admin-logins.js" defer></script>
 <script src="js/admin/admin-online.js" defer></script>
 <script src="js/admin/admin-aparelhos.js" defer></script>
 <script src="js/admin/admin-uso-dados.js" defer></script>

@@ -33,20 +33,6 @@ function numeroOuNulo(valor){
 }
 
 
-// o que sai do nosso bolso: "Nossa conta" = o frete todo; "Conta do cliente" =
-// nada; dividido = a parte por nossa conta. Sem valor informado: null
-function nossoCustoDoFrete(valor, conta, parteNossa){
-
-    if(valor === null) return null;
-
-    if(conta === "cliente") return 0;
-
-    if(conta === "dividido") return parteNossa ?? valor;
-
-    return valor;
-}
-
-
 // "Construtora Alfa - Brusque/SC": o nome e a cidade (sem cidade no endereço, o
 // endereço inteiro)
 function localDoFrete(nome, endereco){

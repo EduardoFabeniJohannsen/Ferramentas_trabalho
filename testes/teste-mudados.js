@@ -53,11 +53,15 @@ confere("ARQUIVOS.md: nenhum de navegador (o teste-mapa é rápido)", JSON.strin
 confere("caminho com barra invertida (Windows)", tem(escolhe("site\\js\\leads\\leads-cards.js"), "teste-leads.js"));
 
 // testes feitos com o apoio (testes/apoio-agenda.js): abrem o navegador sem citar o Chrome
-const doApoio = ["teste-agenda-administrativo.js", "teste-agenda-busca.js", "teste-agenda-campos-usuario.js", "teste-agenda-card.js", "teste-agenda-carga-veiculo.js", "teste-agenda-clientes-cadastro.js", "teste-agenda-entrega-coleta.js", "teste-agenda-estoque-situacoes.js", "teste-agenda-ficha-locacao.js", "teste-agenda-fotos-nf.js", "teste-agenda-fotos.js", "teste-agenda-frete-frustrado.js", "teste-agenda-frete-local.js", "teste-agenda-manutencao.js", "teste-agenda-nf-cobranca.js", "teste-agenda-patrimonio.js", "teste-agenda-preferencias.js", "teste-agenda-transferencia-contrato.js", "teste-agenda-transferencia-obras.js", "teste-agenda-troca-contrato.js"];
+const doApoio = ["teste-agenda-administrativo.js", "teste-agenda-busca.js", "teste-agenda-campos-usuario.js", "teste-agenda-card.js", "teste-agenda-carga-veiculo.js", "teste-agenda-clientes-cadastro.js", "teste-agenda-entrega-coleta.js", "teste-agenda-estoque-situacoes.js", "teste-agenda-ficha-locacao.js", "teste-agenda-fotos-nf.js", "teste-agenda-fotos.js", "teste-agenda-frete-frustrado.js", "teste-agenda-frete-local.js", "teste-agenda-manutencao.js", "teste-agenda-nf-cobranca.js", "teste-agenda-patrimonio.js", "teste-agenda-preferencias.js", "teste-agenda-transferencia-contrato.js", "teste-agenda-transferencia-obras.js", "teste-agenda-troca-contrato.js", "teste-viagens.js"];
 confere("teste feito com o apoio conta como de navegador", tem(doNavegador, ...doApoio), doNavegador);
 const apoio = escolhe("testes/apoio-agenda.js");
 confere("apoio mudou: só os testes que usam ele", Array.isArray(apoio) && JSON.stringify(apoio) === JSON.stringify(doApoio), apoio);
-confere("teste feito com o apoio: ligado à página que ele abre", tem(escolhe("site/js/agenda/agenda-utils.js"), ...doApoio));
+// (os da agenda abrem a agenda.html; o teste-viagens, a viagens.html)
+const doApoioAgenda = doApoio.filter(nome => nome.startsWith("teste-agenda-"));
+const comAgendaUtils = escolhe("site/js/agenda/agenda-utils.js");
+confere("teste feito com o apoio: ligado à página que ele abre",
+    tem(comAgendaUtils, ...doApoioAgenda) && !tem(comAgendaUtils, "teste-viagens.js") && tem(escolhe("site/js/viagens/viagens-tela.js"), "teste-viagens.js"));
 
 // ---------- teste geral, assunto e link do menu ----------
 const propostasZap = escolhe("site/propostas-copiadas.html", "site/css/propostas-copiadas.css", "site/js/propostas-copiadas/copiadas-dados.js");

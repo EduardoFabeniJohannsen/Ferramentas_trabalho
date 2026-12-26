@@ -1,7 +1,8 @@
 // ======================================
-// MINHAS ENTREGAS - OS TEXTOS
+// ENTREGAS - OS TEXTOS (MOTORISTA E TRANSPORTADORA)
 // ======================================
-// Só textos, sem tela, para a página do motorista (motorista.html): o título de cada dia ("Hoje ·
+// Só textos, sem tela, para as páginas de terceiro: a do motorista (motorista.html) e a da
+// transportadora (viagens.html). O título de cada dia ("Hoje ·
 // 27/11 · Sexta-feira"), o horário (CONFIRMAR vira "A confirmar"), os dois locais como no Zap
 // (vazio = W Rental: a saída da entrega e da troca, a chegada da coleta), o link do mapa (o do
 // agendamento ou a busca do endereço no Google Maps), os telefones do contato (para ligar e para o

@@ -172,7 +172,7 @@ function criarRegistrosDoGrupo(grupo){
             criar(
                 "li",
                 "",
-                `${dataHoraBR(erro.atualizado_em)} · ${erro.versao} · ${erro.usuario_email || "—"} · ${erro.vezes} vez(es)`
+                `${dataHoraBR(erro.atualizado_em)} · ${erro.versao} · ${usuarioDoLogin(erro.usuario_email) || "—"} · ${erro.vezes} vez(es)`
             )
         );
     });

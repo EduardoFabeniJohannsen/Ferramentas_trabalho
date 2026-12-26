@@ -2,7 +2,8 @@
 // ADMIN - CONFIGURAÇÃO
 // ======================================
 // Páginas (ACESSOS_ADMIN, chave = nome do arquivo sem .html; "fretes" libera os dados de frete;
-// "transportadoras" é só ver), filiais e estado da tela de usuários e acessos. Toda página menos o
+// "transportadoras" é só ver; as de terceiro, motorista e viagens, com a coluna de quem é o login),
+// os grupos (colaborador W Rental e terceiro), filiais e estado da tela de usuários e acessos. Toda página menos o
 // Admin tem a caixinha aqui (o Admin vem do papel no login, app_metadata.role) e está no
 // PAGINAS_DESTINO do auth-guard.js, senão quem só tem ela sai do sistema: o teste-paginas confere
 // as duas listas.
@@ -53,9 +54,23 @@ const ACESSOS_ADMIN = [
 
     { chave: "fretes", rotulo: "Dados de frete" },
 
+    // as páginas de terceiro (RECURSOS_TERCEIRO, auth-guard.js: as únicas que um login
+    // do grupo terceiro tem). Cada uma tem ao lado a coluna de quem é o login (coluna)
+
     // login de motorista (motorista.html): só as entregas do motorista escolhido
     // na coluna Motorista (perfis.motorista_id), pela função entregas_motorista
-    { chave: "motorista", rotulo: "Minhas entregas (motorista)" }
+    { chave: "motorista", rotulo: "Minhas entregas (motorista)", coluna: "motorista" },
+
+    // login da transportadora (viagens.html): as viagens da transportadora escolhida
+    // na coluna Transportadora (perfis.transportadora_id), pela função
+    // viagens_transportadora, com o frete e as fotos
+    { chave: "viagens", rotulo: "Viagens (transportadora)", coluna: "transportadora" }
+];
+
+// o grupo de cada login (perfis.grupo): o terceiro só tem as páginas de terceiro
+const GRUPOS_ADMIN = [
+    { chave: "colaborador", rotulo: "🏢 Colaborador W Rental" },
+    { chave: "terceiro", rotulo: "🤝 Terceiro" }
 ];
 
 // filiais do estoque: as unidades da W Rental e as filiais só do estoque (unidades-wrental.js, as
@@ -65,12 +80,22 @@ const FILIAIS_ADMIN =
 
 const TABELA_PERFIS = "perfis";
 
-// [{ id, email, acessos, filiais, ativo, motorista_id }]
+// [{ id, email, acessos, filiais, ativo, motorista_id, grupo, transportadora_id }]
 let perfisAdmin = [];
 
 // motoristas cadastrados (página Transportadoras): [{ id, transportadora, nome }]
 // para a coluna Motorista (admin-motoristas.js)
 let motoristasAdmin = [];
 
-// o banco ainda não tem perfis.motorista_id (SQL do login de motorista)
+// transportadoras cadastradas: [{ id, nome }] para a coluna Transportadora
+// (admin-transportadora.js)
+let transportadorasAdmin = [];
+
+// o banco ainda não tem a coluna (o SQL dela não rodou): a tela desliga o que
+// depende dela. perfis.motorista_id: SQL do login de motorista; perfis.grupo e
+// perfis.transportadora_id: SQL dos terceiros
 let semColunaMotoristaAdmin = false;
+
+let semColunaGrupoAdmin = false;
+
+let semColunaTransportadoraAdmin = false;

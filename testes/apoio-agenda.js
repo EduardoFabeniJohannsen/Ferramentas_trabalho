@@ -47,7 +47,9 @@ const captura = (nome) => path.join(saida, nome);
 // storage apaga vai para window.__removidos e o que sobe, para window.__enviados ({ caminho, tipo,
 // tamanho }); o download devolve uma imagem PNG pequena. tabelas["erro:<tabela>"] = o erro que
 // toda consulta dela devolve (tabela sem o SQL). Função do banco (rpc) devolve
-// tabelas["rpc:<nome>"] (sem ela, null)
+// tabelas["rpc:<nome>"] (sem ela, null) e fica em window.__rpcs ([nome, args]). Quem escuta um
+// canal fica em window.__ouvintes ({ canal, evento, aviso }): chamar o aviso simula a mensagem
+// (o aviso da agenda: canal "agenda-mudancas")
 const clienteFalso = (tabelas) => `
 window.__gravados = [];
 window.__removidos = [];
@@ -87,8 +89,14 @@ window.supabase = { createClient(){
     };
     return {
         from: consulta,
-        rpc: async (nome) => ({ data: tabelas["rpc:" + nome] ?? null, error: null }),
-        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
+        rpc: async (nome, args) => {
+            (window.__rpcs = window.__rpcs || []).push([nome, args]);
+            return { data: tabelas["rpc:" + nome] ?? null, error: null };
+        },
+        channel: (canal) => ({
+            on(tipo, filtro, aviso){ (window.__ouvintes = window.__ouvintes || []).push({ canal, evento: filtro?.event, aviso }); return this; },
+            subscribe(){ return this; }, track: async () => "ok", send: async () => "ok"
+        }),
         auth: {
             getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
             onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })

@@ -2,10 +2,11 @@
 // ADMIN - ABAS
 // ======================================
 // O Admin mostra uma seção por vez, pelos botões do alto: 👥 Usuários (com o Online agora), 📱
-// Aparelhos, 📊 Histórico de uso, 🏷️ Nomes dos clientes, 📇 Cadastro dos clientes e ⚠️ Erros. A
-// última aba aberta volta aberta (neste navegador). O botão dos 📱 Aparelhos mostra quantos estão
-// aguardando liberação e o dos ⚠️ Erros, quantos erros há na lista. Abrir o 📇 Cadastro já carrega
-// os clientes.
+// Aparelhos, 📊 Histórico de uso, 🏷️ Nomes dos clientes, 📇 Cadastro dos clientes, ⚠️ Erros e 💾
+// Armazenamento. A última aba aberta volta aberta (neste navegador). O botão dos 📱 Aparelhos mostra
+// quantos estão aguardando liberação, o dos ⚠️ Erros, quantos erros há na lista, e o do 💾
+// Armazenamento, quantos medidores passaram de 80%. Abrir o 📇 Cadastro já carrega os clientes e
+// abrir o 💾 Armazenamento desenha o gráfico (escondido, ele não tem largura).
 //
 // Cada seção do admin.html tem `data-aba` com o nome da aba, o mesmo do `data-arg` do botão dela.
 // Os dados de todas carregam ao abrir a página, como antes; esconder só tira da frente.
@@ -40,6 +41,9 @@ function abrirAbaAdmin(aba){
 
     // o 📇 Cadastro só lia ao clicar no 🔍; abrir a aba já é pedir para ver
     if(aba === "cadastro" && agendaCadastroAdmin === null) carregarCadastroAdmin();
+
+    // o gráfico não desenha com a aba escondida (a largura é zero)
+    if(aba === "armazenamento") redesenharGraficoArmazenamento();
 }
 
 

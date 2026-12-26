@@ -35,6 +35,9 @@
 
     carregarErrosSite();
 
+    // o 💾 Armazenamento (o banco e o tráfego de saída): o botão da aba acende acima de 80%
+    carregarArmazenamento();
+
     // o tempo de "parado há 12 min" continua contando sem ninguém avisar
     setInterval(desenharUsuariosOnline, 30000);
 

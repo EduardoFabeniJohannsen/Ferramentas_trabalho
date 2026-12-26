@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="css/admin-clientes.css">
 <!-- só do Cadastro dos clientes -->
 <link rel="stylesheet" href="css/admin-cadastro.css">
+<!-- só do Armazenamento (medidores, gráfico do crescimento e tabelas) -->
+<link rel="stylesheet" href="css/admin-armazenamento.css">
 
 </head>
 
@@ -66,6 +68,10 @@ CONTAINER
 
             <button type="button" data-clique="abrirAbaAdmin" data-arg="erros">
                 ⚠️ Erros <span class="conta-aba" id="contaAbaErros" title="Erros dos últimos 30 dias" hidden></span>
+            </button>
+
+            <button type="button" data-clique="abrirAbaAdmin" data-arg="armazenamento">
+                💾 Armazenamento <span class="conta-aba" id="contaAbaArmazenamento" title="Medidores acima de 80% do limite" hidden></span>
             </button>
 
         </nav>
@@ -515,6 +521,115 @@ CONTAINER
 
         </div>
 
+        <!-- quanto o sistema ocupa no Supabase, contra os limites do plano (admin-armazenamento*.js) -->
+        <div class="secao-armazenamento" id="secaoArmazenamento" data-aba="armazenamento" hidden>
+
+            <h2>💾 Armazenamento</h2>
+
+            <p class="dica-admin">
+                Quanto o sistema ocupa no Supabase, contra os limites do plano: o banco de dados, os
+                arquivos (fotos e PDFs), o disco e o tráfego de saída do ciclo de cobrança. ✅ até 70%,
+                ⚠️ de 70% a 90% e 🔴 acima de 90%; o botão da aba mostra quantos passaram de 80%. Cada
+                abertura do Admin guarda os números do dia, e o Supabase guarda de novo todo dia às 23:55:
+                é deles que saem o gráfico e a previsão de quando enche.
+            </p>
+
+            <div class="barra-admin">
+
+                <button type="button" data-clique="carregarArmazenamento">
+                    ↻ Atualizar
+                </button>
+
+                <span class="contagem" id="contagemArmazenamento"></span>
+
+            </div>
+
+            <p class="aviso-armazenamento" id="avisoArmazenamento" hidden></p>
+
+            <div class="medidores-armazenamento" id="medidoresArmazenamento"></div>
+
+            <h3>📈 Crescimento</h3>
+
+            <ul class="previsao-armazenamento" id="previsaoArmazenamento"></ul>
+
+            <div class="grafico-armazenamento" id="graficoArmazenamento">
+
+                <div class="dica-armazenamento" id="dicaArmazenamento" hidden></div>
+
+            </div>
+
+            <details class="numeros-armazenamento">
+
+                <summary>Ver os números de cada dia</summary>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-armazenamento">
+                        <thead>
+                            <tr>
+                                <th>Dia</th>
+                                <th>Banco</th>
+                                <th>Arquivos</th>
+                                <th>WAL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoDiasArmazenamento"></tbody>
+                    </table>
+                </div>
+
+            </details>
+
+            <h3>📤 Tráfego de saída por serviço</h3>
+
+            <p class="dica-admin" id="resumoEgressArmazenamento"></p>
+
+            <div class="area-admin">
+                <table class="tabela-admin tabela-armazenamento">
+                    <thead>
+                        <tr>
+                            <th class="col-usuario">Serviço</th>
+                            <th>Tráfego</th>
+                            <th>Parte do tráfego</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoEgressArmazenamento"></tbody>
+                </table>
+            </div>
+
+            <h3>🗄️ Maiores tabelas do banco</h3>
+
+            <div class="area-admin">
+                <table class="tabela-admin tabela-armazenamento">
+                    <thead>
+                        <tr>
+                            <th class="col-usuario">Tabela</th>
+                            <th>Tamanho</th>
+                            <th>Parte do banco</th>
+                            <th>Linhas (aprox.)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoTabelasArmazenamento"></tbody>
+                </table>
+            </div>
+
+            <h3>📁 Arquivos por bucket</h3>
+
+            <div class="area-admin">
+                <table class="tabela-admin tabela-armazenamento">
+                    <thead>
+                        <tr>
+                            <th class="col-usuario">Bucket</th>
+                            <th>Arquivos</th>
+                            <th>Tamanho</th>
+                            <th>Média por arquivo</th>
+                            <th>Maior arquivo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="corpoBucketsArmazenamento"></tbody>
+                </table>
+            </div>
+
+        </div>
+
     </div>
 
 </div>
@@ -558,6 +673,11 @@ CONTAINER
 <script src="js/admin/admin-cadastro.js" defer></script>
 <script src="js/admin/admin-cadastro-editor.js" defer></script>
 <script src="js/admin/admin-cadastro-salvar.js" defer></script>
+<script src="js/admin/admin-armazenamento-dados.js" defer></script>
+<script src="js/admin/admin-armazenamento-egress.js" defer></script>
+<script src="js/admin/admin-armazenamento-grafico.js" defer></script>
+<script src="js/admin/admin-armazenamento-tabelas.js" defer></script>
+<script src="js/admin/admin-armazenamento.js" defer></script>
 <script src="js/admin/admin-abas.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>
 

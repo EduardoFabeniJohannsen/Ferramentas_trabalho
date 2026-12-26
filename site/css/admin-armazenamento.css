@@ -1,0 +1,288 @@
+/* ===== 💾 Armazenamento do Admin (admin-armazenamento*.js): os medidores, a previsão, o gráfico do crescimento e as tabelas. As tabelas usam o visual do admin.css.
+   Cores: os medidores usam as de situação (verde, amarelo, vermelho), sempre com o ícone e o texto ao lado; o trilho é a mesma cor, mais apagada. As duas linhas do gráfico (azul e laranja) passaram na conferência de contraste e de daltonismo contra o fundo do card (#1e293b). ===== */
+
+.secao-armazenamento h3{
+    margin:22px 0 6px;
+    font-size:15px;
+}
+/* lendo de novo: os números de antes ficam, mais apagados */
+.secao-armazenamento .medidores-armazenamento,
+.secao-armazenamento .grafico-armazenamento{
+    transition:opacity .2s;
+}
+.secao-armazenamento.lendo-armazenamento .medidores-armazenamento,
+.secao-armazenamento.lendo-armazenamento .grafico-armazenamento{
+    opacity:.6;
+}
+.aviso-armazenamento{
+    margin:0 0 10px;
+    color:#fbbf24;
+    font-size:14px;
+}
+.aviso-armazenamento[hidden]{
+    display:none;
+}
+
+/* ===== Medidores: nome, barra, número e situação numa linha; o que conta embaixo ===== */
+.medidores-armazenamento{
+    display:grid;
+    gap:10px;
+}
+.medidor-armazenamento{
+    display:grid;
+    grid-template-columns:minmax(140px, 190px) minmax(120px, 1fr) auto minmax(150px, auto);
+    grid-template-areas:
+        "nome trilho numero situacao"
+        ". detalhe detalhe detalhe";
+    align-items:center;
+    gap:4px 14px;
+    padding:12px 14px;
+    border:1px solid #334155;
+    border-radius:8px;
+}
+.nome-medidor{
+    grid-area:nome;
+    font-weight:bold;
+}
+.trilho-medidor{
+    grid-area:trilho;
+    height:12px;
+    border-radius:6px;
+    overflow:hidden;
+    background:rgba(10,172,35,.22);
+}
+.preenchido-medidor{
+    display:block;
+    height:100%;
+    min-width:6px;
+    border-radius:6px;
+    background:#0aac23;
+}
+.medidor-atencao .trilho-medidor{
+    background:rgba(251,179,21,.22);
+}
+.medidor-atencao .preenchido-medidor{
+    background:#fbb315;
+}
+.medidor-critico .trilho-medidor{
+    background:rgba(220,60,61,.25);
+}
+.medidor-critico .preenchido-medidor{
+    background:#dc3c3d;
+}
+.numero-medidor{
+    grid-area:numero;
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+}
+.situacao-medidor{
+    grid-area:situacao;
+    white-space:nowrap;
+    font-size:13px;
+}
+.detalhe-medidor{
+    grid-area:detalhe;
+    margin:0;
+    color:#94a3b8;
+    font-size:12px;
+}
+/* o tráfego antes da função: só o que falta */
+.medidor-sem-numero{
+    grid-template-areas:"nome aviso aviso aviso";
+}
+.aviso-medidor{
+    grid-area:aviso;
+    margin:0;
+    color:#94a3b8;
+    font-size:13px;
+}
+/* no celular a barra desce para baixo do nome */
+@media (max-width:700px){
+    .medidor-armazenamento{
+        grid-template-columns:1fr auto;
+        grid-template-areas:
+            "nome situacao"
+            "trilho trilho"
+            "numero numero"
+            "detalhe detalhe";
+    }
+    .medidor-sem-numero{
+        grid-template-areas:
+            "nome nome"
+            "aviso aviso";
+    }
+}
+
+/* ===== Previsão e gráfico do crescimento ===== */
+.previsao-armazenamento{
+    margin:0 0 10px;
+    padding:0;
+    list-style:none;
+    font-size:14px;
+}
+.previsao-armazenamento li{
+    margin:4px 0;
+}
+/* tela muito estreita: o gráfico (no mínimo 280px) rola de lado aqui dentro, sem alargar a página */
+.grafico-armazenamento{
+    position:relative;
+    overflow-x:auto;
+}
+.grafico-armazenamento svg{
+    display:block;
+    touch-action:pan-y;
+}
+.grafico-armazenamento svg:focus{
+    outline:none;
+}
+/* a borda do foco fica por dentro (a caixa que rola cortaria a de fora) */
+.grafico-armazenamento svg:focus-visible{
+    outline:2px solid #60a5fa;
+    outline-offset:-2px;
+}
+.grafico-armazenamento text{
+    fill:#94a3b8;
+    font-size:11px;
+    font-variant-numeric:tabular-nums;
+}
+.grafico-armazenamento .rotulo-fim-armazenamento{
+    fill:#e5e7eb;
+    font-size:12px;
+}
+.grade-armazenamento{
+    stroke:#334155;
+    stroke-width:1;
+}
+.base-armazenamento{
+    stroke:#475569;
+    stroke-width:1;
+}
+.regua-armazenamento{
+    stroke:#94a3b8;
+    stroke-width:1;
+}
+.linha-armazenamento{
+    fill:none;
+    stroke-width:2;
+    stroke-linejoin:round;
+    stroke-linecap:round;
+}
+.linha-armazenamento.serie-banco{
+    stroke:#338ced;
+}
+.linha-armazenamento.serie-arquivos{
+    stroke:#e76624;
+}
+/* o anel da cor do fundo deixa o ponto legível em cima da linha */
+.ponto-armazenamento{
+    stroke:#1e293b;
+    stroke-width:2;
+}
+.ponto-armazenamento.serie-banco{
+    fill:#338ced;
+}
+.ponto-armazenamento.serie-arquivos{
+    fill:#e76624;
+}
+.legenda-armazenamento{
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px 16px;
+    margin:0 0 6px;
+    color:#94a3b8;
+    font-size:13px;
+}
+/* a chave é um risco da cor da linha (o texto fica na cor do texto) */
+.chave-linha{
+    display:inline-block;
+    width:16px;
+    height:2px;
+    margin-right:6px;
+    vertical-align:middle;
+    border-radius:1px;
+}
+.chave-linha.serie-banco{
+    background:#338ced;
+}
+.chave-linha.serie-arquivos{
+    background:#e76624;
+}
+.dica-armazenamento{
+    position:absolute;
+    top:0;
+    z-index:2;
+    padding:6px 10px;
+    border:1px solid #475569;
+    border-radius:6px;
+    background:#0f172a;
+    font-size:12px;
+    line-height:1.6;
+    white-space:nowrap;
+    pointer-events:none;
+}
+.dica-armazenamento[hidden]{
+    display:none;
+}
+.titulo-dica-armazenamento{
+    color:#94a3b8;
+}
+.dica-armazenamento strong{
+    color:#f8fafc;
+    font-size:13px;
+    font-variant-numeric:tabular-nums;
+}
+.grafico-vazio-armazenamento{
+    margin:0;
+    padding:10px 0;
+    color:#94a3b8;
+    font-size:14px;
+}
+.numeros-armazenamento{
+    margin-top:10px;
+}
+.numeros-armazenamento summary{
+    margin-bottom:8px;
+    color:#94a3b8;
+    font-size:13px;
+    cursor:pointer;
+}
+
+/* ===== Tabelas ===== */
+.tabela-armazenamento td{
+    white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+}
+.tabela-armazenamento td.col-usuario{
+    white-space:normal;
+}
+.nome-tecnico-armazenamento{
+    display:block;
+    color:#94a3b8;
+    font-size:11px;
+    font-weight:normal;
+    font-family:monospace;
+}
+.tabela-armazenamento td.parte-armazenamento{
+    text-align:left;
+}
+.trilho-parte-armazenamento{
+    display:inline-block;
+    width:90px;
+    height:8px;
+    margin-right:8px;
+    vertical-align:middle;
+    border-radius:4px;
+    background:#334155;
+    overflow:hidden;
+}
+.preenchido-parte-armazenamento{
+    display:block;
+    height:100%;
+    border-radius:4px;
+    background:#338ced;
+}
+.tabela-armazenamento .vazio-armazenamento{
+    padding:18px 10px;
+    color:#94a3b8;
+    white-space:normal;
+}

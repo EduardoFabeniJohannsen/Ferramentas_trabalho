@@ -213,9 +213,9 @@ function nomeArquivoAtual(){ return location.pathname.split("/").pop() || "index
     confere("vale o melhor estado das abas", l.classe.includes("online-usando") && l.texto.indexOf("Estoque") < l.texto.indexOf("Tabelas"), l);
     await admin.screenshot({ path: path.join(saida, "61-online-abas.png") });
     // fechar a aba: o Chrome fecha a conexão sem pressa (com outros testes rodando juntos, passa
-    // de 5 s); a espera termina assim que a linha muda
+    // de 5 s e já passou de 15 s); a espera termina assim que a linha muda
     await anaSegunda.close();
-    confere("fechou uma aba: some só ela", await esperar(async () => { const x = await linhaDe("ana@"); return x && !x.texto.includes("Tabelas") && x.texto.includes("Estoque"); }, 15000));
+    confere("fechou uma aba: some só ela", await esperar(async () => { const x = await linhaDe("ana@"); return x && !x.texto.includes("Tabelas") && x.texto.includes("Estoque"); }, 30000));
 
     // ---------- saiu ----------
     await anaAgenda.close();

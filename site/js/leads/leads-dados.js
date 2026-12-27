@@ -7,39 +7,20 @@
 // CARREGAR
 // ======================================
 
-// o Supabase devolve no máximo 1000 linhas por consulta
+// de 1000 em 1000 (lerTodasAsLinhas, banco.js)
 async function carregarLeads(){
 
     erroLeads = "";
 
     try{
 
-        const tamanhoPagina = 1000;
-
-        let inicio = 0;
-
-        let linhas = [];
-
-        while(true){
-
-            const { data, error } =
-                await supabaseClient
+        leads =
+            await lerTodasAsLinhas(() =>
+                supabaseClient
                     .from(TABELA_LEADS)
                     .select("*")
                     .order("created_at", { ascending: false })
-                    .order("id")
-                    .range(inicio, inicio + tamanhoPagina - 1);
-
-            if(error) throw error;
-
-            linhas = linhas.concat(data);
-
-            if(data.length < tamanhoPagina) break;
-
-            inicio += tamanhoPagina;
-        }
-
-        leads = linhas;
+                    .order("id"));
 
     }catch(erro){
 

@@ -1,5 +1,6 @@
 // Agenda sem internet (agenda-offline-dados/fila/tela.js e site/sw.js): a página abre sem
-// internet pelo service worker, mostra a cópia guardada no aparelho, guarda numa fila o que
+// internet pelo service worker, mostra a cópia guardada no aparelho (a leitura que falhou não tenta
+// de novo antes: a agenda e as sugestões de cliente), guarda numa fila o que
 // foi salvo, trocado e excluído, e sobe tudo quando a internet volta: sem gravar duas vezes
 // o mesmo agendamento (id_local) e sem passar por cima do que outra pessoa mudou no mesmo campo.
 // Com internet, os arquivos vêm direto, sem passar pelo service worker, e a cópia só é renovada
@@ -83,21 +84,25 @@ const executar = (p) => {
 };
 
 // o supabase-js da página: manda cada consulta para /__supabase (falha de rede vira o
-// mesmo erro que o supabase-js de verdade devolve)
+// mesmo erro que o supabase-js de verdade devolve). Cada consulta que falhou por falta de rede fica
+// em window.__falharam (o pedido e o resto da cadeia: select, ordem...): a que tentou de novo aparece
+// repetida
 const clienteFalso = `
 window.supabase = { createClient(){
-    const chamar = async (pedido) => {
+    const chamar = async (pedido, cadeia = []) => {
         try{
             const resposta = await fetch("/__supabase", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(pedido) });
             return await resposta.json();
         }catch(erro){
+            (window.__falharam = window.__falharam || []).push(JSON.stringify([pedido, cadeia]));
             return { data: null, error: { message: erro.name + ": " + erro.message, details: "", hint: "", code: "" } };
         }
     };
     const consulta = (tabela) => {
         const pedido = { tabela, acao: "select", filtros: [], valores: null, unico: "", inicio: 0 };
+        const cadeia = [];
         const q = new Proxy({}, { get(_, nome){
-            if(nome === "then") return (ok, falha) => chamar(pedido).then(ok, falha);
+            if(nome === "then") return (ok, falha) => chamar(pedido, cadeia).then(ok, falha);
             if(nome === "insert" || nome === "update") return (valores) => { pedido.acao = nome; pedido.valores = valores; return q; };
             if(nome === "eq") return (coluna, valor) => { pedido.filtros.push(["eq", coluna, valor]); return q; };
             if(nome === "is") return (coluna, valor) => { pedido.filtros.push(["is", coluna, valor]); return q; };
@@ -105,7 +110,7 @@ window.supabase = { createClient(){
             if(nome === "single") return () => { pedido.unico = "single"; return q; };
             if(nome === "maybeSingle") return () => { pedido.unico = "maybe"; return q; };
             if(nome === "range") return (inicio) => { pedido.inicio = inicio; return q; };
-            return () => q;
+            return (...args) => { cadeia.push([nome, args]); return q; };
         } });
         return q;
     };
@@ -328,6 +333,10 @@ let navegador = null;
     confere("sem internet: a página abre (arquivos do service worker)", await pagina.evaluate(() => typeof iniciarOffline === "function"));
     confere("sem internet: os arquivos saem da cópia, todos pelo service worker (e o mudado, o da cópia)", semInternet.length > 100 && semInternet.every(Boolean) && (await pagina.evaluate(() => window.__arquivoMudou)) === undefined, { arquivos: semInternet.length, peloServiceWorker: semInternet.filter(Boolean).length });
     confere("sem internet: a agenda mostra a cópia do aparelho", semRede.length === 3, semRede);
+    // sem resposta, a cópia aparece logo: a agenda não tenta de novo (tentar: false, banco.js)
+    const repetidas = (lista) => lista.filter((pedido, i) => lista.indexOf(pedido) !== i);
+    const falhouAbrindo = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('"tabela":"agendamentos"')));
+    confere("sem internet: cada leitura da agenda vai uma vez só (não tenta de novo antes da cópia)", falhouAbrindo.length > 0 && repetidas(falhouAbrindo).length === 0, falhouAbrindo);
     confere("sem internet: o aviso diz de quando são os dados", /Sem conexão · dados de \d\d:\d\d/.test(await aviso()), await aviso());
     confere("sem internet: não aparece erro de carregar a agenda", !(await pagina.innerText("#listaAgenda")).includes("Não foi possível carregar"));
     confere("sem internet: a transportadora vem da cópia", await pagina.evaluate(() => TRANSPORTADORAS.includes("Trans A")));
@@ -343,6 +352,10 @@ let navegador = null;
     await pagina.click("#btnSalvarAgenda");
     await esperar(() => !$("modalAgenda").classList.contains("aberto"));
     confere("salvar sem internet: avisa que ficou no aparelho", (await toast()).includes("Agendamento salvo neste aparelho: sobe quando a internet voltar"), await toast());
+    // as sugestões de cliente também não tentam de novo: vale logo a cópia
+    await esperar(() => !cargaHistoricoClientes);
+    const falhouClientes = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('["neq",["cliente",""]]')));
+    confere("sem internet: as sugestões de cliente vão uma vez só (não tentam de novo antes da cópia)", falhouClientes.length === 1, falhouClientes);
     let f = await fila();
     confere("salvar sem internet: entra na fila com o id_local", f.length === 1 && f[0].acao === "inserir" && f[0].id === `local-${f[0].idLocal}` && f[0].dados.cliente === "Cliente Novo", f);
     confere("salvar sem internet: aparece na lista com a marca ⏳", await pagina.locator("tr.ag-offline .ag-offline-marca").first().innerText().then(t => t.includes("só neste aparelho")).catch(() => false));

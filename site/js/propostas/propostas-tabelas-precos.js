@@ -2,7 +2,7 @@
 // PROPOSTAS - TABELA DE PREÇOS
 // ======================================
 // Cópia offline (localStorage, de preços e de fretes) e carregamento de tabela_precos (inteira, de 1000
-// em 1000: lerTodasAsLinhas, helpers.js).
+// em 1000: lerTodasAsLinhas, banco.js).
 
 // ======================================
 // CÓPIA OFFLINE DAS TABELAS

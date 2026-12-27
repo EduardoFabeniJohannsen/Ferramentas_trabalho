@@ -81,8 +81,10 @@ function carregarHistoricoClientes(){
 
         try{
 
+            // de 1000 em 1000 (banco.js): numa consulta só, o Supabase entrega só as primeiras
+            // 1000; sem tentar de novo, como a agenda: sem resposta, vale logo a cópia do aparelho
             const buscar = () =>
-                comTempoLimite(
+                lerTodasAsLinhas(() =>
                     supabaseClient
                         .from(TABELA_AGENDAMENTOS)
                         .select(
@@ -93,27 +95,25 @@ function carregarHistoricoClientes(){
                         .neq("cliente", "")
                         .is("excluido_em", null)
                         .order("data", { ascending: false, nullsFirst: true })
-                        .order("id", { ascending: false })
-                        .limit(LIMITE_HISTORICO_CLIENTES),
-                    TEMPO_LIMITE_CARGA_MS
+                        .order("id", { ascending: false }),
+                    { limite: LIMITE_HISTORICO_CLIENTES, tentar: false }
                 );
 
-            let { data, error } = await buscar();
+            const data =
+                await buscar().catch(erro => {
 
-            if(error && !historicoSemContatoColeta && String(error.message || "").includes(COLUNA_CONTATO_COLETA)){
+                    if(historicoSemContatoColeta || !String(erro?.message || "").includes(COLUNA_CONTATO_COLETA)) throw erro;
 
-                historicoSemContatoColeta = true;
+                    historicoSemContatoColeta = true;
 
-                ({ data, error } = await buscar());
-            }
+                    return buscar();
+                });
 
-            if(error) throw error;
-
-            historicoClientes = (data || []).map(doBanco);
+            historicoClientes = data.map(doBanco);
 
             historicoClientesEm = Date.now();
 
-            guardarCopiaOffline("clientes", data || []);
+            guardarCopiaOffline("clientes", data);
 
         }catch(erro){
 

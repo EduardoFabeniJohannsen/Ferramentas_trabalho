@@ -37,29 +37,14 @@ function guardarLinhasAgenda(linhas){
 }
 
 
-// [{ id, updated_at }] de todos os agendamentos da janela, de 1000 em 1000
-async function lerIndiceAgenda(){
+// [{ id, updated_at }] de todos os agendamentos da janela, de 1000 em 1000 (sem tentar de novo,
+// como o carregarAgenda)
+function lerIndiceAgenda(){
 
-    const tamanhoPagina = 1000;
-
-    let indice = [];
-
-    for(let inicio = 0; ; inicio += tamanhoPagina){
-
-        const { data, error } =
-            await comTempoLimite(
-                naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("id, updated_at"))
-                    .order("id")
-                    .range(inicio, inicio + tamanhoPagina - 1),
-                TEMPO_LIMITE_CARGA_MS
-            );
-
-        if(error) throw error;
-
-        indice = indice.concat(data);
-
-        if(data.length < tamanhoPagina) return indice;
-    }
+    return lerTodasAsLinhas(
+        () => naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("id, updated_at")).order("id"),
+        { tentar: false }
+    );
 }
 
 

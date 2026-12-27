@@ -5,8 +5,6 @@
 
 const TABELA_AGENDAMENTOS_CLIENTES = "agendamentos";
 
-const TAMANHO_PAGINA_CLIENTES = 1000;
-
 // trava contra laço sem fim (anos de agenda cabem nisso)
 const LIMITE_LINHAS_CLIENTES = 50000;
 
@@ -14,27 +12,13 @@ const LIMITE_LINHAS_CLIENTES = 50000;
 const LOTE_DESFAZER_CLIENTES = 200;
 
 
-async function buscarLinhasClientes(colunas){
+// de 1000 em 1000 (lerTodasAsLinhas, banco.js)
+function buscarLinhasClientes(colunas){
 
-    let linhas = [];
-
-    for(let inicio = 0; inicio < LIMITE_LINHAS_CLIENTES; inicio += TAMANHO_PAGINA_CLIENTES){
-
-        const { data, error } =
-            await supabaseClient
-                .from(TABELA_AGENDAMENTOS_CLIENTES)
-                .select(colunas)
-                .order("id")
-                .range(inicio, inicio + TAMANHO_PAGINA_CLIENTES - 1);
-
-        if(error) throw error;
-
-        linhas = linhas.concat(data || []);
-
-        if((data || []).length < TAMANHO_PAGINA_CLIENTES) break;
-    }
-
-    return linhas;
+    return lerTodasAsLinhas(
+        () => supabaseClient.from(TABELA_AGENDAMENTOS_CLIENTES).select(colunas).order("id"),
+        { limite: LIMITE_LINHAS_CLIENTES }
+    );
 }
 
 

@@ -4,7 +4,7 @@
 // updated_at, a leitura dos que mudaram, a carga inteira) e, depois das recargas, a lista tem de
 // ser a mesma que a carga inteira traria (igualAoBanco). Também: a falha do índice e muitas
 // mudanças carregam tudo, os que sumiram saem sem baixar nada, a leitura atrasada não desfaz a
-// mais nova e o que foi para a lixeira entre as duas leituras sai.
+// mais nova, o que foi para a lixeira entre as duas leituras sai e a 🗑️ Lixeira lista o excluído.
 const { abrirDuasAbas, linhasIniciais } = require("./apoio-tempo-real.js");
 
 abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, chega, esperarParada, leituras, zerarLeituras, soEstes, igualAoBanco }) => {
@@ -38,6 +38,14 @@ abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, chega
     const lidasLixeira = await leituras(bia);
     confere("a exclusão sai da lista sem baixar agendamento nenhum", soEstes(lidasLixeira, []), lidasLixeira);
     confere("depois das recargas ao vivo, a lista é a da carga inteira", await igualAoBanco(bia));
+    // a 🗑️ Lixeira (de 1000 em 1000, banco.js) lista só o excluído
+    const naLixeira = await ana.evaluate(async () => {
+        await abrirLixeira();
+        const lista = { ids: itensLixeira.map(item => item.id), linhas: document.querySelectorAll("#listaLixeira .item-lixeira").length };
+        fecharLixeira();
+        return lista;
+    });
+    confere("a lixeira lista só o excluído", JSON.stringify(naLixeira.ids) === "[3]" && naLixeira.linhas === 1, naLixeira);
 
     // ---------- voltou para a aba depois de 30 s (agenda-init.js) ----------
     await zerarLeituras(bia);

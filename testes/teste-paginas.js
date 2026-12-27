@@ -85,6 +85,8 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
         if(arquivo !== "login.html"){
             const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(achou => achou[1]);
             confere(`${arquivo}: carrega o cadastro das páginas antes do auth-guard.js`, srcs.includes("js/paginas.js") && srcs.indexOf("js/paginas.js") < srcs.indexOf("js/auth-guard.js"), srcs.slice(0, 8));
+            // o jeito comum de ler do banco (banco.js), logo depois do helpers.js: os scripts da página usam
+            confere(`${arquivo}: carrega o banco.js logo depois do helpers.js`, srcs.includes("js/helpers.js") && srcs.indexOf("js/banco.js") === srcs.indexOf("js/helpers.js") + 1, srcs.slice(0, 8));
         }
         confere(`${arquivo}: tem a CSP padrão`, cspDe(html) === (cspDaPagina[arquivo] || cspPadrao), cspDe(html));
         confere(`${arquivo}: a CSP vem antes de qualquer script`, html.indexOf("Content-Security-Policy") < html.indexOf("<script"));

@@ -24,43 +24,15 @@ const TABELAS_FRETES = {
 
 async function buscarLinhasFretes(){
 
-    // o Supabase devolve no máximo 1000 linhas por consulta,
-    // então busca em páginas até acabar
-    const tamanhoPagina = 1000;
-
-    const buscarTabela = async (transportadora, tabela) => {
-
-        let inicio = 0;
-
-        let linhas = [];
-
-        while(true){
-
-            const { data, error } =
-                await supabaseClient
-                    .from(tabela)
-                    .select("modelo, cidade, valor")
-                    .order("id")
-                    .range(inicio, inicio + tamanhoPagina - 1);
-
-            if(error) throw error;
-
-            linhas = linhas.concat(
-                data.map(linha => ({
-                    transportadora: transportadora,
-                    modelo: linha.modelo,
-                    cidade: linha.cidade,
-                    valor: linha.valor
-                }))
-            );
-
-            if(data.length < tamanhoPagina) break;
-
-            inicio += tamanhoPagina;
-        }
-
-        return linhas;
-    };
+    // de 1000 em 1000 (lerTodasAsLinhas, banco.js)
+    const buscarTabela = async (transportadora, tabela) =>
+        (await lerTodasAsLinhas(() => supabaseClient.from(tabela).select("modelo, cidade, valor").order("id")))
+            .map(linha => ({
+                transportadora: transportadora,
+                modelo: linha.modelo,
+                cidade: linha.cidade,
+                valor: linha.valor
+            }));
 
     const resultados =
         await Promise.all(

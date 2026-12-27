@@ -16,8 +16,6 @@ const COLUNAS_USO_TUDO = `${COLUNAS_USO_LEVES}, cliques, aparelho`;
 // o tempo para abrir (ms desde o clique no link): até aparecer e até os dados na tela
 const COLUNAS_USO_TEMPOS = "ms_mostrou, ms_pronta";
 
-const PAGINA_USO_SITE = 1000;
-
 // trava contra uma busca enorme (todos os usuários em 90 dias)
 const LIMITE_USO_SITE = 20000;
 
@@ -88,8 +86,8 @@ function colunaTempoFaltando(erro){
 }
 
 
-// uma página de 1000 linhas; sem as colunas do tempo para abrir, busca de novo sem elas
-async function buscarPaginaUso(inicio, usuario){
+// o período (e o usuário escolhido), do mais recente para o mais antigo
+function consultaUso(usuario){
 
     const colunas = usuario ? COLUNAS_USO_TUDO : COLUNAS_USO_LEVES;
 
@@ -101,26 +99,33 @@ async function buscarPaginaUso(inicio, usuario){
 
     if(usuario) consulta = consulta.eq("usuario", usuario);
 
-    const { data, error } =
-        await consulta
-            .order("aberta_em", { ascending: false })
-            .order("id")
-            .range(inicio, inicio + PAGINA_USO_SITE - 1);
-
-    if(error && !temposUsoFaltando && colunaTempoFaltando(error)){
-
-        temposUsoFaltando = true;
-
-        return buscarPaginaUso(inicio, usuario);
-    }
-
-    if(error) throw error;
-
-    return data || [];
+    return consulta
+        .order("aberta_em", { ascending: false })
+        .order("id");
 }
 
 
-// do mais recente para o mais antigo, de 1000 em 1000
+// de 1000 em 1000 (lerTodasAsLinhas, banco.js), até LIMITE_USO_SITE; sem as colunas do tempo para
+// abrir no banco, de novo sem elas
+async function lerUsoSite(usuario){
+
+    const ler = () => lerTodasAsLinhas(() => consultaUso(usuario), { limite: LIMITE_USO_SITE });
+
+    try{
+
+        return await ler();
+
+    }catch(erro){
+
+        if(temposUsoFaltando || !colunaTempoFaltando(erro)) throw erro;
+
+        temposUsoFaltando = true;
+
+        return ler();
+    }
+}
+
+
 async function carregarUsoSite(){
 
     const busca = ++buscaUsoAtual;
@@ -135,16 +140,7 @@ async function carregarUsoSite(){
 
     try{
 
-        let linhas = [];
-
-        for(let inicio = 0; inicio < LIMITE_USO_SITE; inicio += PAGINA_USO_SITE){
-
-            const pagina = await buscarPaginaUso(inicio, usuario);
-
-            linhas = linhas.concat(pagina);
-
-            if(pagina.length < PAGINA_USO_SITE) break;
-        }
+        const linhas = await lerUsoSite(usuario);
 
         if(busca !== buscaUsoAtual) return;
 

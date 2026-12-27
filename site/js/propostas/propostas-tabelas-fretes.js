@@ -1,7 +1,7 @@
 // ======================================
 // PROPOSTAS - TABELA DE FRETES
 // ======================================
-// Carregamento de tabela_fretes (inteira, de 1000 em 1000: lerTodasAsLinhas, helpers.js).
+// Carregamento de tabela_fretes (inteira, de 1000 em 1000: lerTodasAsLinhas, banco.js).
 
 // ======================================
 // CARREGAR FRETES

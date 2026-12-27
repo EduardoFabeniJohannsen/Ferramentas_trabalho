@@ -7,8 +7,6 @@
 // tabela vazia e o desenho das colunas em SVG). Fica direto em js/ porque duas páginas usam (como o
 // agendamento-comum.js); carregar depois dele.
 
-const TAMANHO_PAGINA_ANALISE = 1000;
-
 // trava contra laço sem fim (anos de agenda cabem nisso)
 const LIMITE_LINHAS_ANALISE = 50000;
 
@@ -22,31 +20,21 @@ const NOMES_DIA_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 // BUSCA NO BANCO
 // ======================================
 
-// colunas: só as que a página usa ("id, data, tipo, ...")
-async function buscarAgendamentosDoPeriodo(de, ate, colunas){
+// colunas: só as que a página usa ("id, data, tipo, ..."); de 1000 em 1000 (lerTodasAsLinhas,
+// banco.js)
+function buscarAgendamentosDoPeriodo(de, ate, colunas){
 
-    let linhas = [];
-
-    for(let inicio = 0; inicio < LIMITE_LINHAS_ANALISE; inicio += TAMANHO_PAGINA_ANALISE){
-
-        const { data, error } =
-            await supabaseClient
+    return lerTodasAsLinhas(
+        () =>
+            supabaseClient
                 .from("agendamentos")
                 .select(colunas)
                 .gte("data", de)
                 .lte("data", ate)
                 .is("excluido_em", null)
-                .order("id")
-                .range(inicio, inicio + TAMANHO_PAGINA_ANALISE - 1);
-
-        if(error) throw error;
-
-        linhas = linhas.concat(data || []);
-
-        if((data || []).length < TAMANHO_PAGINA_ANALISE) break;
-    }
-
-    return linhas;
+                .order("id"),
+        { limite: LIMITE_LINHAS_ANALISE }
+    );
 }
 
 

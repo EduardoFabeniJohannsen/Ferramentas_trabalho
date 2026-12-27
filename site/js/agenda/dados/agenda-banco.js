@@ -275,9 +275,8 @@ function mensagemErroSalvar(erro){
 }
 
 
-// o Supabase devolve no máximo 1000 linhas por consulta,
-// então busca em páginas até acabar. Sem internet: a cópia guardada no
-// aparelho (agenda-offline-dados.js). Nos dois casos, por cima, o que está na
+// de 1000 em 1000 (lerTodasAsLinhas, banco.js), sem tentar de novo: sem resposta, a cópia
+// guardada no aparelho (agenda-offline-dados.js). Nos dois casos, por cima, o que está na
 // fila sem subir (agenda-offline-fila.js).
 async function carregarAgenda(){
 
@@ -287,30 +286,11 @@ async function carregarAgenda(){
 
     try{
 
-        const tamanhoPagina = 1000;
-
-        let inicio = 0;
-
-        let linhas = [];
-
-        while(true){
-
-            const { data, error } =
-                await comTempoLimite(
-                    naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*"))
-                        .order("id")
-                        .range(inicio, inicio + tamanhoPagina - 1),
-                    TEMPO_LIMITE_CARGA_MS
-                );
-
-            if(error) throw error;
-
-            linhas = linhas.concat(data);
-
-            if(data.length < tamanhoPagina) break;
-
-            inicio += tamanhoPagina;
-        }
+        const linhas =
+            await lerTodasAsLinhas(
+                () => naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*")).order("id"),
+                { tentar: false }
+            );
 
         agendamentos = linhas.map(doBanco);
 

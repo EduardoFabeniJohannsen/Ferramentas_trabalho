@@ -1,6 +1,7 @@
 // Sugestões de cliente no formulário da agenda: nome completo dos clientes
 // anteriores (inclusive os de antes dos 30 dias), e ao escolher puxa endereço,
-// contato, e-mails e pagamento só nos campos vazios. Banco simulado.
+// contato, e-mails e pagamento só nos campos vazios. Sem a coluna contato_origem no banco (SQL não
+// aplicado), busca de novo sem ela. Banco simulado.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -59,6 +60,10 @@ window.supabase = { createClient(){
                     if(gravando){
                         const linha = { id: 99, ...gravando };
                         return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
+                    }
+                    // window.__semContatoOrigem: o banco sem a coluna (o SQL dela não aplicado)
+                    if(window.__semContatoOrigem && colunas.includes("contato_origem")){
+                        return (ok) => ok({ data: null, error: { code: "42703", message: "column agendamentos.contato_origem does not exist" } });
                     }
                     let data = [];
                     if(tabela === "agendamentos" && inicio === 0){
@@ -313,6 +318,17 @@ const confere = (nome, ok, extra) => {
     await pagina.press("#agCliente", "Tab");
     confere("editando: o cliente que já estava não puxa de novo", (await valor("agContato")) === "");
     await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho(1); });
+
+    // ---------- sem a coluna contato_origem no banco: busca de novo sem ela ----------
+    const semColuna = await pagina.evaluate(async () => {
+        window.__semContatoOrigem = true;
+        historicoClientes = [];
+        historicoClientesEm = 0;
+        await carregarHistoricoClientes();
+        window.__semContatoOrigem = false;
+        return { semContato: historicoSemContatoColeta, clientes: historicoClientes.length };
+    });
+    confere("sem a coluna contato_origem: busca de novo sem ela, com os mesmos clientes", semColuna.semContato === true && semColuna.clientes === 7, semColuna);
 
     confere("sem erros no console", erros.length === 0, erros);
 

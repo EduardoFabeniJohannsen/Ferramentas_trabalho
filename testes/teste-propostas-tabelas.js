@@ -1,6 +1,6 @@
 // Propostas: as tabelas de preços e de fretes vêm inteiras do Supabase, mesmo com mais de 1000 linhas
-// (o Supabase entrega no máximo 1000 por consulta e o resto some sem erro): lerTodasAsLinhas, de
-// helpers.js, lê de 1000 em 1000, na ordem do id. Banco simulado, sem página: só os scripts.
+// (o Supabase entrega no máximo 1000 por consulta e o resto some sem erro): lerTodasAsLinhas, do
+// banco.js, lê de 1000 em 1000, na ordem do id. Banco simulado, sem página: só os scripts.
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
@@ -54,13 +54,15 @@ const supabaseFalso = {
         document: { querySelectorAll: () => [], getElementById: () => null },
         localStorage: { getItem: (c) => guardado[c] ?? null, setItem: (c, v) => { guardado[c] = String(v); }, removeItem: (c) => { delete guardado[c]; } },
         supabaseClient: supabaseFalso,
+        navigator: { onLine: true },
+        setTimeout, clearTimeout,
         carregarPerfil: async () => ({}),
         temAcesso: () => true,
         preencherListaCidades: () => {},
         preencherListaEquipamentos: () => {}
     };
     vm.createContext(ctx);
-    for(const arquivo of ["helpers.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
+    for(const arquivo of ["helpers.js", "banco.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
         vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ctx, { filename: arquivo });
     }
 

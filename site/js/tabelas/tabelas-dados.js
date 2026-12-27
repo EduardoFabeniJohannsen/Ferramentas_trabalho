@@ -66,40 +66,18 @@ function tratarValor(tabela, campo, texto){
 // ======================================
 // CARREGAR LINHAS
 // ======================================
-// O Supabase devolve no máximo 1000 linhas por consulta,
-// então busca em páginas até acabar.
+// De 1000 em 1000 (lerTodasAsLinhas, banco.js), todas as páginas da mesma tabela.
 
 async function carregarLinhasTabela(){
 
     $("contagemTabela").innerText = "Carregando...";
 
-    const tamanhoPagina = 1000;
-
-    let inicio = 0;
-
-    let todas = [];
+    const tabela = tabelaAtual;
 
     try{
 
-        while(true){
-
-            const { data, error } =
-                await supabaseClient
-                    .from(tabelaAtual)
-                    .select("*")
-                    .order("id")
-                    .range(inicio, inicio + tamanhoPagina - 1);
-
-            if(error) throw error;
-
-            todas = todas.concat(data);
-
-            if(data.length < tamanhoPagina) break;
-
-            inicio += tamanhoPagina;
-        }
-
-        linhasAtuais = todas;
+        linhasAtuais =
+            await lerTodasAsLinhas(() => supabaseClient.from(tabela).select("*").order("id"));
 
     }catch(erro){
 

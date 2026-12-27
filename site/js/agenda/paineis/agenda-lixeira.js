@@ -57,16 +57,17 @@ async function moverParaLixeiraBanco(id){
 }
 
 
+// de 1000 em 1000 (banco.js): numa consulta só, o Supabase entrega só as primeiras 1000
 async function carregarLixeira(){
 
-    const { data, error } =
-        await supabaseClient
-            .from(TABELA_AGENDAMENTOS)
-            .select("*")
-            .not("excluido_em", "is", null)
-            .order("excluido_em", { ascending: false });
-
-    if(error) throw error;
+    const data =
+        await lerTodasAsLinhas(() =>
+            supabaseClient
+                .from(TABELA_AGENDAMENTOS)
+                .select("*")
+                .not("excluido_em", "is", null)
+                .order("excluido_em", { ascending: false })
+                .order("id"));
 
     return data.map(linha => ({
         ...doBanco(linha),

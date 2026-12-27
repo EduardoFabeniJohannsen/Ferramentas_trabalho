@@ -99,36 +99,27 @@ function carregarHistoricoClientes(){
                     { limite: LIMITE_HISTORICO_CLIENTES, tentar: false }
                 );
 
-            const data =
-                await buscar().catch(erro => {
+            // sem internet: os clientes da cópia do aparelho (lerComCopia, agenda-offline-dados.js)
+            const { linhas, copiaEm } =
+                await lerComCopia("clientes", () =>
+                    buscar().catch(erro => {
 
-                    if(historicoSemContatoColeta || !String(erro?.message || "").includes(COLUNA_CONTATO_COLETA)) throw erro;
+                        if(historicoSemContatoColeta || !String(erro?.message || "").includes(COLUNA_CONTATO_COLETA)) throw erro;
 
-                    historicoSemContatoColeta = true;
+                        historicoSemContatoColeta = true;
 
-                    return buscar();
-                });
+                        return buscar();
+                    }));
 
-            historicoClientes = data.map(doBanco);
+            historicoClientes = linhas.map(doBanco);
 
-            historicoClientesEm = Date.now();
-
-            guardarCopiaOffline("clientes", data);
+            // da cópia: a próxima abertura do formulário tenta o banco de novo
+            if(!copiaEm) historicoClientesEm = Date.now();
 
         }catch(erro){
 
-            // sem internet: os clientes da cópia do aparelho (agenda-offline-dados.js);
-            // sem ela, sugere só o que a agenda já carregou
-            const copia = erroDeRede(erro) ? await lerCopiaOffline("clientes") : null;
-
-            if(copia){
-
-                historicoClientes = copia.valor.map(doBanco);
-
-            }else{
-
-                console.warn("[agenda] Falha ao carregar os clientes antigos:", detalhesErro(erro));
-            }
+            // sem a cópia: sugere só o que a agenda já carregou
+            console.warn("[agenda] Falha ao carregar os clientes antigos:", detalhesErro(erro));
         }
 
         cargaHistoricoClientes = null;

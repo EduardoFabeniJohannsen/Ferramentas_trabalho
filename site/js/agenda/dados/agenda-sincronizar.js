@@ -55,11 +55,13 @@ async function lerLinhasAgenda(ids){
 
     for(let inicio = 0; inicio < ids.length; inicio += IDS_POR_LEITURA_AGENDA){
 
+        // sem tentar de novo, como o carregarAgenda (consultarBanco, banco.js)
         const { data, error } =
-            await comTempoLimite(
-                naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*"))
-                    .in("id", ids.slice(inicio, inicio + IDS_POR_LEITURA_AGENDA)),
-                TEMPO_LIMITE_CARGA_MS
+            await consultarBanco(
+                () =>
+                    naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*"))
+                        .in("id", ids.slice(inicio, inicio + IDS_POR_LEITURA_AGENDA)),
+                { tentar: false }
             );
 
         if(error) throw error;

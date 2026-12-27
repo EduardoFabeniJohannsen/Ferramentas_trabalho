@@ -21,12 +21,13 @@ let veiculoDoMotorista = {};
 let maquinasFolderAgenda = [];
 
 
-// uma leitura que pode faltar: as linhas, ou null (fica com o que já tinha)
-async function lerParaCarga(consulta, oQue){
+// uma leitura que pode faltar: as linhas, ou null (fica com o que já tinha). criarConsulta() monta a
+// consulta; com o tempo limite e sem tentar de novo, como a agenda (consultarBanco, banco.js)
+async function lerParaCarga(criarConsulta, oQue){
 
     try{
 
-        const { data, error } = await comTempoLimite(consulta, TEMPO_LIMITE_CARGA_MS);
+        const { data, error } = await consultarBanco(criarConsulta, { tentar: false });
 
         if(error) throw error;
 
@@ -48,13 +49,13 @@ async function carregarVeiculosAgenda(comFolder){
 
     const [veiculos, motoristas, folder] = await Promise.all([
 
-        lerParaCarga(supabaseClient.from(TABELA_VEICULOS).select(CAMPOS_VEICULO_CARGA), "os veículos"),
+        lerParaCarga(() => supabaseClient.from(TABELA_VEICULOS).select(CAMPOS_VEICULO_CARGA), "os veículos"),
 
         // sem o SQL do veículo do motorista, a coluna ainda não existe
-        lerParaCarga(supabaseClient.from(TABELA_MOTORISTAS).select("id, veiculo_id"), "o veículo dos motoristas"),
+        lerParaCarga(() => supabaseClient.from(TABELA_MOTORISTAS).select("id, veiculo_id"), "o veículo dos motoristas"),
 
         lerFolder
-            ? lerParaCarga(supabaseClient.from(TABELA_FOLDER).select("dados").eq("id", 1), "o folder")
+            ? lerParaCarga(() => supabaseClient.from(TABELA_FOLDER).select("dados").eq("id", 1), "o folder")
             : null
     ]);
 

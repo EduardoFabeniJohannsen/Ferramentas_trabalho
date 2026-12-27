@@ -4,6 +4,7 @@
 // mudança sobe sozinha um segundo depois (várias seguidas sobem juntas; saindo da
 // página, sobe na hora). A largura das colunas fica só no navegador. Sem internet a mudança fica
 // marcada e, ao abrir de novo, o navegador vale e sobe; sem linha no banco, as do navegador sobem;
+// o banco que não responde em 3 s não segura a agenda;
 // o que o banco não tem sobe junto; sem a tabela (antes do SQL), segue só no navegador, sem erro.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia } = require("./apoio-agenda.js");
@@ -125,6 +126,15 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
     await pagina.evaluate(() => baixarPreferenciasAgenda());
     await pagina.waitForTimeout(100);
     confere("sem linha no banco: as do navegador sobem", (await subidas()).length === 7);
+
+    // ---------- o banco não responde: a agenda espera só 3 s (TEMPO_LIMITE_PREFERENCIAS_MS) ----------
+    const espera = await pagina.evaluate(async () => {
+        window.__respostaPrefs = { then(){} };
+        const inicio = performance.now();
+        await Promise.race([baixarPreferenciasAgenda(), new Promise(pronto => setTimeout(pronto, 8000))]);
+        return Math.round(performance.now() - inicio);
+    });
+    confere("o banco não responde: a agenda espera só 3 s pelas preferências (depois, valem as do navegador)", espera >= 2900 && espera < 6000, espera);
 
     // ---------- sem a tabela (antes do SQL): só no navegador, sem erro ----------
     await pagina.evaluate(() => {

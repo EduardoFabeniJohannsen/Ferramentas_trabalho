@@ -2,7 +2,8 @@
 // cadastro vêm antes dos do histórico, os tirados pelo admin somem, os e-mails e o pagamento do
 // cadastro passam na frente dos do último agendamento (vazio no cadastro: os do histórico), o
 // cliente só do cadastro aparece nas sugestões e o aviso diz o que veio de onde. Sem a tabela no
-// banco, segue só com o histórico; sem internet, usa a cópia do aparelho.
+// banco, segue só com o histórico; sem internet, usa a cópia do aparelho; com outro erro do banco,
+// fica o cadastro que já tinha (sem a cópia).
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
@@ -105,23 +106,32 @@ abrirPagina("agenda.html", { agendamentos: linhas, clientes_cadastro: cadastro }
     const copia = await pagina.evaluate(async () => (await lerCopiaOffline("cadastro-clientes"))?.valor.map(linha => linha.nome));
     confere("o cadastro fica guardado no aparelho (para usar sem internet)", JSON.stringify(copia) === JSON.stringify(["Construtora Alfa Ltda", "Mercado Beta", "Delta Montagens"]), copia);
 
-    // o cadastro lido com outra resposta do banco (sem o que já tinha lido)
-    const recarregar = (erro) => pagina.evaluate(async (erro) => {
-        cadastroClientesAgenda = new Map();
+    // o cadastro lido com outra resposta do banco (a consulta de 1000 em 1000: select, order e range,
+    // lerTodasAsLinhas, banco.js). apagar: sem o que já tinha lido
+    const recarregar = (erro, apagar = true) => pagina.evaluate(async ([erro, apagar]) => {
+        if(apagar) cadastroClientesAgenda = new Map();
         const original = supabaseClient.from;
-        supabaseClient.from = (tabela) => tabela === TABELA_CADASTRO_CLIENTES
-            ? { select: () => Promise.resolve({ data: null, error: erro }) }
-            : original.call(supabaseClient, tabela);
+        const consulta = new Proxy({}, { get: (_, nome) => nome === "then"
+            ? (ok, falha) => Promise.resolve({ data: null, error: erro }).then(ok, falha)
+            : () => consulta });
+        supabaseClient.from = (tabela) => tabela === TABELA_CADASTRO_CLIENTES ? consulta : original.call(supabaseClient, tabela);
         try{ await carregarCadastroClientesAgenda(); }finally{ supabaseClient.from = original; }
         return [...$("listaClientesAgenda").options].map(opcao => [opcao.value, opcao.label]);
-    }, erro);
+    }, [erro, apagar]);
+
+    // outro erro do banco (não a falta de rede): fica o cadastro que já tinha, e a cópia do aparelho não entra
+    const semPermissao = { code: "42501", message: "permission denied for table clientes_cadastro" };
+    clientes = await recarregar(semPermissao, false);
+    confere("outro erro do banco: fica o cadastro que já tinha", clientes.some(c => c[0] === "Delta Montagens"), clientes);
+    clientes = await recarregar(semPermissao);
+    confere("outro erro do banco: a cópia do aparelho não entra (só sem internet)", !clientes.some(c => c[0] === "Delta Montagens"), clientes);
 
     // sem internet: a cópia do aparelho
     clientes = await recarregar({ message: "TypeError: Failed to fetch" });
     confere("sem internet: segue com o cadastro da cópia do aparelho", clientes.some(c => c[0] === "Delta Montagens") && clientes[0][1] === "2 locais · Depósito · Brusque/SC", clientes);
 
-    // sem a tabela no banco (o SQL ainda não rodou): só o histórico, sem erro
-    clientes = await recarregar({ code: "PGRST205", message: "Could not find the table 'public.clientes_cadastro' in the schema cache" });
+    // sem a tabela no banco (o SQL ainda não rodou): só o histórico, sem erro (e o que já tinha sai)
+    clientes = await recarregar({ code: "PGRST205", message: "Could not find the table 'public.clientes_cadastro' in the schema cache" }, false);
     confere("sem a tabela: só o histórico (sem o cliente só do cadastro, com a Obra Norte de volta)",
         JSON.stringify(clientes) === JSON.stringify([
             ["Construtora Alfa Ltda", "2 locais · último: Obra Centro · Brusque/SC"],

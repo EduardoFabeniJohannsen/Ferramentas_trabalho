@@ -20,23 +20,19 @@ function carregarCadastroClientesAgenda(){
 
     cargaCadastroClientes = (async () => {
 
-        const { linhas, erro, detalhe } =
-            await lerCadastroClientes(consulta => comTempoLimite(consulta, TEMPO_LIMITE_CARGA_MS));
+        // sem tentar de novo, como a agenda: sem internet (ou sem resposta), o cadastro da cópia do
+        // aparelho (lerComCopia, agenda-offline-dados.js); sem a tabela no banco, sem cadastro; com
+        // outra falha, fica o que já tinha
+        const lidas =
+            await lerComCopia("cadastro-clientes", async () => {
 
-        let lidas = erro ? null : linhas;
+                const { linhas, erro, detalhe } = await lerCadastroClientes({ tentar: false });
 
-        if(!erro) guardarCopiaOffline("cadastro-clientes", linhas);
+                if(erro === "falhou") throw detalhe;
 
-        // sem internet: o cadastro da cópia do aparelho
-        if(erro === "falhou" && erroDeRede(detalhe)){
+                return linhas;
 
-            const copia = await lerCopiaOffline("cadastro-clientes");
-
-            if(copia) lidas = copia.valor;
-        }
-
-        // sem a tabela no banco: sem cadastro (com outra falha, fica o que já tinha)
-        if(erro === "falta") lidas = [];
+            }).then(({ linhas }) => linhas, () => null);
 
         if(lidas) cadastroClientesAgenda = new Map(lidas.map(linha => [chaveEmpresa(linha.nome), linha]));
 

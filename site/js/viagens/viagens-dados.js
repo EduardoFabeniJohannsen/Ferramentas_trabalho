@@ -10,7 +10,8 @@
 // recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de
 // cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de
 // 30 s) e a cada 5 min. A recarga do mesmo mês traz só as viagens novas e as que mudaram (a lista
-// das fotos vem inteira). Falhou com uma lista na tela: ela fica e aparece o aviso.
+// das fotos vem inteira). A leitura tem tempo limite e tenta de novo na falha passageira
+// (consultarBanco, banco.js). Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_VIAGENS = "viagens_transportadora";
@@ -158,14 +159,17 @@ async function carregarViagens(tudo = false){
 
 // as viagens do mês. Com a lista de antes do mesmo mês na tela, manda o id e o updated_at de cada
 // uma (p_conhecidas) e a função devolve só as novas e as que mudaram, mais os ids de todas, na
-// ordem da lista. Não deu (a função de antes do SQL, faltou alguma ou um erro): pede tudo
+// ordem da lista. Não deu (a função de antes do SQL, faltou alguma ou um erro do banco): pede
+// tudo. Sem rede mesmo depois das novas tentativas, nem pede (também não iria)
 async function lerViagensDoMes(mes, antes){
 
     const conhecidas = conhecidasViagens(antes, mes);
 
     if(conhecidas){
 
-        const { data } = await pedirViagens(mes, conhecidas);
+        const { data, error } = await pedirViagens(mes, conhecidas);
+
+        if(error && erroDeRede(error)) throw error;
 
         const viagens = juntarViagens(data, antes);
 
@@ -207,19 +211,21 @@ function juntarViagens(data, antes){
 }
 
 
+// com tempo limite e nova tentativa na falha passageira (banco.js)
 function pedirViagens(mes, conhecidas){
 
     const periodo = periodoDoMesViagens(mes);
 
-    return supabaseClient.rpc(
-        FUNCAO_VIAGENS,
-        {
-            p_de: periodo.de,
-            p_ate: periodo.ate,
-            ...(adminNaPaginaViagens ? { p_transportadora_id: verComoViagens() } : {}),
-            ...(conhecidas ? { p_conhecidas: conhecidas } : {})
-        }
-    );
+    return consultarBanco(() =>
+        supabaseClient.rpc(
+            FUNCAO_VIAGENS,
+            {
+                p_de: periodo.de,
+                p_ate: periodo.ate,
+                ...(adminNaPaginaViagens ? { p_transportadora_id: verComoViagens() } : {}),
+                ...(conhecidas ? { p_conhecidas: conhecidas } : {})
+            }
+        ));
 }
 
 

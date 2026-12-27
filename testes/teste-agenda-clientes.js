@@ -1,7 +1,7 @@
 // Sugestões de cliente no formulário da agenda: nome completo dos clientes
 // anteriores (inclusive os de antes dos 30 dias), e ao escolher puxa endereço,
 // contato, e-mails e pagamento só nos campos vazios. Sem a coluna contato_origem no banco (SQL não
-// aplicado), busca de novo sem ela. Banco simulado.
+// aplicado), busca de novo sem ela; sem internet, os clientes da cópia do aparelho. Banco simulado.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -64,6 +64,10 @@ window.supabase = { createClient(){
                     // window.__semContatoOrigem: o banco sem a coluna (o SQL dela não aplicado)
                     if(window.__semContatoOrigem && colunas.includes("contato_origem")){
                         return (ok) => ok({ data: null, error: { code: "42703", message: "column agendamentos.contato_origem does not exist" } });
+                    }
+                    // window.__semRede: a leitura dos clientes antigos falha por falta de rede
+                    if(window.__semRede && colunas.includes("forma_pagamento")){
+                        return (ok) => ok({ data: null, error: { message: "TypeError: Failed to fetch" } });
                     }
                     let data = [];
                     if(tabela === "agendamentos" && inicio === 0){
@@ -329,6 +333,17 @@ const confere = (nome, ok, extra) => {
         return { semContato: historicoSemContatoColeta, clientes: historicoClientes.length };
     });
     confere("sem a coluna contato_origem: busca de novo sem ela, com os mesmos clientes", semColuna.semContato === true && semColuna.clientes === 7, semColuna);
+
+    // ---------- sem internet: os clientes da cópia do aparelho ----------
+    const daCopia = await pagina.evaluate(async () => {
+        window.__semRede = true;
+        historicoClientes = [];
+        historicoClientesEm = 0;
+        await carregarHistoricoClientes();
+        window.__semRede = false;
+        return { clientes: historicoClientes.length, em: historicoClientesEm };
+    });
+    confere("sem internet: os clientes da cópia do aparelho (e a próxima abertura tenta o banco de novo)", daCopia.clientes === 7 && daCopia.em === 0, daCopia);
 
     confere("sem erros no console", erros.length === 0, erros);
 

@@ -148,14 +148,16 @@ async function baixarPreferenciasAgenda(){
 
     try{
 
+        // sem tentar de novo: sem resposta, valem as do navegador (consultarBanco, banco.js)
         const { data, error } =
-            await comTempoLimite(
-                supabaseClient
-                    .from(TABELA_PREFERENCIAS)
-                    .select("dados")
-                    .eq("usuario", usuarioAgenda)
-                    .limit(1),
-                TEMPO_LIMITE_PREFERENCIAS_MS
+            await consultarBanco(
+                () =>
+                    supabaseClient
+                        .from(TABELA_PREFERENCIAS)
+                        .select("dados")
+                        .eq("usuario", usuarioAgenda)
+                        .limit(1),
+                { tentar: false, tempoLimite: TEMPO_LIMITE_PREFERENCIAS_MS }
             );
 
         if(error) throw error;

@@ -190,13 +190,16 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("a agenda avisou que mudou (2 avisos seguidos): recarrega uma vez", (await pedidos()).length === antes + 1, (await pedidos()).length - antes);
 
     // ---------- os avisos ----------
-    await pagina.evaluate(async () => {
+    const vezesSemRede = await pagina.evaluate(async () => {
         window.__rpcDeVerdade = supabaseClient.rpc;
-        supabaseClient.rpc = async () => ({ data: null, error: { message: "Failed to fetch" } });
+        let vezes = 0;
+        supabaseClient.rpc = async () => { vezes++; return { data: null, error: { message: "Failed to fetch" } }; };
         await carregarViagens();
+        return vezes;
     });
     confere("sem internet: a lista fica e aparece o aviso", (await pagina.locator(".viagem").count()) === 5 &&
         (await pagina.innerText("#toast")).includes("Não deu para atualizar as viagens"), await pagina.innerText("#toast"));
+    confere("sem internet: tenta mais duas vezes antes de avisar (banco.js)", vezesSemRede === 3, vezesSemRede);
     // (a falha vai para o console de propósito: não conta como erro da página)
     erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[viagens] Falha ao carregar as viagens")));
 

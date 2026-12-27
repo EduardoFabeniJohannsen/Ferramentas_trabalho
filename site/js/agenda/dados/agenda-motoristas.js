@@ -14,32 +14,18 @@ async function carregarMotoristas(){
 
     try{
 
-        const { data, error } =
-            await comTempoLimite(
-                supabaseClient
-                    .from(TABELA_MOTORISTAS)
-                    .select("id, transportadora, nome")
-                    .order("nome"),
-                TEMPO_LIMITE_CARGA_MS
-            );
+        // sem tentar de novo, como a agenda: sem internet (ou sem resposta), a cópia do aparelho
+        // (lerComCopia, agenda-offline-dados.js)
+        const { linhas } =
+            await lerComCopia("motoristas", () =>
+                lerTodasAsLinhas(
+                    () => supabaseClient.from(TABELA_MOTORISTAS).select("id, transportadora, nome").order("nome").order("id"),
+                    { tentar: false }
+                ));
 
-        if(error) throw error;
-
-        motoristasCadastrados = data;
-
-        guardarCopiaOffline("motoristas", data);
+        motoristasCadastrados = linhas;
 
     }catch(erro){
-
-        // sem internet: a cópia do aparelho (agenda-offline-dados.js)
-        const copia = erroDeRede(erro) ? await lerCopiaOffline("motoristas") : null;
-
-        if(copia){
-
-            motoristasCadastrados = copia.valor;
-
-            return;
-        }
 
         console.error("[motoristas] Falha ao carregar:", detalhesErro(erro));
 

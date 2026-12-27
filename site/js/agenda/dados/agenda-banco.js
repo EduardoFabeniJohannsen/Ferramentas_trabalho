@@ -276,8 +276,8 @@ function mensagemErroSalvar(erro){
 
 
 // de 1000 em 1000 (lerTodasAsLinhas, banco.js), sem tentar de novo: sem resposta, a cópia
-// guardada no aparelho (agenda-offline-dados.js). Nos dois casos, por cima, o que está na
-// fila sem subir (agenda-offline-fila.js).
+// guardada no aparelho (lerComCopia, agenda-offline-dados.js). Nos dois casos, por cima, o que
+// está na fila sem subir (agenda-offline-fila.js).
 async function carregarAgenda(){
 
     erroAgenda = "";
@@ -286,42 +286,30 @@ async function carregarAgenda(){
 
     try{
 
-        const linhas =
-            await lerTodasAsLinhas(
-                () => naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*")).order("id"),
-                { tentar: false }
-            );
+        const { linhas, copiaEm } =
+            await lerComCopia("agenda", () =>
+                lerTodasAsLinhas(
+                    () => naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*")).order("id"),
+                    { tentar: false }
+                ));
+
+        if(copiaEm) console.warn("[agenda] Sem conexão: usando a cópia deste aparelho");
 
         agendamentos = linhas.map(doBanco);
 
         // a base do "só o que mudou" (agenda-sincronizar.js)
         guardarLinhasAgenda(linhas);
 
-        guardarCopiaOffline("agenda", linhas);
+        agendaDaCopiaEm = copiaEm;
 
     }catch(erro){
 
-        const copia = erroDeRede(erro) ? await lerCopiaOffline("agenda") : null;
+        console.error("[agenda] Falha ao carregar:", detalhesErro(erro));
 
-        if(copia){
+        erroAgenda =
+            "Não foi possível carregar a agenda (verifique conexão/login)";
 
-            console.warn("[agenda] Sem conexão: usando a cópia deste aparelho");
-
-            agendamentos = copia.valor.map(doBanco);
-
-            guardarLinhasAgenda(copia.valor);
-
-            agendaDaCopiaEm = copia.em;
-
-        }else{
-
-            console.error("[agenda] Falha ao carregar:", detalhesErro(erro));
-
-            erroAgenda =
-                "Não foi possível carregar a agenda (verifique conexão/login)";
-
-            mostrarToast("Falha ao carregar a agenda", true);
-        }
+        mostrarToast("Falha ao carregar a agenda", true);
     }
 
     await aplicarFilaNaLista();

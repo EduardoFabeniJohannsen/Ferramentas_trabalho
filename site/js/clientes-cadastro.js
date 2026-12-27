@@ -129,18 +129,19 @@ function pagamentoComCadastro(itens, cadastro){
 }
 
 
-// { linhas, erro: "" | "falta" (sem a tabela) | "falhou", detalhe }. consultar recebe a consulta
-// (a agenda põe o tempo limite)
-async function lerCadastroClientes(consultar = (consulta) => consulta){
+// { linhas, erro: "" | "falta" (sem a tabela) | "falhou", detalhe }, de 1000 em 1000
+// (lerTodasAsLinhas, banco.js). opcoes: as do lerTodasAsLinhas (a agenda lê sem tentar de novo)
+async function lerCadastroClientes(opcoes = {}){
 
     try{
 
-        const { data, error } =
-            await consultar(supabaseClient.from(TABELA_CADASTRO_CLIENTES).select(COLUNAS_CADASTRO_CLIENTES));
+        const linhas =
+            await lerTodasAsLinhas(
+                () => supabaseClient.from(TABELA_CADASTRO_CLIENTES).select(COLUNAS_CADASTRO_CLIENTES).order("chave"),
+                opcoes
+            );
 
-        if(error) throw error;
-
-        return { linhas: data || [], erro: "" };
+        return { linhas, erro: "" };
 
     }catch(erro){
 

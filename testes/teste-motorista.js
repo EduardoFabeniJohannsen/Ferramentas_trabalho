@@ -3,7 +3,8 @@
 // fechados), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
 // carregamento, saída e entrega com o mapa, contato com Ligar e WhatsApp, observação),
 // texto de fora nunca vira HTML, link estranho não vira link, os avisos (sem motorista
-// ligado, sem SQL, sem internet), recarga pelo aviso da agenda e ao voltar para a aba
+// ligado, sem SQL, sem internet, e o sinal que cai e volta: tenta de novo sozinho), recarga pelo
+// aviso da agenda e ao voltar para a aba
 // (depois de 30 s ou com aviso que chegou com ela escondida) e o "Ver como" do admin.
 // O Admin: escolher o motorista de cada login (perfis.motorista_id) e funcionar sem a
 // coluna. Banco simulado: nada aqui toca o Supabase de produção.
@@ -143,7 +144,7 @@ const confere = (nome, ok, extra) => {
 
     const navegador = await chromium.launch({ channel: "chrome", headless: true });
 
-    // config: { admin, resposta: "normal" | "sem-motorista" | "erro" | "sem-sql" | "vazio", semColuna, verComo }
+    // config: { admin, resposta: "normal" | "sem-motorista" | "erro" | "falha-uma-vez" | "sem-sql" | "vazio", semColuna, verComo }
     const abrir = async (arquivo, config = {}, tela = { width: 1300, height: 900 }) => {
         const contexto = await navegador.newContext({ viewport: tela, timezoneId: FUSO });
         await contexto.route("**/*", (rota) => {
@@ -164,6 +165,8 @@ const confere = (nome, ok, extra) => {
             window.__respostaRpc = (args) => {
                 const modo = window.__modoRpc;
                 if(modo === "erro") return { data: null, error: { message: "Failed to fetch" } };
+                // o sinal que cai e volta: uma falha de rede, depois o normal
+                if(modo === "falha-uma-vez"){ window.__modoRpc = "normal"; return { data: null, error: { message: "Failed to fetch" } }; }
                 if(modo === "sem-sql") return { data: null, error: { code: "PGRST202", message: "Could not find the function public.entregas_motorista" } };
                 if(modo === "sem-motorista") return { data: { motorista: null, entregas: [] }, error: null };
                 if(modo === "vazio") return { data: { motorista, entregas: entregas.filter(e => e.data < new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date())) }, error: null };
@@ -301,11 +304,18 @@ const confere = (nome, ok, extra) => {
         await aba(true);
         confere("e recarrega ao voltar", await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === 6), await quantasCargas());
 
-        // falhou com a lista na tela: ela fica e avisa
-        await pagina.evaluate(() => { window.__modoRpc = "erro"; });
+        // o sinal caiu e voltou: tenta de novo sozinho (banco.js) e a lista vem, sem aviso
+        await pagina.evaluate(() => { window.__antes = window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length; window.__modoRpc = "falha-uma-vez"; $("toast").innerText = ""; });
         await pagina.click("#btnAtualizarMotorista");
-        await esperar(pagina, () => document.querySelector("#toast")?.innerText.includes("Não deu para atualizar"));
+        const voltou = await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === window.__antes + 2 && !cargaMotoristaAndando, 8000);
+        confere("o sinal caiu e voltou: tenta de novo sozinho e a lista vem, sem aviso", voltou && (await pagina.$$(".entrega-motorista")).length === 6 && !(await pagina.innerText("#toast")).includes("Não deu"), await quantasCargas());
+
+        // falhou com a lista na tela (também nas duas novas tentativas, 1 s e 3 s depois): ela fica e avisa
+        await pagina.evaluate(() => { window.__antes = window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length; window.__modoRpc = "erro"; });
+        await pagina.click("#btnAtualizarMotorista");
+        await esperar(pagina, () => document.querySelector("#toast")?.innerText.includes("Não deu para atualizar"), 10000);
         confere("sem internet: a lista fica e aparece o aviso", (await pagina.$$(".entrega-motorista")).length === 6 && (await pagina.innerText("#toast")).includes("Não deu para atualizar as entregas"), await pagina.innerText("#toast"));
+        confere("sem internet: tenta mais duas vezes antes de avisar", await pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length - window.__antes) === 3, await quantasCargas());
 
         // celular: cabe na tela, botões de toque
         await pagina.evaluate(() => { window.__modoRpc = "normal"; });
@@ -340,7 +350,8 @@ const confere = (nome, ok, extra) => {
 
     {
         const { contexto, pagina } = await abrir("motorista.html", { resposta: "erro" });
-        await esperar(pagina, () => !document.querySelector("#listaMotorista").innerText.includes("Carregando"));
+        // depois das duas novas tentativas (1 s e 3 s)
+        await esperar(pagina, () => !document.querySelector("#listaMotorista").innerText.includes("Carregando"), 10000);
         confere("sem internet ao abrir: avisa e o ↻ Atualizar continua", (await textoLista(pagina)).includes("Não deu para carregar as entregas") && !(await pagina.isDisabled("#btnAtualizarMotorista")), await textoLista(pagina));
         await contexto.close();
     }

@@ -15,32 +15,18 @@ async function carregarTransportadoras(){
 
     try{
 
-        const { data, error } =
-            await comTempoLimite(
-                supabaseClient
-                    .from(TABELA_TRANSPORTADORAS)
-                    .select("id, nome")
-                    .order("nome"),
-                TEMPO_LIMITE_CARGA_MS
-            );
+        // sem tentar de novo, como a agenda: sem internet (ou sem resposta), a cópia do aparelho
+        // (lerComCopia, agenda-offline-dados.js)
+        const { linhas } =
+            await lerComCopia("transportadoras", () =>
+                lerTodasAsLinhas(
+                    () => supabaseClient.from(TABELA_TRANSPORTADORAS).select("id, nome").order("nome").order("id"),
+                    { tentar: false }
+                ));
 
-        if(error) throw error;
-
-        definirTransportadoras(data);
-
-        guardarCopiaOffline("transportadoras", data);
+        definirTransportadoras(linhas);
 
     }catch(erro){
-
-        // sem internet: a cópia do aparelho (agenda-offline-dados.js)
-        const copia = erroDeRede(erro) ? await lerCopiaOffline("transportadoras") : null;
-
-        if(copia){
-
-            definirTransportadoras(copia.valor);
-
-            return;
-        }
 
         console.error("[transportadoras] Falha ao carregar:", detalhesErro(erro));
 

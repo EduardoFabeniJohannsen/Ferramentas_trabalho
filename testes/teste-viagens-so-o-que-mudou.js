@@ -4,7 +4,8 @@
 // nova no lugar dela, a que saiu), e a lista fica igual a de pedir tudo; o ↻ Atualizar (desligado
 // enquanto carrega), outro mês e o mês sem viagens pedem tudo; a função de antes do SQL, a
 // resposta que não fecha (faltou uma) e a sem os ids (o login perdeu a transportadora) pedem tudo de
-// novo, sem aviso de erro. A função falsa do banco faz o que a do SQL faz. Banco simulado: nada aqui
+// novo, sem aviso de erro; sem rede, a busca do que mudou tenta de novo e não pede tudo (também não
+// iria). A função falsa do banco faz o que a do SQL faz. Banco simulado: nada aqui
 // toca o Supabase de produção.
 const { abrirPagina, dia } = require("./apoio-agenda.js");
 
@@ -18,7 +19,7 @@ const TRANSPORTADORA = { transportadora: { id: 1, nome: "Trans A" }, motoristas:
 // a função de antes do SQL: as viagens sem o updated_at
 const RESPOSTA = { ...TRANSPORTADORA, viagens: [viagem(1, "08:00"), viagem(2, "10:00")] };
 
-abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entregas: [] }, async ({ pagina, confere }) => {
+abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entregas: [] }, async ({ pagina, confere, erros }) => {
 
     // espera a condição sem tempo fixo (o waitForFunction esbarra na CSP da página)
     const esperar = async (condicao, arg, ms = 5000) => {
@@ -61,15 +62,20 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
 
     // a função do SQL: com o p_conhecidas, só as novas e as que mudaram e os ids de todas, na ordem;
     // semSql = a de antes (sem o p_conhecidas e sem o updated_at); faltaUma = os ids com uma a mais;
-    // semTransportadora = o login perdeu a transportadora (sem viagens e sem os ids)
+    // semTransportadora = o login perdeu a transportadora (sem viagens e sem os ids); semRede = quantas
+    // das próximas falham por falta de rede
     await pagina.evaluate((base) => {
-        window.__banco = { viagens: [], semSql: false, faltaUma: false, semTransportadora: false, devolvidas: 0 };
+        window.__banco = { viagens: [], semSql: false, faltaUma: false, semTransportadora: false, semRede: 0, devolvidas: 0 };
         window.__pedidos = [];
         const original = supabaseClient.rpc;
         supabaseClient.rpc = async (nome, args) => {
             if(nome !== "viagens_transportadora") return original(nome, args);
             window.__pedidos.push(JSON.parse(JSON.stringify(args)));
             const banco = window.__banco;
+            if(banco.semRede > 0){
+                banco.semRede--;
+                return { data: null, error: { message: "TypeError: Failed to fetch" } };
+            }
             if(banco.semSql && args.p_conhecidas){
                 return { data: null, error: { code: "PGRST202", message: "Could not find the function public.viagens_transportadora(p_ate, p_conhecidas, p_de) in the schema cache" } };
             }
@@ -137,6 +143,20 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     await pagina.evaluate(() => { supabaseClient.rpc = window.__rpcSolto; window.__soltar(); });
     await presa;
     confere("o ↻ fica desligado enquanto a recarga ao vivo carrega", desligado && !(await pagina.isDisabled(ATUALIZAR)));
+
+    // ---------- sem rede ----------
+    // a busca do que mudou tenta de novo (1 s e 3 s depois, banco.js); sem rede nas três, não pede tudo
+    await banco(() => { window.__banco.semRede = 3; });
+    feitos = await recarregar();
+    confere("sem rede na busca do que mudou: tenta mais duas vezes, não pede tudo e avisa",
+        feitos.length === 3 && feitos.every(f => "p_conhecidas" in f) && JSON.stringify(await ids()) === "[3,2]" &&
+        (await pagina.innerText("#toast")).includes("Não deu para atualizar as viagens"), feitos);
+    // (a falha vai para o console de propósito: não conta como erro da página)
+    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[viagens] Falha ao carregar as viagens")));
+    await banco(() => { window.__banco.semRede = 1; });
+    feitos = await recarregar();
+    confere("o sinal caiu e voltou: a nova tentativa traz o que mudou, sem pedir tudo",
+        feitos.length === 2 && feitos.every(f => "p_conhecidas" in f) && JSON.stringify(await ids()) === "[3,2]" && !(await pagina.evaluate(() => situacaoViagens)), feitos);
 
     // ---------- outro mês ----------
     feitos = [...await clicar(mes(-1)), ...await clicar(mes(1))];

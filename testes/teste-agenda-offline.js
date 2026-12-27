@@ -1,6 +1,7 @@
 // Agenda sem internet (agenda-offline-dados/fila/tela.js e site/sw.js): a página abre sem
 // internet pelo service worker, mostra a cópia guardada no aparelho (a leitura que falhou não tenta
-// de novo antes: a agenda e as sugestões de cliente), guarda numa fila o que
+// de novo antes: a agenda, os motoristas, as transportadoras, as preferências, as sugestões de
+// cliente e o cadastro; sair do login apaga as cópias), guarda numa fila o que
 // foi salvo, trocado e excluído, e sobe tudo quando a internet volta: sem gravar duas vezes
 // o mesmo agendamento (id_local) e sem passar por cima do que outra pessoa mudou no mesmo campo.
 // Com internet, os arquivos vêm direto, sem passar pelo service worker, e a cópia só é renovada
@@ -333,10 +334,12 @@ let navegador = null;
     confere("sem internet: a página abre (arquivos do service worker)", await pagina.evaluate(() => typeof iniciarOffline === "function"));
     confere("sem internet: os arquivos saem da cópia, todos pelo service worker (e o mudado, o da cópia)", semInternet.length > 100 && semInternet.every(Boolean) && (await pagina.evaluate(() => window.__arquivoMudou)) === undefined, { arquivos: semInternet.length, peloServiceWorker: semInternet.filter(Boolean).length });
     confere("sem internet: a agenda mostra a cópia do aparelho", semRede.length === 3, semRede);
-    // sem resposta, a cópia aparece logo: a agenda não tenta de novo (tentar: false, banco.js)
+    // sem resposta, a cópia aparece logo: nenhuma leitura que a tela espera tenta de novo (tentar:
+    // false, banco.js), nem a da agenda, dos motoristas, das transportadoras e das preferências
     const repetidas = (lista) => lista.filter((pedido, i) => lista.indexOf(pedido) !== i);
-    const falhouAbrindo = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('"tabela":"agendamentos"')));
-    confere("sem internet: cada leitura da agenda vai uma vez só (não tenta de novo antes da cópia)", falhouAbrindo.length > 0 && repetidas(falhouAbrindo).length === 0, falhouAbrindo);
+    const falhouAbrindo = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('"acao":"select"')));
+    const lidasAbrindo = ["agendamentos", "motoristas", "transportadoras", "preferencias_usuario"].filter(tabela => falhouAbrindo.some(pedido => pedido.includes(`"tabela":"${tabela}"`)));
+    confere("sem internet: cada leitura ao abrir vai uma vez só (a agenda, os motoristas, as transportadoras e as preferências não tentam de novo antes da cópia)", lidasAbrindo.length === 4 && repetidas(falhouAbrindo).length === 0, { lidasAbrindo, repetidas: repetidas(falhouAbrindo) });
     confere("sem internet: o aviso diz de quando são os dados", /Sem conexão · dados de \d\d:\d\d/.test(await aviso()), await aviso());
     confere("sem internet: não aparece erro de carregar a agenda", !(await pagina.innerText("#listaAgenda")).includes("Não foi possível carregar"));
     confere("sem internet: a transportadora vem da cópia", await pagina.evaluate(() => TRANSPORTADORAS.includes("Trans A")));
@@ -352,10 +355,10 @@ let navegador = null;
     await pagina.click("#btnSalvarAgenda");
     await esperar(() => !$("modalAgenda").classList.contains("aberto"));
     confere("salvar sem internet: avisa que ficou no aparelho", (await toast()).includes("Agendamento salvo neste aparelho: sobe quando a internet voltar"), await toast());
-    // as sugestões de cliente também não tentam de novo: vale logo a cópia
-    await esperar(() => !cargaHistoricoClientes);
-    const falhouClientes = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('["neq",["cliente",""]]')));
-    confere("sem internet: as sugestões de cliente vão uma vez só (não tentam de novo antes da cópia)", falhouClientes.length === 1, falhouClientes);
+    // as sugestões de cliente e o 📇 cadastro também não tentam de novo: vale logo a cópia
+    await esperar(() => !cargaHistoricoClientes && !cargaCadastroClientes);
+    const falhouClientes = await pagina.evaluate(() => (window.__falharam || []).filter(pedido => pedido.includes('["neq",["cliente",""]]') || pedido.includes('"tabela":"clientes_cadastro"')));
+    confere("sem internet: as sugestões de cliente e o cadastro vão uma vez só (não tentam de novo antes da cópia)", falhouClientes.length === 2, falhouClientes);
     let f = await fila();
     confere("salvar sem internet: entra na fila com o id_local", f.length === 1 && f[0].acao === "inserir" && f[0].id === `local-${f[0].idLocal}` && f[0].dados.cliente === "Cliente Novo", f);
     confere("salvar sem internet: aparece na lista com a marca ⏳", await pagina.locator("tr.ag-offline .ag-offline-marca").first().innerText().then(t => t.includes("só neste aparelho")).catch(() => false));
@@ -463,7 +466,15 @@ let navegador = null;
     dialogos.length = 0;
     confere("Sair com alteração na fila: pergunta e, sem confirmar, não sai", (await pagina.evaluate(() => confirmarSaidaOffline())) === false && dialogos[0]?.includes("ainda não subiram") && (await fila()).length === 1, dialogos);
     respostas = [true];
-    confere("confirmou: apaga a fila e a cópia deste aparelho", (await pagina.evaluate(() => confirmarSaidaOffline())) === true && (await fila()).length === 0 && (await pagina.evaluate(() => lerCopiaOffline("agenda"))) === null);
+    // todas as cópias guardadas antes (as dos clientes e do cadastro só vêm com o formulário aberto com internet)
+    const nomesCopias = ["agenda", "motoristas", "transportadoras", "clientes", "cadastro-clientes"];
+    const copias = () => pagina.evaluate((nomes) => Promise.all(nomes.map(nome => lerCopiaOffline(nome).then(copia => !!copia))), nomesCopias);
+    await pagina.evaluate((nomes) => Promise.all(nomes.map(nome => guardarCopiaOffline(nome, []))), nomesCopias);
+    const antesDeSair = await copias();
+    const saiu = await pagina.evaluate(() => confirmarSaidaOffline());
+    const depoisDeSair = await copias();
+    confere("confirmou: apaga a fila e as cópias deste aparelho (agenda, motoristas, transportadoras, clientes e cadastro)",
+        saiu === true && (await fila()).length === 0 && antesDeSair.every(Boolean) && !depoisDeSair.some(Boolean), { antesDeSair, depoisDeSair });
     fora = false;
 
     // ---------- 11. login vencido e sem internet: o auth-guard e a trava de aparelho de verdade ----------

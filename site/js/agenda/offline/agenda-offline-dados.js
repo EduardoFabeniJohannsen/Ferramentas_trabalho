@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - SEM INTERNET: O QUE FICA NO CELULAR
 // ======================================
-// Guarda no próprio aparelho (IndexedDB; sem ele, localStorage) a última carga boa da agenda, dos motoristas, das transportadoras, dos clientes e do 📇 cadastro dos clientes, uma cópia por usuário. Sem internet (ou sem resposta do servidor em TEMPO_LIMITE_CARGA_MS, banco.js) a agenda mostra essa cópia. Também registra o sw.js (a página abre sem internet). A fila do que foi feito sem internet fica em agenda-offline-fila.js; o tempo limite das consultas (comTempoLimite) e se um erro foi falta de rede (erroDeRede), no banco.js. Carregar antes de agenda-init.js.
+// Guarda no próprio aparelho (IndexedDB; sem ele, localStorage) a última carga boa da agenda, dos motoristas, das transportadoras, dos clientes e do 📇 cadastro dos clientes, uma cópia por usuário. Sem internet (ou sem resposta do servidor em TEMPO_LIMITE_CARGA_MS, banco.js) a agenda mostra essa cópia (lerComCopia: lê do banco, guarda a cópia e, sem rede, devolve a guardada). Também registra o sw.js (a página abre sem internet). A fila do que foi feito sem internet fica em agenda-offline-fila.js; o tempo limite das consultas (comTempoLimite) e se um erro foi falta de rede (erroDeRede), no banco.js. Carregar antes de agenda-init.js.
 
 const BANCO_LOCAL_NOME = "agendaOffline";
 
@@ -155,9 +155,11 @@ async function gravarNoAparelho(chave, valor){
 // ======================================
 // CÓPIA DA ÚLTIMA CARGA (por usuário)
 // ======================================
-// nome: "agenda", "motoristas", "transportadoras", "clientes" ou "cadastro-clientes"
-// (o 📇 cadastro, agenda-clientes-cadastro.js); valor = as linhas do jeito que o
-// banco devolveu
+// nome: um de COPIAS_OFFLINE ("cadastro-clientes" é o 📇 cadastro, agenda-clientes-cadastro.js);
+// valor = as linhas do jeito que o banco devolveu
+
+// cópia nova entra aqui: sair do login apaga todas (apagarCopiasOffline)
+const COPIAS_OFFLINE = ["agenda", "motoristas", "transportadoras", "clientes", "cadastro-clientes"];
 
 function guardarCopiaOffline(nome, valor){
 
@@ -181,11 +183,34 @@ async function lerCopiaOffline(nome){
 }
 
 
+// lê do banco e guarda a cópia (nome); sem internet ou sem resposta (erroDeRede), a cópia guardada.
+// ler() devolve a promessa das linhas e joga o erro. { linhas, copiaEm: 0 } do banco ou { linhas,
+// copiaEm: a hora da cópia }; outro erro, ou sem cópia, é jogado (throw)
+async function lerComCopia(nome, ler){
+
+    try{
+
+        const linhas = await ler();
+
+        guardarCopiaOffline(nome, linhas);
+
+        return { linhas, copiaEm: 0 };
+
+    }catch(erro){
+
+        const copia = erroDeRede(erro) ? await lerCopiaOffline(nome) : null;
+
+        if(!copia) throw erro;
+
+        return { linhas: copia.valor, copiaEm: copia.em };
+    }
+}
+
+
 function apagarCopiasOffline(){
 
     return Promise.all(
-        ["agenda", "motoristas", "transportadoras", "clientes", "cadastro-clientes"]
-            .map(nome => gravarNoAparelho(`copia-${nome}:${usuarioAgenda}`, null))
+        COPIAS_OFFLINE.map(nome => gravarNoAparelho(`copia-${nome}:${usuarioAgenda}`, null))
     );
 }
 

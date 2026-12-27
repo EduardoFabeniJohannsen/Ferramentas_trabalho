@@ -9,7 +9,8 @@
 // escolhe de qual transportadora ver (guardada no aparelho). A recarga sozinha é a da
 // recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de
 // cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de
-// 30 s) e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
+// 30 s) e a cada 5 min. A recarga do mesmo mês traz só as viagens novas e as que mudaram (a lista
+// das fotos vem inteira). Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_VIAGENS = "viagens_transportadora";
@@ -21,8 +22,8 @@ const CHAVE_VER_COMO_VIAGENS = "viagensVerComo";
 const INTERVALO_VOLTA_VIAGENS_MS = 30000;
 
 
-// { transportadora: { id, nome } | null, motoristas: [{ id, nome, login }], viagens: [...] }
-// da última carga boa
+// { transportadora: { id, nome } | null, motoristas: [{ id, nome, login }], viagens: [...],
+// mes: "AAAA-MM" } da última carga boa
 let dadosViagens = null;
 
 // "" | "carregando" | "erro" | "sem-sql"
@@ -67,7 +68,9 @@ function verComoViagens(){
 }
 
 
-async function carregarViagens(){
+// tudo: o ↻ Atualizar (data-arg) pede tudo mesmo no mesmo mês, como o da agenda (o que mudou sem
+// mudar o updated_at também vem); ele fica desligado enquanto carrega
+async function carregarViagens(tudo = false){
 
     // já está carregando: carrega de novo quando esta terminar (o mês ou a agenda
     // podem ter mudado depois de a consulta sair)
@@ -97,21 +100,7 @@ async function carregarViagens(){
 
             }else{
 
-                const periodo = periodoDoMesViagens(mes);
-
-                const { data, error } =
-                    await supabaseClient.rpc(
-                        FUNCAO_VIAGENS,
-                        {
-                            p_de: periodo.de,
-                            p_ate: periodo.ate,
-                            ...(adminNaPaginaViagens ? { p_transportadora_id: verComoViagens() } : {})
-                        }
-                    );
-
-                if(error) throw error;
-
-                const viagens = Array.isArray(data?.viagens) ? data.viagens : [];
+                const { data, viagens } = await lerViagensDoMes(mes, tudo ? null : dadosViagens);
 
                 // a lista das fotos de cada viagem (viagens-fotos.js): sem esperar, a lista
                 // aparece antes e as contagens entram quando chegam
@@ -160,6 +149,77 @@ async function carregarViagens(){
 
         await carregarViagens();
     }
+}
+
+
+// ======================================
+// SÓ O QUE MUDOU
+// ======================================
+
+// as viagens do mês. Com a lista de antes do mesmo mês na tela, manda o id e o updated_at de cada
+// uma (p_conhecidas) e a função devolve só as novas e as que mudaram, mais os ids de todas, na
+// ordem da lista. Não deu (a função de antes do SQL, faltou alguma ou um erro): pede tudo
+async function lerViagensDoMes(mes, antes){
+
+    const conhecidas = conhecidasViagens(antes, mes);
+
+    if(conhecidas){
+
+        const { data } = await pedirViagens(mes, conhecidas);
+
+        const viagens = juntarViagens(data, antes);
+
+        if(viagens) return { data, viagens };
+    }
+
+    const { data, error } = await pedirViagens(mes, null);
+
+    if(error) throw error;
+
+    return { data, viagens: Array.isArray(data?.viagens) ? data.viagens : [] };
+}
+
+
+// sem o SQL (viagens-so-o-que-mudou.sql) as viagens vêm sem o updated_at: aí pede tudo, como no
+// mês sem viagens (nada para comparar)
+function conhecidasViagens(antes, mes){
+
+    const viagens = antes?.viagens || [];
+
+    if(antes?.mes !== mes || !viagens.length || !viagens.every(viagem => viagem.updated_at)) return null;
+
+    return Object.fromEntries(viagens.map(viagem => [viagem.id, viagem.updated_at]));
+}
+
+
+// as que vieram no lugar das de antes, na ordem dos ids; null = faltou alguma
+function juntarViagens(data, antes){
+
+    if(!Array.isArray(data?.ids) || !Array.isArray(data?.viagens)) return null;
+
+    const porId = new Map(antes.viagens.map(viagem => [viagem.id, viagem]));
+
+    data.viagens.forEach(viagem => porId.set(viagem.id, viagem));
+
+    const viagens = data.ids.map(id => porId.get(id));
+
+    return viagens.every(Boolean) ? viagens : null;
+}
+
+
+function pedirViagens(mes, conhecidas){
+
+    const periodo = periodoDoMesViagens(mes);
+
+    return supabaseClient.rpc(
+        FUNCAO_VIAGENS,
+        {
+            p_de: periodo.de,
+            p_ate: periodo.ate,
+            ...(adminNaPaginaViagens ? { p_transportadora_id: verComoViagens() } : {}),
+            ...(conhecidas ? { p_conhecidas: conhecidas } : {})
+        }
+    );
 }
 
 

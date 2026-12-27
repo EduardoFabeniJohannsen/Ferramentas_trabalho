@@ -7,6 +7,7 @@
 // O Admin: escolher o motorista de cada login (perfis.motorista_id) e funcionar sem a
 // coluna. Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
+const { acompanharRede } = require("./rede-parada.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -170,11 +171,12 @@ const confere = (nome, ok, extra) => {
             if(config.verComo) localStorage.setItem("motoristaVerComo", String(config.verComo));
         }, { config, motorista: MOTORISTA, entregas: ENTREGAS, motoristas: MOTORISTAS, perfis: JSON.parse(JSON.stringify(PERFIS)) });
         const pagina = await contexto.newPage();
+        const esperarRede = acompanharRede(pagina);
         const erros = [];
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Falha ao carregar as entregas/.test(m.text())) erros.push(m.text()); });
         await pagina.goto(`http://motorista.test/${arquivo}`);
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         return { contexto, pagina, erros };
     };
 

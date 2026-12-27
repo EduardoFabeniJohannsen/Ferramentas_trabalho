@@ -3,6 +3,10 @@
 # avisa por e-mail. O teste que falha tenta de novo até 3 vezes (testes/rodar.js): o que
 # passa só tentando de novo fica verde, com um aviso amarelo de "instável" na rodada.
 # Também dá para rodar à mão na aba Actions (Run workflow).
+#
+# Os testes são divididos em 4 partes pelo tempo (testes/partes.js), e cada parte roda num
+# computador, as 4 ao mesmo tempo: a rodada leva o tempo da parte mais demorada. Uma parte
+# que falha não para as outras (fail-fast: false), para ver todas as falhas de uma vez.
 name: Testes
 
 on:
@@ -20,8 +24,13 @@ permissions:
 
 jobs:
   testes:
+    name: testes (parte ${{ matrix.parte }} de 4)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [1, 2, 3, 4]
     env:
       TZ: America/Sao_Paulo
     steps:
@@ -38,4 +47,4 @@ jobs:
 
       - run: npm ci
 
-      - run: npm test
+      - run: npm test -- --parte=${{ matrix.parte }}/4

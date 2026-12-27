@@ -6,6 +6,7 @@ const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
 const { paginasDoTeste } = require("./apoio-paginas.js");
+const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
@@ -166,6 +167,7 @@ const confere = (nome, ok, extra) => {
         }
 
         const pagina = await contexto.newPage();
+        const esperarRede = acompanharRede(pagina);
         const errosPagina = [];
         const consoleErros = [];
         const dialogos = { aceitar: true, vistos: [] };
@@ -182,10 +184,10 @@ const confere = (nome, ok, extra) => {
             await pagina.goto(`http://site.test/${arquivo}`, { waitUntil: "commit" });
         }else{
             await pagina.goto(`http://site.test/${arquivo}`);
-            await pagina.waitForLoadState("networkidle");
+            await esperarRede();
         }
 
-        return { contexto, pagina, servidor, errosPagina, consoleErros, dialogos, cargas };
+        return { contexto, pagina, servidor, errosPagina, consoleErros, dialogos, cargas, esperarRede };
     };
 
     const enviar = (pagina) => pagina.evaluate(() => enviarErrosPendentes());
@@ -291,7 +293,7 @@ const confere = (nome, ok, extra) => {
     const esperarCargas = async (aberta, quantas) => {
         const limite = Date.now() + 15000;
         while(aberta.cargas() < quantas && Date.now() < limite) await new Promise(pronto => setTimeout(pronto, 50));
-        await aberta.pagina.waitForLoadState("networkidle");
+        await aberta.esperarRede();
     };
 
     const avisoArquivo = (pagina) => pagina.locator("#avisoArquivoFaltando");
@@ -456,7 +458,7 @@ const confere = (nome, ok, extra) => {
     // já escuta os cliques, mas a função vem num script que ainda não chegou
     {
         const segurado = "/js/agenda/filtros/agenda-filtros.js";
-        const { contexto, pagina, servidor, errosPagina } = await abrir("agenda.html", { segurar: [segurado] });
+        const { contexto, pagina, servidor, errosPagina, esperarRede } = await abrir("agenda.html", { segurar: [segurado] });
 
         await pagina.waitForFunction(() => typeof enviarErrosPendentes === "function" && !!document.querySelector('[data-clique="definirModo"][data-arg="expedicao"]'));
         const antes = await pagina.evaluate(() => {
@@ -464,7 +466,7 @@ const confere = (nome, ok, extra) => {
             return typeof definirModo;
         });
         servidor.soltar(segurado);
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         await enviar(pagina);
 
         confere("clique antes de a função chegar: roda quando ela chega", antes === "undefined" && (await pagina.evaluate(() => modoVisualizacao)) === "expedicao", [antes, await pagina.evaluate(() => modoVisualizacao)]);
@@ -543,9 +545,12 @@ const confere = (nome, ok, extra) => {
         await pagina.evaluate(() => { console.error("banco fora do ar"); });
         const enviou = await enviar(pagina);
 
-        await pagina.waitForTimeout(2500);
+        // não tenta de novo: a falha não deixou nada para o próximo envio (o envio junta os
+        // erros de ESPERA_ENVIO_ERROS_MS), sem esperar esse tempo passar
+        await pagina.evaluate(() => new Promise(pronto => setTimeout(pronto, 100)));
+        const ficouPendente = await pagina.evaluate(() => errosPendentes.size > 0 || timerEnvioErros !== null);
 
-        confere(`envio com ${resposta}: avisa quem pediu e não tenta de novo`, enviou === false && servidor.rpc.length === 1, servidor.rpc.length);
+        confere(`envio com ${resposta}: avisa quem pediu e não tenta de novo`, enviou === false && servidor.rpc.length === 1 && !ficouPendente, [servidor.rpc.length, ficouPendente]);
         confere(`envio com ${resposta}: a falha não vira outro erro`, errosPagina.length === 0 && comTexto(servidor, "banco fora").length === 1, errosPagina);
 
         servidor.respostaRpc = "ok";

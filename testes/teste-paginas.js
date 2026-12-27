@@ -141,7 +141,7 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
 
     for(const arquivo of paginasAbertas){
 
-        const { pagina, erros } = await abrir(admin.contexto, arquivo);
+        const { pagina, erros, esperarRede } = await abrir(admin.contexto, arquivo);
         const sumiramAqui = admin.sumiram.splice(0).filter(item => item !== "/favicon.ico");
 
         confere(`${arquivo}: sem erro ao abrir`, erros.length === 0, erros.length ? erros : undefined);
@@ -195,7 +195,9 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
         confere(`${arquivo}: botões chamam funções que existem`, resumo.semFuncao.length === 0, resumo.semFuncao.length ? resumo.semFuncao : undefined);
         confere(`${arquivo}: nenhum onclick (a CSP bloqueia)`, resumo.inline.length === 0, resumo.inline.length ? resumo.inline : undefined);
 
-        // a CSP vale de verdade: código enfiado na página não roda
+        // a CSP vale de verdade: código enfiado na página não roda (o aviso da CSP no console
+        // é esperado aqui e sai da lista de erros)
+        const antesDaInjecao = erros.length;
         const injetado = await pagina.evaluate(() => {
             const script = document.createElement("script");
             script.textContent = "window.__injetado = true";
@@ -205,6 +207,7 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
             document.body.appendChild(div);
             return new Promise(pronto => setTimeout(() => { div.remove(); pronto(window.__injetado === true); }, 100));
         });
+        erros.push(...erros.splice(antesDaInjecao).filter(mensagem => !/Content Security Policy/.test(mensagem)));
         confere(`${arquivo}: CSP bloqueia código injetado`, !injetado);
         confere(`${arquivo}: mostra a versão`, resumo.versao === resumo.versaoCerta, resumo.versao);
 
@@ -247,7 +250,7 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
             { escondida, salvo });
         if(arquivo === paginasAbertas[0]){
             await pagina.reload();
-            await pagina.waitForLoadState("networkidle");
+            await esperarRede();
             const depoisDeRecarregar = await menu();
             confere(`${arquivo}: recarregando, a barra continua escondida`, depoisDeRecarregar.largura === 44 && depoisDeRecarregar.links === 0, depoisDeRecarregar);
         }
@@ -270,6 +273,11 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
             { noComputador, fechado });
         confere(`${arquivo}: ☰ Menu abre os links e tocar fora fecha`,
             aberto.links === noComputador.links && fechouFora.links === 0, { aberto, fechouFora });
+
+        // o erro que só aparece depois de abrir (num timer, na 2ª carga): a página ficou aberta
+        // mais de 1 s nas conferências acima
+        const sumiramDepois = admin.sumiram.splice(0).filter(item => item !== "/favicon.ico");
+        confere(`${arquivo}: sem erro nem arquivo faltando depois de abrir`, erros.length === 0 && sumiramDepois.length === 0, erros.length || sumiramDepois.length ? { erros, sumiramDepois } : undefined);
 
         await pagina.close();
     }

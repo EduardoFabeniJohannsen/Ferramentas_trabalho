@@ -1,6 +1,7 @@
 // Página de transportadoras com dados: lista, abas, modais, documentos, só leitura e o veículo de
 // cada motorista (o campo Veículo, os cartões, o que grava e a página antes do SQL dele).
 const { chromium } = require("playwright-core");
+const { acompanharRede } = require("./rede-parada.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -89,12 +90,13 @@ const confere = (nome, ok, extra) => {
         });
 
         const pagina = await contexto.newPage();
+        const esperarRede = acompanharRede(pagina);
 
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => { if(m.type() === "error" && !/Failed to load resource/.test(m.text())) erros.push(m.text()); });
 
         await pagina.goto("http://site.test/transportadoras.html");
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
 
         return { contexto, pagina, erros };
     };

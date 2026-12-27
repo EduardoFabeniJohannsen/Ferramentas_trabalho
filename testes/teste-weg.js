@@ -16,14 +16,14 @@ fs.mkdirSync(path.join(__dirname, "capturas"), { recursive: true });
     const lerSalvo = (pagina, chave) => pagina.evaluate(c => localStorage.getItem(c), chave);
 
     {
-        const { pagina, erros } = await abrir(contexto, "WEG.html");
+        const { pagina, erros, esperarRede } = await abrir(contexto, "WEG.html");
 
         await pagina.fill("#dataInicio", "2026-10-31");
         await pagina.evaluate(() => salvarCacheWEG());
         confere("WEG: grava", JSON.parse(await lerSalvo(pagina, "wegCache")).dataInicio === "2026-10-31");
 
         await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         confere("WEG: volta", (await pagina.inputValue("#dataInicio")) === "2026-10-31");
 
         // texto do e-mail: copia formatado (negrito no Outlook) e o texto simples junto

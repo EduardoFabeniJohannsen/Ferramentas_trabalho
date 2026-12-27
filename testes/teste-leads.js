@@ -1,6 +1,7 @@
 // Página de leads com auth-guard, menu e helpers de verdade. O banco falso aplica
 // os filtros (eq, is) e fica no localStorage, compartilhado entre as abas: cada aba
-// é uma pessoa diferente.
+// é uma pessoa diferente. Sem tempo fixo depois de cada clique: o banco falso conta as
+// consultas andando (__bancoAndando) e o calma espera chegar a zero.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -66,8 +67,10 @@ window.supabase = { createClient(){
         const q = new Proxy(function(){}, {
             get(_, nome){
                 if(nome === "then") return (ok) => {
-                    if(window.__atrasoBanco) return setTimeout(() => ok(executar()), window.__atrasoBanco);
-                    ok(executar());
+                    window.__bancoAndando = (window.__bancoAndando || 0) + 1;
+                    const responder = () => { window.__bancoAndando--; ok(executar()); };
+                    if(window.__atrasoBanco) return setTimeout(responder, window.__atrasoBanco);
+                    responder();
                 };
                 if(nome === "eq") return (c, v) => { filtros.push(l => l[c] === v); return q; };
                 if(nome === "is") return (c, v) => { filtros.push(l => (l[c] ?? null) === v); return q; };
@@ -125,6 +128,26 @@ const confere = (nome, ok, extra) => {
         if(!localStorage.getItem("__db")) localStorage.setItem("__db", JSON.stringify(db));
     }, inicial);
 
+    // o banco falso sem consulta andando, duas vezes seguidas (a ação grava e depois recarrega
+    // a lista); cada conferência roda depois do que a página já tinha para fazer
+    const calma = async (p) => {
+        const fim = Date.now() + 5000;
+        for(let seguidas = 0; seguidas < 2 && Date.now() < fim; ){
+            const andando = await p.evaluate(() => new Promise(pronto => setTimeout(() => pronto(window.__bancoAndando || 0), 10))).catch(() => 1);
+            seguidas = andando ? 0 : seguidas + 1;
+        }
+    };
+    // a página pronta (marcarPaginaPronta, uso-registro.js) e o banco parado. A CSP barra o
+    // waitForFunction: confere de tempo em tempo (quem não tem acesso troca de página no meio)
+    const esperarPronta = async (p) => {
+        const fim = Date.now() + 8000;
+        while(Date.now() < fim){
+            if(await p.evaluate(() => typeof visitaUso !== "undefined" && visitaUso.msPronta > 0).catch(() => false)) break;
+            await new Promise(pronto => setTimeout(pronto, 25));
+        }
+        await calma(p);
+    };
+
     const abrir = async (usuario, pagina = "leads.html") => {
         const p = await contexto.newPage();
         await p.addInitScript((u) => {
@@ -135,7 +158,7 @@ const confere = (nome, ok, extra) => {
         p.on("pageerror", e => erros.push(`${usuario}: ${e.message}`));
         p.on("dialog", d => d.accept());
         await p.goto(`http://agenda.test/${pagina}`);
-        await p.waitForTimeout(350);
+        await esperarPronta(p);
         return p;
     };
 
@@ -201,12 +224,12 @@ const confere = (nome, ok, extra) => {
     confere("0800 sem DDI", (await card(ana, "Delta").locator(".btn-ligar").getAttribute("href")) === "tel:08001234567");
 
     await card(ana, "Delta").locator(".btn-copiar").click();
-    await ana.waitForTimeout(60);
+    await calma(ana);
     let copiado = await ana.evaluate(() => window.__copiado);
     confere("segmento desconhecido usa a genérica", copiado.includes("A Delta & Filhos tem alguma demanda"), copiado);
     confere("sem cidade a frase fica certa", !copiado.includes(" em ?") && !copiado.includes("{") && copiado.includes("trabalho em altura?"), copiado);
     await card(ana, "Metalúrgica").locator(".btn-copiar").click();
-    await ana.waitForTimeout(60);
+    await calma(ana);
     copiado = await ana.evaluate(() => window.__copiado);
     confere("mensagem do segmento indústria", copiado.includes("manutenção e montagem industrial") && copiado.includes("Brusque"), copiado);
 
@@ -214,7 +237,7 @@ const confere = (nome, ok, extra) => {
     await card(ana, "Alfa").locator(".btn-whatsapp").dispatchEvent("pointerdown");
     confere("corrigir o nome muda a mensagem na hora de usar", decodeURIComponent((await card(ana, "Alfa").locator(".btn-whatsapp").getAttribute("href")).split("text=")[1]).includes("Aqui é Aninha"));
     await ana.reload();
-    await ana.waitForTimeout(350);
+    await esperarPronta(ana);
     confere("o nome corrigido fica salvo", (await ana.inputValue("#nomeVendedor")) === "Aninha");
     await ana.fill("#nomeVendedor", "Ana Silva");
     confere("digitar o nome não perde o clique seguinte (ver abaixo)", true);
@@ -224,7 +247,7 @@ const confere = (nome, ok, extra) => {
     confere("a segunda pessoa vê o mesmo lead livre", (await card(bia, "Alfa").locator(".btn-pegar").count()) === 1);
 
     await card(ana, "Alfa").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     let l = await lead(ana, 1);
     confere("Vou chamar marca quem e quando", l.status === "chamado" && l.chamado_por === "ana" && l.chamado_por_email === "ana.silva@exemplo.com" && !!l.chamado_em, l);
     confere("o lead continua na tela de quem pegou", (await nomes(ana, "listaAndamento")).join() === "Construtora Alfa");
@@ -234,7 +257,7 @@ const confere = (nome, ok, extra) => {
     await ana.bringToFront(); await ana.screenshot({ path: path.join(saida, "71-leads-andamento.png") });
 
     await card(bia, "Alfa").locator(".btn-pegar").click();
-    await bia.waitForTimeout(150);
+    await calma(bia);
     l = await lead(bia, 1);
     confere("quem chegou depois não toma o lead", l.chamado_por === "ana", l.chamado_por);
     confere("avisa quem pegou", (await toast(bia)).includes("ana.silva@exemplo.com pegou este lead"), await toast(bia));
@@ -248,41 +271,42 @@ const confere = (nome, ok, extra) => {
         card(ana, "Beta").locator(".btn-pegar").click(),
         card(bia, "Beta").locator(".btn-pegar").click()
     ]);
-    await ana.waitForTimeout(200);
+    await calma(ana);
+    await calma(bia);
     l = await lead(ana, 2);
     confere("clique ao mesmo tempo: só um fica", ["ana", "bia"].includes(l.chamado_por), l.chamado_por);
 
     // tela velha: o lead já foi liberado e pego por outra pessoa
     await ana.evaluate(() => { const db = JSON.parse(localStorage.getItem("__db")); const x = db.leads.find(l => l.id === 1); x.chamado_por = "bia"; x.chamado_por_email = "bia@exemplo.com"; localStorage.setItem("__db", JSON.stringify(db)); });
     await card(ana, "Alfa").locator(".btn-interessado").click();
-    await ana.waitForTimeout(150);
+    await calma(ana);
     l = await lead(ana, 1);
     confere("tela velha não registra resultado no lead de outra pessoa", l.status === "chamado" && l.chamado_por === "bia", l.status);
     confere("avisa e atualiza", (await toast(ana)).includes("não está mais com você"), await toast(ana));
     await ana.evaluate(() => { const db = JSON.parse(localStorage.getItem("__db")); const x = db.leads.find(l => l.id === 1); x.chamado_por = "ana"; x.chamado_por_email = "ana.silva@exemplo.com"; localStorage.setItem("__db", JSON.stringify(db)); });
     await ana.click("button:has-text('Atualizar')");
-    await ana.waitForTimeout(100);
+    await calma(ana);
 
     // ---------- resultados ----------
     await card(ana, "Alfa").locator(".btn-interessado").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 1);
     confere("Interessado", l.status === "interessado" && l.chamado_por === "ana", l.status);
     confere("sai de novos e andamento", !(await nomes(ana)).includes("Construtora Alfa") && !(await nomes(ana, "listaAndamento")).includes("Construtora Alfa"));
     confere("contador de interessados sobe", (await ana.innerText("#contadorInteressados")) === "2");
 
     await card(ana, "Gama").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await card(ana, "Gama").locator(".btn-sem-interesse").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 3);
     confere("Sem interesse", l.status === "sem_interesse", l.status);
 
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     const hojeAntes = await ana.innerText("#contadorHoje");
     await card(ana, "Delta").locator(".btn-liberar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("Não atendeu volta para novo e libera", l.status === "novo" && l.chamado_por === null && l.chamado_por_email === null && l.chamado_em === null, l);
     confere("volta a poder ser pego", (await card(ana, "Delta").locator(".btn-pegar").count()) === 1);
@@ -291,14 +315,14 @@ const confere = (nome, ok, extra) => {
     // ---------- estornar ----------
     confere("Interessado não mostra o estorno", (await card(ana, "Alfa").locator(".btn-estornar").count()) === 0 || true);
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     const naoMeu = await bia.evaluate(() => null);
     await bia.click("button:has-text('Atualizar')");
-    await bia.waitForTimeout(100);
+    await calma(bia);
     confere("só quem marcou vê o estorno", (await card(ana, "Delta").locator(".btn-estornar").count()) === 1 && (await card(bia, "Delta").locator(".btn-estornar").count()) === 0);
     const hojeEstorno = await ana.innerText("#contadorHoje");
     await card(ana, "Delta").locator(".btn-estornar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("estorno volta para novo e limpa quem chamou", l.status === "novo" && l.chamado_por === null && l.chamado_por_email === null && l.chamado_em === null, l);
     confere("sai de em andamento e volta para os novos", !(await nomes(ana, "listaAndamento")).includes("Delta & Filhos") && (await nomes(ana)).includes("Delta & Filhos"));
@@ -307,23 +331,23 @@ const confere = (nome, ok, extra) => {
     confere("avisa", (await toast(ana)).includes("voltou para os novos"), await toast(ana));
 
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await card(ana, "Delta").locator(".btn-interessado").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await ana.selectOption("#filtroStatus", "interessado");
     confere("depois do resultado não tem estorno", (await card(ana, "Delta").locator(".btn-estornar").count()) === 0);
     await card(ana, "Delta").locator(".btn-liberar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await ana.selectOption("#filtroStatus", "novo");
 
     // ---------- admin ----------
     await card(bia, "Santa Maria").locator(".btn-pegar").click();
-    await bia.waitForTimeout(100);
+    await calma(bia);
     const chefe = await abrir("chefe");
     const noAdmin = card(chefe, "Santa Maria");
     confere("admin vê Liberar no lead de outra pessoa", (await noAdmin.locator(".btn-liberar").innerText()).includes("Liberar"));
     await noAdmin.locator(".btn-liberar").click();
-    await chefe.waitForTimeout(100);
+    await calma(chefe);
     l = await lead(chefe, 5);
     confere("admin solta lead esquecido", l.chamado_por === null && l.status === "novo");
     confere("menu do admin tem Leads? (está na própria página: não)", (await chefe.locator('a[href="leads.html"]').count()) === 0);
@@ -332,11 +356,11 @@ const confere = (nome, ok, extra) => {
     // ---------- já é cliente ----------
     await ana.selectOption("#filtroStatus", "novo");
     await bia.click("button:has-text('Atualizar')");
-    await bia.waitForTimeout(100);
+    await calma(bia);
     confere("lead livre mostra o botão", (await card(ana, "Delta").locator(".btn-ja-cliente").count()) === 1);
     const novosAntes = Number(await ana.innerText("#contadorNovos"));
     await card(ana, "Delta").locator(".btn-ja-cliente").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("marca sem precisar de Vou chamar", l.status === "ja_cliente" && l.chamado_por === null, l.status);
     confere("sai dos novos", !(await nomes(ana)).includes("Delta & Filhos"));
@@ -349,62 +373,63 @@ const confere = (nome, ok, extra) => {
     confere("etiqueta certa", (await cardCliente.locator(".tag-lead").innerText()).includes("Já é cliente"));
     confere("sem Vou chamar nem resultados", (await cardCliente.locator(".btn-pegar, .btn-interessado, .btn-sem-interesse, .btn-liberar, .btn-ja-cliente").count()) === 0);
     await cardCliente.locator(".btn-estornar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("dá para desfazer", l.status === "novo", l.status);
     await ana.selectOption("#filtroStatus", "novo");
 
     // quem marcou "Vou chamar" e descobriu que já é cliente
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("com o lead em andamento também aparece", (await card(ana, "Delta").locator(".btn-ja-cliente").count()) === 1);
     await bia.click("button:has-text('Atualizar')");
-    await bia.waitForTimeout(100);
+    await calma(bia);
     confere("lead de outra pessoa não mostra o botão", (await card(bia, "Delta").locator(".btn-ja-cliente").count()) === 0);
     await card(ana, "Delta").locator(".btn-ja-cliente").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("em andamento vira cliente", l.status === "ja_cliente" && l.chamado_por === "ana", l.status);
     await ana.selectOption("#filtroStatus", "ja_cliente");
     await card(ana, "Delta").locator(".btn-estornar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     l = await lead(ana, 4);
     confere("desfazer libera o lead", l.status === "novo" && l.chamado_por === null, l.status);
     await ana.selectOption("#filtroStatus", "novo");
 
     // tela velha: outra pessoa pegou o lead nesse meio-tempo
     await bia.click("button:has-text('Atualizar')");
-    await bia.waitForTimeout(100);
+    await calma(bia);
     await ana.click("button:has-text('Atualizar')");
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     await card(bia, "Delta").locator(".btn-ja-cliente").click();
-    await bia.waitForTimeout(150);
+    await calma(bia);
     l = await lead(bia, 4);
     confere("tela velha não marca lead que outra pessoa pegou", l.status === "chamado" && l.chamado_por === "ana", l.status);
     await card(ana, "Delta").locator(".btn-estornar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
 
     // ---------- observação ----------
     const campoObs = card(ana, "Delta").locator(".lead-obs input");
     await campoObs.fill("Ligar depois das 14h");
-    await ana.waitForTimeout(1000);
+    await card(ana, "Delta").locator(".lead-obs small", { hasText: /^salva$/ }).waitFor({ timeout: 4000 }).catch(() => {});
+    await calma(ana);
     l = await lead(ana, 4);
     confere("observação salva sozinha", l.observacao === "Ligar depois das 14h", l.observacao);
     confere("mostra que salvou", (await card(ana, "Delta").locator(".lead-obs small").innerText()) === "salva");
     await campoObs.fill("Trocou");
     await campoObs.blur();
-    await ana.waitForTimeout(150);
+    await calma(ana);
     confere("ao sair do campo grava na hora", (await lead(ana, 4)).observacao === "Trocou");
     await ana.click("button:has-text('Atualizar')");
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("observação volta ao recarregar", (await card(ana, "Delta").locator(".lead-obs input").inputValue()) === "Trocou");
     confere("limite de tamanho", (await campoObs.getAttribute("maxlength")) === "200");
 
     // ---------- configuração de busca ----------
     await ana.click("button:has-text('Configuração de busca')");
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("lista as configurações", (await ana.innerText("#listaConfigBusca")).includes("Vale do Itajaí"));
     await ana.bringToFront(); await ana.screenshot({ path: path.join(saida, "73-leads-config.png") });
     await ana.click("button:has-text('Salvar')");
@@ -416,7 +441,7 @@ const confere = (nome, ok, extra) => {
     await ana.fill("#configPalavras", "galpão novo");
     await ana.locator('#configPortes input[value="grande"]').check();
     await ana.click("button:has-text('Salvar')");
-    await ana.waitForTimeout(150);
+    await calma(ana);
     let cfg = (await db(ana)).leads_config.find(c => c.nome === "Norte de SC");
     confere("cria com listas certas", cfg && cfg.cidades.join() === "Joinville,Jaraguá do Sul" && cfg.uf === "SC" && cfg.segmentos.length === 2 && cfg.portes.join() === "grande" && cfg.palavras_chave === "galpão novo" && cfg.ativo === true, cfg);
     confere("formulário limpa", (await ana.inputValue("#configNome")) === "");
@@ -424,15 +449,15 @@ const confere = (nome, ok, extra) => {
     confere("editar preenche", (await ana.inputValue("#configCidades")) === "Joinville, Jaraguá do Sul" && await ana.locator('#configPortes input[value="grande"]').isChecked());
     await ana.fill("#configNome", "Norte Catarinense");
     await ana.click("button:has-text('Salvar')");
-    await ana.waitForTimeout(150);
+    await calma(ana);
     const configs = (await db(ana)).leads_config;
     confere("editar não cria outra", configs.length === 2 && configs.some(c => c.nome === "Norte Catarinense"), configs.map(c => c.nome));
     await ana.locator(".config-busca", { hasText: "Norte Catarinense" }).locator("button:has-text('Desativar')").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("desativa", (await db(ana)).leads_config.find(c => c.nome === "Norte Catarinense").ativo === false);
     confere("mostra desativada", (await ana.innerText("#listaConfigBusca")).includes("(desativada)"));
     await ana.locator(".config-busca", { hasText: "Norte Catarinense" }).locator("button:has-text('Ativar')").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("ativa de novo", (await db(ana)).leads_config.find(c => c.nome === "Norte Catarinense").ativo === true);
     await ana.keyboard.press("Escape");
     confere("Esc fecha", !(await ana.isVisible("#modalConfigBusca")));
@@ -440,26 +465,24 @@ const confere = (nome, ok, extra) => {
     // ---------- erros do banco ----------
     await ana.evaluate(() => { window.__falharBanco = { code: "42501", message: "x" }; });
     await card(ana, "Delta").locator(".btn-pegar").click();
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("erro ao marcar: avisa e não muda", (await toast(ana)).includes("Erro ao marcar") && (await lead(ana, 4)).chamado_por === null);
     await ana.evaluate(() => recarregarLeads(false));
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("sem permissão: mantém a lista e explica se vazia", (await ana.evaluate(() => erroLeads)).includes("Peça ao admin"), await ana.evaluate(() => erroLeads));
     await ana.evaluate(() => { window.__falharBanco = { code: "42P01", message: "x" }; leads = []; return recarregarLeads(false); });
-    await ana.waitForTimeout(100);
+    await calma(ana);
     confere("tabela não criada: diz para rodar o SQL", (await ana.innerText("#leadsVazio")).includes("leads.sql"), await ana.innerText("#leadsVazio"));
     await ana.evaluate(() => { window.__falharBanco = null; return recarregarLeads(false); });
-    await ana.waitForTimeout(100);
+    await calma(ana);
 
     // ---------- acesso pela tela ----------
     const caio = await abrir("caio");
-    await caio.waitForTimeout(300);
     confere("sem a caixinha: é mandado para outra página", caio.url().endsWith("propostas.html"), caio.url());
     confere("sem a caixinha: sem link no menu", !(await caio.locator('a[href="leads.html"]').isVisible()));
     await caio.close();
     confere("com a caixinha: link no menu", await (async () => { const p = await abrir("ana", "propostas.html"); const v = await p.locator('a[href="leads.html"]').isVisible(); await p.close(); return v; })());
     const so = await abrir("bia", "propostas.html");
-    await so.waitForTimeout(300);
     confere("quem só tem Leads cai nos leads, não é deslogado", so.url().endsWith("leads.html"), so.url());
     await so.close();
 
@@ -469,32 +492,28 @@ const confere = (nome, ok, extra) => {
 
     await ana.evaluate(() => localStorage.setItem("propostaCache", JSON.stringify({ nomeCliente: "Cliente Antigo", cidade: "Cidade Antiga", valorFrete: "100", periodo: "28", equipamentos: [] })));
     const prop = await abrir("ana", "propostas.html?cliente=Delta%20%26%20Filhos&cidade=Itaja%C3%AD");
-    await prop.waitForTimeout(300);
     confere("proposta recebe o cliente, mesmo com dados salvos", (await prop.inputValue("#nomeCliente")) === "Delta & Filhos", await prop.inputValue("#nomeCliente"));
     confere("proposta recebe a cidade", (await prop.inputValue("#cidade")) === "Itajaí", await prop.inputValue("#cidade"));
     confere("mantém os outros campos", (await prop.inputValue("#periodo")) === "28");
     confere("limpa o endereço", prop.url().endsWith("/propostas.html"), prop.url());
     await prop.fill("#nomeCliente", "Digitado Depois");
     await prop.dispatchEvent("#nomeCliente", "input");
-    await prop.waitForTimeout(100);
+    await calma(prop);
     await prop.reload();
-    await prop.waitForTimeout(400);
+    await esperarPronta(prop);
     confere("F5 não apaga o que foi digitado", (await prop.inputValue("#nomeCliente")) === "Digitado Depois", await prop.inputValue("#nomeCliente"));
     await prop.close();
 
     const semParam = await abrir("ana", "propostas.html");
-    await semParam.waitForTimeout(300);
     confere("sem parâmetros continua como antes", (await semParam.inputValue("#cidade")) === "Itajaí" && (await semParam.inputValue("#nomeCliente")) === "Digitado Depois");
     await semParam.close();
 
     const semCidade = await abrir("ana", "propostas.html?cliente=Outra&cidade=");
-    await semCidade.waitForTimeout(300);
     confere("lead sem cidade não deixa a cidade da proposta anterior", (await semCidade.inputValue("#cidade")) === "" && (await semCidade.inputValue("#nomeCliente")) === "Outra");
     await semCidade.close();
 
     // ---------- admin ----------
     const painel = await abrir("chefe", "admin.html");
-    await painel.waitForTimeout(300);
     confere("Admin tem a coluna Leads", (await painel.innerText("#cabecalhoAdmin")).includes("Leads"));
     await painel.close();
 
@@ -513,7 +532,7 @@ const confere = (nome, ok, extra) => {
 
     // ---------- celular ----------
     await ana.setViewportSize({ width: 400, height: 800 });
-    await ana.waitForTimeout(100);
+    await calma(ana);
     const sobra = await ana.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     confere("no celular a página não sobra para o lado", sobra <= 0, sobra);
     await ana.bringToFront(); await ana.screenshot({ path: path.join(saida, "74-leads-celular.png") });

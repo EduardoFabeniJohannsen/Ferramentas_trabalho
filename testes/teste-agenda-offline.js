@@ -223,6 +223,8 @@ let navegador = null;
         return false;
     };
     const aviso = () => pagina.evaluate(() => { const b = $("btnOffline"); return b.style.display === "none" ? "" : b.textContent; });
+    // o aviso atualiza depois de a fila ser gravada no aparelho: espera ele chegar ao texto
+    const avisoMostra = (texto) => esperar((t) => { const b = $("btnOffline"); return b.style.display !== "none" && b.textContent.includes(t); }, texto);
     const toast = () => pagina.innerText("#toast");
     const fila = () => pagina.evaluate(async () => (await lerFilaOffline()).itens.map(e => ({ acao: e.acao, id: e.id, dados: e.dados, antes: e.antes, erro: e.erro, idLocal: e.idLocal })));
     const naTela = () => pagina.evaluate(() => agendamentos.map(a => ({ id: a.id, cliente: a.cliente, status: a.status, horario: a.horario, pendente: !!a.pendenteOffline })));
@@ -269,7 +271,7 @@ let navegador = null;
     let f = await fila();
     confere("salvar sem internet: entra na fila com o id_local", f.length === 1 && f[0].acao === "inserir" && f[0].id === `local-${f[0].idLocal}` && f[0].dados.cliente === "Cliente Novo", f);
     confere("salvar sem internet: aparece na lista com a marca ⏳", await pagina.locator("tr.ag-offline .ag-offline-marca").first().innerText().then(t => t.includes("só neste aparelho")).catch(() => false));
-    confere("o aviso conta o que falta subir", (await aviso()).includes("1 para enviar"), await aviso());
+    confere("o aviso conta o que falta subir", await avisoMostra("1 para enviar"), await aviso());
     await pagina.screenshot({ path: path.join(saida, "agenda-offline.png"), fullPage: true });
 
     // mexeu de novo no criado sem internet: continua uma entrada só
@@ -295,7 +297,7 @@ let navegador = null;
     await esperar(() => agendamentos.length === 3);
     const depois = await naTela();
     confere("recarregou sem internet: o novo continua, o excluído some e o status trocado fica", depois.some(a => a.cliente === "Cliente Novo 2" && a.pendente) && !depois.some(a => a.id === 1) && depois.find(a => a.id === 2)?.status === "A confirmar" && depois.find(a => a.id === 3)?.horario === "16:00", depois);
-    confere("recarregou sem internet: o aviso continua contando", (await aviso()).includes("4 para enviar"), await aviso());
+    confere("recarregou sem internet: o aviso continua contando", await avisoMostra("4 para enviar"), await aviso());
 
     // ---------- 5. a internet volta: sobe tudo ----------
     // enquanto isso, outra pessoa mudou o horário do 3 (e não mexeu na observação)
@@ -347,7 +349,7 @@ let navegador = null;
     await sincronizar();
     f = await fila();
     confere("recusado pelo banco: fica na fila com o motivo; o outro sobe", f.length === 1 && f[0].id === 3 && f[0].erro.includes("Sem permissão") && banco.agendamentos.find(l => l.id === 2).horario === "11:00", f);
-    confere("o aviso fica vermelho dizendo que não subiu", (await aviso()).includes("1 não subiu") && await pagina.evaluate(() => $("btnOffline").classList.contains("com-erro")), await aviso());
+    confere("o aviso fica vermelho dizendo que não subiu", (await avisoMostra("1 não subiu")) && await pagina.evaluate(() => $("btnOffline").classList.contains("com-erro")), await aviso());
     await pagina.evaluate(() => renderizarAgenda());
     confere("a linha recusada mostra ⚠️", (await pagina.locator("tr.ag-offline .ag-offline-marca").first().innerText().catch(() => "")).includes("não subiu"));
     respostas = [false, true];

@@ -6,6 +6,7 @@
 // agenda (js/mapa-*.js; os detalhes dos links e da busca estão no teste-agenda-mapa.js).
 // Google Maps e Supabase simulados: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
+const { acompanharRede } = require("./rede-parada.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -172,11 +173,12 @@ const mapaPronto = () =>
             window.open = (url) => { window.__abertos.push(url); return null; };
         }, { motorista: MOTORISTA, entregas });
         const pagina = await contexto.newPage();
+        const esperarRede = acompanharRede(pagina);
         const erros = [];
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED/.test(m.text())) erros.push(m.text()); });
         await pagina.goto("http://motorista.test/motorista.html");
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         await esperar(pagina, () => document.querySelectorAll(".entrega-motorista").length > 0);
         return { contexto, pagina, erros };
     };

@@ -203,11 +203,11 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
     {
         // liberado: a chave do aparelho vai em toda chamada e continua a mesma depois de recarregar
         const liberado = await novoContexto({ acessos: ["propostas"] });
-        const { pagina, erros } = await abrir(liberado.contexto, "propostas.html", "https");
+        const { pagina, erros, esperarRede } = await abrir(liberado.contexto, "propostas.html", "https");
         const chave = () => pagina.evaluate(() => window.__opcoesCliente?.global?.headers?.["x-dispositivo"]);
         const primeira = await chave();
         await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         const registro = await pagina.evaluate(() => (window.__rpcs || []).find(([nome]) => nome === "registrar_dispositivo"));
         confere("aparelho: a chave vai no cabeçalho x-dispositivo", /^[0-9a-f]{64}$/.test(primeira || ""), primeira);
         confere("aparelho: a chave é a mesma depois de recarregar", primeira === (await chave()));

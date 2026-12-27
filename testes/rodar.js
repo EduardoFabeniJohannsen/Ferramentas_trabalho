@@ -10,18 +10,23 @@
 // do site que cada um executou, que o --mudados usa); no GitHub, sem ele.
 //   npm test -- --juntos=1   um de cada vez (padrão: até JUNTOS_PADRAO ao mesmo tempo)
 //   npm test -- --tentativas=1   sem tentar de novo (padrão: TENTATIVAS_PADRAO)
+//   npm test -- --parte=2/4  só a 2ª de 4 partes, divididas pelo tempo (partes.js): o GitHub
+//                            roda as 4 ao mesmo tempo, cada uma num computador (testes.yml)
+//   npm run tempos           a divisão das partes passa a usar os tempos da última rodada daqui
 // O teste que falha roda de novo no fim, sozinho, até completar as tentativas: passou numa
 // delas = instável (aviso amarelo no GitHub, a rodada fica verde; vale arrumar o teste com
 // calma); falhou em todas = falha de verdade (o X vermelho e o e-mail do GitHub). Com mais de
 // LIMITE_TENTAR_DE_NOVO falhas na mesma rodada é defeito de verdade: não repete.
 // Cada teste abre o próprio Chrome e o próprio servidor simulado (porta livre),
 // então rodar junto não mistura os dados. Os mais demorados começam primeiro,
-// pelo tempo da última rodada (capturas/tempos.json, fora do Git).
+// pelo tempo da última rodada (capturas/tempos.json, fora do Git; sem ele, como no
+// GitHub, pelos tempos de referência do partes.js).
 const { spawn } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { escolhaDosMudados, abreNavegador } = require("./mudados.js");
+const { lerReferencia, lerParte, dividirEmPartes, guardarReferencia } = require("./partes.js");
 
 const LIMITE_MS = 5 * 60 * 1000;
 
@@ -50,6 +55,20 @@ const tentativas =
     Number((argumentos.find(arg => arg.startsWith("--tentativas=")) || "").split("=")[1]) || TENTATIVAS_PADRAO;
 
 const filtro = argumentos.find(arg => !arg.startsWith("--")) || "";
+
+const textoParte = (argumentos.find(arg => arg.startsWith("--parte=")) || "").split("=")[1];
+
+const parte = textoParte === undefined ? null : lerParte(textoParte);
+
+if(textoParte !== undefined && !parte){
+    console.log(`--parte=${textoParte} não vale: use, por exemplo, --parte=2/4 (a 2ª de 4 partes).`);
+    process.exit(1);
+}
+
+if(argumentos.includes("--guardar-referencia")){
+    console.log(`Tempos de referência das partes: ${guardarReferencia()} testes, da última rodada (testes/tempos-referencia.json).`);
+    process.exit(0);
+}
 
 const ARQUIVO_TEMPOS = path.join(__dirname, "capturas", "tempos.json");
 
@@ -110,8 +129,15 @@ const escolherTestes = () => {
         }
     }
 
-    // os mais demorados primeiro (sem tempo guardado: no começo, por garantia)
-    const tempos = lerTempos();
+    if(parte){
+
+        testes = dividirEmPartes(testes, parte.total)[parte.numero - 1];
+
+        console.log(`Parte ${parte.numero} de ${parte.total}: ${testes.length} arquivos.\n`);
+    }
+
+    // os mais demorados primeiro (sem tempo daqui, o de referência; sem nenhum: no começo, por garantia)
+    const tempos = { ...lerReferencia(), ...lerTempos() };
 
     return testes.sort((a, b) => (tempos[b] ?? Infinity) - (tempos[a] ?? Infinity) || a.localeCompare(b));
 };
@@ -288,10 +314,12 @@ async function tentarDeNovo(resultados){
 
     const comInstaveis = instaveis ? ` ${instaveis} instável(is): passou(aram) só tentando de novo.` : "";
 
+    const daParte = parte ? ` (parte ${parte.numero} de ${parte.total})` : "";
+
     console.log(
         reprovados
-            ? `\n${reprovados} de ${resultados.length} arquivos com falha (${duracao}).${comInstaveis}`
-            : `\nTudo certo: ${resultados.length} arquivos, ${total} verificações em ${duracao}.${comInstaveis}`
+            ? `\n${reprovados} de ${resultados.length} arquivos com falha${daParte} (${duracao}).${comInstaveis}`
+            : `\nTudo certo${daParte}: ${resultados.length} arquivos, ${total} verificações em ${duracao}.${comInstaveis}`
     );
 
     process.exit(reprovados ? 1 : 0);

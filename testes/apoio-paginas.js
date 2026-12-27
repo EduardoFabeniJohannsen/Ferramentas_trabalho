@@ -10,6 +10,7 @@
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 
@@ -170,10 +171,12 @@ async function abrirNavegador(){
 
     // abre e devolve a página já parada, com tudo o que deu errado no caminho
     // https: o código do aparelho (crypto.subtle) só existe em conexão segura
+    // esperarRede: para depois de um reload (rede-parada.js)
     const abrir = async (contexto, arquivo, protocolo = "http") => {
 
         const pagina = await contexto.newPage();
         const erros = [];
+        const esperarRede = acompanharRede(pagina);
 
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => {
@@ -182,9 +185,9 @@ async function abrirNavegador(){
         pagina.on("dialog", d => d.accept());
 
         await pagina.goto(`${protocolo}://site.test/${arquivo}`);
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
 
-        return { pagina, erros };
+        return { pagina, erros, esperarRede };
     };
 
     return { navegador, novoContexto, abrir };

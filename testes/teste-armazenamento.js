@@ -8,6 +8,7 @@ const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
 const { paginasDoTeste } = require("./apoio-paginas.js");
+const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 
@@ -86,14 +87,18 @@ const confere = (nome, ok, extra) => {
 
         const pagina = await contexto.newPage();
         const erros = [];
+        const esperarRede = acompanharRede(pagina);
 
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("dialog", d => d.accept());
 
         await pagina.goto(`http://site.test/${arquivo}`);
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
 
-        return { pagina, erros };
+        // recarregar: a página de novo, já parada
+        const recarregar = async () => { await pagina.reload(); await esperarRede(); };
+
+        return { pagina, erros, recarregar };
     };
 
     // ---------- navegador bloqueando o armazenamento ----------
@@ -151,7 +156,7 @@ const confere = (nome, ok, extra) => {
     const lerSalvo = (pagina, chave) => pagina.evaluate(c => localStorage.getItem(c), chave);
 
     if(paginasAbertas.includes("agenda.html")){
-        const { pagina } = await abrir(contexto, "agenda.html");
+        const { pagina, recarregar } = await abrir(contexto, "agenda.html");
 
         await pagina.evaluate(() => definirModo("expedicao"));
         confere("agenda: grava o modo", (await lerSalvo(pagina, "agendaModo")) === "expedicao");
@@ -163,8 +168,7 @@ const confere = (nome, ok, extra) => {
         await pagina.evaluate(() => alternarTema());
         confere("agenda: grava o tema", (await lerSalvo(pagina, "agendaTema")) === "claro");
 
-        await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await recarregar();
 
         confere("agenda: volta o modo", (await pagina.evaluate(() => modoVisualizacao)) === "expedicao");
         confere("agenda: volta a ordem", (await pagina.evaluate(() => ordemAgenda)) === ordem);
@@ -174,41 +178,38 @@ const confere = (nome, ok, extra) => {
     }
 
     if(paginasAbertas.includes("estoque.html")){
-        const { pagina } = await abrir(contexto, "estoque.html");
+        const { pagina, recarregar } = await abrir(contexto, "estoque.html");
 
         await pagina.evaluate(() => trocarFilial("JOINVILLE"));
         await pagina.waitForTimeout(50);
         confere("estoque: grava a filial", (await lerSalvo(pagina, "estoqueFilial")) === "JOINVILLE");
 
-        await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await recarregar();
         confere("estoque: volta a filial", (await pagina.evaluate(() => filialAtual)) === "JOINVILLE");
 
         await pagina.close();
     }
 
     if(paginasAbertas.includes("leads.html")){
-        const { pagina } = await abrir(contexto, "leads.html");
+        const { pagina, recarregar } = await abrir(contexto, "leads.html");
 
         await pagina.fill("#nomeVendedor", "Ana Vendas");
         confere("leads: grava o nome por usuário", (await lerSalvo(pagina, "leadsVendedor:u1")) === "Ana Vendas");
 
-        await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await recarregar();
         confere("leads: volta o nome", (await pagina.inputValue("#nomeVendedor")) === "Ana Vendas");
 
         await pagina.close();
     }
 
     if(paginasAbertas.includes("propostas.html")){
-        const { pagina } = await abrir(contexto, "propostas.html");
+        const { pagina, recarregar } = await abrir(contexto, "propostas.html");
 
         await pagina.fill("#nomeCliente", "Cliente Salvo");
         await pagina.evaluate(() => salvarCache());
         confere("propostas: grava a proposta", JSON.parse(await lerSalvo(pagina, "propostaCache")).nomeCliente === "Cliente Salvo");
 
-        await pagina.reload();
-        await pagina.waitForLoadState("networkidle");
+        await recarregar();
         confere("propostas: volta a proposta", (await pagina.inputValue("#nomeCliente")) === "Cliente Salvo");
 
         await pagina.evaluate(() => limparTudo());

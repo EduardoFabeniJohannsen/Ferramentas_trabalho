@@ -1,10 +1,13 @@
 // Servidor local com o mesmo cache do GitHub Pages (max-age=600). Sem page.route,
 // que desligaria o cache do navegador: aqui o cache é o de verdade.
+// Sem tempo fixo: o "não recarrega" espera a página decidir (esperarDecisao) e conta o
+// recarregar no pedido da página (__navegacoes), antes mesmo de ela carregar.
 const { chromium } = require("playwright-core");
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
@@ -101,12 +104,16 @@ servidor.listen(0, "127.0.0.1", async () => {
     const base = `http://127.0.0.1:${servidor.address().port}`;
     const navegador = await chromium.launch({ channel: "chrome", headless: true });
 
+    // __navegacoes: quantas vezes pediu a página (o location.reload conta na hora, antes de
+    // a página nova carregar)
     const novaAba = async (contexto, pagina) => {
         const p = await contexto.newPage();
-        p.__recargas = 0;
-        p.on("load", () => { p.__recargas++; });
+        p.__navegacoes = 0;
+        p.on("request", pedido => { if(pedido.isNavigationRequest() && pedido.frame() === p.mainFrame()) p.__navegacoes++; });
+        p.__esperarRede = acompanharRede(p);
         await p.goto(`${base}/${pagina}`);
-        await p.waitForTimeout(400);
+        // ao abrir, a página confere a versão (e pode recarregar): espera a rede parar
+        await p.__esperarRede();
         return p;
     };
 
@@ -117,8 +124,18 @@ servidor.listen(0, "127.0.0.1", async () => {
     // (atualizou, segue na hora; o limite só pesa quando falha)
     const esperarVersao = async (p, v, ms = 15000) => {
         const fim = Date.now() + ms;
-        while(Date.now() < fim){ try{ if(await p.evaluate(() => VERSAO_SISTEMA) === v){ await p.waitForLoadState("networkidle"); return true; } }catch(e){} await new Promise(r => setTimeout(r, 100)); }
+        while(Date.now() < fim){ try{ if(await p.evaluate(() => VERSAO_SISTEMA) === v){ await p.__esperarRede(); return true; } }catch(e){} await new Promise(r => setTimeout(r, 100)); }
         return false;
+    };
+    // depois do verificar: a atualização em andamento (aplicarAtualizacao) termina e a rede
+    // para. Se fosse recarregar, o pedido da página já saiu (__navegacoes)
+    const esperarDecisao = async (p) => {
+        const fim = Date.now() + 5000;
+        while(Date.now() < fim){
+            try{ if(await p.evaluate(() => !atualizandoSistema)) break; }catch(e){ break; }
+            await new Promise(r => setTimeout(r, 20));
+        }
+        await p.__esperarRede();
     };
     const publicar = (v) => { estado.versao = v; };
 
@@ -138,11 +155,10 @@ servidor.listen(0, "127.0.0.1", async () => {
     confere("carregou também os outros arquivos novos", (await marcaDa(a)) === "2.0.0", await marcaDa(a));
     await a.waitForSelector("#toast.show", { timeout: 2000 }).catch(() => {});
     confere("avisa que atualizou", (await a.innerText("#toast")).includes("Sistema atualizado para v2.0.0"), await a.innerText("#toast"));
-    await a.waitForTimeout(600);
-    const recargas = a.__recargas;
+    const recargas = a.__navegacoes;
     await verificar(a);
-    await a.waitForTimeout(600);
-    confere("depois de atualizado não recarrega de novo", a.__recargas === recargas, a.__recargas);
+    await esperarDecisao(a);
+    confere("depois de atualizado não recarrega de novo", a.__navegacoes === recargas, a.__navegacoes);
     confere("a tentativa foi limpa", (await a.evaluate(() => sessionStorage.getItem("sistemaTentativaAtualizacao"))) === null);
 
     // ---------- gatilho ao voltar para a aba ----------
@@ -152,15 +168,14 @@ servidor.listen(0, "127.0.0.1", async () => {
 
     // ---------- formulário aberto ----------
     publicar("3.0.0");
-    await a.waitForTimeout(300);
     await a.evaluate(() => abrirModalAgenda());
     await a.evaluate(() => { ultimaAtividadeUsuario = 0; });
     await a.fill("#agCliente", "Digitando");
     await a.evaluate(() => { ultimaAtividadeUsuario = 0; });
-    let antes = a.__recargas;
+    let antes = a.__navegacoes;
     await verificar(a);
-    await a.waitForTimeout(800);
-    confere("formulário aberto: não recarrega", a.__recargas === antes && (await a.inputValue("#agCliente")) === "Digitando");
+    await esperarDecisao(a);
+    confere("formulário aberto: não recarrega", a.__navegacoes === antes && (await a.inputValue("#agCliente")) === "Digitando");
     confere("formulário aberto: mostra o aviso", await a.isVisible("#avisoNovaVersao"));
     const textoAviso = await a.innerText("#avisoNovaVersao");
     confere("aviso diz a versão e o botão", textoAviso.includes("v3.0.0") && textoAviso.includes("Atualizar agora"), textoAviso);
@@ -170,27 +185,23 @@ servidor.listen(0, "127.0.0.1", async () => {
 
     // ---------- usando agora ----------
     publicar("3.1.0");
-    await a.waitForTimeout(300);
     await a.mouse.click(5, 5);
-    antes = a.__recargas;
+    antes = a.__navegacoes;
     await verificar(a);
-    await a.waitForTimeout(500);
-    confere("mexeu há pouco: espera", a.__recargas === antes && await a.isVisible("#avisoNovaVersao"));
+    await esperarDecisao(a);
+    confere("mexeu há pouco: espera", a.__navegacoes === antes && await a.isVisible("#avisoNovaVersao"));
     await a.evaluate(() => { ultimaAtividadeUsuario = Date.now() - 61000; tentarAtualizar(); });
     confere("parou 1 minuto: atualiza", await esperarVersao(a, "3.1.0"));
 
     // ---------- botão ----------
     publicar("3.2.0");
-    await a.waitForTimeout(300);
     await a.mouse.click(5, 5);
     await verificar(a);
-    await a.waitForTimeout(200);
     await a.click("#avisoNovaVersao button");
     confere("botão Atualizar agora", await esperarVersao(a, "3.2.0"));
 
     // ---------- aba escondida ----------
     publicar("3.3.0");
-    await a.waitForTimeout(300);
     await a.mouse.click(5, 5);
     await a.evaluate(() => Object.defineProperty(document, "hidden", { configurable: true, get: () => true }));
     await verificar(a);
@@ -203,10 +214,10 @@ servidor.listen(0, "127.0.0.1", async () => {
     confere("index carregou (cache renovado ou sozinha)", await esperarVersao(p, "4.0.0"));
     publicar("4.1.0");
     await p.evaluate(() => { $("texto").value = "texto importante"; ultimaAtividadeUsuario = 0; });
-    antes = p.__recargas;
+    antes = p.__navegacoes;
     await verificar(p);
-    await p.waitForTimeout(600);
-    confere("conversor com texto: não perde", p.__recargas === antes && (await p.inputValue("#texto")) === "texto importante");
+    await esperarDecisao(p);
+    confere("conversor com texto: não perde", p.__navegacoes === antes && (await p.inputValue("#texto")) === "texto importante");
     await p.evaluate(() => { $("texto").value = ""; tentarAtualizar(); });
     confere("conversor vazio: atualiza", await esperarVersao(p, "4.1.0"));
     await p.close();
@@ -215,10 +226,10 @@ servidor.listen(0, "127.0.0.1", async () => {
     confere("estoque em dia", await esperarVersao(p, "4.1.0"));
     publicar("4.2.0");
     await p.evaluate(() => { previaAtual = { arquivo: "x" }; ultimaAtividadeUsuario = 0; });
-    antes = p.__recargas;
+    antes = p.__navegacoes;
     await verificar(p);
-    await p.waitForTimeout(600);
-    confere("prévia do estoque não publicada: espera", p.__recargas === antes && await p.isVisible("#avisoNovaVersao"));
+    await esperarDecisao(p);
+    confere("prévia do estoque não publicada: espera", p.__navegacoes === antes && await p.isVisible("#avisoNovaVersao"));
     await p.evaluate(() => { previaAtual = null; tentarAtualizar(); });
     confere("cancelou a prévia: atualiza", await esperarVersao(p, "4.2.0"));
     await p.close();
@@ -232,21 +243,20 @@ servidor.listen(0, "127.0.0.1", async () => {
         linha.appendChild(campo); document.body.appendChild(linha);
         ultimaAtividadeUsuario = 0;
     });
-    antes = p.__recargas;
+    antes = p.__navegacoes;
     await verificar(p);
-    await p.waitForTimeout(600);
-    confere("tabelas com linha nova digitada: espera", p.__recargas === antes && (await p.inputValue("#__novo")) === "digitado");
+    await esperarDecisao(p);
+    confere("tabelas com linha nova digitada: espera", p.__navegacoes === antes && (await p.inputValue("#__novo")) === "digitado");
     await p.close();
 
     // ---------- arquivo novo ainda não chegou em todos os servidores ----------
     publicar("5.0.0");
     estado.versaoSemQuery = "4.3.0";
     p = await novaAba(ctx, "WEG.html");
-    await p.waitForTimeout(600);
-    const recargasAtraso = p.__recargas;
-    await verificar(p); await p.waitForTimeout(400);
-    await verificar(p); await p.waitForTimeout(400);
-    confere("servidor atrasado: não recarrega à toa", p.__recargas === recargasAtraso, p.__recargas);
+    const recargasAtraso = p.__navegacoes;
+    await verificar(p); await esperarDecisao(p);
+    await verificar(p); await esperarDecisao(p);
+    confere("servidor atrasado: não recarrega à toa", p.__navegacoes === recargasAtraso, p.__navegacoes);
     estado.versaoSemQuery = null;
     await verificar(p);
     confere("servidor em dia: atualiza", await esperarVersao(p, "5.0.0"));
@@ -256,13 +266,12 @@ servidor.listen(0, "127.0.0.1", async () => {
     publicar("6.0.0");
     p = await novaAba(ctx, "admin.html");
     await esperarVersao(p, "6.0.0");
-    await p.waitForTimeout(400);
     await p.evaluate(() => sessionStorage.setItem("sistemaTentativaAtualizacao", "7.0.0"));
     publicar("7.0.0");
-    antes = p.__recargas;
-    await verificar(p); await p.waitForTimeout(500);
-    await verificar(p); await p.waitForTimeout(500);
-    confere("já tentou esta versão: não entra em loop", p.__recargas === antes, p.__recargas);
+    antes = p.__navegacoes;
+    await verificar(p); await esperarDecisao(p);
+    await verificar(p); await esperarDecisao(p);
+    confere("já tentou esta versão: não entra em loop", p.__navegacoes === antes, p.__navegacoes);
     const manual = await p.innerText("#avisoNovaVersao");
     confere("orienta o CTRL+SHIFT+R", manual.includes("CTRL+SHIFT+R"), manual);
     await p.close();
@@ -274,17 +283,17 @@ servidor.listen(0, "127.0.0.1", async () => {
     const errosPagina = [];
     p.on("pageerror", e => errosPagina.push(e.message));
     estado.erroHelpers = true;
-    antes = p.__recargas;
-    await verificar(p); await p.waitForTimeout(300);
-    confere("erro no servidor: fica como está", p.__recargas === antes && !(await p.isVisible("#avisoNovaVersao")));
+    antes = p.__navegacoes;
+    await verificar(p); await esperarDecisao(p);
+    confere("erro no servidor: fica como está", p.__navegacoes === antes && !(await p.isVisible("#avisoNovaVersao")));
     estado.erroHelpers = false;
     estado.helpersSemVersao = true;
-    await verificar(p); await p.waitForTimeout(300);
-    confere("arquivo sem versão: fica como está", p.__recargas === antes && !(await p.isVisible("#avisoNovaVersao")));
+    await verificar(p); await esperarDecisao(p);
+    confere("arquivo sem versão: fica como está", p.__navegacoes === antes && !(await p.isVisible("#avisoNovaVersao")));
     estado.helpersSemVersao = false;
     await ctx2.setOffline(true);
-    await verificar(p); await p.waitForTimeout(300);
-    confere("sem internet: fica como está", p.__recargas === antes && errosPagina.length === 0, errosPagina);
+    await verificar(p); await esperarDecisao(p);
+    confere("sem internet: fica como está", p.__navegacoes === antes && errosPagina.length === 0, errosPagina);
     await ctx2.setOffline(false);
 
     // volta de versão também vale
@@ -318,8 +327,8 @@ servidor.listen(0, "127.0.0.1", async () => {
     await r.clock.pauseAt(Date.now() + 1000);
     publicar("10.0.1");
     await r.clock.runFor(110000);
-    await r.waitForTimeout(500);
-    confere("antes dos 2 minutos não confere de novo", (await versaoDa(r)) === "10.0.0" && r.__recargas === 1, [await versaoDa(r), r.__recargas]);
+    await r.__esperarRede();
+    confere("antes dos 2 minutos não confere de novo", (await versaoDa(r)) === "10.0.0" && r.__navegacoes === 1, [await versaoDa(r), r.__navegacoes]);
     await r.clock.runFor(15000);
     confere("sem tocar em nada, atualiza em até 2 minutos", await esperarVersao(r, "10.0.1"), await versaoDa(r));
     await r.close();

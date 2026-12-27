@@ -181,8 +181,25 @@ function abrirPagina(arquivo, tabelas, corpo, opcoes = {}){
             ultimoGravado: async (tabela = "agendamentos") => (await gravadosDe(tabela)).pop(),
             quantosGravados: async (tabela = "agendamentos") => (await gravadosDe(tabela)).length,
             visivel: (seletor) => pagina.isVisible(seletor),
-            // clica no Salvar do formulário da agenda e espera gravar
-            salvar: async () => { await pagina.click("#btnSalvarAgenda"); await pagina.waitForTimeout(200); },
+            // clica no Salvar do formulário da agenda e espera o salvarAgendamento terminar
+            // (gravar, fechar, o aviso), sem tempo fixo: o clique (acoes.js) chama a função
+            // pelo nome em window, então a cópia daqui sabe quando ela termina. Se ela
+            // falhar, o erro continua aparecendo na página (vira "sem erros na página")
+            salvar: async () => {
+                await pagina.evaluate(() => {
+                    if(!window.__salvarOriginal){
+                        window.__salvarOriginal = window.salvarAgendamento;
+                        window.salvarAgendamento = function(...argumentos){
+                            const promessa = window.__salvarOriginal.apply(this, argumentos);
+                            window.__terminouSalvar = new Promise(pronto => Promise.resolve(promessa).then(pronto, erro => { pronto(); setTimeout(() => { throw erro; }); }));
+                            return promessa;
+                        };
+                    }
+                    window.__terminouSalvar = null;
+                });
+                await pagina.click("#btnSalvarAgenda");
+                await pagina.evaluate(() => window.__terminouSalvar);
+            },
             // a linha da agenda com esse patrimônio (ou outro texto do título)
             linhaDe: (texto) => pagina.locator("tr.ag-item", { has: pagina.locator(`.ag-titulo:has-text("${texto}")`) })
         });

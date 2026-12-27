@@ -7,6 +7,7 @@
 // admin-grupos.js, admin-transportadora.js, admin-logins.js, login-usuario.js.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
+const { acompanharRede } = require("./rede-parada.js");
 const fs = require("fs");
 const path = require("path");
 
@@ -139,6 +140,7 @@ const confere = (nome, ok, extra) => {
             };
         }, { config, perfis: JSON.parse(JSON.stringify(PERFIS)), motoristas: MOTORISTAS, transportadoras: TRANSPORTADORAS });
         const pagina = await contexto.newPage();
+        const esperarRede = acompanharRede(pagina);
         const erros = [];
         const dialogos = [];
         pagina.on("pageerror", e => erros.push(e.message));
@@ -146,7 +148,7 @@ const confere = (nome, ok, extra) => {
         // o prompt do 🔑 aceita a senha que já vem sugerida
         pagina.on("dialog", d => { dialogos.push([d.type(), d.message(), d.defaultValue()]); d.accept(d.type() === "prompt" ? d.defaultValue() : undefined); });
         await pagina.goto("http://admin.test/admin.html");
-        await pagina.waitForLoadState("networkidle");
+        await esperarRede();
         return { contexto, pagina, erros, dialogos };
     };
 

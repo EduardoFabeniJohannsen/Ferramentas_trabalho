@@ -1,6 +1,8 @@
 // Duas abas (duas pessoas) com banco falso compartilhado. Os avisos usam a
 // supabase-js de verdade até o socket não dá: aqui o canal é simulado com
 // BroadcastChannel, que também não entrega para quem enviou (como self: false).
+// Sem tempo fixo: o "não recarrega" lê o estado da recarga viva (agenda-tempo-real.js):
+// tela ocupada = o timer do aviso deu lugar ao do "tenta de novo" (esperarAdiar).
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -159,6 +161,29 @@ const confere = (nome, ok, extra) => {
             return achou === pres;
         }, [texto, presente], { timeout: 4000 });
     };
+    const dormir = (ms) => new Promise(pronto => setTimeout(pronto, ms));
+    const estadoRecarga = (p) => p.evaluate(() => ({ timer: timerRecargaViva, andando: recargaVivaAndando, pendente: recargaPendente, cargas: window.__cargas || 0 }));
+    // sem recarga marcada nem andando, duas vezes seguidas (um aviso pode estar a caminho)
+    const esperarParada = async (p) => {
+        const fim = Date.now() + 8000;
+        for(let seguidas = 0; seguidas < 2 && Date.now() < fim; await dormir(100)){
+            const estado = await estadoRecarga(p);
+            seguidas = !estado.timer && !estado.andando ? seguidas + 1 : 0;
+        }
+    };
+    // tela ocupada: o aviso chegou e a recarga ficou para depois (o timer do aviso deu lugar ao
+    // do RETENTAR_RECARGA_VIVA_MS), sem esperar esse tempo passar
+    const esperarAdiar = async (p) => {
+        const vistos = new Set();
+        const fim = Date.now() + 6000;
+        while(vistos.size < 2 && Date.now() < fim){
+            const { timer } = await estadoRecarga(p);
+            if(timer) vistos.add(timer);
+            await dormir(25);
+        }
+        return vistos.size >= 2;
+    };
+    const recarregou = (p, antes) => p.waitForFunction((n) => (window.__cargas || 0) > n, antes, { timeout: 4000 }).then(() => true, () => false);
     const chega = async (nome, p, texto, presente = true) => {
         const inicio = Date.now();
         try{
@@ -192,48 +217,55 @@ const confere = (nome, ok, extra) => {
     await chega("exclusão some da outra pessoa", bia, "Cliente Três", false);
 
     // ---------- quem salvou não recarrega à toa ----------
+    await esperarParada(ana);
+    await esperarParada(bia);
     const cargasAnaAntes = await cargas(ana);
     await bia.evaluate(() => { encerrarModalAgenda(); abrirModalAgenda(2); });
     await bia.fill("#agObsEntrega", "x").catch(() => {});
     await bia.evaluate(() => salvarAgendamento());
-    await ana.waitForTimeout(1200);
     const cargasBia = await cargas(bia);
-    await bia.waitForTimeout(1200);
-    confere("quem salvou não recarrega por causa do próprio aviso", (await cargas(bia)) === cargasBia);
-    confere("a outra recarrega", (await cargas(ana)) > cargasAnaAntes);
+    // a outra recarrega ATRASO_RECARGA_VIVA_MS depois do aviso; quem salvou, se recebesse o
+    // próprio aviso, estaria nesse tempo com a recarga marcada, andando ou feita
+    const outraRecarregou = await recarregou(ana, cargasAnaAntes);
+    const quemSalvou = await estadoRecarga(bia);
+    confere("quem salvou não recarrega por causa do próprio aviso", quemSalvou.cargas === cargasBia && !quemSalvou.timer && !quemSalvou.andando, quemSalvou);
+    confere("a outra recarrega", outraRecarregou);
 
     // ---------- formulário aberto não é interrompido ----------
+    await esperarParada(bia);
     await bia.evaluate(() => { encerrarModalAgenda(); removerRascunho("novo"); abrirModalAgenda(); });
     await bia.fill("#agCliente", "Digitando sem salvar");
     const cargasForm = await cargas(bia);
     await ana.evaluate(() => { encerrarModalAgenda(); abrirModalAgenda(1); });
     await ana.fill("#agCliente", "Cliente Um Mudou");
     await ana.evaluate(() => salvarAgendamento());
-    await bia.waitForTimeout(3000);
-    confere("formulário aberto: não recarrega", (await cargas(bia)) === cargasForm);
+    const adiouForm = await esperarAdiar(bia);
+    confere("formulário aberto: não recarrega", adiouForm && (await cargas(bia)) === cargasForm, adiouForm);
     confere("formulário aberto: nada se perde", (await bia.inputValue("#agCliente")) === "Digitando sem salvar");
     await bia.evaluate(() => encerrarModalAgenda());
     await chega("ao fechar o formulário, atualiza", bia, "Cliente Um Mudou");
 
     // ---------- lupa aberta ----------
+    await esperarParada(bia);
     await bia.evaluate(() => abrirEstoqueAgenda(agendamentos[0]));
     const cargasLupa = await cargas(bia);
     await ana.evaluate(() => { encerrarModalAgenda(); abrirModalAgenda(1); });
     await ana.fill("#agCliente", "Cliente Um De Novo");
     await ana.evaluate(() => salvarAgendamento());
-    await bia.waitForTimeout(2500);
-    confere("lupa aberta: espera fechar", (await cargas(bia)) === cargasLupa && await bia.isVisible("#modalEstoque"));
+    const adiouLupa = await esperarAdiar(bia);
+    confere("lupa aberta: espera fechar", adiouLupa && (await cargas(bia)) === cargasLupa && await bia.isVisible("#modalEstoque"), adiouLupa);
     await bia.evaluate(() => fecharEstoqueAgenda());
     await chega("ao fechar a lupa, atualiza", bia, "Cliente Um De Novo");
 
     // ---------- arrastando coluna ----------
+    await esperarParada(bia);
     await bia.evaluate(() => { colunaArrastada = "tipo"; });
     const cargasArrasto = await cargas(bia);
     await ana.evaluate(() => { encerrarModalAgenda(); abrirModalAgenda(1); });
     await ana.fill("#agCliente", "Cliente Arrasto");
     await ana.evaluate(() => salvarAgendamento());
-    await bia.waitForTimeout(2500);
-    confere("arrastando coluna: espera", (await cargas(bia)) === cargasArrasto);
+    const adiouArrasto = await esperarAdiar(bia);
+    confere("arrastando coluna: espera", adiouArrasto && (await cargas(bia)) === cargasArrasto, adiouArrasto);
     await bia.evaluate(() => { colunaArrastada = null; });
     await chega("soltou a coluna, atualiza", bia, "Cliente Arrasto");
 
@@ -275,10 +307,11 @@ const confere = (nome, ok, extra) => {
     await bia.waitForFunction((s) => agendamentos.find(a => a.id === 1).status === s, statusAntes, { timeout: 4000 }).catch(() => {});
 
     // ---------- vários avisos seguidos ----------
-    await bia.waitForTimeout(1200);
+    await esperarParada(bia);
     const cargasRajada = await cargas(bia);
     await ana.evaluate(async () => { for(let i = 0; i < 5; i++){ await atualizarAgendamento(1, { obsEntrega: "r" + i }); } });
-    await bia.waitForTimeout(1500);
+    await recarregou(bia, cargasRajada);
+    await esperarParada(bia);
     const novasCargas = (await cargas(bia)) - cargasRajada;
     confere("5 avisos seguidos viram poucas recargas", novasCargas >= 1 && novasCargas <= 2, novasCargas);
 
@@ -291,17 +324,17 @@ const confere = (nome, ok, extra) => {
     await ana.evaluate(() => { encerrarModalAgenda(); abrirModalAgenda(1); });
     await ana.fill("#agCliente", "Cliente Aba");
     await ana.evaluate(() => salvarAgendamento());
-    await bia.waitForTimeout(1500);
-    confere("aba escondida não gasta recarga", (await cargas(bia)) === cargasAba);
+    // escondida: o aviso chega e só marca que falta recarregar
+    const marcouPendente = await bia.waitForFunction(() => recargaPendente === true, null, { timeout: 4000 }).then(() => true, () => false);
+    confere("aba escondida não gasta recarga", marcouPendente && (await cargas(bia)) === cargasAba, marcouPendente);
     await bia.evaluate(() => { window.__escondida = false; document.dispatchEvent(new Event("visibilitychange")); });
     await chega("voltou para a aba, atualiza", bia, "Cliente Aba");
 
     // ---------- reconexão ----------
-    await bia.waitForTimeout(1000);
+    await esperarParada(bia);
     const cargasRec = await cargas(bia);
     await bia.evaluate(() => window.__estadoCanal("SUBSCRIBED"));
-    await bia.waitForTimeout(1200);
-    confere("reconectou: recarrega", (await cargas(bia)) > cargasRec);
+    confere("reconectou: recarrega", await recarregou(bia, cargasRec));
 
     // ---------- gravar durante uma recarga ----------
     await bia.evaluate(() => { window.__atrasoCarga = 1500; });

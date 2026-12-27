@@ -1,8 +1,8 @@
 // ======================================
 // AGENDA - INIT
 // ======================================
-// Ligações de eventos e carga inicial (modo, tema e ordem salvos). Sempre o ÚLTIMO script da
-// página.
+// Ligações de eventos e carga inicial (modo, tema e ordem salvos; a lista é buscada junto com as
+// preferências do perfil, e a tela espera as duas). Sempre o ÚLTIMO script da página.
 
 // ======================================
 // INIT
@@ -205,13 +205,8 @@
     // é de cada usuário) e busca tudo no Supabase
     renderizarAgenda();
 
-    obterUsuarioAgenda().then(async usuario => {
-
-        usuarioAgenda = usuario;
-
-        // as escolhas guardadas no perfil (feitas em outro aparelho) passam para o navegador
-        // antes de a agenda ler (agenda-preferencias.js; não dá erro: sem banco, valem as daqui)
-        await baixarPreferenciasAgenda();
+    // as escolhas do usuário (as do perfil já no navegador)
+    function lerPreferenciasAgenda(){
 
         carregarOrdemColunas();
 
@@ -230,15 +225,28 @@
 
         // os motoristas marcados no filtro (salvos por usuário e por modo)
         carregarMotoristasFiltro();
+    }
+
+    obterUsuarioAgenda().then(usuario => {
+
+        usuarioAgenda = usuario;
+
+        // as escolhas guardadas no perfil (feitas em outro aparelho) passam para o navegador
+        // antes de a agenda ler (agenda-preferencias.js; não dá erro: sem banco, valem as daqui).
+        // A lista vem junto, sem esperar por elas (a busca não depende delas): só a tela espera
+        const preferencias = baixarPreferenciasAgenda().then(lerPreferenciasAgenda);
 
         // com a lista na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
-        recarregarAgenda(false).then(() => marcarPaginaPronta());
+        recarregarAgenda(false, false, preferencias).then(() => marcarPaginaPronta());
 
-        // mudou algo em outro navegador: atualiza aqui (agenda-tempo-real.js)
-        iniciarTempoReal();
+        preferencias.then(() => {
 
-        // abre sem internet e sobe o que foi feito sem ela (agenda-offline-tela.js)
-        iniciarOffline();
+            // mudou algo em outro navegador: atualiza aqui (agenda-tempo-real.js)
+            iniciarTempoReal();
+
+            // abre sem internet e sobe o que foi feito sem ela (agenda-offline-tela.js)
+            iniciarOffline();
+        });
     });
 
     // várias pessoas usam: ao voltar pra aba, atualiza se passou um tempo

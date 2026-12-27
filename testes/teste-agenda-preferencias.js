@@ -1,6 +1,7 @@
 // Agenda: as preferências no perfil (agenda-preferencias.js). As escolhas de cada usuário (👁️ Colunas,
 // 🔘 Botões, filtros, etapas, ⚙️ Campos, a coluna que ordena) vêm do banco ao abrir, antes de a
-// agenda ler, e cada mudança sobe sozinha um segundo depois (várias seguidas sobem juntas; saindo da
+// agenda ler (a lista é buscada junto, sem esperar por elas, e a tela espera as duas), e cada
+// mudança sobe sozinha um segundo depois (várias seguidas sobem juntas; saindo da
 // página, sobe na hora). A largura das colunas fica só no navegador. Sem internet a mudança fica
 // marcada e, ao abrir de novo, o navegador vale e sobe; sem linha no banco, as do navegador sobem;
 // o que o banco não tem sobe junto; sem a tabela (antes do SQL), segue só no navegador, sem erro.
@@ -18,7 +19,10 @@ const doPerfil = {
     agendaCamposForm: { ordem: {}, ocultos: ["card"] }
 };
 
-const tabelas = { agendamentos, preferencias_usuario: [{ usuario: "u1", dados: doPerfil }] };
+// o perfil chega depois da lista (que vem na hora): a tela tem que esperar por ele
+const ATRASO_PREFERENCIAS_MS = 700;
+
+const tabelas = { agendamentos, preferencias_usuario: [{ usuario: "u1", dados: doPerfil }], "atraso:preferencias_usuario": ATRASO_PREFERENCIAS_MS };
 
 abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
 
@@ -27,8 +31,13 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
     const subidas = () => pagina.evaluate(() => window.__prefs);
     const esperarSubir = () => pagina.waitForTimeout(1300);
 
-    // ---------- ao abrir: o perfil do banco vale ----------
-    confere("abriu com as do perfil: a coluna Motorista escondida (e guardada no navegador)",
+    // ---------- ao abrir: a lista vem junto com o perfil, e o perfil do banco vale ----------
+    const consultas = await pagina.evaluate(() => window.__consultas);
+    const doPerfilEm = consultas.find(c => c.tabela === "preferencias_usuario")?.em;
+    const daListaEm = consultas.find(c => c.tabela === "agendamentos")?.em;
+    confere("a lista é buscada junto com as preferências do perfil, sem esperar elas chegarem",
+        doPerfilEm !== undefined && daListaEm !== undefined && daListaEm < doPerfilEm + ATRASO_PREFERENCIAS_MS, { doPerfilEm, daListaEm });
+    confere("abriu com as do perfil, que chegaram depois da lista: a coluna Motorista escondida (e guardada no navegador)",
         await pagina.evaluate(() => !colunaLigada(COLUNAS_TRANSPORTADOR.find(coluna => coluna.id === "motorista"))) &&
         !(await pagina.isVisible("tr.ag-item [data-coluna='motorista']")) &&
         JSON.stringify(await local("agendaColunasVisiveis:u1")) === JSON.stringify(doPerfil.agendaColunasVisiveis));

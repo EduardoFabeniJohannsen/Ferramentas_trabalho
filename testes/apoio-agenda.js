@@ -46,7 +46,9 @@ const captura = (nome) => path.join(saida, nome);
 // ({ tabela, modo, dados }); o delete vai para window.__apagados ({ tabela, filtros }); o que o
 // storage apaga vai para window.__removidos e o que sobe, para window.__enviados ({ caminho, tipo,
 // tamanho }); o download devolve uma imagem PNG pequena. tabelas["erro:<tabela>"] = o erro que
-// toda consulta dela devolve (tabela sem o SQL). Função do banco (rpc) devolve
+// toda consulta dela devolve (tabela sem o SQL); tabelas["atraso:<tabela>"] = quantos ms toda
+// consulta dela demora para responder. Cada consulta enviada fica em window.__consultas ({ tabela,
+// em: performance.now() }). Função do banco (rpc) devolve
 // tabelas["rpc:<nome>"] (sem ela, null) e fica em window.__rpcs ([nome, args]). Quem escuta um
 // canal fica em window.__ouvintes ({ canal, evento, aviso }): chamar o aviso simula a mensagem
 // (o aviso da agenda: canal "agenda-mudancas")
@@ -64,15 +66,18 @@ window.supabase = { createClient(){
         const q = new Proxy(function(){}, {
             get(_, nome){
                 if(nome === "then"){
-                    if(tabelas["erro:" + tabela]) return (ok) => ok({ data: null, error: tabelas["erro:" + tabela] });
+                    (window.__consultas = window.__consultas || []).push({ tabela, em: performance.now() });
+                    const atraso = tabelas["atraso:" + tabela] || 0;
+                    const responder = (resposta) => (ok) => atraso ? setTimeout(() => ok(resposta), atraso) : ok(resposta);
+                    if(tabelas["erro:" + tabela]) return responder({ data: null, error: tabelas["erro:" + tabela] });
                     if(gravando){
                         const original = (tabelas[tabela] || []).find(l => l.id === gravando.id) || {};
                         const linha = { ...original, id: 99, ...gravando };
                         if(gravando.id) linha.id = gravando.id;
-                        return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
+                        return responder({ data: modo === "insert" ? linha : [linha], error: null });
                     }
                     const data = inicio !== 0 ? [] : (tabelas[tabela] || []);
-                    return (ok) => ok({ data, error: null, count: data.length });
+                    return responder({ data, error: null, count: data.length });
                 }
                 if(nome === "range") return (a) => { inicio = a; return q; };
                 if(nome === "insert" || nome === "update") return (dados) => { modo = nome; gravando = { ...dados }; window.__gravados.push({ tabela, modo: nome, dados }); return q; };

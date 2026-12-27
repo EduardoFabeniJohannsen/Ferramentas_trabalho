@@ -379,8 +379,9 @@ function naJanelaDaAgenda(consulta){
 // recarrega agendamentos e motoristas (botão ↻ Atualizar, abertura
 // da página e volta pra aba). manual = mostra aviso de atualizado.
 // soMudancas = só os agendamentos que mudaram (agenda-sincronizar.js): a recarga ao vivo e a
-// volta para a aba; a abertura e o ↻ Atualizar trazem tudo
-async function recarregarAgenda(manual, soMudancas = false){
+// volta para a aba; a abertura e o ↻ Atualizar trazem tudo. antesDeMostrar = o que a tela
+// espera, além da busca (na abertura, as preferências do perfil, que vêm junto: agenda-init.js)
+async function recarregarAgenda(manual, soMudancas = false, antesDeMostrar = null){
 
     // veículos e folder do aviso de carga (agenda-veiculos.js): sem esperar, não atrasa a lista
     carregarVeiculosAgenda(manual);
@@ -392,7 +393,8 @@ async function recarregarAgenda(manual, soMudancas = false){
     await Promise.all([
         soMudancas ? sincronizarAgenda() : carregarAgenda(),
         carregarMotoristas(),
-        carregarTransportadoras()
+        carregarTransportadoras(),
+        antesDeMostrar
     ]);
 
     atualizarSelectsTransportadora();

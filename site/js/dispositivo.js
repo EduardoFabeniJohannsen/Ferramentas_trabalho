@@ -7,9 +7,10 @@
 // Chrome" e a cidade pelo IP, `cidadeDoIP` do presenca.js, esperando no máximo 2 s; o IP o banco
 // grava sozinho) se o aparelho está liberado: pendente = a página fica escondida e aparece só
 // "Aguardando liberação", o código do aparelho e o Sair (não pede nada à pessoa), conferindo de
-// novo a cada 15 s; bloqueado = sai do login. Página aberta confere a cada 2 min e ao voltar para a
-// aba. Liberado: mostra "Aparelho A3F9C2" ao lado da versão (6 letras do sha256 da chave, o mesmo
-// código da lista do admin; só em https). Sem a função no banco ou sem internet a página abre
+// novo a cada 15 s; bloqueado = sai do login. Página aberta confere a cada 10 min com a aba à
+// vista e ao voltar para ela (se a última conferência foi há 2 min ou mais). Liberado: mostra
+// "Aparelho A3F9C2" ao lado da versão (6 letras do sha256 da chave, o mesmo código da lista do
+// admin; só em https). Sem a função no banco ou sem internet a página abre
 // normal (quem bloqueia os dados é o banco); já na tela de espera, sem internet continua esperando.
 // Sem internet nem pergunta ao banco e, sem resposta em 8 s, conta como sem rede (a página não fica
 // escondida esperando o login vencido renovar). O aparelho liberado fica lembrado neste navegador,
@@ -19,8 +20,17 @@
 
 const ESPERA_CONFERIR_PENDENTE_MS = 15000;
 
-// com a página aberta: o admin pode desconectar a qualquer momento
-const INTERVALO_CONFERIR_DISPOSITIVO_MS = 2 * 60 * 1000;
+// com a página aberta e à vista: o admin pode desconectar a qualquer momento (quem segura os dados
+// é o banco; aqui é a tela sair). Era de 2 em 2 min, também com a aba escondida: as abas abertas o
+// dia todo faziam quase todas as chamadas ao banco (umas 3.500 num dia útil)
+const INTERVALO_CONFERIR_DISPOSITIVO_MS = 10 * 60 * 1000;
+
+// ao voltar para a aba, só confere se a última foi há mais que isso (trocar de aba toda hora não
+// vira uma chamada a cada troca)
+const ESPERA_CONFERIR_AO_VOLTAR_MS = 2 * 60 * 1000;
+
+// de quanto em quanto vê se já está na hora de conferir
+const PASSO_CONFERIR_DISPOSITIVO_MS = 60 * 1000;
 
 const TIPOS_DISPOSITIVO = { celular: "Celular", tablet: "Tablet", computador: "Computador" };
 
@@ -407,19 +417,34 @@ function seguirSituacaoDoAparelho(usuario, situacao){
 }
 
 
-// página aberta: confere de tempos em tempos e ao voltar para a aba
+// página aberta: confere de INTERVALO em INTERVALO com a aba à vista e ao voltar para ela (a
+// abertura da página acabou de conferir)
 function ligarConferenciaDispositivo(usuario){
 
     if(conferenciaDispositivoLigada) return;
 
     conferenciaDispositivoLigada = true;
 
-    const conferir = async () => seguirSituacaoDoAparelho(usuario, await situacaoDoDispositivo());
+    let ultimaConferencia = Date.now();
 
-    setInterval(conferir, INTERVALO_CONFERIR_DISPOSITIVO_MS);
+    const conferir = async () => {
+
+        ultimaConferencia = Date.now();
+
+        seguirSituacaoDoAparelho(usuario, await situacaoDoDispositivo());
+    };
+
+    const passou = (ms) => Date.now() - ultimaConferencia >= ms;
+
+    // aba escondida não confere: confere ao voltar
+    setInterval(() => {
+
+        if(!document.hidden && passou(INTERVALO_CONFERIR_DISPOSITIVO_MS)) conferir();
+
+    }, PASSO_CONFERIR_DISPOSITIVO_MS);
 
     document.addEventListener("visibilitychange", () => {
 
-        if(document.visibilityState === "visible") conferir();
+        if(document.visibilityState === "visible" && passou(ESPERA_CONFERIR_AO_VOLTAR_MS)) conferir();
     });
 }

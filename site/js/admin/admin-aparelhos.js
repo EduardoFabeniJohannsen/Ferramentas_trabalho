@@ -279,7 +279,7 @@ async function mudarSituacaoAparelho(aparelho, situacao){
         dados,
         situacao === "liberado"
             ? "Aparelho liberado"
-            : "Aparelho desconectado (sai em até 2 minutos, ou ao abrir outra página)"
+            : "Aparelho desconectado (sai ao abrir outra página, ao voltar para a aba ou em até 10 minutos)"
     );
 }
 

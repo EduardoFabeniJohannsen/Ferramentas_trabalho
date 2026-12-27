@@ -3,7 +3,8 @@
 // o login de motorista, o de transportadora (terceiro: só as páginas de terceiro, mesmo
 // com outra marcada), o menu de cada perfil, o usuário desativado e a trava de
 // aparelhos (liberado, o liberado lembrado que abre sem esperar o banco, pendente, sem
-// internet, desconectado, a conferência de 2 em 2 min e a seção do Admin).
+// internet, desconectado, a conferência de 10 em 10 min com a aba à vista e ao voltar para
+// ela, e a seção do Admin).
 // Liga a: auth-guard.js, menu.js, dispositivo.js, admin-config.js, admin-aparelhos.js.
 // Saiu do teste-paginas.js.
 const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
@@ -303,19 +304,48 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
     }
 
     {
-        // página aberta, a conferência de 2 em 2 min: o admin voltou o aparelho para pendente,
-        // recarrega no aviso e esquece o liberado
+        // página aberta: confere de 10 em 10 min com a aba à vista; escondida, não confere, e
+        // confere ao voltar (só se a última foi há 2 min ou mais). Era de 2 em 2 min, também
+        // escondida: as abas abertas o dia todo faziam quase todas as chamadas ao banco.
+        // No fim, o admin voltou o aparelho para pendente: recarrega no aviso e esquece o liberado
         const aberta = await novoContexto({ acessos: ["propostas"] });
         await aberta.contexto.clock.install();
         const { pagina } = await abrir(aberta.contexto, "propostas.html", "https");
+        const MIN = 60 * 1000;
+        // conta cada conferência quando ela começa (a pergunta ao banco vem depois da cidade, até 2 s)
+        await pagina.evaluate(() => {
+            window.__conferencias = 0;
+            const original = window.situacaoDoDispositivo;
+            window.situacaoDoDispositivo = (...argumentos) => { window.__conferencias++; return original(...argumentos); };
+        });
+        const conferencias = () => pagina.evaluate(() => window.__conferencias);
+        // a aba some e volta (o Playwright não esconde a página de verdade)
+        const aba = (visivel) => pagina.evaluate((v) => {
+            Object.defineProperty(document, "visibilityState", { value: v ? "visible" : "hidden", configurable: true });
+            Object.defineProperty(document, "hidden", { value: !v, configurable: true });
+            document.dispatchEvent(new Event("visibilitychange"));
+        }, visivel);
         const lembrado = await pagina.evaluate(() => !!localStorage.getItem("aparelhoLiberado:u1"));
+        await aba(false);
+        await aba(true);
+        const voltouLogo = await conferencias();
+        await aba(false);
+        await pagina.clock.fastForward(11 * MIN);
+        const escondida = await conferencias();
+        await aba(true);
+        const aoVoltar = await conferencias();
+        await pagina.clock.fastForward(9 * MIN);
+        const noveMinutos = await conferencias();
+        confere("página aberta: voltar para a aba logo depois de conferir (a abertura) não confere de novo", voltouLogo === 0, voltouLogo);
+        confere("página aberta: com a aba escondida não confere (11 min); ao voltar, confere", escondida === 0 && aoVoltar === 1, { escondida, aoVoltar });
+        confere("página aberta e à vista: 9 min depois da última, ainda não confere", noveMinutos === 1, noveMinutos);
         await pagina.evaluate(() => localStorage.setItem("__situacaoRpc", "pendente"));
-        await pagina.clock.fastForward(2 * 60 * 1000 + 1000);
+        await pagina.clock.fastForward(2 * MIN);
         await pagina.waitForSelector("#avisoDispositivo", { state: "visible", timeout: 5000 }).catch(() => {});
         // recarregando sem parar (pendente que não esquece): vira falha, e não erro do teste
         const depois = await pagina.evaluate(() => ({ aviso: !!document.getElementById("avisoDispositivo"), lembrado: !!localStorage.getItem("aparelhoLiberado:u1") }))
             .catch(erro => ({ erro: String(erro.message).split("\n")[0] }));
-        confere("página aberta: a conferência de 2 em 2 min viu pendente, recarrega no aviso e esquece o liberado", lembrado && depois.aviso && !depois.lembrado, { antes: lembrado, ...depois });
+        confere("página aberta: com 10 min, a conferência viu pendente, recarrega no aviso e esquece o liberado", lembrado && depois.aviso && !depois.lembrado, { antes: lembrado, ...depois });
         await aberta.contexto.close();
     }
 

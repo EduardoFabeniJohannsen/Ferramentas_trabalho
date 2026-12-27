@@ -120,12 +120,18 @@ window.supabase = { createClient(url, chave, opcoes){
     return {
         from: consulta,
         // registrar_dispositivo: a situação do aparelho (usuario.dispositivo; sem nada = liberado).
-        // "erro" ou window.__falharRpc: o banco não respondeu
+        // "erro" ou window.__falharRpc: o banco não respondeu. window.__situacaoRpc troca a
+        // situação; no localStorage, valendo também depois de recarregar: __situacaoRpc e
+        // __atrasoRpc (ms até responder). window.__rpcsRespondidas conta as respostas
         rpc: async (nome, args) => {
             (window.__rpcs = window.__rpcs || []).push([nome, args]);
-            if(nome === "registrar_dispositivo" && (window.__falharRpc || (usuario && usuario.dispositivo === "erro"))) return { data: null, error: { message: "Failed to fetch" } };
-            if(nome === "registrar_dispositivo") return { data: window.__situacaoRpc || (usuario && usuario.dispositivo) || "liberado", error: null };
-            return { data: [], error: null };
+            if(nome !== "registrar_dispositivo") return { data: [], error: null };
+            const atraso = Number(localStorage.getItem("__atrasoRpc")) || 0;
+            if(atraso) await new Promise(pronto => setTimeout(pronto, atraso));
+            window.__rpcsRespondidas = (window.__rpcsRespondidas || 0) + 1;
+            const situacao = window.__situacaoRpc || localStorage.getItem("__situacaoRpc") || (usuario && usuario.dispositivo) || "liberado";
+            if(window.__falharRpc || situacao === "erro") return { data: null, error: { message: "Failed to fetch" } };
+            return { data: situacao, error: null };
         },
         channel: canal,
         removeChannel: async () => "ok",

@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (TEMPO PARA ABRIR)
 // ======================================
-// A tabela ⏱️ Tempo para abrir do Histórico de uso: por página, quanto ela leva, do clique no link, para aparecer (com o login e o aparelho conferidos) e para os dados estarem na tela, na metade das vezes (mediana) e em 9 de cada 10 vezes, com ✅ até 2,5 s, ⚠️ até 4 s e 🔴 acima disso. Segue o período, o usuário e a página escolhidos. Quem mede é o uso-registro.js; as contas ficam no admin-uso-dados.js.
+// A tabela ⏱️ Tempo para abrir do Histórico de uso: por página, quanto ela leva, do clique no link, para aparecer (com o login conferido e, se o aparelho ainda não estava liberado neste navegador, ele também) e para os dados estarem na tela, na metade das vezes (mediana) e em 9 de cada 10 vezes, com ✅ até 2,5 s, ⚠️ até 4 s e 🔴 acima disso. Segue o período, o usuário e a página escolhidos. Quem mede é o uso-registro.js; as contas ficam no admin-uso-dados.js.
 //
 // As faixas são as do Google para a página carregada (LCP): até 2,5 s é bom, até
 // 4 s precisa melhorar, acima disso é ruim. A marca vem junto do número (não

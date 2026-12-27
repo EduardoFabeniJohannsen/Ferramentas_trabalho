@@ -12,7 +12,10 @@
 // código da lista do admin; só em https). Sem a função no banco ou sem internet a página abre
 // normal (quem bloqueia os dados é o banco); já na tela de espera, sem internet continua esperando.
 // Sem internet nem pergunta ao banco e, sem resposta em 8 s, conta como sem rede (a página não fica
-// escondida esperando o login vencido renovar).
+// escondida esperando o login vencido renovar). O aparelho liberado fica lembrado neste navegador,
+// por login (`aparelhoLiberado:<usuário>`, 30 dias, renovados a cada resposta liberado): a página
+// aparece assim que os scripts dela rodam, sem esperar a cidade nem o banco, e a resposta chega por
+// trás (pendente recarrega e cai no aviso; bloqueado sai do login).
 
 const ESPERA_CONFERIR_PENDENTE_MS = 15000;
 
@@ -145,6 +148,78 @@ async function sairPorAparelhoBloqueado(){
 
 
 // ======================================
+// APARELHO JÁ LIBERADO (lembrado)
+// ======================================
+// A resposta do banco só sai depois de os scripts da página rodarem, da cidade (até 2 s) e da
+// chamada (até 8 s). O aparelho que a última resposta liberou fica lembrado, pelo login e pela
+// chave: a página não espera, e a resposta de agora decide por trás. Os dados quem protege é o
+// banco (tem_acesso), não esta tela. Carrega antes do helpers.js: o localStorage vai direto.
+
+const CHAVE_APARELHO_LIBERADO = "aparelhoLiberado";
+
+// tanto tempo sem uma resposta liberado (sem abrir o site): volta a esperar a conferência
+const VALIDADE_APARELHO_LIBERADO_MS = 30 * 24 * 60 * 60 * 1000;
+
+
+// o login desta página (lerSessao e usuarioSalvoNoAparelho são do auth-guard.js)
+async function usuarioDoAparelho(){
+
+    try{
+
+        const { data } = await lerSessao();
+
+        return data?.session?.user?.id || usuarioSalvoNoAparelho()?.id || "";
+
+    }catch(erro){
+
+        return "";
+    }
+}
+
+
+function aparelhoLembradoLiberado(usuario){
+
+    try{
+
+        const salvo =
+            usuario && JSON.parse(localStorage.getItem(`${CHAVE_APARELHO_LIBERADO}:${usuario}`) || "null");
+
+        return (
+            !!salvo &&
+            salvo.chave === CHAVE_DISPOSITIVO &&
+            Date.now() - salvo.em < VALIDADE_APARELHO_LIBERADO_MS
+        );
+
+    }catch(erro){
+
+        return false;
+    }
+}
+
+
+// liberado lembra (ou renova); pendente e bloqueado esquecem; 'erro' (sem resposta) deixa como está
+function lembrarSituacaoDoAparelho(usuario, situacao){
+
+    if(!usuario) return;
+
+    try{
+
+        const chave = `${CHAVE_APARELHO_LIBERADO}:${usuario}`;
+
+        if(situacao === "liberado"){
+
+            localStorage.setItem(chave, JSON.stringify({ chave: CHAVE_DISPOSITIVO, em: Date.now() }));
+
+        }else if(situacao === "pendente" || situacao === "bloqueado"){
+
+            localStorage.removeItem(chave);
+        }
+
+    }catch(erro){}
+}
+
+
+// ======================================
 // CÓDIGO DO APARELHO
 // ======================================
 // 6 letras do sha256 da chave: o mesmo que o admin vê na lista de aparelhos
@@ -272,14 +347,35 @@ async function mostrarAvisoPendente(){
 
 // true = pode mostrar a página. situacaoJaPedida: o auth-guard já pediu a
 // situação ao banco junto com o perfil (a página abre mais rápido).
-// 'erro' segue normal: quem protege os dados é o banco.
+// 'erro' segue normal: quem protege os dados é o banco. Aparelho lembrado
+// como liberado: mostra quando os scripts da página rodarem (já com o tema e o
+// "Carregando..."), e a resposta do banco chega por trás
 async function conferirDispositivo(situacaoJaPedida){
 
-    const situacao = await (situacaoJaPedida || situacaoDoDispositivo());
+    const pedido = situacaoJaPedida || situacaoDoDispositivo();
+
+    const usuario = await usuarioDoAparelho();
+
+    if(aparelhoLembradoLiberado(usuario)){
+
+        pedido.then(situacao => seguirSituacaoDoAparelho(usuario, situacao));
+
+        await esperarScriptsDaPagina();
+
+        ligarConferenciaDispositivo(usuario);
+
+        mostrarCodigoNaTopbar();
+
+        return true;
+    }
+
+    const situacao = await pedido;
+
+    lembrarSituacaoDoAparelho(usuario, situacao);
 
     if(situacao === "liberado" || situacao === "erro"){
 
-        ligarConferenciaDispositivo();
+        ligarConferenciaDispositivo(usuario);
 
         mostrarCodigoNaTopbar();
 
@@ -299,22 +395,26 @@ async function conferirDispositivo(situacaoJaPedida){
 }
 
 
+// com a página já à vista: bloqueado sai do login; pendente (o admin voltou o
+// aparelho para pendente) recarrega e cai no aviso
+function seguirSituacaoDoAparelho(usuario, situacao){
+
+    lembrarSituacaoDoAparelho(usuario, situacao);
+
+    if(situacao === "bloqueado") return sairPorAparelhoBloqueado();
+
+    if(situacao === "pendente") window.location.reload();
+}
+
+
 // página aberta: confere de tempos em tempos e ao voltar para a aba
-function ligarConferenciaDispositivo(){
+function ligarConferenciaDispositivo(usuario){
 
     if(conferenciaDispositivoLigada) return;
 
     conferenciaDispositivoLigada = true;
 
-    const conferir = async () => {
-
-        const situacao = await situacaoDoDispositivo();
-
-        if(situacao === "bloqueado") return sairPorAparelhoBloqueado();
-
-        // o admin voltou o aparelho para pendente: recarrega e cai no aviso
-        if(situacao === "pendente") window.location.reload();
-    };
+    const conferir = async () => seguirSituacaoDoAparelho(usuario, await situacaoDoDispositivo());
 
     setInterval(conferir, INTERVALO_CONFERIR_DISPOSITIVO_MS);
 

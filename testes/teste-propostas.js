@@ -525,6 +525,11 @@ const confere = (nome, ok, extra) => {
     confere("📋 Zoho: só no desconto e na locação complementar", zoho.copiados.map(z => z[0]).join() === "Desconto,Locação complementar", zoho);
     confere("📋 Zoho: sem o ponto do milhar e com ponto nos centavos", /^\d+\.\d\d$/.test(descontoZoho) && zoho.copiados[0][1] === descontoZoho && zoho.copiados[1][1] === "1200.00" && zoho.toast.includes("1200.00 copiado"), [zoho, descontoTela]);
     confere("formato Zoho: milhões e centavos", (await pagina.evaluate(() => [formatarNumeroPonto(1234567.891), formatarNumeroPonto(0.5), formatarNumeroPonto(2160)].join())) === "1234567.89,0.50,2160.00");
+    // o formato guardado (helpers.js) dá o mesmo texto que o toLocaleString de 2 casas
+    const moedaDiferente = await pagina.evaluate(() => [0, -0, 0.005, 1.005, 2.675, 999.995, -1234.567, 123456789.995, 1e21, NaN, Infinity, "12.5", "1,5", "", null, undefined]
+        .filter(valor => formatarMoedaBR(valor) !== Number(valor).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+        .map(valor => [String(valor), formatarMoedaBR(valor)]));
+    confere("formatarMoedaBR: o mesmo texto do toLocaleString (arredondamento, negativo, milhões, texto, vazio)", moedaDiferente.length === 0, moedaDiferente);
 
     // botão "Copiar frete": segue a locação complementar do ⚙️ (ligada: o frete vai
     // no item, só a rota da entrega e da retirada; desligada: o frete à parte)

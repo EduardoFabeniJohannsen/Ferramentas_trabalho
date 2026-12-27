@@ -96,7 +96,8 @@ let msPaginaMostrada = 0;
     // (a página continua escondida até a troca)
     if(!(await liberarPaginaAtual())) return;
 
-    // aparelho ainda não liberado pelo admin: fica só o aviso (dispositivo.js)
+    // aparelho ainda não liberado pelo admin: fica só o aviso. O que já estava
+    // liberado não espera a resposta do banco (dispositivo.js)
     if(!(await conferirDispositivo(situacaoAparelho))) return;
 
     document.documentElement.style.visibility = "";

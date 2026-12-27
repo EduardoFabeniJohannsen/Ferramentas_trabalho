@@ -14,7 +14,7 @@
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.153.0";
+const VERSAO_SISTEMA = "16.154.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -312,15 +312,14 @@ const brToNumber = (valor) => {
 };
 
 
+// o mesmo texto do toLocaleString("pt-BR", 2 casas), com o formato criado uma vez só: criar
+// um a cada valor pesava na tabela da agenda (dezenas de valores por linha)
+const FORMATO_MOEDA_BR =
+    new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 const formatarMoedaBR = (valor) => {
 
-    return Number(valor).toLocaleString(
-        "pt-BR",
-        {
-            minimumFractionDigits:2,
-            maximumFractionDigits:2
-        }
-    );
+    return FORMATO_MOEDA_BR.format(Number(valor));
 };
 
 

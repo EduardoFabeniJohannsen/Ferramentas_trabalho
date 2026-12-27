@@ -2,7 +2,8 @@
 // admin, o acesso marcado no Admin (Propostas Zap, análises), quem só tem uma página,
 // o login de motorista, o de transportadora (terceiro: só as páginas de terceiro, mesmo
 // com outra marcada), o menu de cada perfil, o usuário desativado e a trava de
-// aparelhos (liberado, pendente, sem internet, desconectado e a seção do Admin).
+// aparelhos (liberado, o liberado lembrado que abre sem esperar o banco, pendente, sem
+// internet, desconectado, a conferência de 2 em 2 min e a seção do Admin).
 // Liga a: auth-guard.js, menu.js, dispositivo.js, admin-config.js, admin-aparelhos.js.
 // Saiu do teste-paginas.js.
 const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
@@ -216,6 +217,106 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
         confere("aparelho liberado: código do aparelho ao lado da versão (o mesmo do admin)", (await pagina.innerText(".topbar .codigo-aparelho")) === `Aparelho ${codigoEsperado(await chave())}`);
         confere("aparelho liberado: página normal", erros.length === 0 && (await pagina.evaluate(() => document.documentElement.style.visibility)) === "" && (await pagina.locator("#avisoDispositivo").count()) === 0);
         await liberado.contexto.close();
+    }
+
+    {
+        // liberado fica lembrado neste navegador (pelo login e pela chave): a próxima abertura
+        // aparece sem esperar o banco, e a resposta chega por trás
+        const lembrado = await novoContexto({ acessos: ["propostas"] });
+        const { pagina, erros } = await abrir(lembrado.contexto, "propostas.html", "https");
+        const chave = await pagina.evaluate(() => localStorage.getItem("dispositivoChave"));
+        // página recarregando sem parar (pendente que não esquece): vira falha, e não erro do teste
+        const leituraFalhou = (erro) => ({ erro: String(erro.message).split("\n")[0] });
+        const lembranca = () => pagina.evaluate(() => JSON.parse(localStorage.getItem("aparelhoLiberado:u1") || "null")).catch(leituraFalhou);
+        // muda o localStorage antes de recarregar: lembrado = { usuario, chave, em }, e as respostas do banco falso
+        const preparar = (lembrado, rpc = {}) => pagina.evaluate(({ lembrado, rpc }) => {
+            Object.keys(localStorage).filter(nome => nome.startsWith("aparelhoLiberado:") || nome.endsWith("Rpc")).forEach(nome => localStorage.removeItem(nome));
+            if(lembrado) localStorage.setItem(`aparelhoLiberado:${lembrado.usuario}`, JSON.stringify({ chave: lembrado.chave, em: lembrado.em }));
+            if(rpc.situacao) localStorage.setItem("__situacaoRpc", rpc.situacao);
+            if(rpc.atraso) localStorage.setItem("__atrasoRpc", String(rpc.atraso));
+        }, { lembrado, rpc });
+        const tela = () => pagina.evaluate(() => ({
+            visivel: document.documentElement.style.visibility === "",
+            aviso: !!document.getElementById("avisoDispositivo"),
+            respostas: window.__rpcsRespondidas || 0
+        })).catch(leituraFalhou);
+        const DIA = 24 * 60 * 60 * 1000;
+
+        const primeira = await lembranca();
+        confere("aparelho liberado: fica lembrado, pelo login e pela chave", primeira?.chave === chave && Math.abs(Date.now() - primeira.em) < 60000, primeira);
+
+        // o banco demora 6 s: a página aparece assim mesmo, quando os scripts dela rodaram
+        await preparar({ usuario: "u1", chave, em: Date.now() }, { atraso: 6000 });
+        await pagina.reload();
+        await pagina.waitForFunction(() => document.documentElement.style.visibility === "", null, { timeout: 4500 }).catch(() => {});
+        const abertura = await tela();
+        const depoisDosScripts = await pagina.evaluate(() => msPaginaMostrada + 1 >= performance.getEntriesByType("navigation")[0].domContentLoadedEventStart);
+        confere("aparelho lembrado: aparece sem esperar a resposta do banco", abertura.visivel && !abertura.aviso && abertura.respostas === 0, abertura);
+        confere("aparelho lembrado: aparece depois de os scripts da página rodarem (já com o tema e o Carregando)", depoisDosScripts);
+
+        // a resposta liberado renova a lembrança
+        await preparar({ usuario: "u1", chave, em: Date.now() - 29 * DIA });
+        await pagina.reload();
+        await pagina.waitForFunction(() => window.__rpcsRespondidas >= 1, null, { timeout: 5000 }).catch(() => {});
+        const renovada = await lembranca();
+        confere("aparelho lembrado: a resposta liberado renova a lembrança", Date.now() - renovada?.em < 60000, renovada);
+
+        // banco sem responder: a página fica, e a lembrança também (nem renova, nem esquece)
+        const em = Date.now() - 1000;
+        await preparar({ usuario: "u1", chave, em }, { situacao: "erro" });
+        await pagina.reload();
+        await pagina.waitForFunction(() => window.__rpcsRespondidas >= 1, null, { timeout: 5000 }).catch(() => {});
+        const semResposta = { ...(await tela()), lembranca: await lembranca() };
+        confere("aparelho lembrado, banco sem responder: a página fica e a lembrança também", semResposta.visivel && !semResposta.aviso && semResposta.lembranca?.em === em, semResposta);
+
+        // não vale: lembrado para outro login, com outra chave ou de mais de 30 dias (espera o banco)
+        for(const [qual, lembrado] of [
+            ["para outro login", { usuario: "u2", chave, em: Date.now() }],
+            ["com outra chave", { usuario: "u1", chave: "0".repeat(64), em: Date.now() }],
+            ["de mais de 30 dias", { usuario: "u1", chave, em: Date.now() - 31 * DIA }]
+        ]){
+            await preparar(lembrado, { atraso: 6000 });
+            await pagina.reload();
+            const espera = await tela();
+            confere(`aparelho lembrado ${qual}: não vale, espera o banco com a página escondida`, !espera.visivel && espera.respostas === 0, espera);
+        }
+
+        // lembrado, mas o admin voltou o aparelho para pendente: recarrega sozinha e cai no aviso
+        await preparar({ usuario: "u1", chave, em: Date.now() }, { situacao: "pendente" });
+        let navegou = 0;
+        pagina.on("framenavigated", quadro => { if(quadro === pagina.mainFrame()) navegou++; });
+        // a própria página recarrega logo depois: o reload do teste pode ser interrompido
+        await pagina.reload().catch(() => {});
+        await pagina.waitForSelector("#avisoDispositivo", { state: "visible", timeout: 5000 }).catch(() => {});
+        const voltou = { navegou, ...(await tela()), lembranca: await lembranca() };
+        confere("aparelho lembrado que voltou a pendente: recarrega, cai no aviso e esquece", voltou.navegou >= 2 && voltou.aviso && !voltou.visivel && voltou.lembranca === null, voltou);
+        confere("aparelho lembrado: sem erros na página", erros.length === 0, erros);
+
+        // lembrado e desconectado pelo admin: sai do sistema e esquece
+        let avisoSaida = "";
+        pagina.on("dialog", d => { avisoSaida = d.message(); });
+        await preparar({ usuario: "u1", chave, em: Date.now() }, { situacao: "bloqueado" });
+        await pagina.reload().catch(() => {});
+        await pagina.waitForURL("**/login.html", { timeout: 5000 }).catch(() => {});
+        confere("aparelho lembrado e desconectado: sai do sistema e esquece", pagina.url().endsWith("/login.html") && /desconectado/.test(avisoSaida) && (await lembranca()) === null, avisoSaida);
+        await lembrado.contexto.close();
+    }
+
+    {
+        // página aberta, a conferência de 2 em 2 min: o admin voltou o aparelho para pendente,
+        // recarrega no aviso e esquece o liberado
+        const aberta = await novoContexto({ acessos: ["propostas"] });
+        await aberta.contexto.clock.install();
+        const { pagina } = await abrir(aberta.contexto, "propostas.html", "https");
+        const lembrado = await pagina.evaluate(() => !!localStorage.getItem("aparelhoLiberado:u1"));
+        await pagina.evaluate(() => localStorage.setItem("__situacaoRpc", "pendente"));
+        await pagina.clock.fastForward(2 * 60 * 1000 + 1000);
+        await pagina.waitForSelector("#avisoDispositivo", { state: "visible", timeout: 5000 }).catch(() => {});
+        // recarregando sem parar (pendente que não esquece): vira falha, e não erro do teste
+        const depois = await pagina.evaluate(() => ({ aviso: !!document.getElementById("avisoDispositivo"), lembrado: !!localStorage.getItem("aparelhoLiberado:u1") }))
+            .catch(erro => ({ erro: String(erro.message).split("\n")[0] }));
+        confere("página aberta: a conferência de 2 em 2 min viu pendente, recarrega no aviso e esquece o liberado", lembrado && depois.aviso && !depois.lembrado, { antes: lembrado, ...depois });
+        await aberta.contexto.close();
     }
 
     {

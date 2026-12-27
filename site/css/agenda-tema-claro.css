@@ -42,6 +42,17 @@ body.tema-claro .modo-btn.ativo{
     background:#2563eb;
     color:#ffffff;
 }
+body.tema-claro .ag-dias-anteriores-caixa{
+    color:#52617a;
+    border-color:var(--claro-linha);
+}
+body.tema-claro .btn-dias-anteriores{
+    background:var(--claro-botao);
+    color:#0f172a;
+}
+body.tema-claro .btn-dias-anteriores:hover{
+    background:var(--claro-linha);
+}
 body.tema-claro .ag-tabela thead th{
     color:#3b4a63;
     border-bottom-color:var(--claro-linha);

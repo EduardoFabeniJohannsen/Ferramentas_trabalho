@@ -118,6 +118,8 @@ let navegador = null;
     pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED|Valor salvo inválido/.test(m.text())) erros.push(m.text()); });
     await pagina.goto("http://agenda.test/agenda.html");
     await pagina.click("#btnModoTransportador");
+    // os emails são de agendamentos concluídos dias antes: abre os dias anteriores (agenda-dias-anteriores.js)
+    await pagina.click("button.btn-dias-anteriores");
     await pagina.waitForSelector("tr.ag-item");
     await pagina.waitForTimeout(50);
 

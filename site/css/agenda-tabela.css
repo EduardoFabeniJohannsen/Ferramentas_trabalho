@@ -1,4 +1,4 @@
-/* Agenda: a lista (tabela, dias, linhas, status, botões da linha), a largura das colunas e o patrimônio ainda não definido. */
+/* Agenda: a lista (tabela, dias, a barra dos dias anteriores, linhas, status, botões da linha), a largura das colunas e o patrimônio ainda não definido. */
 
 /* ===== Lista (tabela: as colunas se ajustam ao texto e ficam alinhadas) ===== */
 #listaAgenda{
@@ -75,6 +75,36 @@ tr.ag-dia th{
 }
 tr.ag-dia:not(:first-child) th{
     border-top:8px solid transparent;
+}
+
+/* barra dos dias anteriores: os concluídos e cancelados de até anteontem (agenda-dias-anteriores.js) */
+tr.ag-dias-anteriores th{
+    padding:0;
+    font-weight:normal;
+    text-align:left;
+}
+tr.ag-dias-anteriores:not(:first-child) th{
+    padding-top:8px;
+}
+.ag-dias-anteriores-caixa{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px 12px;
+    padding:4px 8px;
+    font-size:13px;
+    color:#94a3b8;
+    border:1px dashed #475569;
+    border-radius:6px;
+}
+.btn-dias-anteriores{
+    margin:0;
+    padding:5px 12px;
+    font-size:13px;
+    background:#334155;
+}
+.btn-dias-anteriores:hover{
+    background:#475569;
 }
 
 /* linha de cada agendamento */

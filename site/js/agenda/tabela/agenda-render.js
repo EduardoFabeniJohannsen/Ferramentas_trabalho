@@ -1,7 +1,9 @@
 // ======================================
 // AGENDA - DESENHO DA LISTA
 // ======================================
-// Chips de transportadora, select de ordem, controles do modo e renderizarAgenda().
+// Chips de transportadora, select de ordem, controles do modo e renderizarAgenda() (no transportador, a
+// barra dos dias anteriores fica no lugar dos concluídos e cancelados de até anteontem:
+// agenda-dias-anteriores.js).
 
 // ======================================
 // DESENHAR
@@ -190,9 +192,24 @@ function renderizarAgenda(){
     // +1 = coluna dos botões
     const totalColunas = colunasAtuais().length + 1;
 
+    // no transportador, os concluídos e cancelados de até anteontem viram uma barra (agenda-dias-anteriores.js)
+    const anteriores = juntarDiasAnteriores(filtrados);
+
+    // ordenado por outra coluna, os dias se misturam: a barra fica no alto
+    if(!porDia) colocarBarraDiasAnteriores(anteriores, corpo, totalColunas);
+
     let dataAtual = null;
 
     filtrados.forEach(item => {
+
+        if(anteriores.itens.has(item)){
+
+            // a barra entra no lugar do primeiro deles. Caiu no meio de um dia (Horário ▼: anteontem
+            // com um ainda aberto antes): o que vem depois dela ganha o cabeçalho do dia de novo
+            if(colocarBarraDiasAnteriores(anteriores, corpo, totalColunas)) dataAtual = null;
+
+            if(!anteriores.mostrando) return;
+        }
 
         // expedição: o dia do carregamento, se carrega antes (agenda-carregamento.js)
         const dia = dataDaTela(item);

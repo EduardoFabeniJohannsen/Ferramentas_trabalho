@@ -40,6 +40,24 @@
         border-top:none;
     }
 
+    /* a barra dos dias anteriores (agenda-dias-anteriores.js) */
+    #listaAgenda tr.ag-dias-anteriores{
+        display:block;
+        margin:16px 0 8px;
+    }
+    #listaAgenda tr.ag-dias-anteriores:first-child{
+        margin-top:0;
+    }
+    #listaAgenda tr.ag-dias-anteriores th{
+        display:block;
+        padding:0;
+    }
+    #listaAgenda .btn-dias-anteriores{
+        min-height:40px;
+        padding:8px 14px;
+        font-size:14px;
+    }
+
     /* ===== O cartão ===== */
     #listaAgenda tr.ag-item{
         display:flex;

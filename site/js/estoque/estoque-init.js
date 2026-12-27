@@ -67,6 +67,9 @@
 
     await carregarResumoPublicado(false);
 
+    // o resumo na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    marcarPaginaPronta();
+
     // para a ficha do patrimônio: o estoque das outras filiais, as medidas do folder e os veículos
     // das transportadoras (o 🚚 Quem carrega)
     carregarEstoqueDasFiliais();

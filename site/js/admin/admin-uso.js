@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (TELA)
 // ======================================
-// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário e página. Todos os usuários: uma linha por pessoa (dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): tempo por página, os botões mais usados e o dia a dia. As contas ficam em admin-uso-dados.js. Nada entra como HTML.
+// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário e página. Todos os usuários: uma linha por pessoa (dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): tempo por página, os botões mais usados e o dia a dia. Nos dois, embaixo, o ⏱️ Tempo para abrir (admin-uso-tempos.js). As contas ficam em admin-uso-dados.js. Nada entra como HTML.
 //
 // Trocar o período ou o usuário busca de novo no banco; a página só refaz as contas.
 
@@ -437,4 +437,7 @@ function desenharUsoSite(){
     if(usuario) desenharUsoDoUsuario(visitas, usuario);
 
     else desenharUsoPorUsuario(visitas);
+
+    // ⏱️ Tempo para abrir (admin-uso-tempos.js): nos dois casos
+    desenharTemposUso(visitas);
 }

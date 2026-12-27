@@ -97,7 +97,6 @@ const confere = (nome, ok, extra) => {
             if(opcoes.paginaSemRede && pedido.resourceType() === "fetch" && url.pathname === `/${arquivo}`) return rota.abort();
 
             if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: umd });
-            if(url.pathname.endsWith("/vendor/xlsx-0.18.5.full.min.js")) return rota.fulfill({ contentType: "text/javascript", body: "window.XLSX = {};" });
             if(url.hostname !== "site.test") return rota.abort();
 
             if(url.pathname === "/rest/v1/rpc/registrar_erro_site"){

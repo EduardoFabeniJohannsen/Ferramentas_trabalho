@@ -1,73 +1,11 @@
 // Histórico de uso: a coleta (uso-registro.js, em toda página: tempo usando, botões clicados,
 // envio a cada minuto e ao sair da aba, sem a função no banco para de mandar) e a seção do
 // Admin (admin.html: por usuário, por página, botões, dia a dia, período, o nome no Online
-// agora). O relógio do navegador é controlado pelo teste (minutos sem esperar). Banco
-// simulado: nada aqui toca o Supabase de produção.
-const { chromium } = require("playwright-core");
-const fs = require("fs");
+// agora). O tempo para abrir fica no teste-uso-tempos.js. O relógio do navegador é controlado
+// pelo teste (minutos sem esperar). Banco simulado (apoio-uso.js): nada aqui toca o Supabase
+// de produção.
 const path = require("path");
-
-const raiz = path.resolve(__dirname, "..", "site");
-const saida = path.join(__dirname, "capturas");
-fs.mkdirSync(saida, { recursive: true });
-
-const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
-
-const SUPABASE = "https://qhneylwmrzuesaloqetr.supabase.co";
-
-// cada consulta guarda as chamadas; uso_site responde filtrando por usuario (eq) e
-// aberta_em (gte), como o banco; o resto vem de window.__tabelas
-const clienteFalso = `
-window.__consultas = [];
-window.__rpcs = [];
-window.supabase = { createClient(){
-    const consulta = (tabela) => {
-        const chamadas = [];
-        window.__consultas.push({ tabela, chamadas });
-        const q = new Proxy(function(){}, {
-            get(_, nome){
-                if(nome === "then") return (ok) => {
-                    const falha = (window.__falhas || {})[tabela];
-                    if(falha) return ok({ data: null, error: falha });
-                    let linhas = (window.__tabelas || {})[tabela] || [];
-                    chamadas.filter(c => c[0] === "eq").forEach(([, coluna, valor]) => { linhas = linhas.filter(l => l[coluna] === valor); });
-                    chamadas.filter(c => c[0] === "gte").forEach(([, coluna, valor]) => { linhas = linhas.filter(l => Date.parse(l[coluna]) >= Date.parse(valor)); });
-                    const faixa = chamadas.find(c => c[0] === "range");
-                    return ok({ data: faixa ? linhas.slice(faixa[1], faixa[2] + 1) : linhas, error: null });
-                };
-                return (...argumentos) => { chamadas.push([nome, ...argumentos]); return q; };
-            }
-        });
-        return q;
-    };
-    return {
-        from: consulta,
-        rpc: async (nome) => { window.__rpcs.push(nome); return { data: null, error: null }; },
-        channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok", presenceState: () => window.__online || {} }),
-        auth: {
-            getSession: async () => ({ data: { session: window.__semSessao ? null : { access_token: "tok-123", user: { id: "admin1", email: "chefe@t" } } } }),
-            onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } })
-        },
-        functions: { invoke: async () => ({ data: null, error: null }) },
-        storage: { from: () => ({}) }
-    };
-}};`;
-
-const authFalso = (pagina) => `
-function ehAdmin(){ return Promise.resolve(true); }
-function temAcesso(){ return true; }
-function temFilial(){ return true; }
-function existeLoginSalvo(){ return true; }
-function carregarPerfil(){ return Promise.resolve({}); }
-function fazerLogout(){}
-function recursoDaPagina(){ return "${pagina}"; }
-function nomeArquivoAtual(){ return "${pagina}.html"; }`;
-
-let falhas = 0;
-const confere = (nome, ok, extra) => {
-    if(!ok) falhas++;
-    console.log(ok ? "ok   " : "FALHA", nome, extra !== undefined ? "-> " + JSON.stringify(extra) : "");
-};
+const { testarUso } = require("./apoio-uso.js");
 
 // ---------- dados do Admin (14/12/2026 é segunda; horário de São Paulo = UTC-3) ----------
 const PERFIS = [
@@ -95,59 +33,7 @@ const USO = [
     visita("v4", "ana", "agenda", "2026-11-20T12:00:00Z", "2026-11-20T12:05:00Z", 300)
 ];
 
-let navegador = null;
-
-(async () => {
-
-    navegador = await chromium.launch({ channel: "chrome", headless: true });
-
-    // opcoes: { tabelas, falhas, semSessao, respostaUso (status do registrar_uso_site), hora }
-    const abrir = async (pagina, opcoes = {}) => {
-        const contexto = await navegador.newContext({ viewport: { width: 1400, height: 900 }, timezoneId: "America/Sao_Paulo" });
-        const envios = [];
-        await contexto.route("**/*", (rota) => {
-            const pedido = rota.request();
-            const url = new URL(pedido.url());
-            if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso });
-            if(url.origin === SUPABASE && url.pathname === "/rest/v1/rpc/registrar_uso_site"){
-                envios.push({ corpo: pedido.postDataJSON(), cabecalhos: pedido.headers() });
-                const status = opcoes.respostaUso || 204;
-                return rota.fulfill({ status, contentType: "application/json", body: status === 204 ? "" : JSON.stringify({ code: "PGRST202", message: "Função não existe" }) });
-            }
-            if(url.hostname !== "site.test") return rota.abort();
-            if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso(pagina) });
-            const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
-            if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
-            return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
-        });
-        await contexto.addInitScript((opcoes) => {
-            window.__tabelas = opcoes.tabelas || {};
-            window.__falhas = opcoes.falhas || {};
-            window.__semSessao = !!opcoes.semSessao;
-        }, opcoes);
-        await contexto.clock.install({ time: new Date(opcoes.hora || "2026-12-14T15:00:00-03:00") });
-        const pagina_ = await contexto.newPage();
-        const erros = [];
-        pagina_.on("pageerror", e => erros.push(e.message));
-        pagina_.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED/.test(m.text())) erros.push(m.text()); });
-        await pagina_.goto(`http://site.test/${pagina}.html`);
-        return { contexto, pagina: pagina_, erros, envios };
-    };
-
-    // espera algo acontecer na página (o relógio dela está parado: espera de verdade aqui fora)
-    const esperar = async (condicao) => {
-        for(let vez = 0; vez < 60; vez++){
-            if(await condicao()) return true;
-            await new Promise(pronto => setTimeout(pronto, 50));
-        }
-        return false;
-    };
-
-    const ocultarAba = (pagina) => pagina.evaluate(() => {
-        Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
-        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-        document.dispatchEvent(new Event("visibilitychange"));
-    });
+testarUso(async ({ abrir, esperar, ocultarAba, confere, saida }) => {
 
     // =====================================================================
     // COLETA (Análise de fretes)
@@ -212,7 +98,8 @@ let navegador = null;
         await pagina.clock.runFor(3 * 60000);
         await ocultarAba(pagina);
         await esperar(() => false);
-        confere("sem a função no banco: tenta 1 vez e para (nesta página)", envios.length === 1, envios.length);
+        confere("sem a função no banco: tenta com o tempo para abrir, de novo sem ele, e para (nesta página)",
+            envios.length === 2 && "p_ms_pronta" in envios[0].corpo && !("p_ms_pronta" in envios[1].corpo), envios.map(envio => Object.keys(envio.corpo).filter(chave => chave.startsWith("p_ms_"))));
         confere("sem a função: a página segue sem erro e sem registrar erro", erros.length === 0 && !(await pagina.evaluate(() => window.__rpcs.includes("registrar_erro_site"))), erros);
         await contexto.close();
     }
@@ -249,7 +136,8 @@ let navegador = null;
         ]), linhas);
         let busca = await ultimaBusca();
         const select = busca.find(c => c[0] === "select")[1];
-        confere("todos os usuários: busca só as colunas leves (sem os botões), desde a meia-noite", !select.includes("cliques,") && !select.includes("aparelho") && JSON.stringify(busca.find(c => c[0] === "gte")) === JSON.stringify(["gte", "aberta_em", "2026-12-14T03:00:00.000Z"]), [select, busca.find(c => c[0] === "gte")]);
+        const colunasBusca = select.split(",").map(coluna => coluna.trim());
+        confere("todos os usuários: busca só as colunas leves (sem os botões), desde a meia-noite", !colunasBusca.includes("cliques") && !colunasBusca.includes("aparelho") && JSON.stringify(busca.find(c => c[0] === "gte")) === JSON.stringify(["gte", "aberta_em", "2026-12-14T03:00:00.000Z"]), [select, busca.find(c => c[0] === "gte")]);
         confere("e-mail vira texto, não HTML", (await pagina.locator("#secaoUso b").count()) === 0);
         confere("a contagem de páginas abertas", (await pagina.innerText("#contagemUso")) === "3 páginas abertas", await pagina.innerText("#contagemUso"));
 
@@ -304,13 +192,4 @@ let navegador = null;
         confere("sem a tabela: não registra erro (é o esperado até o SQL rodar)", erros.length === 0 && !(await pagina.evaluate(() => window.__rpcs.includes("registrar_erro_site"))), erros);
         await contexto.close();
     }
-
-    await navegador.close();
-    console.log(falhas ? `${falhas} falha(s)` : "todos ok");
-    process.exitCode = falhas ? 1 : 0;
-
-})().catch(async erro => {
-    console.error(erro);
-    await navegador?.close();
-    process.exitCode = 1;
 });

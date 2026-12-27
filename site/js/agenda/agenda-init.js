@@ -231,7 +231,8 @@
         // os motoristas marcados no filtro (salvos por usuário e por modo)
         carregarMotoristasFiltro();
 
-        recarregarAgenda(false);
+        // com a lista na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+        recarregarAgenda(false).then(() => marcarPaginaPronta());
 
         // mudou algo em outro navegador: atualiza aqui (agenda-tempo-real.js)
         iniciarTempoReal();

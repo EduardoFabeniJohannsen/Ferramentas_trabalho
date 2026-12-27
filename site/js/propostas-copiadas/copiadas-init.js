@@ -23,6 +23,7 @@
         if(evento.key === "Escape") fecharPainelFiltroColuna();
     });
 
-    carregarPropostasAdmin();
+    // com a lista na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    carregarPropostasAdmin().then(() => marcarPaginaPronta());
 
 })();

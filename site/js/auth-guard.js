@@ -10,7 +10,8 @@
 // (confirmarSaidaOffline). Ao abrir, a sessão vem de lerSessao(): com login salvo no aparelho,
 // espera no máximo 1,5 s sem internet (8 s com) e segue com o login salvo, porque sem internet o
 // login vencido ficaria até 30 s tentando renovar (supabase-js) com a página escondida; o admin e o
-// perfil guardado vêm do login salvo (usuarioSalvoNoAparelho).
+// perfil guardado vêm do login salvo (usuarioSalvoNoAparelho). Ao mostrar a página, guarda quanto
+// ela levou para aparecer (msPaginaMostrada: o tempo para abrir do Histórico de uso, uso-registro.js).
 //
 // Inclui esse script em toda página que precisa de login
 // (depois de supabase-config.js). Se não tiver sessão ativa,
@@ -33,6 +34,9 @@ const ESPERA_SESSAO_MS = 8000;
 const ESPERA_SESSAO_SEM_REDE_MS = 1500;
 
 let promessaSessao = null;
+
+// quando a página apareceu, em ms desde o clique no link (0 = ainda escondida)
+let msPaginaMostrada = 0;
 
 
 (async function protegerPagina(){
@@ -96,6 +100,8 @@ let promessaSessao = null;
     if(!(await conferirDispositivo(situacaoAparelho))) return;
 
     document.documentElement.style.visibility = "";
+
+    msPaginaMostrada = Math.round(performance.now());
 
     // daqui em diante, cada consulta lê a sessão de novo
     promessaSessao = null;

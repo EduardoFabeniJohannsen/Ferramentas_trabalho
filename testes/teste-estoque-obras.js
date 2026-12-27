@@ -290,7 +290,6 @@ const clicarBarra = (pagina, acao) => pagina.click(`#barraMarcadas [data-clique=
     await contexto.route("**/*", (rota) => {
         const url = new URL(rota.request().url());
         if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: clienteFalso(estoquesDaVez) });
-        if(url.pathname.endsWith("/vendor/xlsx-0.18.5.full.min.js")) return rota.fulfill({ contentType: "text/javascript", body: "window.XLSX = {};" });
         if(url.hostname === "maps.googleapis.com" && url.pathname === "/maps/api/js") return rota.fulfill({ contentType: "text/javascript", body: googleFalso });
         if(url.hostname !== "estoque.test") return rota.abort();
         if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso });

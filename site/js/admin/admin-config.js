@@ -47,7 +47,7 @@ const ACESSOS_ADMIN = [
     { chave: "propostas-copiadas", rotulo: "Propostas Zap" },
 
     // as análises leem os agendamentos (só ler): no banco, pela policy
-    // "agendamentos: leitura das analises", com tem_acesso de cada uma
+    // "agendamentos: leitura" (a parte das análises), com tem_acesso de cada uma
     { chave: "analise-fretes", rotulo: "Análise de fretes" },
 
     { chave: "analise-movimentacoes", rotulo: "Análise de movimentações" },

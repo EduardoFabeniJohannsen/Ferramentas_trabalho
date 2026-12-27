@@ -12,6 +12,9 @@ const fs = require("fs");
 const path = require("path");
 const { raiz, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = require("./apoio-paginas.js");
 
+// páginas que não buscam nada no banco: não marcam os dados na tela (marcarPaginaPronta)
+const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
+
 (async () => {
 
     // ---------- organização dos arquivos ----------
@@ -144,6 +147,12 @@ const { raiz, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = req
         confere(`${arquivo}: sem erro ao abrir`, erros.length === 0, erros.length ? erros : undefined);
         confere(`${arquivo}: todos os arquivos existem`, sumiramAqui.length === 0, sumiramAqui.length ? sumiramAqui : undefined);
         confere(`${arquivo}: fica visível`, (await pagina.evaluate(() => document.documentElement.style.visibility)) === "");
+        // o tempo para abrir do Histórico de uso (uso-registro.js; o detalhe fica no teste-uso-tempos)
+        confere(`${arquivo}: guarda quando apareceu`, await pagina.evaluate(() => typeof msPaginaMostrada === "number" && msPaginaMostrada > 0));
+        if(!PAGINAS_SEM_DADOS.includes(arquivo)){
+            const marcou = await pagina.waitForFunction(() => visitaUso.msPronta > 0, null, { timeout: 5000 }).then(() => true, () => false);
+            confere(`${arquivo}: marca quando os dados ficam na tela`, marcou);
+        }
 
         const resumo = await pagina.evaluate(() => {
 

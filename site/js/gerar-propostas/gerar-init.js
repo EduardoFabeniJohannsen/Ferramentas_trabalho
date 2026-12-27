@@ -15,7 +15,8 @@
 
     await carregarLoginFila();
 
-    carregarPropostasGerar();
+    // com a fila na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    carregarPropostasGerar().then(() => marcarPaginaPronta());
 
     iniciarTempoRealGerar();
 })();

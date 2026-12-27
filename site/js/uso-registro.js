@@ -1,7 +1,13 @@
 // ======================================
 // HISTÓRICO DE USO - O QUE CADA LOGIN FAZ
 // ======================================
-// Em toda página menos o login, logo depois de presenca.js: soma o tempo usando a página (aba à vista e mexendo nos últimos 2 min, a mesma regra do "parado" da presença) e os botões clicados, e manda pela função `registrar_uso_site` (tabela uso_site, que o admin vê no Histórico de uso, admin-uso.js). Uma linha por página aberta, atualizada a cada minuto e ao sair da aba; página aberta sem uso nem clique não vai. Sem a função no banco (SQL não rodado), sem login ou sem internet, não registra e não atrapalha.
+// Em toda página menos o login, logo depois de presenca.js: soma o tempo usando a página (aba à vista e mexendo nos últimos 2 min, a mesma regra do "parado" da presença) e os botões clicados, e manda pela função `registrar_uso_site` (tabela uso_site, que o admin vê no Histórico de uso, admin-uso.js). Uma linha por página aberta, atualizada a cada minuto e ao sair da aba; página aberta sem uso nem clique não vai. Manda também quanto a página levou para abrir: até aparecer (msPaginaMostrada, do auth-guard.js) e até os dados estarem na tela (marcarPaginaPronta(), que o *-init.js chama depois da 1ª carga). Sem a função no banco (SQL não rodado), sem login ou sem internet, não registra e não atrapalha.
+//
+// Tempo para abrir: em ms desde o clique no link (performance.now()). Com a aba
+// escondida no meio da abertura (aberta em segundo plano, ou trocou de aba antes de
+// carregar), o navegador segura a página e o tempo não vai. Sem o SQL dos tempos
+// (tempo-abertura), a função recusa os parâmetros novos: manda de novo sem eles e,
+// nesta página, para de mandá-los.
 //
 // Clique: só o que tem data-clique (o nome da função e o texto do botão, nunca o
 // data-arg) e o data-mudanca (caixas e filtros, com o título da caixa). Digitar
@@ -27,13 +33,18 @@ const LIMITE_BOTOES_USO = 80;
 
 const TAMANHO_ROTULO_USO = 40;
 
+// tempo para abrir acima disso não vale (computador dormindo no meio da abertura)
+const LIMITE_TEMPO_ABERTURA_MS = 600000;
+
 const visitaUso = {
     id: novoIdUso(),
     pagina: "",
     abertaEm: new Date().toISOString(),
     msAtivo: 0,
     // "função|texto" -> { funcao, rotulo, vezes }
-    botoes: new Map()
+    botoes: new Map(),
+    // quando os dados ficaram na tela (marcarPaginaPronta), em ms desde o clique no link
+    msPronta: 0
 };
 
 let ultimoPassoUso = Date.now();
@@ -47,6 +58,13 @@ let usoMudou = false;
 
 // a função não existe no banco ou recusou: para de mandar nesta página
 let usoDesligado = false;
+
+// a função recusou os tempos para abrir (SQL tempo-abertura não rodado): vai sem eles
+let temposUsoRecusados = false;
+
+// quando a aba ficou escondida pela 1ª vez (ms desde o clique no link; aberta em
+// segundo plano: 0). Tempo para abrir marcado depois disso não vale
+let msEscondeuUso = document.hidden ? 0 : null;
 
 
 // uuid v4 (o crypto.randomUUID só existe em https)
@@ -141,6 +159,49 @@ function anotarBotaoUso(elemento, atributo){
 
 
 // ======================================
+// TEMPO PARA ABRIR
+// ======================================
+
+// os dados na tela: o *-init.js chama depois da 1ª carga (vale a 1ª vez)
+function marcarPaginaPronta(){
+
+    if(visitaUso.msPronta) return;
+
+    visitaUso.msPronta = Math.max(1, Math.round(performance.now()));
+
+    usoMudou = true;
+}
+
+
+// o tempo, se a aba ficou à vista até ali; senão null
+function tempoAberturaUso(ms){
+
+    if(!(ms > 0) || ms > LIMITE_TEMPO_ABERTURA_MS) return null;
+
+    if(msEscondeuUso !== null && ms >= msEscondeuUso) return null;
+
+    return Math.round(ms);
+}
+
+
+// até aparecer (auth-guard.js) e até os dados: dados que chegaram antes de a página
+// aparecer contam junto com ela
+function temposAberturaUso(){
+
+    const aparece = typeof msPaginaMostrada === "number" ? msPaginaMostrada : 0;
+
+    const mostrou = tempoAberturaUso(aparece);
+
+    const pronta = tempoAberturaUso(visitaUso.msPronta && Math.max(visitaUso.msPronta, aparece));
+
+    return {
+        ...(mostrou === null ? {} : { p_ms_mostrou: mostrou }),
+        ...(pronta === null ? {} : { p_ms_pronta: pronta })
+    };
+}
+
+
+// ======================================
 // ENVIO
 // ======================================
 
@@ -181,20 +242,33 @@ function corpoUso(){
         p_segundos_ativo: Math.round(visitaUso.msAtivo / 1000),
         p_cliques: [...visitaUso.botoes.values()],
         p_aparelho: textoAparelhoUso(),
-        p_versao: typeof VERSAO_SISTEMA === "string" ? VERSAO_SISTEMA : ""
+        p_versao: typeof VERSAO_SISTEMA === "string" ? VERSAO_SISTEMA : "",
+        ...(temposUsoRecusados ? {} : temposAberturaUso())
     };
 }
 
 
-// 401 (token vencido), 5xx e sem internet: tenta no próximo envio. Outro
-// recusado (404: SQL não rodado): para de mandar nesta página
-function respostaUso(resposta){
+// 401 (token vencido), 5xx e sem internet: tenta no próximo envio. Recusou com os
+// tempos para abrir (SQL tempo-abertura não rodado): manda de novo sem eles. Outro
+// recusado (404: SQL do histórico não rodado): para de mandar nesta página
+function respostaUso(resposta, comTempos){
 
     if(resposta.ok) return;
 
     if(resposta.status === 401 || resposta.status >= 500){
 
         usoMudou = true;
+
+        return;
+    }
+
+    if(comTempos){
+
+        temposUsoRecusados = true;
+
+        usoMudou = true;
+
+        enviarUso();
 
         return;
     }
@@ -220,15 +294,19 @@ function enviarUso(){
 
     if(typeof CHAVE_DISPOSITIVO === "string") cabecalhos["x-dispositivo"] = CHAVE_DISPOSITIVO;
 
+    const corpo = corpoUso();
+
+    const comTempos = "p_ms_mostrou" in corpo || "p_ms_pronta" in corpo;
+
     try{
 
         fetch(`${SUPABASE_URL}/rest/v1/rpc/${FUNCAO_USO_SITE}`, {
             method: "POST",
             headers: cabecalhos,
-            body: JSON.stringify(corpoUso()),
+            body: JSON.stringify(corpo),
             keepalive: true
         })
-            .then(respostaUso)
+            .then(resposta => respostaUso(resposta, comTempos))
             .catch(() => { usoMudou = true; });
 
     }catch(erro){
@@ -291,9 +369,16 @@ function despedidaUso(){
 
     document.addEventListener("visibilitychange", () => {
 
-        if(document.hidden) despedidaUso();
+        if(!document.hidden){
 
-        else passoUso();
+            passoUso();
+
+            return;
+        }
+
+        if(msEscondeuUso === null) msEscondeuUso = performance.now();
+
+        despedidaUso();
     });
 
     window.addEventListener("pagehide", despedidaUso);

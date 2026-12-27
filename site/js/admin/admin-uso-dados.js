@@ -1,16 +1,20 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (DADOS E CONTAS)
 // ======================================
-// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada e o último uso), por página, os botões mais usados e o dia a dia. Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele.
+// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada e o último uso), por página, os botões mais usados, o dia a dia e o tempo para abrir de cada página (a mediana e o tempo em que 9 de 10 abrem). Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele.
 //
 // Sem a tabela (SQL não rodado), a seção avisa e não registra erro: é o
-// esperado até o SQL rodar.
+// esperado até o SQL rodar. Sem as colunas do tempo para abrir (SQL
+// tempo-abertura), busca sem elas e a tabela do tempo avisa.
 
 const TABELA_USO_SITE = "uso_site";
 
 const COLUNAS_USO_LEVES = "id, usuario, email, pagina, aberta_em, atualizado_em, segundos_ativo, total_cliques";
 
 const COLUNAS_USO_TUDO = `${COLUNAS_USO_LEVES}, cliques, aparelho`;
+
+// o tempo para abrir (ms desde o clique no link): até aparecer e até os dados na tela
+const COLUNAS_USO_TEMPOS = "ms_mostrou, ms_pronta";
 
 const PAGINA_USO_SITE = 1000;
 
@@ -28,6 +32,9 @@ let falhaUso = "";
 let usoCortado = false;
 
 let buscaUsoAtual = 0;
+
+// o banco ainda não tem as colunas do tempo para abrir (SQL tempo-abertura não rodado)
+let temposUsoFaltando = false;
 
 // "hoje" ou o número de dias ("7", "30", "90"), contando hoje
 let periodoUso = "hoje";
@@ -68,8 +75,48 @@ function visitaDaLinha(linha){
         segundos: Number(linha.segundos_ativo) || 0,
         cliques: Number(linha.total_cliques) || 0,
         botoes: Array.isArray(linha.cliques) ? linha.cliques : [],
-        aparelho: linha.aparelho || ""
+        aparelho: linha.aparelho || "",
+        msMostrou: Number(linha.ms_mostrou) || 0,
+        msPronta: Number(linha.ms_pronta) || 0
     };
+}
+
+
+function colunaTempoFaltando(erro){
+
+    return erro?.code === "42703" && /ms_(mostrou|pronta)/.test(String(erro?.message || ""));
+}
+
+
+// uma página de 1000 linhas; sem as colunas do tempo para abrir, busca de novo sem elas
+async function buscarPaginaUso(inicio, usuario){
+
+    const colunas = usuario ? COLUNAS_USO_TUDO : COLUNAS_USO_LEVES;
+
+    let consulta =
+        supabaseClient
+            .from(TABELA_USO_SITE)
+            .select(temposUsoFaltando ? colunas : `${colunas}, ${COLUNAS_USO_TEMPOS}`)
+            .gte("aberta_em", inicioPeriodoUso(periodoUso));
+
+    if(usuario) consulta = consulta.eq("usuario", usuario);
+
+    const { data, error } =
+        await consulta
+            .order("aberta_em", { ascending: false })
+            .order("id")
+            .range(inicio, inicio + PAGINA_USO_SITE - 1);
+
+    if(error && !temposUsoFaltando && colunaTempoFaltando(error)){
+
+        temposUsoFaltando = true;
+
+        return buscarPaginaUso(inicio, usuario);
+    }
+
+    if(error) throw error;
+
+    return data || [];
 }
 
 
@@ -92,25 +139,11 @@ async function carregarUsoSite(){
 
         for(let inicio = 0; inicio < LIMITE_USO_SITE; inicio += PAGINA_USO_SITE){
 
-            let consulta =
-                supabaseClient
-                    .from(TABELA_USO_SITE)
-                    .select(usuario ? COLUNAS_USO_TUDO : COLUNAS_USO_LEVES)
-                    .gte("aberta_em", inicioPeriodoUso(periodoUso));
+            const pagina = await buscarPaginaUso(inicio, usuario);
 
-            if(usuario) consulta = consulta.eq("usuario", usuario);
+            linhas = linhas.concat(pagina);
 
-            const { data, error } =
-                await consulta
-                    .order("aberta_em", { ascending: false })
-                    .order("id")
-                    .range(inicio, inicio + PAGINA_USO_SITE - 1);
-
-            if(error) throw error;
-
-            linhas = linhas.concat(data || []);
-
-            if((data || []).length < PAGINA_USO_SITE) break;
+            if(pagina.length < PAGINA_USO_SITE) break;
         }
 
         if(busca !== buscaUsoAtual) return;
@@ -282,4 +315,42 @@ function usoDiaADia(visitas){
     return [...agruparUso(visitas, diaDaVisita)]
         .sort(([a], [b]) => b.localeCompare(a))
         .map(([dia, doDia]) => ({ dia, ...somarUso(doDia), lista: doDia }));
+}
+
+
+// ======================================
+// TEMPO PARA ABRIR
+// ======================================
+
+// o valor de uma medida de verdade ("9 de 10 abrem em até"): a posição arredondada para cima
+function percentilUso(ordenados, fracao){
+
+    return ordenados[Math.min(ordenados.length - 1, Math.max(0, Math.ceil(fracao * ordenados.length) - 1))];
+}
+
+
+// a mediana e o tempo em que 9 de 10 abrem (null sem nenhuma medida)
+function resumoTemposUso(valores){
+
+    const ordenados = valores.filter(valor => valor > 0).sort((a, b) => a - b);
+
+    if(!ordenados.length) return null;
+
+    return { mediana: percentilUso(ordenados, 0.5), noventa: percentilUso(ordenados, 0.9) };
+}
+
+
+// por página, só as visitas medidas; a mais aberta primeiro
+function temposAberturaPorPagina(visitas){
+
+    const medidas = visitas.filter(visita => visita.msMostrou || visita.msPronta);
+
+    return [...agruparUso(medidas, visita => visita.pagina)]
+        .map(([pagina, delas]) => ({
+            pagina,
+            medidas: delas.length,
+            mostrou: resumoTemposUso(delas.map(visita => visita.msMostrou)),
+            pronta: resumoTemposUso(delas.map(visita => visita.msPronta))
+        }))
+        .sort((a, b) => b.medidas - a.medidas || a.pagina.localeCompare(b.pagina));
 }

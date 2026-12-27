@@ -242,8 +242,9 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, u
     const antesInvalido = await quantosGravados();
     await salvar();
     confere("frete da coleta inválido: avisa e não salva", (await quantosGravados()) === antesInvalido && (await pagina.innerText("#toast")).includes("Frete da coleta inválido"), await pagina.innerText("#toast"));
-    await pagina.evaluate(() => encerrarModalAgenda());
-    await pagina.waitForTimeout(100);
+    // fecha sem deixar o "x" no rascunho: com o computador lento, o rascunho (400 ms depois de
+    // digitar) já foi guardado e voltaria ao reabrir
+    await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho("edit:1"); });
 
     // ---------- virou entrega: some o que é só da troca de contrato ----------
     await pagina.evaluate(() => abrirModalAgenda(1));

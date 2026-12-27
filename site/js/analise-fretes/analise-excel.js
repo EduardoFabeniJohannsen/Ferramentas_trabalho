@@ -6,9 +6,7 @@
 // com todos, ou uma por transportadora, tipo, cliente ou mês), a aba Resumo na frente (agrupada por
 // uma dessas; só com mais de um grupo), a ordem das linhas, a linha de total (em fórmula) e as
 // colunas, na ordem escolhida (analise-excel-colunas.js). A biblioteca de planilha (SheetJS,
-// js/vendor/) só é baixada na primeira vez.
-
-const ARQUIVO_SHEETJS = "js/vendor/xlsx-0.18.5.full.min.js";
+// js/vendor/) só é baixada na primeira vez (excel-comum.js).
 
 // a tabela começa nesta linha (em cima: título, filtros e uma linha em branco)
 const LINHA_CABECALHO_EXCEL = 4;
@@ -44,40 +42,6 @@ const COLUNAS_EXCEL_RESUMO = [
     { nome: "Por conta do cliente", largura: 19, valor: item => item.valor - item.nossoCusto, formato: FORMATO_DINHEIRO_EXCEL },
     { nome: "Fretes sem valor", largura: 15, valor: item => item.semValor, soma: true }
 ];
-
-let promessaSheetJS = null;
-
-
-// baixa a biblioteca uma vez só; falhou, a próxima tentativa baixa de novo
-function carregarSheetJS(){
-
-    if(window.XLSX) return Promise.resolve();
-
-    if(!promessaSheetJS){
-
-        promessaSheetJS = new Promise((pronto, falhou) => {
-
-            const script = document.createElement("script");
-
-            script.src = ARQUIVO_SHEETJS;
-
-            script.onload = pronto;
-
-            script.onerror = () => {
-
-                promessaSheetJS = null;
-
-                script.remove();
-
-                falhou(new Error(`Não carregou ${ARQUIVO_SHEETJS}`));
-            };
-
-            document.head.appendChild(script);
-        });
-    }
-
-    return promessaSheetJS;
-}
 
 
 function textoFiltrosExcel(filtro){

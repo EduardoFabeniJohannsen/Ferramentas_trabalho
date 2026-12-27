@@ -201,4 +201,8 @@
             );
     }
 
+
+    // as tabelas carregadas e o formulário pronto: o tempo para abrir do Histórico de uso (uso-registro.js)
+    marcarPaginaPronta();
+
 })();

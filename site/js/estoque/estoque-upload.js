@@ -4,7 +4,8 @@
 // Ler o Excel, prévia e publicar. A planilha com todas as filiais (coluna da filial,
 // estoque-filiais.js) mostra a prévia de todas juntas e publica cada filial na linha dela (as que
 // não estão na planilha ficam como estão; as que a pessoa não vê ficam de fora). A planilha de uma
-// filial só vai para a filial escolhida no topo.
+// filial só vai para a filial escolhida no topo. A biblioteca que lê a planilha só baixa quando a
+// pessoa escolhe o arquivo (excel-comum.js): abrir o estoque não baixa os 860 KB dela.
 //
 // Antes do SQL das filiais novas, o banco só aceita Itajaí e Joinville: as outras dão erro, e o
 // aviso diz quais ficaram sem publicar.
@@ -25,6 +26,18 @@ async function lerArquivo(evento){
     evento.target.value = "";
 
     if(!arquivo) return;
+
+    // a biblioteca de planilha só baixa agora, na primeira planilha (excel-comum.js)
+    try{
+
+        await carregarSheetJS();
+
+    }catch(erro){
+
+        console.error("[estoque] Falha ao baixar a leitura do Excel:", erro);
+
+        return mostrarToast("Não deu para abrir a leitura do Excel: confira a internet e tente de novo", true);
+    }
 
     let previa;
 

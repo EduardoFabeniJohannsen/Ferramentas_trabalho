@@ -8,7 +8,7 @@
 // gerada ou corrigida, avisa na hora (canal da fila). Some sem nenhuma, e antes do SQL que deixa
 // cada um ver as suas.
 //
-// Lê pela policy "ver as minhas" (usuario_id = o login). Os tempos, o 📄 Abrir
+// Lê pela policy "propostas_gerar: ver", na parte das suas (usuario_id = o login). Os tempos, o 📄 Abrir
 // e os nomes dos textos vêm de fila-propostas.js. A correção (corrigida_em,
 // corrigida_por e correcao) o gatilho do banco preenche; antes do SQL dela,
 // não aparece nada.

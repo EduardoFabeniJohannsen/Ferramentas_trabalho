@@ -172,6 +172,7 @@ let navegador = null;
     pagina.on("dialog", dialogo => dialogo.accept());
     await pagina.goto("http://site.test/estoque.html");
     await esperar(pagina, () => document.querySelectorAll("#resumoEstoque .card-status").length > 0);
+    confere("abrir o estoque não baixa a biblioteca da planilha (só ao escolher o arquivo)", await pagina.evaluate(() => !window.XLSX && !document.querySelector('script[src*="xlsx"]')));
 
     // ---------- a caixa Filial ----------
     const opcoes = await pagina.$$eval("#escolhaFilial option", lista => lista.map(opcao => [opcao.value, opcao.textContent]));
@@ -258,7 +259,9 @@ let navegador = null;
 
     // ---------- a planilha com todas as filiais ----------
     const planilha = async (linhas, nome) => {
-        const bytes = await pagina.evaluate((linhas) => {
+        // a planilha de teste é feita com a mesma biblioteca, baixada como o site baixa
+        const bytes = await pagina.evaluate(async (linhas) => {
+            await carregarSheetJS();
             const livro = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(livro, XLSX.utils.aoa_to_sheet(linhas), "Estoque");
             return Array.from(new Uint8Array(XLSX.write(livro, { type: "array", bookType: "xlsx" })));

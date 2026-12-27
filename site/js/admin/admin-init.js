@@ -49,6 +49,9 @@
 
     atualizarNovoLogin();
 
+    // os logins na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    marcarPaginaPronta();
+
     // o histórico mostra o e-mail de cada login e quem não usou: depois dos perfis
     carregarUsoSite();
 

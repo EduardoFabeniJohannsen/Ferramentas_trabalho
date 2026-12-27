@@ -255,7 +255,7 @@ CONTAINER
                 O que cada pessoa fez no sistema: as páginas que abriu, o tempo usando cada uma
                 (aba à vista e mexendo nos últimos 2 minutos; parado ou em outra aba não conta) e os
                 botões que clicou. Clique no nome para ver o dia a dia da pessoa. Fica guardado por
-                180 dias.
+                12 meses.
             </p>
 
             <div class="barra-admin barra-uso">
@@ -367,6 +367,40 @@ CONTAINER
                 </div>
 
                 <p class="dica-admin" id="avisoDiasUso"></p>
+
+            </div>
+
+            <!-- quanto cada página leva para abrir (admin-uso-tempos.js; quem mede é o uso-registro.js) -->
+            <div class="uso-tempos" id="usoTempos">
+
+                <h3>⏱️ Tempo para abrir</h3>
+
+                <p class="dica-admin">
+                    Do clique no link até a página aparecer (já com o login e o aparelho conferidos) e
+                    até os dados estarem na tela. Metade das vezes a página abre no 1º tempo, ou
+                    antes; 9 de cada 10 vezes, no 2º. ✅ até 2,5 s · ⚠️ até 4 s · 🔴 mais que isso.
+                    Aba escondida enquanto abria não entra (o navegador segura a página).
+                </p>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-uso">
+                        <thead>
+                            <tr>
+                                <th class="col-usuario" rowspan="2">Página</th>
+                                <th rowspan="2">Medidas</th>
+                                <th colspan="2">Aparece</th>
+                                <th colspan="2">Dados na tela</th>
+                            </tr>
+                            <tr>
+                                <th>metade das vezes</th>
+                                <th>9 de 10 vezes</th>
+                                <th>metade das vezes</th>
+                                <th>9 de 10 vezes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoUsoTempos"></tbody>
+                    </table>
+                </div>
 
             </div>
 
@@ -699,6 +733,7 @@ CONTAINER
 <script src="js/admin/admin-online.js" defer></script>
 <script src="js/admin/admin-aparelhos.js" defer></script>
 <script src="js/admin/admin-uso-dados.js" defer></script>
+<script src="js/admin/admin-uso-tempos.js" defer></script>
 <script src="js/admin/admin-uso.js" defer></script>
 <script src="js/admin/admin-erros.js" defer></script>
 <script src="js/admin/admin-erros-copiar.js" defer></script>

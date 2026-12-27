@@ -7,6 +7,7 @@
 
     prepararFiltrosAnalise();
 
-    carregarAnaliseFretes();
+    // com o resultado na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    carregarAnaliseFretes().then(() => marcarPaginaPronta());
 
 })();

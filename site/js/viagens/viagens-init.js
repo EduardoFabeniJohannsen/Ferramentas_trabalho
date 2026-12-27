@@ -18,4 +18,7 @@
 
     await carregarViagens();
 
+    // as viagens na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    marcarPaginaPronta();
+
 })();

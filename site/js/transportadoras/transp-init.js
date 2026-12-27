@@ -64,4 +64,7 @@
 
     await recarregarTransp();
 
+    // a transportadora na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
+    marcarPaginaPronta();
+
 })();

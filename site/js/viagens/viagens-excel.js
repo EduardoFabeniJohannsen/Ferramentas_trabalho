@@ -5,50 +5,14 @@
 // W Rental. Uma linha por viagem (dia, horário, tipo, status, motorista, cliente, equipamento, saída,
 // entrega, NFs, referência, o frete, por conta de quem, a parte da W Rental e a do cliente, as fotos
 // e se falta o canhoto) e a linha do total embaixo; a cancelada fica na lista, sem frete. A
-// biblioteca SheetJS (js/vendor/) só baixa no primeiro clique.
+// biblioteca SheetJS (js/vendor/) só baixa no primeiro clique (excel-comum.js).
 //
 // Sem viagem na tela, o botão avisa em vez de ficar desligado: botão desligado engole o toque, e
 // tocar nele com o ☰ Menu aberto (celular) não fecharia o menu.
 
 
-const ARQUIVO_SHEETJS_VIAGENS = "js/vendor/xlsx-0.18.5.full.min.js";
-
 // as colunas de dinheiro (formato 1.234,56 no Excel)
 const COLUNAS_REAIS_VIAGENS = ["Frete (R$)", "W Rental (R$)", "Cliente (R$)"];
-
-let promessaSheetJSViagens = null;
-
-
-// baixa a biblioteca uma vez só; falhou, a próxima tentativa baixa de novo
-function carregarSheetJSViagens(){
-
-    if(window.XLSX) return Promise.resolve();
-
-    if(!promessaSheetJSViagens){
-
-        promessaSheetJSViagens = new Promise((pronto, falhou) => {
-
-            const script = document.createElement("script");
-
-            script.src = ARQUIVO_SHEETJS_VIAGENS;
-
-            script.onload = pronto;
-
-            script.onerror = () => {
-
-                promessaSheetJSViagens = null;
-
-                script.remove();
-
-                falhou(new Error(`Não carregou ${ARQUIVO_SHEETJS_VIAGENS}`));
-            };
-
-            document.head.appendChild(script);
-        });
-    }
-
-    return promessaSheetJSViagens;
-}
 
 
 function textoLocalExcelViagens(local){
@@ -137,7 +101,7 @@ async function baixarExcelViagens(){
 
     try{
 
-        await carregarSheetJSViagens();
+        await carregarSheetJS();
 
         const linhas = linhasExcelViagens(viagens, dataISO(0));
 

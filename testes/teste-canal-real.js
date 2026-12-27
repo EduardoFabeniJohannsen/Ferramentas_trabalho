@@ -78,16 +78,22 @@ function nomeArquivoAtual(){ return "agenda.html"; }`;
     const navegador = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-features=LocalNetworkAccessChecks,BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessRespectPreflightResults"] });
     const contexto = await navegador.newContext();
     const erros = [];
-    const cargas = { total: 0 };
+    // cada leitura de agendamentos: { select, id, excluido, or } do endereço que a supabase-js monta
+    const cargas = { total: 0, pedidos: [] };
+    // updated_at: no banco é obrigatório e o gatilho muda a cada gravação; a recarga ao vivo
+    // compara com ele para baixar só o que mudou (agenda-sincronizar.js)
+    const linha = { id: 1, data: hoje, horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Cliente Um", prazos_pagamento: [], updated_at: "2025-12-31T12:00:00.000Z" };
 
     await contexto.route("**/*", (rota) => {
         const url = new URL(rota.request().url());
         if(url.pathname.endsWith("/vendor/supabase-2.45.0.js")) return rota.fulfill({ contentType: "text/javascript", body: umd });
         if(url.hostname === "127.0.0.1" && url.pathname.startsWith("/rest/")){
-            if(url.pathname.endsWith("/agendamentos")) cargas.total++;
-            const corpo = url.pathname.endsWith("/agendamentos")
-                ? [{ id: 1, data: hoje, horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Cliente Um", prazos_pagamento: [] }]
-                : [];
+            if(url.pathname.endsWith("/agendamentos")){
+                cargas.total++;
+                const filtro = (nome) => url.searchParams.get(nome);
+                cargas.pedidos.push({ select: filtro("select"), id: filtro("id"), excluido: filtro("excluido_em"), or: filtro("or") });
+            }
+            const corpo = url.pathname.endsWith("/agendamentos") ? [{ ...linha }] : [];
             return rota.fulfill({ contentType: "application/json", headers: { "Access-Control-Allow-Origin": "*" }, body: JSON.stringify(corpo) });
         }
         if(url.pathname.startsWith("/realtime/")) return rota.continue();
@@ -129,8 +135,20 @@ function nomeArquivoAtual(){ return "agenda.html"; }`;
     let antes = cargas.total;
     await a.evaluate(() => avisarAgendaMudou());
     confere("aviso real chega e recarrega a outra aba", await esperar(() => cargas.total === antes + 1, 3000), cargas.total - antes);
+    confere("nada mudou: a recarga pede só o índice (id e updated_at)", cargas.pedidos.at(-1)?.select === "id,updated_at", cargas.pedidos.at(-1));
     await new Promise(r => setTimeout(r, 1500));
     confere("só a outra aba recarrega", cargas.total === antes + 1, cargas.total - antes);
+
+    // gravaram no banco: a outra aba pede o índice e, inteiro, só o que mudou, na mesma janela
+    // da carga inteira (fora da lixeira, dos últimos dias ou sem data)
+    Object.assign(linha, { cliente: "Cliente Um Mudou", updated_at: "2026-01-01T00:00:00.001Z" });
+    antes = cargas.total;
+    await a.evaluate(() => avisarAgendaMudou());
+    const chegou = await esperar(() => b.evaluate(() => agendamentos.some(item => item.cliente === "Cliente Um Mudou")), 3000);
+    const pedidosMudou = cargas.pedidos.slice(-(cargas.total - antes));
+    confere("mudou um: chega na outra aba", chegou);
+    confere("mudou um: o índice e depois só ele (id=in.(1))", pedidosMudou.length === 2 && pedidosMudou[0].select === "id,updated_at" && !pedidosMudou[0].id && pedidosMudou[1].select === "*" && pedidosMudou[1].id === "in.(1)", pedidosMudou);
+    confere("mudou um: as duas leituras na janela da agenda", pedidosMudou.length === 2 && pedidosMudou.every(pedido => pedido.excluido === "is.null" && /^\(data\.gte\.\d{4}-\d{2}-\d{2},data\.is\.null\)$/.test(pedido.or || "")), pedidosMudou);
 
     // outra página, sem estar inscrita no canal (ex: transportadoras)
     const fora = await contexto.newPage();

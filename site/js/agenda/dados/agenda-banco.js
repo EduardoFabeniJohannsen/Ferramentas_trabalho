@@ -4,7 +4,8 @@
 // Leitura dos agendamentos (só os fora da lixeira; inclui as colunas de faturamento e a do
 // 🗂️ Administrativo em CAMPOS_BANCO; sem internet, a cópia do aparelho e, por cima, o que está na fila:
 // agenda-offline-*.js), mensagem de erro ao salvar, apagar de vez e recarga geral (agendamentos,
-// motoristas, transportadoras). Gravar (inserir e atualizar) fica em agenda-banco-gravar.js.
+// motoristas, transportadoras). A recarga ao vivo e a volta para a aba trazem só os agendamentos que
+// mudaram (agenda-sincronizar.js). Gravar (inserir e atualizar) fica em agenda-banco-gravar.js.
 
 // ======================================
 // SUPABASE - AGENDAMENTOS
@@ -286,8 +287,6 @@ async function carregarAgenda(){
 
     try{
 
-        const limite = dataISO(-DIAS_PASSADOS_AGENDA);
-
         const tamanhoPagina = 1000;
 
         let inicio = 0;
@@ -298,11 +297,7 @@ async function carregarAgenda(){
 
             const { data, error } =
                 await comTempoLimite(
-                    supabaseClient
-                        .from(TABELA_AGENDAMENTOS)
-                        .select("*")
-                        .or(`data.gte.${limite},data.is.null`)
-                        .is("excluido_em", null)
+                    naJanelaDaAgenda(supabaseClient.from(TABELA_AGENDAMENTOS).select("*"))
                         .order("id")
                         .range(inicio, inicio + tamanhoPagina - 1),
                     TEMPO_LIMITE_CARGA_MS
@@ -319,6 +314,9 @@ async function carregarAgenda(){
 
         agendamentos = linhas.map(doBanco);
 
+        // a base do "só o que mudou" (agenda-sincronizar.js)
+        guardarLinhasAgenda(linhas);
+
         guardarCopiaOffline("agenda", linhas);
 
     }catch(erro){
@@ -330,6 +328,8 @@ async function carregarAgenda(){
             console.warn("[agenda] Sem conexão: usando a cópia deste aparelho");
 
             agendamentos = copia.valor.map(doBanco);
+
+            guardarLinhasAgenda(copia.valor);
 
             agendaDaCopiaEm = copia.em;
 
@@ -366,9 +366,21 @@ async function excluirAgendamentoBanco(id){
 }
 
 
+// a janela que a agenda carrega: fora da lixeira, dos últimos DIAS_PASSADOS_AGENDA dias ou sem
+// data (a carga inteira e o "só o que mudou" usam a mesma)
+function naJanelaDaAgenda(consulta){
+
+    return consulta
+        .or(`data.gte.${dataISO(-DIAS_PASSADOS_AGENDA)},data.is.null`)
+        .is("excluido_em", null);
+}
+
+
 // recarrega agendamentos e motoristas (botão ↻ Atualizar, abertura
 // da página e volta pra aba). manual = mostra aviso de atualizado.
-async function recarregarAgenda(manual){
+// soMudancas = só os agendamentos que mudaram (agenda-sincronizar.js): a recarga ao vivo e a
+// volta para a aba; a abertura e o ↻ Atualizar trazem tudo
+async function recarregarAgenda(manual, soMudancas = false){
 
     // veículos e folder do aviso de carga (agenda-veiculos.js): sem esperar, não atrasa a lista
     carregarVeiculosAgenda(manual);
@@ -378,7 +390,7 @@ async function recarregarAgenda(manual){
     carregarFotosAgenda();
 
     await Promise.all([
-        carregarAgenda(),
+        soMudancas ? sincronizarAgenda() : carregarAgenda(),
         carregarMotoristas(),
         carregarTransportadoras()
     ]);

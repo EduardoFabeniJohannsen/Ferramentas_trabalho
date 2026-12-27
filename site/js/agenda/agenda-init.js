@@ -251,7 +251,8 @@
         // com um formulário aberto não recarrega
         if(document.querySelector(".modal-overlay.aberto")) return;
 
-        recarregarAgenda(false);
+        // só o que mudou enquanto a aba estava escondida (agenda-sincronizar.js)
+        recarregarAgenda(false, true);
     });
 
 })();

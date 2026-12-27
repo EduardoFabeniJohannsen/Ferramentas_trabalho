@@ -2,9 +2,10 @@
 // AGENDA - ATUALIZAÇÃO EM TEMPO REAL
 // ======================================
 // Quem grava avisa os outros navegadores pelo canal de avisos do Supabase (sem dados, sem SQL) e
-// cada um recarrega a lista. Espera a pessoa terminar se tiver formulário ou janela aberta, coluna
-// sendo arrastada ou status sendo trocado; aba escondida recarrega ao voltar; a cada 5 min
-// recarrega por segurança. Carregar antes de agenda-init.js.
+// cada um recarrega a lista, trazendo só os agendamentos que mudaram (agenda-sincronizar.js).
+// Espera a pessoa terminar se tiver formulário ou janela aberta, coluna sendo arrastada ou status
+// sendo trocado; aba escondida recarrega ao voltar; a cada 5 min recarrega por segurança. Carregar
+// antes de agenda-init.js.
 //
 // Quem grava avisa os outros navegadores pelo canal de avisos do Supabase e cada
 // um recarrega a lista. O aviso não leva dado nenhum: cada um lê do banco o que
@@ -89,7 +90,8 @@ async function executarRecargaViva(){
 
     try{
 
-        await recarregarAgenda(false);
+        // só o que mudou desde a última carga (agenda-sincronizar.js)
+        await recarregarAgenda(false, true);
 
         lista.scrollLeft = rolagemLista;
 

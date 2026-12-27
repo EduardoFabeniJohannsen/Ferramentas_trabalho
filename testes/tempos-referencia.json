@@ -34,6 +34,7 @@
   "teste-agenda-patrimonio.js": 12,
   "teste-agenda-preferencias.js": 20,
   "teste-agenda-renovacao.js": 17,
+  "teste-agenda-sincronizar.js": 30,
   "teste-agenda-tipos.js": 30,
   "teste-agenda-transferencia-contrato.js": 19,
   "teste-agenda-transferencia-obras.js": 21,

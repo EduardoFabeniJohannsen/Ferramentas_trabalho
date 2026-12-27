@@ -20,7 +20,9 @@ const dia = (n) => {
     return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 };
 
-const base = { status: "Confirmado", periodo: "28 dias", frete_conta: "nossa", excluido_em: null, id_local: null };
+// updated_at: como no banco (obrigatório; o gatilho muda a cada gravação: carimbo), para a recarga
+// ao vivo trazer só o que mudou (agenda-sincronizar.js) como faria lá
+const base = { status: "Confirmado", periodo: "28 dias", frete_conta: "nossa", excluido_em: null, id_local: null, updated_at: "2025-12-31T12:00:00.000Z" };
 
 const linhasIniciais = () => [
     { ...base, id: 1, tipo: "Entrega", data: dia(0), horario: "08:00", plataforma: "WAE18R001", cliente: "Construtora Alfa", proposta: "1", transportadora: "Trans A" },
@@ -29,14 +31,15 @@ const linhasIniciais = () => [
 ];
 
 // ---------- o "banco" do servidor ----------
-const banco = { agendamentos: linhasIniciais(), proximoId: 100, chamadas: [], semIdLocal: false, perderResposta: false, recusar: null };
+const banco = { agendamentos: linhasIniciais(), proximoId: 100, chamadas: [], semIdLocal: false, perderResposta: false, recusar: null, carimbos: 0 };
+const carimbo = () => new Date(Date.UTC(2026, 0, 1) + ++banco.carimbos).toISOString();
 
 const executar = (p) => {
 
     if(p.rpc){
         if(p.rpc !== "mover_agendamento_lixeira") return { data: null, error: null };
         const linha = banco.agendamentos.find(l => l.id === p.args.p_id && !l.excluido_em);
-        if(linha) linha.excluido_em = new Date().toISOString();
+        if(linha) Object.assign(linha, { excluido_em: new Date().toISOString(), updated_at: carimbo() });
         return { data: !!linha, error: null };
     }
 
@@ -46,7 +49,7 @@ const executar = (p) => {
         p.tabela === "motoristas" ? [{ id: 1, transportadora: "Trans A", nome: "João" }] :
         p.tabela === "perfis" ? [{ id: "u1", acessos: ["agenda"], filiais: [], ativo: true }] : [];
 
-    const filtradas = () => tabela.filter(l => p.filtros.every(([tipo, coluna, valor]) => (l[coluna] ?? null) === valor || tipo === "outro"));
+    const filtradas = () => tabela.filter(l => p.filtros.every(([tipo, coluna, valor]) => tipo === "in" ? valor.includes(l[coluna]) : (l[coluna] ?? null) === valor || tipo === "outro"));
 
     if(p.acao === "insert"){
         if(banco.semIdLocal && "id_local" in p.valores){
@@ -55,7 +58,7 @@ const executar = (p) => {
         if(p.valores.id_local && banco.agendamentos.some(l => l.id_local === p.valores.id_local)){
             return { data: null, error: { code: "23505", message: "duplicate key value violates unique constraint \"agendamentos_id_local_key\"", details: `Key (id_local)=(${p.valores.id_local}) already exists.`, hint: "" } };
         }
-        const nova = { ...base, id: banco.proximoId++, ...p.valores };
+        const nova = { ...base, id: banco.proximoId++, ...p.valores, updated_at: carimbo() };
         banco.agendamentos.push(nova);
         return { data: p.unico ? nova : [nova], error: null };
     }
@@ -65,7 +68,7 @@ const executar = (p) => {
         if(banco.recusar && alvo.some(l => l.id === banco.recusar)){
             return { data: null, error: { code: "42501", message: "new row violates row-level security policy for table \"agendamentos\"", details: "", hint: "" } };
         }
-        alvo.forEach(l => Object.assign(l, p.valores));
+        alvo.forEach(l => Object.assign(l, p.valores, { updated_at: carimbo() }));
         return { data: alvo, error: null };
     }
 
@@ -94,6 +97,7 @@ window.supabase = { createClient(){
             if(nome === "insert" || nome === "update") return (valores) => { pedido.acao = nome; pedido.valores = valores; return q; };
             if(nome === "eq") return (coluna, valor) => { pedido.filtros.push(["eq", coluna, valor]); return q; };
             if(nome === "is") return (coluna, valor) => { pedido.filtros.push(["is", coluna, valor]); return q; };
+            if(nome === "in") return (coluna, valores) => { pedido.filtros.push(["in", coluna, valores]); return q; };
             if(nome === "single") return () => { pedido.unico = "single"; return q; };
             if(nome === "maybeSingle") return () => { pedido.unico = "maybe"; return q; };
             if(nome === "range") return (inicio) => { pedido.inicio = inicio; return q; };
@@ -301,7 +305,7 @@ let navegador = null;
 
     // ---------- 5. a internet volta: sobe tudo ----------
     // enquanto isso, outra pessoa mudou o horário do 3 (e não mexeu na observação)
-    banco.agendamentos.find(l => l.id === 3).horario = "15:00";
+    Object.assign(banco.agendamentos.find(l => l.id === 3), { horario: "15:00", updated_at: carimbo() });
     fora = false;
     dialogos.length = 0;
     await pagina.evaluate(() => window.dispatchEvent(new Event("online")));

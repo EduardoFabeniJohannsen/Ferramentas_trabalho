@@ -2,10 +2,10 @@
 // ADMIN - TELA
 // ======================================
 // Tabela de usuários com o grupo (admin-grupos.js), uma caixinha por acesso e por filial, e logo
-// depois de cada página de terceiro a coluna de quem é o login: Motorista (admin-motoristas.js) e
-// Transportadora (admin-transportadora.js). O usuário simples aparece sem o domínio
-// (login-usuario.js), com o 🔑 que troca a senha (admin-logins.js). No terceiro, as caixinhas das
-// páginas internas e das filiais ficam travadas.
+// depois de cada página de terceiro a coluna de quem é o login: Transportadora
+// (admin-transportadora.js) e Motorista (admin-motoristas.js). O usuário simples aparece sem o
+// domínio (login-usuario.js), com o 🔑 que troca a senha (admin-logins.js). No terceiro, as
+// caixinhas das páginas internas e das filiais ficam travadas.
 
 // liga ou desliga um item de uma lista, sem repetir
 function alternarItemLista(lista, item, ligado){

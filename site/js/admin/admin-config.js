@@ -1,70 +1,36 @@
 // ======================================
 // ADMIN - CONFIGURAÇÃO
 // ======================================
-// Páginas (ACESSOS_ADMIN, chave = nome do arquivo sem .html; "fretes" libera os dados de frete;
-// "transportadoras" é só ver; as de terceiro, motorista e viagens, com a coluna de quem é o login),
-// os grupos (colaborador W Rental e terceiro), filiais e estado da tela de usuários e acessos. Toda página menos o
-// Admin tem a caixinha aqui (o Admin vem do papel no login, app_metadata.role) e está no
-// PAGINAS_DESTINO do auth-guard.js, senão quem só tem ela sai do sistema: o teste-paginas confere
-// as duas listas.
+// As caixinhas de acesso (ACESSOS_ADMIN: as páginas do cadastro, PAGINAS_INFO em paginas.js, mais
+// "fretes", que libera os dados de frete; as de terceiro no fim, com a coluna de quem é o login), os
+// grupos (colaborador W Rental e terceiro), filiais e estado da tela de usuários e acessos.
 
 // ======================================
 // ACESSOS QUE O ADMIN PODE LIBERAR
 // ======================================
-// chave = nome do arquivo da página sem .html, em minúsculas
-// (mesma regra de recursoDaPagina em auth-guard.js).
+// chave = o acesso da página (`acesso` no cadastro, paginas.js: o nome do arquivo sem .html, em
+// minúsculas). Saem do cadastro das páginas: página nova entra lá, não aqui. Só o Admin fica de
+// fora (soAdmin): quem é admin vem do papel no login (app_metadata.role), não desta lista.
 // "fretes" não é página: libera os dados das tabelas de frete.
-// Página nova no menu? Some uma linha aqui (e no PAGINAS_DESTINO do
-// auth-guard.js); o teste-paginas confere. Só o Admin fica de fora: quem é
-// admin vem do papel no login (app_metadata.role), não desta lista.
+
+function acessoDaPagina(pagina){
+
+    return { chave: pagina.acesso, rotulo: pagina.nome, coluna: pagina.coluna };
+}
 
 const ACESSOS_ADMIN = [
 
-    { chave: "index", rotulo: "Início" },
-
-    { chave: "propostas", rotulo: "Propostas" },
-
-    // a fila do 📤 Mandar para gerar (gerar-propostas.html): ver e marcar como
-    // gerada, pelas policies com tem_acesso('gerar-propostas'). Mandar é de quem
-    // tem Propostas
-    { chave: "gerar-propostas", rotulo: "Gerar no Zoho" },
-
-    { chave: "agenda", rotulo: "Agenda" },
-
-    { chave: "estoque", rotulo: "Estoque" },
-
-    { chave: "tabelas", rotulo: "Tabelas" },
-
-    { chave: "weg", rotulo: "WEG" },
-
-    // só ver: cadastrar, editar e excluir continua só com o admin
-    { chave: "transportadoras", rotulo: "Transportadoras (ver)" },
-
-    { chave: "leads", rotulo: "Leads" },
-
-    // ver as Propostas Zap copiadas de todo mundo (propostas-copiadas.html);
-    // os dados vêm pela policy com tem_acesso('propostas-copiadas')
-    { chave: "propostas-copiadas", rotulo: "Propostas Zap" },
-
-    // as análises leem os agendamentos (só ler): no banco, pela policy
-    // "agendamentos: leitura" (a parte das análises), com tem_acesso de cada uma
-    { chave: "analise-fretes", rotulo: "Análise de fretes" },
-
-    { chave: "analise-movimentacoes", rotulo: "Análise de movimentações" },
+    ...PAGINAS_INFO
+        .filter(pagina => !pagina.soAdmin && !pagina.terceiro)
+        .map(acessoDaPagina),
 
     { chave: "fretes", rotulo: "Dados de frete" },
 
-    // as páginas de terceiro (RECURSOS_TERCEIRO, auth-guard.js: as únicas que um login
-    // do grupo terceiro tem). Cada uma tem ao lado a coluna de quem é o login (coluna)
-
-    // login de motorista (motorista.html): só as entregas do motorista escolhido
-    // na coluna Motorista (perfis.motorista_id), pela função entregas_motorista
-    { chave: "motorista", rotulo: "Minhas entregas (motorista)", coluna: "motorista" },
-
-    // login da transportadora (viagens.html): as viagens da transportadora escolhida
-    // na coluna Transportadora (perfis.transportadora_id), pela função
-    // viagens_transportadora, com o frete e as fotos
-    { chave: "viagens", rotulo: "Viagens (transportadora)", coluna: "transportadora" }
+    // as páginas de terceiro (as únicas que um login do grupo terceiro tem), cada uma com a
+    // coluna de quem é o login ao lado
+    ...PAGINAS_INFO
+        .filter(pagina => pagina.terceiro)
+        .map(acessoDaPagina)
 ];
 
 // o grupo de cada login (perfis.grupo): o terceiro só tem as páginas de terceiro

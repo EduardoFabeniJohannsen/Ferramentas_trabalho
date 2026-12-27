@@ -20,13 +20,12 @@ const TEXTO_ESTADO_ONLINE = {
 const ORDEM_ESTADO_ONLINE = ["usando", "parado", "oculto"];
 
 
+// o nome da página no cadastro (paginas.js), sem o " (ver)"
 function nomePaginaOnline(pagina){
 
-    if(pagina === "admin") return "Admin";
+    const info = PAGINAS_INFO.find(item => item.acesso === pagina);
 
-    const acesso = ACESSOS_ADMIN.find(item => item.chave === pagina);
-
-    return acesso ? acesso.rotulo.replace(" (ver)", "") : pagina;
+    return info ? info.nome.replace(" (ver)", "") : pagina;
 }
 
 

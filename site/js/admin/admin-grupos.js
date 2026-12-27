@@ -2,8 +2,8 @@
 // ADMIN - GRUPOS (COLABORADOR E TERCEIRO)
 // ======================================
 // A coluna Grupo da tabela de usuários (perfis.grupo): 🏢 Colaborador W Rental ou 🤝 Terceiro
-// (transportadora e motorista). O terceiro só tem as páginas de terceiro (Minhas entregas e Viagens,
-// RECURSOS_TERCEIRO no auth-guard.js): as caixinhas das outras páginas e das filiais ficam travadas,
+// (transportadora e motorista). O terceiro só tem as páginas de terceiro (Viagens e Minhas entregas,
+// RECURSOS_TERCEIRO, do paginas.js): as caixinhas das outras páginas e das filiais ficam travadas,
 // e o banco recusa o resto mesmo marcado (tem_acesso). Passar para terceiro pergunta antes e tira as
 // outras páginas e as filiais. O filtro do alto mostra todos, só os colaboradores ou só os
 // terceiros. Sem a coluna no banco (o SQL dos terceiros não rodou), o grupo fica desligado com o

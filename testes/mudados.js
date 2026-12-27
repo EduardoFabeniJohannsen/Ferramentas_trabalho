@@ -15,8 +15,9 @@
 //   - testes/teste-x.js mudou: roda ele, inteiro.
 //   - arquivo do site: vê quais páginas carregam ele (pelo <link>/<script> do .html).
 //     Usado em 5 páginas ou mais (helpers.js, style.css, supabase-js...): roda tudo.
-//   - para cada página: os testes que citam "<página>.html" (menos os que citam
-//     5 páginas ou mais, que são gerais) e os que têm o nome da página no nome.
+//   - para cada página: os testes que citam "<página>.html" (menos os gerais: os que
+//     citam 5 páginas ou mais e os que abrem as do cadastro, PAGINAS_COLABORADOR do
+//     apoio-paginas.js) e os que têm o nome da página no nome.
 //   - os testes que citam o nome do arquivo mudado (ex: agenda-utils.js). Um .html ou
 //     .css citado por um teste geral não conta: ele cita a lista de todas as páginas.
 //   - o assunto no nome do arquivo (admin-erros.js -> teste-erros, agenda-conflitos.js
@@ -197,8 +198,10 @@ function escolhaDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
 
     const textos = Object.fromEntries(testes.map(nome => [nome, textoMinusculo(nome)]));
 
-    // o teste que cita 5 páginas ou mais é geral (abre o site todo)
-    const ehGeral = (teste) => paginasCitadas(textos[teste], paginas).length >= PAGINAS_GERAL;
+    // o teste que cita 5 páginas ou mais, ou que abre as do cadastro (PAGINAS_COLABORADOR, do
+    // apoio-paginas.js), é geral (abre o site todo)
+    const ehGeral = (teste) =>
+        paginasCitadas(textos[teste], paginas).length >= PAGINAS_GERAL || textos[teste].includes("paginas_colaborador");
 
     const incluir = (teste, motivo) => {
         (motivos[teste] = motivos[teste] || []).includes(motivo) || motivos[teste].push(motivo);
@@ -334,9 +337,7 @@ function escolhaDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
 
                 if(!semMapa(teste)) return false;
 
-                const citadas = paginasCitadas(textos[teste], paginas);
-
-                return (citadas.includes(pagina) && citadas.length < PAGINAS_GERAL) ||
+                return (paginasCitadas(textos[teste], paginas).includes(pagina) && !ehGeral(teste)) ||
                     teste.startsWith(`teste-${pagina}-`) ||
                     teste === `teste-${pagina}.js`;
 

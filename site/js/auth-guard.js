@@ -3,15 +3,17 @@
 // ======================================
 // Incluir em toda página que precisa de login (depois de supabase-config.js). Sem sessão ativa
 // manda pra login.html antes da página aparecer; depois confere perfil (com cache), acesso à página
-// e filial, e mostra os itens `.so-admin` para admin. O login de terceiro (grupo "terceiro" no
-// perfil: transportadora e motorista) só abre as páginas de terceiro (RECURSOS_TERCEIRO), mesmo com
-// outra marcada no Admin, e não vê filial do estoque. Sair (fazerLogout): na agenda, com alteração
-// feita sem internet que ainda não subiu, pergunta antes e apaga a fila e a cópia do aparelho
-// (confirmarSaidaOffline). Ao abrir, a sessão vem de lerSessao(): com login salvo no aparelho,
-// espera no máximo 1,5 s sem internet (8 s com) e segue com o login salvo, porque sem internet o
-// login vencido ficaria até 30 s tentando renovar (supabase-js) com a página escondida; o admin e o
-// perfil guardado vêm do login salvo (usuarioSalvoNoAparelho). Ao mostrar a página, guarda quanto
-// ela levou para aparecer (msPaginaMostrada: o tempo para abrir do Histórico de uso, uso-registro.js).
+// e filial (sem acesso, manda para a primeira página do PAGINAS_DESTINO que tiver), e mostra os
+// itens `.so-admin` para admin. O login de terceiro (grupo "terceiro" no perfil: transportadora e
+// motorista) só abre as páginas de terceiro (RECURSOS_TERCEIRO; as duas listas saem do cadastro das
+// páginas, paginas.js), mesmo com outra marcada no Admin, e não vê filial do estoque. Sair
+// (fazerLogout): na agenda, com alteração feita sem internet que ainda não subiu, pergunta antes e
+// apaga a fila e a cópia do aparelho (confirmarSaidaOffline). Ao abrir, a sessão vem de
+// lerSessao(): com login salvo no aparelho, espera no máximo 1,5 s sem internet (8 s com) e segue
+// com o login salvo, porque sem internet o login vencido ficaria até 30 s tentando renovar
+// (supabase-js) com a página escondida; o admin e o perfil guardado vêm do login salvo
+// (usuarioSalvoNoAparelho). Ao mostrar a página, guarda quanto ela levou para aparecer
+// (msPaginaMostrada: o tempo para abrir do Histórico de uso, uso-registro.js).
 //
 // Inclui esse script em toda página que precisa de login
 // (depois de supabase-config.js). Se não tiver sessão ativa,
@@ -214,17 +216,14 @@ async function ehAdmin(){
 // - filiais: filiais do estoque que ele enxerga (ITAJAI, JOINVILLE);
 // - ativo: false bloqueia o usuário;
 // - grupo: "colaborador" (W Rental) ou "terceiro" (transportadora,
-//   motorista): o terceiro só tem as páginas de RECURSOS_TERCEIRO, mesmo
-//   com outra marcada (o banco recusa o resto, em tem_acesso).
+//   motorista): o terceiro só tem as páginas de RECURSOS_TERCEIRO (paginas.js),
+//   mesmo com outra marcada (o banco recusa o resto, em tem_acesso).
 // Admin (app_metadata.role) tem acesso a tudo. Sem linha no
 // banco (ou sem conexão e sem cópia salva), só "propostas".
 // Isso só controla a tela; o que protege os dados é o RLS.
 // O perfil fica copiado no navegador pra funcionar sem internet.
 
 const CHAVE_PERFIL_CACHE = "authPerfil";
-
-// as páginas de terceiro: Minhas entregas (motorista) e Viagens (transportadora)
-const RECURSOS_TERCEIRO = ["motorista", "viagens"];
 
 let perfilUsuario = null;
 
@@ -382,15 +381,6 @@ function temFilial(filial){
 }
 
 
-// WEG.html -> "weg", propostas.html -> "propostas"
-function recursoDaPagina(arquivo){
-
-    return String(arquivo || "")
-        .replace(/\.html$/i, "")
-        .toLowerCase();
-}
-
-
 // nome do arquivo desta página (endereço sem nome = index.html)
 function nomeArquivoAtual(){
 
@@ -410,27 +400,6 @@ function nomeArquivoAtual(){
 
     return atual || "index.html";
 }
-
-
-// páginas pra onde mandar quem abriu uma página sem acesso
-// (a primeira que ele tiver). Todas as que o Admin libera estão aqui: quem só
-// tem uma delas não pode ser mandado embora do sistema (o teste-paginas confere)
-const PAGINAS_DESTINO = [
-    "propostas.html",
-    "index.html",
-    "agenda.html",
-    "estoque.html",
-    "tabelas.html",
-    "WEG.html",
-    "leads.html",
-    "transportadoras.html",
-    "propostas-copiadas.html",
-    "gerar-propostas.html",
-    "analise-fretes.html",
-    "analise-movimentacoes.html",
-    "viagens.html",
-    "motorista.html"
-];
 
 
 async function sairDoSistema(aviso){

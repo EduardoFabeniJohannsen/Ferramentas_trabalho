@@ -1,67 +1,27 @@
 // ======================================
 // MENU (TOPBAR)
 // ======================================
-// Links entre as páginas, montados aqui, num lugar só (PAGINAS_MENU). Em cada página aparecem só os
-// das páginas que a pessoa pode abrir, menos o dela mesma: cada link fica escondido até confirmar o
-// acesso da página no perfil (`soAdmin`: até confirmar que é admin, só o admin.html). Sem nenhum
-// link (o motorista, na página dele), o ☰ Menu some. O link 📝 Gerar no Zoho mostra quantas propostas
-// faltam gerar, e atualiza a cada aviso da fila. No computador a barra fica na lateral
-// esquerda, com o botão « Esconder no alto (deixa só uma faixa fina com o », que mostra de novo; a
-// escolha fica guardada no navegador em `barraLateralEscondida`). No celular ela continua em cima:
+// Links entre as páginas, montados aqui, do cadastro das páginas (PAGINAS_INFO, paginas.js, na ordem
+// dele). Em cada página aparecem só os das páginas que a pessoa pode abrir, menos o dela mesma: cada
+// link fica escondido até confirmar o acesso da página no perfil (`soAdmin`: até confirmar que é
+// admin, só o admin.html). Sem nenhum link (o motorista, na página dele), o ☰ Menu some. O link
+// 📝 Gerar no Zoho mostra quantas propostas faltam gerar, e atualiza a cada aviso da fila. No
+// computador a barra fica na lateral esquerda, com o botão « Esconder no alto (deixa só uma faixa
+// fina com o », que mostra de novo; a escolha fica guardada no navegador em
+// `barraLateralEscondida`). No celular ela continua em cima:
 // põe o botão ☰ Menu no começo da barra e os links só aparecem com ele aberto (tocar fora ou Esc
 // fecha). Também mede a altura da barra e guarda em `--altura-topbar`, que o `.container`
 // (style.css) usa no celular para começar abaixo dela.
 //
-// Links entre TODAS as páginas, montados aqui, num lugar só.
 // Em cada página aparecem os das páginas que a pessoa pode abrir (admin ou
 // acesso liberado no Admin), menos o dela mesma: sem o acesso, o auth-guard.js
 // mandaria embora (o motorista só vê a dele). Sem nenhum link, o ☰ Menu some.
 // Os links digitados na mão em cada HTML são trocados por estes.
 // No computador a barra fica na lateral, com o « Esconder; no celular, em cima.
-// Página nova? É só somar uma linha na lista abaixo.
+// Página nova? Uma linha no PAGINAS_INFO (paginas.js).
 // Carregar depois de helpers.js, em toda página que tem a topbar.
 
 (function montarMenuTopbar(){
-
-    const PAGINAS_MENU = [
-
-        { arquivo: "index.html", rotulo: "🏠 Página inicial" },
-
-        { arquivo: "propostas.html", rotulo: "📄 Propostas" },
-
-        // pendentes: o link mostra quantas faltam gerar, e atualiza na hora
-        { arquivo: "gerar-propostas.html", rotulo: "📝 Gerar no Zoho", pendentes: true },
-
-        { arquivo: "agenda.html", rotulo: "📅 Agenda" },
-
-        { arquivo: "estoque.html", rotulo: "📦 Estoque" },
-
-        { arquivo: "tabelas.html", rotulo: "🛠️ Tabelas" },
-
-        { arquivo: "WEG.html", rotulo: "🏢 WEG" },
-
-        { arquivo: "transportadoras.html", rotulo: "🚚 Transportadoras" },
-
-        { arquivo: "leads.html", rotulo: "🎯 Leads" },
-
-        { arquivo: "propostas-copiadas.html", rotulo: "📊 Propostas Zap" },
-
-        { arquivo: "analise-fretes.html", rotulo: "📈 Análise de fretes" },
-
-        { arquivo: "analise-movimentacoes.html", rotulo: "🔄 Análise de movimentações" },
-
-        // a página do login da transportadora (as viagens dela, com o frete e as fotos)
-        { arquivo: "viagens.html", rotulo: "🛣️ Viagens" },
-
-        // a página do login de motorista (só as entregas dele)
-        { arquivo: "motorista.html", rotulo: "🚛 Minhas entregas" },
-
-        // soAdmin: o link só aparece para admin (as outras: para quem tem o
-        // acesso da página, admin ou liberado na página Admin)
-
-        { arquivo: "admin.html", rotulo: "👤 Admin", soAdmin: true }
-    ];
-
 
     const topbar =
         document.querySelector(".topbar");
@@ -105,7 +65,7 @@
     }
 
 
-    PAGINAS_MENU
+    PAGINAS_INFO
         .filter(pagina => pagina.arquivo.toLowerCase() !== atual)
         .forEach(pagina => {
 
@@ -116,7 +76,7 @@
 
             link.className = "botao-topbar";
 
-            link.innerText = pagina.rotulo;
+            link.innerText = pagina.menu;
 
             // escondido até saber se a pessoa pode abrir a página (o papel de
             // admin, ou o perfil; a página também fica escondida até lá, pelo
@@ -126,13 +86,13 @@
             const liberada =
                 pagina.soAdmin
                     ? ehAdmin()
-                    : carregarPerfil().then(() => temAcesso(recursoDaPagina(pagina.arquivo)));
+                    : carregarPerfil().then(() => temAcesso(pagina.acesso));
 
             liberada.then(pode => {
 
                 if(pode) link.style.display = "";
 
-                if(pode && pagina.pendentes) acompanharPendentes(link, pagina.rotulo);
+                if(pode && pagina.pendentes) acompanharPendentes(link, pagina.menu);
 
                 mostrarBotaoMenu();
             });

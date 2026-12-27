@@ -55,8 +55,8 @@ window.supabase = { createClient(){
     };
 }};`;
 
+// o RECURSOS_TERCEIRO vem do paginas.js de verdade
 const authFalso = `
-const RECURSOS_TERCEIRO = ["motorista", "viagens"];
 function ehAdmin(){ return Promise.resolve(true); }
 function temAcesso(){ return true; }
 function temFilial(){ return true; }

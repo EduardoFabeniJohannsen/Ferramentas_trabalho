@@ -66,3 +66,8 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 - `agenda-linhas.js`: em `criarItemAgenda`. Nos tipos em que não vale, o botão fica invisível (`visibility: hidden`, `tabIndex = -1`) para alinhar; no celular some.
 - `agenda-tabela.css`: a cor.
 - Testes que contam os botões: `teste-agenda.js` e `teste-agenda-celular.js`.
+
+### Página nova
+- `site/js/paginas.js`: uma linha em `PAGINAS_INFO` (a ordem é a do menu), com as marcas: o texto do link (`menu`), o nome na caixinha e nas listas do Admin (`nome`), a vez dela entre as páginas para onde vai quem abriu uma sem acesso (`destino`), só do admin (`soAdmin`) ou de terceiro (`terceiro`, com a `coluna` de quem é o login). O menu, a caixinha do Admin, os destinos, as páginas de terceiro e as listas de páginas dos testes saem dele sozinhos; nunca digite uma lista de páginas à mão em outro arquivo.
+- O `.html`: a CSP e os scripts de base na ordem das outras páginas (o `paginas.js` antes do `auth-guard.js`); o `teste-paginas.js` confere.
+- Banco: o acesso da página (o nome do arquivo sem .html, em minúsculas) nas policies com `tem_acesso`, por SQL. Página de terceiro também entra na lista do grupo terceiro dentro do `tem_acesso`.

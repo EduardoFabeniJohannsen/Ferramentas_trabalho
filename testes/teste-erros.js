@@ -5,7 +5,7 @@
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
-const { paginasDoTeste } = require("./apoio-paginas.js");
+const { paginasDoTeste, PAGINAS, PAGINAS_COLABORADOR } = require("./apoio-paginas.js");
 const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
@@ -15,8 +15,6 @@ fs.mkdirSync(saida, { recursive: true });
 const umd = fs.readFileSync(path.join(__dirname, "..", "node_modules/@supabase/supabase-js/dist/umd/supabase.js"));
 
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
-
-const PAGINAS = ["index.html", "propostas.html", "agenda.html", "estoque.html", "tabelas.html", "transportadoras.html", "WEG.html", "admin.html", "propostas-copiadas.html", "gerar-propostas.html", "leads.html", "analise-fretes.html", "analise-movimentacoes.html"];
 
 const base64 = (dados) => Buffer.from(JSON.stringify(dados)).toString("base64url");
 
@@ -47,8 +45,8 @@ const confere = (nome, ok, extra) => {
 
 (async () => {
 
-    // ---------- as páginas carregam na ordem certa ----------
-    PAGINAS.forEach(arquivo => {
+    // ---------- as páginas carregam na ordem certa (todas as do cadastro) ----------
+    Object.keys(PAGINAS).forEach(arquivo => {
         const scripts = [...fs.readFileSync(path.join(raiz, arquivo), "utf8").matchAll(/<script[^>]+src="([^"]+)"/g)].map(a => a[1]);
         confere(`${arquivo}: registra erros logo depois de supabase-config`, scripts.indexOf("js/registro-erros.js") === scripts.indexOf("js/supabase-config.js") + 1 && scripts.includes("js/registro-erros.js"));
         confere(`${arquivo}: confere arquivo faltando logo depois do registro`, scripts.indexOf("js/arquivo-faltando.js") === scripts.indexOf("js/registro-erros.js") + 1);
@@ -202,8 +200,9 @@ const confere = (nome, ok, extra) => {
     const comTexto = (servidor, texto) => servidor.rpc.filter(chamada => chamada.p_mensagem.includes(texto));
 
     // ---------- página funcionando não registra nada ----------
-    // só as páginas ligadas ao que mudou (--mudados); sem isso, todas
-    for(const arquivo of paginasDoTeste(PAGINAS)){
+    // as do login de colaborador (as de terceiro pedem as funções delas, que este servidor não
+    // tem); só as ligadas ao que mudou (--mudados), sem isso todas
+    for(const arquivo of paginasDoTeste(PAGINAS_COLABORADOR)){
 
         const { contexto, pagina, servidor, cargas } = await abrir(arquivo);
 

@@ -1,5 +1,6 @@
 // Apoio dos testes que abrem as páginas com o auth-guard real e o banco simulado
-// (teste-paginas, teste-login e teste-acessos): a lista das páginas, o Supabase falso
+// (teste-paginas, teste-login e teste-acessos): a lista das páginas (do cadastro, paginas.js;
+// também usada pelo teste-erros e pelo teste-versao), o Supabase falso
 // (usuário, acessos, tabelas e a situação do aparelho), o contexto que acusa arquivo
 // que não existe e o abrir que junta os erros da página.
 //
@@ -10,29 +11,30 @@
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const { acompanharRede } = require("./rede-parada.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 
-// página -> acesso exigido por ela (o mesmo nome usado no auth-guard.js). Página nova
-// entra aqui (o teste-paginas acusa página do site fora da lista)
-const PAGINAS = {
-    "index.html": "index",
-    "propostas.html": "propostas",
-    "agenda.html": "agenda",
-    "estoque.html": "estoque",
-    "tabelas.html": "tabelas",
-    "transportadoras.html": "transportadoras",
-    "WEG.html": "weg",
-    "admin.html": "admin",
-    "propostas-copiadas.html": "propostas-copiadas",
-    "gerar-propostas.html": "gerar-propostas",
-    "analise-fretes.html": "analise-fretes",
-    "analise-movimentacoes.html": "analise-movimentacoes",
-    "leads.html": "leads",
-    "viagens.html": "viagens",
-    "motorista.html": "motorista"
-};
+// o cadastro das páginas do site (paginas.js), lido como o navegador lê: { PAGINAS_INFO,
+// RECURSOS_TERCEIRO, PAGINAS_DESTINO }. Página nova entra lá (o teste-paginas acusa página do
+// site fora dele)
+const CADASTRO_PAGINAS = JSON.parse(JSON.stringify(vm.runInNewContext(
+    fs.readFileSync(path.join(raiz, "js", "paginas.js"), "utf8") +
+    "\n;({ PAGINAS_INFO, RECURSOS_TERCEIRO, PAGINAS_DESTINO })"
+)));
+
+// página -> acesso exigido por ela: o nome do arquivo sem .html, em minúsculas ("WEG.html" ->
+// "weg"). É a regra do recursoDaPagina (paginas.js), escrita de novo aqui para conferir a dele
+const PAGINAS = Object.fromEntries(
+    CADASTRO_PAGINAS.PAGINAS_INFO.map(pagina => [pagina.arquivo, pagina.arquivo.replace(/\.html$/i, "").toLowerCase()])
+);
+
+// as páginas que abrem com o login de colaborador: todas menos as de terceiro (essas abrem com o
+// login delas, no teste-viagens e no teste-motorista). O teste que abre todas elas é geral no
+// --mudados (mudados.js), como o que cita 5 páginas ou mais
+const PAGINAS_COLABORADOR =
+    CADASTRO_PAGINAS.PAGINAS_INFO.filter(pagina => !pagina.terceiro).map(pagina => pagina.arquivo);
 
 const tipos = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png" };
 
@@ -200,4 +202,4 @@ async function abrirNavegador(){
 }
 
 
-module.exports = { raiz, PAGINAS, tipos, confere, terminar, paginasDoTeste, abrirNavegador };
+module.exports = { raiz, CADASTRO_PAGINAS, PAGINAS, PAGINAS_COLABORADOR, tipos, confere, terminar, paginasDoTeste, abrirNavegador };

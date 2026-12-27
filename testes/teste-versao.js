@@ -8,6 +8,7 @@ const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
 const { acompanharRede } = require("./rede-parada.js");
+const { PAGINAS_COLABORADOR } = require("./apoio-paginas.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
@@ -302,8 +303,8 @@ servidor.listen(0, "127.0.0.1", async () => {
     confere("voltar para versão anterior também atualiza", await esperarVersao(p, "7.5.0"));
     await p.close();
 
-    // ---------- todas as páginas ----------
-    for(const pagina of ["index.html", "propostas.html", "agenda.html", "estoque.html", "tabelas.html", "WEG.html", "admin.html", "propostas-copiadas.html", "gerar-propostas.html", "transportadoras.html", "leads.html", "analise-fretes.html", "analise-movimentacoes.html"]){
+    // ---------- todas as páginas (as do login de colaborador, do cadastro) ----------
+    for(const pagina of PAGINAS_COLABORADOR){
         const ctx3 = await navegador.newContext();
         publicar("9.0.0");
         const q = await novaAba(ctx3, pagina);

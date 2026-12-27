@@ -10,7 +10,8 @@
 // trava de aparelhos, no teste-acessos.js.
 const fs = require("fs");
 const path = require("path");
-const { raiz, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = require("./apoio-paginas.js");
+const vm = require("vm");
+const { raiz, CADASTRO_PAGINAS, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = require("./apoio-paginas.js");
 
 // páginas que não buscam nada no banco: não marcam os dados na tela (marcarPaginaPronta)
 const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
@@ -48,20 +49,30 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
     confere("CSP: só scripts do próprio site", /(^|; )script-src 'self'(;|$)/.test(cspPadrao || ""), cspPadrao);
     confere("CSP: dados só para o Supabase do projeto", /connect-src 'self' https:\/\/qhneylwmrzuesaloqetr\.supabase\.co wss:\/\/qhneylwmrzuesaloqetr\.supabase\.co https:\/\/get\.geojs\.io;/.test(cspPadrao || ""), cspPadrao);
 
-    // toda página (menos o Admin) pode ser liberada na página Admin e serve de destino
-    // para quem abriu uma página sem acesso (senão quem só tem ela sai do sistema)
+    // o cadastro das páginas (paginas.js): toda página do site está nele, com o texto do menu e o
+    // nome. Toda página (menos o Admin) pode ser liberada na página Admin e serve de destino para
+    // quem abriu uma página sem acesso (senão quem só tem ela sai do sistema)
     {
-        const textoConfig = fs.readFileSync(path.join(raiz, "js", "admin", "admin-config.js"), "utf8");
-        const liberaveis = [...textoConfig.slice(textoConfig.indexOf("const ACESSOS_ADMIN")).matchAll(/chave: "([^"]+)"/g)].map(achou => achou[1]);
-        const textoGuarda = fs.readFileSync(path.join(raiz, "js", "auth-guard.js"), "utf8");
-        const destinos = textoGuarda.slice(textoGuarda.indexOf("const PAGINAS_DESTINO"), textoGuarda.indexOf("];", textoGuarda.indexOf("const PAGINAS_DESTINO")));
-        const paginasComAcesso = Object.entries(PAGINAS).filter(([arquivo]) => arquivo !== "admin.html");
-        const semCaixa = paginasComAcesso.filter(([, acesso]) => !liberaveis.includes(acesso)).map(([arquivo]) => arquivo);
-        const semDestino = paginasComAcesso.filter(([arquivo]) => !destinos.includes(`"${arquivo}"`)).map(([arquivo]) => arquivo);
-        confere("toda página (menos o Admin) tem a caixinha de acesso na página Admin", semCaixa.length === 0, semCaixa);
-        confere("toda página (menos o Admin) está no PAGINAS_DESTINO do auth-guard", semDestino.length === 0, semDestino);
+        const { PAGINAS_INFO, PAGINAS_DESTINO } = CADASTRO_PAGINAS;
         const noSite = fs.readdirSync(raiz).filter(nome => nome.endsWith(".html") && nome !== "login.html");
-        confere("toda página do site está na lista PAGINAS deste teste", noSite.every(nome => nome in PAGINAS), noSite.filter(nome => !(nome in PAGINAS)));
+        confere("toda página do site está no cadastro das páginas (paginas.js)", noSite.every(nome => nome in PAGINAS), noSite.filter(nome => !(nome in PAGINAS)));
+        confere("toda página do cadastro existe", Object.keys(PAGINAS).every(nome => noSite.includes(nome)), Object.keys(PAGINAS).filter(nome => !noSite.includes(nome)));
+        confere("toda página do cadastro tem o texto do menu e o nome", PAGINAS_INFO.every(pagina => pagina.menu && pagina.nome), PAGINAS_INFO.filter(pagina => !pagina.menu || !pagina.nome).map(pagina => pagina.arquivo));
+        confere("o acesso de cada página é o nome do arquivo sem .html, em minúsculas", PAGINAS_INFO.every(pagina => pagina.acesso === PAGINAS[pagina.arquivo]), PAGINAS_INFO.map(pagina => pagina.acesso));
+        // a mesma do login (login.js): quem tem a Propostas vai para ela, mesmo tendo o Início
+        confere("sem acesso: o primeiro destino é a Propostas", PAGINAS_DESTINO[0] === "propostas.html", PAGINAS_DESTINO.slice(0, 3));
+        // as caixinhas: o admin-config.js de verdade, rodado depois do cadastro (como na página)
+        const contexto = vm.createContext({ FILIAIS_WRENTAL: [] });
+        vm.runInContext(fs.readFileSync(path.join(raiz, "js", "paginas.js"), "utf8"), contexto);
+        const liberaveis = JSON.parse(vm.runInContext(fs.readFileSync(path.join(raiz, "js", "admin", "admin-config.js"), "utf8") + "\n;JSON.stringify(ACESSOS_ADMIN.map(acesso => acesso.chave))", contexto));
+        const paginasComAcesso = PAGINAS_INFO.filter(pagina => !pagina.soAdmin);
+        const semCaixa = paginasComAcesso.filter(pagina => !liberaveis.includes(PAGINAS[pagina.arquivo])).map(pagina => pagina.arquivo);
+        const semDestino = paginasComAcesso.filter(pagina => !PAGINAS_DESTINO.includes(pagina.arquivo)).map(pagina => pagina.arquivo);
+        const vezes = paginasComAcesso.map(pagina => pagina.destino);
+        confere("toda página (menos o Admin) tem a caixinha de acesso na página Admin", semCaixa.length === 0, semCaixa);
+        confere("o Admin libera também os dados de frete, e só uma caixinha de cada", liberaveis.includes("fretes") && new Set(liberaveis).size === liberaveis.length, liberaveis);
+        confere("toda página (menos o Admin) é destino de quem abriu uma página sem acesso", semDestino.length === 0, semDestino);
+        confere("cada destino na sua vez (sem repetir)", new Set(vezes).size === vezes.length, vezes);
     }
 
     for(const arquivo of [...Object.keys(PAGINAS), "login.html"]){
@@ -70,6 +81,11 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
             (paginasDoScript[achou[1]] = paginasDoScript[achou[1]] || []).push(arquivo);
         }
         const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map(achou => achou[1]);
+        // o menu (menu.js) e o auth-guard.js usam o cadastro: ele vem antes
+        if(arquivo !== "login.html"){
+            const srcs = [...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map(achou => achou[1]);
+            confere(`${arquivo}: carrega o cadastro das páginas antes do auth-guard.js`, srcs.includes("js/paginas.js") && srcs.indexOf("js/paginas.js") < srcs.indexOf("js/auth-guard.js"), srcs.slice(0, 8));
+        }
         confere(`${arquivo}: tem a CSP padrão`, cspDe(html) === (cspDaPagina[arquivo] || cspPadrao), cspDe(html));
         confere(`${arquivo}: a CSP vem antes de qualquer script`, html.indexOf("Content-Security-Policy") < html.indexOf("<script"));
         // sem ela o celular desenha a página com 980px e diminui: nada feito para o celular vale
@@ -239,6 +255,10 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
         const noComputador = await menu();
         confere(`${arquivo}: no computador a barra fica na lateral, do alto ao pé da tela, com o « Esconder e o Sair`,
             noComputador.largura === 200 && noComputador.altura === 700 && noComputador.esconder && noComputador.sair && noComputador.esquerda >= 200, noComputador);
+        // o admin vê todas as outras páginas do cadastro, na ordem dele, com o texto do menu
+        const linksAdmin = await pagina.$$eval(".topbar a.botao-topbar", links => links.filter(link => link.offsetParent).map(link => [link.getAttribute("href"), link.innerText]));
+        const linksCadastro = CADASTRO_PAGINAS.PAGINAS_INFO.filter(info => info.arquivo !== arquivo).map(info => [info.arquivo, info.menu]);
+        confere(`${arquivo}: o menu do admin tem as outras páginas do cadastro, na ordem, com o texto do menu`, JSON.stringify(linksAdmin) === JSON.stringify(linksCadastro), linksAdmin);
 
         // « Esconder: fica só a faixa com o », o conteúdo ganha o espaço e a
         // escolha fica guardada (a próxima página já abre assim)

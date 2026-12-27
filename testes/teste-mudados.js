@@ -31,6 +31,8 @@ const agenda = escolhe("site/js/agenda/agenda-utils.js");
 confere("script da agenda: testes da agenda", tem(agenda, "teste-agenda.js", "teste-conflitos.js", "teste-usar.js", "teste-paginas.js"), agenda);
 confere("script da agenda: sem os de outras páginas", !tem(agenda, "teste-leads.js") && !tem(agenda, "teste-propostas.js"), agenda);
 confere("script da agenda: sem os gerais", !tem(agenda, "teste-versao.js") && !tem(agenda, "teste-armazenamento.js"), agenda);
+// o teste-erros cita a agenda.html, mas abre todas as páginas do cadastro (PAGINAS_COLABORADOR)
+confere("script da agenda: sem o geral pelo cadastro das páginas (teste-erros)", !tem(agenda, "teste-erros.js"), agenda);
 
 confere("CSS da agenda (carregado pela agenda.html)", tem(escolhe("site/css/agenda-modal.css"), "teste-agenda.js"));
 
@@ -77,7 +79,7 @@ confere("trava de aparelhos do Admin: teste-acessos", tem(escolhe("site/js/admin
 confere("título da WEG: teste-weg", tem(escolhe("site/js/weg/weg-titulo.js"), "teste-weg.js"));
 confere("cache da Propostas: teste-armazenamento (só a página dela)", tem(escolhe("site/js/propostas/propostas-cache.js"), "teste-armazenamento.js"));
 const doApoioPaginas = escolhe("testes/apoio-paginas.js");
-confere("apoio das páginas mudou: os testes que usam ele", tem(doApoioPaginas, "teste-paginas.js", "teste-login.js", "teste-acessos.js", "teste-weg.js", "teste-erros.js", "teste-armazenamento.js"), doApoioPaginas);
+confere("apoio das páginas mudou: os testes que usam ele", tem(doApoioPaginas, "teste-paginas.js", "teste-login.js", "teste-acessos.js", "teste-weg.js", "teste-erros.js", "teste-armazenamento.js", "teste-versao.js"), doApoioPaginas);
 
 // ---------- páginas para os testes (TESTE_PAGINAS) e quem roda inteiro ----------
 const escolha = (...arquivos) => escolhaDosMudados(doNavegador, arquivos, SEM_MAPA);

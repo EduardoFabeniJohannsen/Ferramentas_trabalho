@@ -67,12 +67,12 @@ abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, chega
         gravarDb(db);
         window.__leituras = [];
     });
-    await bia.evaluate(() => executarRecargaViva());
+    await bia.evaluate(() => recargaAgenda.executar());
     const lidasMuitas = await leituras(bia);
     confere("mais de LIMITE_LINHAS_SINCRONIZAR mudaram: carrega tudo, sem ler os ids aos poucos", lidasMuitas.some(l => l.colunas === "*" && !l.ids) && !lidasMuitas.some(l => l.ids), lidasMuitas.map(l => l.colunas));
     confere("muitas mudanças: a lista é a da carga inteira", await igualAoBanco(bia));
     await bia.evaluate(() => { gravarDb(lerDb().filter(l => l.id < 1000)); window.__leituras = []; });
-    await bia.evaluate(() => executarRecargaViva());
+    await bia.evaluate(() => recargaAgenda.executar());
     const lidasSumiram = await leituras(bia);
     confere("os que sumiram do banco saem da lista sem baixar nada", soEstes(lidasSumiram, []), lidasSumiram);
     confere("sumiram: a lista é a da carga inteira", await igualAoBanco(bia));
@@ -103,14 +103,14 @@ abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, chega
             gravarDb(agora);
         };
     });
-    const semErroLixeira = await bia.evaluate(() => executarRecargaViva().then(() => true, () => false));
+    const semErroLixeira = await bia.evaluate(() => recargaAgenda.executar().then(() => true, () => false));
     confere("mudou e foi para a lixeira entre as duas leituras: sai da lista", semErroLixeira && await igualAoBanco(bia), semErroLixeira);
 
     // ---------- sem updated_at (no banco não acontece: a coluna é obrigatória) ----------
     await esperarParada(bia);
     await bia.evaluate(() => { const db = lerDb(); db.push({ ...db[0], id: 60, cliente: "Sem Carimbo", updated_at: null }); gravarDb(db); window.__leituras = []; });
-    await bia.evaluate(() => executarRecargaViva());
-    await bia.evaluate(() => executarRecargaViva());
+    await bia.evaluate(() => recargaAgenda.executar());
+    await bia.evaluate(() => recargaAgenda.executar());
     const lidasSemCarimbo = await leituras(bia);
     confere("sem updated_at não dá para comparar: baixa toda vez", lidasSemCarimbo.filter(l => l.ids && l.ids.includes(60)).length === 2 && await igualAoBanco(bia), lidasSemCarimbo);
 });

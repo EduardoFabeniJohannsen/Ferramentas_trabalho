@@ -3,7 +3,8 @@
 // fechados), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
 // carregamento, saída e entrega com o mapa, contato com Ligar e WhatsApp, observação),
 // texto de fora nunca vira HTML, link estranho não vira link, os avisos (sem motorista
-// ligado, sem SQL, sem internet), recarga pelo aviso da agenda e o "Ver como" do admin.
+// ligado, sem SQL, sem internet), recarga pelo aviso da agenda e ao voltar para a aba
+// (depois de 30 s ou com aviso que chegou com ela escondida) e o "Ver como" do admin.
 // O Admin: escolher o motorista de cada login (perfis.motorista_id) e funcionar sem a
 // coluna. Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
@@ -278,6 +279,27 @@ const confere = (nome, ok, extra) => {
         confere("vários avisos seguidos: uma recarga só", (await quantasCargas()) === 3, await quantasCargas());
         await pagina.click("#btnAtualizarMotorista");
         confere("↻ Atualizar recarrega", await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === 4), await quantasCargas());
+
+        // voltar para a aba (recarga-viva.js): só recarrega se a última carga foi há mais de 30 s ou se chegou aviso com ela escondida
+        const aba = (visivel) => pagina.evaluate((v) => {
+            Object.defineProperty(document, "visibilityState", { configurable: true, get: () => v ? "visible" : "hidden" });
+            Object.defineProperty(document, "hidden", { configurable: true, get: () => !v });
+            document.dispatchEvent(new Event("visibilitychange"));
+        }, visivel);
+        await aba(false);
+        await aba(true);
+        await pagina.waitForTimeout(300);
+        confere("voltar para a aba logo depois de carregar: não recarrega", (await quantasCargas()) === 4, await quantasCargas());
+        await aba(false);
+        await pagina.evaluate(() => { ultimaCargaMotorista = Date.now() - 31000; });
+        await aba(true);
+        confere("voltar com a última carga há mais de 30 s: recarrega", await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === 5), await quantasCargas());
+        await aba(false);
+        await pagina.evaluate(() => window.__ouvintes.forEach(aviso => aviso({})));
+        await pagina.waitForTimeout(1200);
+        confere("aba escondida: o aviso da agenda espera a volta", (await quantasCargas()) === 5, await quantasCargas());
+        await aba(true);
+        confere("e recarrega ao voltar", await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === 6), await quantasCargas());
 
         // falhou com a lista na tela: ela fica e avisa
         await pagina.evaluate(() => { window.__modoRpc = "erro"; });

@@ -201,7 +201,7 @@ const abrirDuasAbas = (pagina, linhas, testar) => (async () => {
             return achou === pres;
         }, [texto, presente], { timeout: 4000 });
     };
-    const estadoRecarga = (p) => p.evaluate(() => ({ timer: timerRecargaViva, andando: recargaVivaAndando, pendente: recargaPendente, cargas: window.__cargas || 0 }));
+    const estadoRecarga = (p) => p.evaluate(() => ({ timer: recargaAgenda.timer, andando: recargaAgenda.andando, pendente: recargaAgenda.pendente, cargas: window.__cargas || 0 }));
     // sem recarga marcada nem andando, duas vezes seguidas (um aviso pode estar a caminho)
     const esperarParada = async (p) => {
         const fim = Date.now() + 8000;

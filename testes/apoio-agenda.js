@@ -51,7 +51,9 @@ const captura = (nome) => path.join(saida, nome);
 // em: performance.now() }). Função do banco (rpc) devolve
 // tabelas["rpc:<nome>"] (sem ela, null) e fica em window.__rpcs ([nome, args]). Quem escuta um
 // canal fica em window.__ouvintes ({ canal, evento, aviso }): chamar o aviso simula a mensagem
-// (o aviso da agenda: canal "agenda-mudancas")
+// (o aviso da agenda: canal "agenda-mudancas"); quem se inscreve com aviso de situação fica em
+// window.__inscricoes ({ canal, aviso }): aviso("SUBSCRIBED") simula a conexão (de novo: a volta
+// dela depois de cair). Ninguém é avisado sozinho
 const clienteFalso = (tabelas) => `
 window.__gravados = [];
 window.__removidos = [];
@@ -100,7 +102,8 @@ window.supabase = { createClient(){
         },
         channel: (canal) => ({
             on(tipo, filtro, aviso){ (window.__ouvintes = window.__ouvintes || []).push({ canal, evento: filtro?.event, aviso }); return this; },
-            subscribe(){ return this; }, track: async () => "ok", send: async () => "ok"
+            subscribe(aviso){ if(aviso) (window.__inscricoes = window.__inscricoes || []).push({ canal, aviso }); return this; },
+            track: async () => "ok", send: async () => "ok"
         }),
         auth: {
             getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
@@ -133,7 +136,8 @@ function nomeArquivoAtual(){ return "agenda.html"; }`;
 
 // abre a página com o banco de mentira e roda o corpo do teste. tabelas: { agendamentos: [...] }
 // (transportadoras tem a "Trans A" se não vier). opcoes: esperar (seletor que mostra que a
-// página carregou; na agenda, "tr.ag-item"), largura e altura da janela.
+// página carregou; na agenda, "tr.ag-item"), largura e altura da janela e antesDeAbrir
+// (async ({ pagina, contexto }) => ..., roda antes de abrir a página: o relógio controlado, por exemplo).
 // O corpo recebe { pagina, contexto, confere, erros, dialogos, ultimoGravado, quantosGravados,
 // visivel, salvar, linhaDe }. Os diálogos (confirm/alert) são aceitos e guardados em dialogos.
 function abrirPagina(arquivo, tabelas, corpo, opcoes = {}){
@@ -170,6 +174,7 @@ function abrirPagina(arquivo, tabelas, corpo, opcoes = {}){
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => { if(m.type() === "error" && !ERROS_IGNORADOS.test(m.text())) erros.push(m.text()); });
         pagina.on("dialog", d => { dialogos.push(d.message()); d.accept(); });
+        if(opcoes.antesDeAbrir) await opcoes.antesDeAbrir({ pagina, contexto });
         await pagina.goto(`http://agenda.test/${arquivo}`);
         await pagina.waitForSelector(esperar);
         await pagina.waitForTimeout(50);

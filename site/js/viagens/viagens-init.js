@@ -14,7 +14,7 @@
 
     if(adminNaPaginaViagens) await prepararVerComoViagens();
 
-    iniciarRecargaViagens();
+    recargaViagens.iniciar();
 
     await carregarViagens();
 

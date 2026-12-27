@@ -246,7 +246,15 @@ let navegador = null;
     const fila = () => pagina.evaluate(async () => (await lerFilaOffline()).itens.map(e => ({ acao: e.acao, id: e.id, dados: e.dados, antes: e.antes, erro: e.erro, idLocal: e.idLocal })));
     const naTela = () => pagina.evaluate(() => agendamentos.map(a => ({ id: a.id, cliente: a.cliente, status: a.status, horario: a.horario, pendente: !!a.pendenteOffline })));
     const filaVazia = () => esperar(() => !enviandoFilaOffline && filaOffline.itens.length === 0);
-    const sincronizar = async () => { await pagina.evaluate(() => enviarFilaOffline(false)); return filaVazia(); };
+    // sobe a fila. A subida sozinha (300 ms depois de ir para a fila) pode ter começado com o servidor
+    // ainda fora: com ela andando, o enviarFilaOffline volta sem subir nada e ela termina com erro de
+    // rede, sem nova tentativa. Então espera ela terminar antes
+    const subirFila = () => pagina.evaluate(async () => {
+        const fim = Date.now() + 8000;
+        while(enviandoFilaOffline && Date.now() < fim) await new Promise(pronto => setTimeout(pronto, 50));
+        await enviarFilaOffline(false);
+    });
+    const sincronizar = async () => { await subirFila(); return filaVazia(); };
 
     // ---------- 1. com internet: abre, guarda a cópia e prepara o site sem internet ----------
     await pagina.goto(endereco);
@@ -413,12 +421,14 @@ let navegador = null;
         }
     });
     fora = false;
-    await sincronizar();
+    await subirFila();
     f = await fila();
     confere("recusado pelo banco: fica na fila com o motivo; o outro sobe", f.length === 1 && f[0].id === 3 && f[0].erro.includes("Sem permissão") && banco.agendamentos.find(l => l.id === 2).horario === "11:00", f);
     confere("o aviso fica vermelho dizendo que não subiu", (await avisoMostra("1 não subiu")) && await pagina.evaluate(() => $("btnOffline").classList.contains("com-erro")), await aviso());
     await pagina.evaluate(() => renderizarAgenda());
-    confere("a linha recusada mostra ⚠️", (await pagina.locator("tr.ag-offline .ag-offline-marca").first().innerText().catch(() => "")).includes("não subiu"));
+    // a do que subiu perde o ⏳ na recarga logo depois: a recusada não é sempre a primeira marcada
+    const marcasOffline = () => pagina.evaluate(() => [...document.querySelectorAll("tr.ag-offline .ag-offline-marca")].map(m => m.innerText));
+    confere("a linha recusada mostra ⚠️", await esperar(() => [...document.querySelectorAll("tr.ag-offline .ag-offline-marca")].some(m => m.innerText.includes("não subiu"))), await marcasOffline());
     respostas = [false, true];
     dialogos.length = 0;
     await pagina.click("#btnOffline");

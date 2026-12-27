@@ -134,7 +134,7 @@ function terminarEnvioFila(resultado, manual){
         // os outros navegadores e esta lista (ids e dados do banco)
         avisarMudancaNaAgenda();
 
-        agendarRecargaViva();
+        recargaAgenda.agendar();
 
         mostrarToast(
             resultado.enviados === 1
@@ -230,7 +230,7 @@ function iniciarOffline(){
         agendarEnvioFila(500);
 
         // a lista pode estar vindo da cópia
-        agendarRecargaViva();
+        recargaAgenda.agendar();
     });
 
     window.addEventListener("offline", atualizarAvisoOffline);

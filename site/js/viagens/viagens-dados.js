@@ -6,8 +6,10 @@
 // motoristas, com o frete e quem paga, sem proposta, card, e-mails, pagamento, vendedor nem a
 // observação da expedição) e os motoristas dela, com quem já tem login. Junto, a lista das fotos das
 // viagens (só a lista: as imagens baixam quando abre as de uma viagem, viagens-fotos.js). O admin
-// escolhe de qual transportadora ver (guardada no aparelho). Recarrega quando a agenda avisa que
-// mudou, ao voltar para a aba e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
+// escolhe de qual transportadora ver (guardada no aparelho). A recarga sozinha é a da
+// recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de
+// cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de
+// 30 s) e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_VIAGENS = "viagens_transportadora";
@@ -15,14 +17,8 @@ const FUNCAO_VIAGENS = "viagens_transportadora";
 // a transportadora que o admin escolheu no "Ver como" (localStorage)
 const CHAVE_VER_COMO_VIAGENS = "viagensVerComo";
 
-// junta vários avisos seguidos da agenda numa recarga só
-const ATRASO_RECARGA_VIAGENS_MS = 800;
-
 // ao voltar para a aba, recarrega se passou mais que isso
 const INTERVALO_VOLTA_VIAGENS_MS = 30000;
-
-// com a aba à vista, recarrega sozinho (aviso perdido, sem internet)
-const RECARGA_PERIODICA_VIAGENS_MS = 5 * 60 * 1000;
 
 
 // { transportadora: { id, nome } | null, motoristas: [{ id, nome, login }], viagens: [...] }
@@ -45,8 +41,6 @@ let ultimaCargaViagens = 0;
 let cargaViagensAndando = null;
 
 let recargaViagensPendente = false;
-
-let timerRecargaViagens = null;
 
 // só a leitura das fotos mais nova vale
 let leituraFotosViagens = 0;
@@ -301,39 +295,11 @@ function trocarVerComoViagens(){
 // ======================================
 // RECARGA SOZINHA
 // ======================================
+// A peça da recarga-viva.js. Começa no viagens-init.js (recargaViagens.iniciar())
 
-function agendarRecargaViagens(atraso = ATRASO_RECARGA_VIAGENS_MS){
-
-    clearTimeout(timerRecargaViagens);
-
-    timerRecargaViagens = setTimeout(() => {
-
-        timerRecargaViagens = null;
-
-        if(!document.hidden) carregarViagens();
-
-    }, atraso);
-}
-
-
-function iniciarRecargaViagens(){
-
-    // o aviso não leva dado nenhum: cada um lê do banco o que pode ver
-    canalAgenda()
-        .on("broadcast", { event: EVENTO_AGENDA_MUDOU }, () => agendarRecargaViagens())
-        .subscribe();
-
-    document.addEventListener("visibilitychange", () => {
-
-        if(!document.hidden && Date.now() - ultimaCargaViagens > INTERVALO_VOLTA_VIAGENS_MS){
-
-            agendarRecargaViagens(0);
-        }
+const recargaViagens =
+    criarRecargaViva({
+        recarregar: () => carregarViagens(),
+        voltaMs: INTERVALO_VOLTA_VIAGENS_MS,
+        ultimaCarga: () => ultimaCargaViagens
     });
-
-    setInterval(() => {
-
-        if(!document.hidden) carregarViagens();
-
-    }, RECARGA_PERIODICA_VIAGENS_MS);
-}

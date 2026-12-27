@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - DADOS
 // ======================================
-// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). Recarrega quando a agenda avisa que mudou (o mesmo canal da agenda-tempo-real.js), ao voltar para a aba e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
+// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). A recarga sozinha é a da recarga-viva.js (recargaMotorista): quando a agenda avisa que mudou, quando o canal volta depois de cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de 30 s) e a cada 5 min. Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
@@ -9,14 +9,8 @@ const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
 // o motorista escolhido pelo admin no "Ver como" (localStorage)
 const CHAVE_VER_COMO_MOTORISTA = "motoristaVerComo";
 
-// junta vários avisos seguidos da agenda numa recarga só
-const ATRASO_RECARGA_MOTORISTA_MS = 800;
-
 // ao voltar para a aba, recarrega se passou mais que isso
 const INTERVALO_VOLTA_MOTORISTA_MS = 30000;
-
-// com a aba à vista, recarrega sozinho (aviso perdido, sem internet)
-const RECARGA_PERIODICA_MOTORISTA_MS = 5 * 60 * 1000;
 
 
 // { motorista: { id, nome, transportadora } | null, entregas: [...] } da última carga boa
@@ -30,8 +24,6 @@ let ultimaCargaMotorista = 0;
 let cargaMotoristaAndando = null;
 
 let recargaMotoristaPendente = false;
-
-let timerRecargaMotorista = null;
 
 // admin: [{ id, transportadora, nome }] para o "Ver como"
 let motoristasVerComo = [];
@@ -213,39 +205,11 @@ function trocarVerComoMotorista(){
 // ======================================
 // RECARGA SOZINHA
 // ======================================
+// A peça da recarga-viva.js. Começa no motorista-init.js (recargaMotorista.iniciar())
 
-function agendarRecargaMotorista(atraso = ATRASO_RECARGA_MOTORISTA_MS){
-
-    clearTimeout(timerRecargaMotorista);
-
-    timerRecargaMotorista = setTimeout(() => {
-
-        timerRecargaMotorista = null;
-
-        if(!document.hidden) carregarEntregasMotorista();
-
-    }, atraso);
-}
-
-
-function iniciarRecargaMotorista(){
-
-    // o aviso não leva dado nenhum: cada um lê do banco o que pode ver
-    canalAgenda()
-        .on("broadcast", { event: EVENTO_AGENDA_MUDOU }, () => agendarRecargaMotorista())
-        .subscribe();
-
-    document.addEventListener("visibilitychange", () => {
-
-        if(!document.hidden && Date.now() - ultimaCargaMotorista > INTERVALO_VOLTA_MOTORISTA_MS){
-
-            agendarRecargaMotorista(0);
-        }
+const recargaMotorista =
+    criarRecargaViva({
+        recarregar: () => carregarEntregasMotorista(),
+        voltaMs: INTERVALO_VOLTA_MOTORISTA_MS,
+        ultimaCarga: () => ultimaCargaMotorista
     });
-
-    setInterval(() => {
-
-        if(!document.hidden) carregarEntregasMotorista();
-
-    }, RECARGA_PERIODICA_MOTORISTA_MS);
-}

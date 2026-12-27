@@ -140,7 +140,7 @@ abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, clien
     await ana.fill("#agCliente", "Cliente Aba");
     await ana.evaluate(() => salvarAgendamento());
     // escondida: o aviso chega e só marca que falta recarregar
-    const marcouPendente = await bia.waitForFunction(() => recargaPendente === true, null, { timeout: 4000 }).then(() => true, () => false);
+    const marcouPendente = await bia.waitForFunction(() => recargaAgenda.pendente === true, null, { timeout: 4000 }).then(() => true, () => false);
     confere("aba escondida não gasta recarga", marcouPendente && (await cargas(bia)) === cargasAba, marcouPendente);
     await bia.evaluate(() => { window.__escondida = false; document.dispatchEvent(new Event("visibilitychange")); });
     await chega("voltou para a aba, atualiza", bia, "Cliente Aba");
@@ -153,11 +153,11 @@ abrirDuasAbas("agenda.html", linhasIniciais(), async ({ ana, bia, confere, clien
 
     // ---------- gravar durante uma recarga ----------
     await bia.evaluate(() => { window.__atrasoCarga = 1500; });
-    await bia.evaluate(() => executarRecargaViva());  // volta depois da demora abaixo
+    await bia.evaluate(() => recargaAgenda.executar());  // volta depois da demora abaixo
     confere("recarga em andamento terminou", true);
 
     await bia.evaluate(() => { window.__atrasoCarga = 1200; });
-    const emAndamento = bia.evaluate(() => executarRecargaViva());
+    const emAndamento = bia.evaluate(() => recargaAgenda.executar());
     await bia.waitForTimeout(100);
     await bia.evaluate(async () => {
         const salvo = await atualizarAgendamento(2, { cliente: "Gravado Durante" });

@@ -11,7 +11,7 @@
 
     if(adminNaPaginaMotorista) await prepararVerComoMotorista();
 
-    iniciarRecargaMotorista();
+    recargaMotorista.iniciar();
 
     await carregarEntregasMotorista();
 

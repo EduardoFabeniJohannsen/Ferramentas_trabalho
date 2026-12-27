@@ -2,6 +2,9 @@
 // internet pelo service worker, mostra a cópia guardada no aparelho, guarda numa fila o que
 // foi salvo, trocado e excluído, e sobe tudo quando a internet volta: sem gravar duas vezes
 // o mesmo agendamento (id_local) e sem passar por cima do que outra pessoa mudou no mesmo campo.
+// Com internet, os arquivos vêm direto, sem passar pelo service worker, e a cópia só é renovada
+// com versão nova (a VERSAO_SISTEMA que o servidor manda), aberta qualquer página; sem internet,
+// tudo sai da cópia, também o arquivo pedido depois de a internet cair.
 // Servidor de verdade em 127.0.0.1 (o navegador só liga o service worker em https ou no
 // próprio computador). O "Supabase" também é simulado nele (/__supabase): derrubar o
 // servidor é o mesmo que ficar sem internet. Nada aqui sai para a internet.
@@ -47,7 +50,8 @@ const executar = (p) => {
         p.tabela === "agendamentos" ? banco.agendamentos :
         p.tabela === "transportadoras" ? [{ id: 1, nome: "Trans A" }] :
         p.tabela === "motoristas" ? [{ id: 1, transportadora: "Trans A", nome: "João" }] :
-        p.tabela === "perfis" ? [{ id: "u1", acessos: ["agenda"], filiais: [], ativo: true }] : [];
+        // o index: a outra página do passo 11 (sem acesso, o auth-guard de verdade mandaria para a agenda)
+        p.tabela === "perfis" ? [{ id: "u1", acessos: ["agenda", "index"], filiais: [], ativo: true }] : [];
 
     const filtradas = () => tabela.filter(l => p.filtros.every(([tipo, coluna, valor]) => tipo === "in" ? valor.includes(l[coluna]) : (l[coluna] ?? null) === valor || tipo === "outro"));
 
@@ -144,6 +148,12 @@ let fora = false;
 // true = o auth-guard.js de verdade (a abertura com o login vencido)
 let authReal = false;
 
+// a marca que o servidor põe no agenda-tema.js (window.__arquivoMudou = "1"), sem versão nova; "" = sem marca
+let marcaArquivo = "";
+
+// a VERSAO_SISTEMA do helpers.js que o servidor manda ("" = a do arquivo): versão nova publicada
+let versaoPublicada = "";
+
 const servidor = http.createServer((pedido, resposta) => {
 
     if(fora) return pedido.socket.destroy();
@@ -184,7 +194,10 @@ const servidor = http.createServer((pedido, resposta) => {
     }
 
     resposta.writeHead(200, { "content-type": tipos[path.extname(arquivo)] || "text/plain" });
-    resposta.end(fs.readFileSync(arquivo));
+    let corpo = fs.readFileSync(arquivo);
+    if(marcaArquivo && url.pathname.endsWith("/agenda/agenda-tema.js")) corpo = corpo + `\nwindow.__arquivoMudou = "${marcaArquivo}";\n`;
+    if(versaoPublicada && url.pathname.endsWith("/js/helpers.js")) corpo = String(corpo).replace(/VERSAO_SISTEMA = "[^"]+"/, `VERSAO_SISTEMA = "${versaoPublicada}"`);
+    resposta.end(corpo);
 });
 
 let falhas = 0;
@@ -250,12 +263,62 @@ let navegador = null;
     confere("guarda no aparelho a cópia da agenda, dos motoristas e das transportadoras", await esperar(async () =>
         (await lerCopiaOffline("agenda"))?.valor.length === 3 && (await lerCopiaOffline("motoristas"))?.valor.length === 1 && (await lerCopiaOffline("transportadoras"))?.valor.length === 1));
 
+    // ---------- 1b. com internet, já com o service worker ----------
+    // os arquivos vêm do navegador direto (passar pelo service worker deixava a página mais lenta)
+    // e a cópia só é renovada com versão nova: o agenda-tema.js muda no servidor, sem versão nova
+    const peloServiceWorker = (lista) => (resposta) => { if(/\.(js|css)$/.test(new URL(resposta.url()).pathname)) lista.push(resposta.fromServiceWorker()); };
+    marcaArquivo = "1";
+    const comInternet = [];
+    const contarComInternet = peloServiceWorker(comInternet);
+    pagina.on("response", contarComInternet);
+    await pagina.reload();
+    await pagina.waitForSelector("tr.ag-item");
+    pagina.off("response", contarComInternet);
+    confere("com internet: os arquivos vêm direto, sem passar pelo service worker", comInternet.length > 100 && comInternet.every(veio => !veio), { arquivos: comInternet.length, peloServiceWorker: comInternet.filter(Boolean).length });
+    confere("com internet: a página usa o arquivo novo do servidor", await pagina.evaluate(() => window.__arquivoMudou === "1"));
+    // outra página aberta com internet entra na cópia, com os arquivos dela
+    const outra = await contexto.newPage();
+    await outra.goto(endereco.replace("agenda.html", "index.html"));
+    const copia = () => pagina.evaluate(async () => {
+        const cache = await caches.open("site-offline-v1");
+        const ler = async (caminho) => (await cache.match(new URL(caminho, location.href).href))?.text() || "";
+        return { tema: await ler("js/agenda/agenda-tema.js"), index: (await ler("index.html")).length, status: (await ler("js/status.js")).length, versoes: JSON.parse((await ler("__versoes-da-copia.json")) || "{}") };
+    });
+    const outraEntrou = (c) => c.index > 0 && c.status > 0 && Object.keys(c.versoes).some(e => e.endsWith("/index.html"));
+    // sem versão nova, nada é regravado: dá o tempo de a renovação acontecer (ela começa 3 s depois
+    // de a página abrir) e o arquivo mudado continua o de antes na cópia
+    await pagina.waitForTimeout(4500);
+    const semVersao = await copia();
+    // a outra página entra na cópia, com os arquivos dela: espera ela chegar
+    let naCopia = semVersao;
+    for(const fim = Date.now() + 10000; !outraEntrou(naCopia) && Date.now() < fim; naCopia = await copia()) await pagina.waitForTimeout(200);
+    await outra.close();
+    confere("sem versão nova, a cópia não é regravada a cada abertura (o arquivo mudado fica o de antes)", semVersao.tema.length > 0 && !semVersao.tema.includes("__arquivoMudou"), semVersao.tema.length);
+    confere("outra página aberta com internet entra na cópia com os arquivos dela", outraEntrou(naCopia), { index: naCopia.index, status: naCopia.status, versoes: naCopia.versoes });
+    // a internet cai com a página já aberta pela rede (fora da janela da cópia): o arquivo pedido
+    // depois sai da cópia (o do servidor tem a marca; o da cópia, não). O sem rede leva um instante
+    // para chegar ao service worker: tenta até ele chegar
+    fora = true;
+    await contexto.setOffline(true);
+    const daCopia = await esperar(async () => {
+        try{ const r = await fetch("js/agenda/agenda-tema.js"); return r.ok && (await r.text()).includes("function"); }catch(erro){ return false; }
+    }, null, 3000);
+    const caiu = await pagina.evaluate(async () => { try{ return await (await fetch("js/agenda/agenda-tema.js")).text(); }catch(erro){ return "erro: " + erro.message; } });
+    await contexto.setOffline(false);
+    fora = false;
+    confere("a internet caiu com a página aberta: o arquivo pedido depois sai da cópia", daCopia && !caiu.includes("__arquivoMudou"), caiu.slice(0, 40));
+
     // ---------- 2. sem internet: a página abre pela cópia ----------
     fora = true;
+    const semInternet = [];
+    const contarSemInternet = peloServiceWorker(semInternet);
+    pagina.on("response", contarSemInternet);
     await pagina.reload();
     await pagina.waitForSelector("tr.ag-item", { timeout: 15000 }).catch(() => {});
+    pagina.off("response", contarSemInternet);
     const semRede = await naTela();
     confere("sem internet: a página abre (arquivos do service worker)", await pagina.evaluate(() => typeof iniciarOffline === "function"));
+    confere("sem internet: os arquivos saem da cópia, todos pelo service worker (e o mudado, o da cópia)", semInternet.length > 100 && semInternet.every(Boolean) && (await pagina.evaluate(() => window.__arquivoMudou)) === undefined, { arquivos: semInternet.length, peloServiceWorker: semInternet.filter(Boolean).length });
     confere("sem internet: a agenda mostra a cópia do aparelho", semRede.length === 3, semRede);
     confere("sem internet: o aviso diz de quando são os dados", /Sem conexão · dados de \d\d:\d\d/.test(await aviso()), await aviso());
     confere("sem internet: não aparece erro de carregar a agenda", !(await pagina.innerText("#listaAgenda")).includes("Não foi possível carregar"));
@@ -383,6 +446,8 @@ let navegador = null;
     // ---------- 11. login vencido e sem internet: o auth-guard e a trava de aparelho de verdade ----------
     // sem internet, o supabase-js fica até 30 s tentando renovar o login vencido; a página não espera
     authReal = true;
+    // a troca chega como num envio de verdade: com versão nova (a cópia só renova assim)
+    versaoPublicada = "99.0.0";
     await pagina.evaluate(() => {
         localStorage.setItem("sb-teste-auth-token", JSON.stringify({ user: { id: "u1", email: "t@t", app_metadata: {} } }));
     });
@@ -391,6 +456,26 @@ let navegador = null;
     confere("auth-guard de verdade: abre com internet", await pagina.evaluate(() => document.documentElement.style.visibility !== "hidden" && typeof lerSessao === "function"));
     confere("e guarda de novo a cópia e o auth-guard de verdade", await esperar(async () =>
         !!(await lerCopiaOffline("agenda")) && (await (await (await caches.open("site-offline-v1")).match(new URL("js/auth-guard.js", location.href).href))?.text() || "").includes("lerSessao")));
+    confere("versão nova publicada: a cópia é renovada (também o arquivo que tinha mudado sem versão)", await esperar(async () =>
+        ((await (await (await caches.open("site-offline-v1")).match(new URL("js/agenda/agenda-tema.js", location.href).href))?.text()) || "").includes('__arquivoMudou = "1"')));
+    // outra versão nova, e só outra página aberta: a cópia da agenda também é renovada. A agenda
+    // sai antes (aberta, ela mesma se recarregaria ao ver a versão nova, e renovaria a cópia)
+    versaoPublicada = "99.0.1";
+    marcaArquivo = "2";
+    await pagina.goto("about:blank");
+    const soOutra = await contexto.newPage();
+    await soOutra.goto(endereco.replace("agenda.html", "index.html"));
+    // a renovação começa 3 s depois de a página abrir: espera ela chegar ao arquivo
+    let temaRenovado = "";
+    for(const fim = Date.now() + 10000; !temaRenovado.includes('__arquivoMudou = "2"') && Date.now() < fim; ){
+        await soOutra.waitForTimeout(200);
+        temaRenovado = await soOutra.evaluate(async () => (await (await (await caches.open("site-offline-v1")).match(new URL("js/agenda/agenda-tema.js", location.href).href))?.text()) || "").catch(() => "");
+    }
+    const ficouNaOutra = new URL(soOutra.url()).pathname.endsWith("/index.html");
+    await soOutra.close();
+    confere("versão nova, aberta só outra página: a cópia da agenda também é renovada", ficouNaOutra && temaRenovado.includes('__arquivoMudou = "2"'), { ficouNaOutra, tema: temaRenovado.slice(-40) });
+    await pagina.goto(endereco);
+    await pagina.waitForSelector("tr.ag-item", { timeout: 15000 }).catch(() => {});
     fora = true;
     await contexto.setOffline(true);
     await pagina.evaluate(() => localStorage.setItem("__loginVencido", "1"));

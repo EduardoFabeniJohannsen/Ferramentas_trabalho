@@ -13,13 +13,18 @@ const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
 fs.mkdirSync(saida, { recursive: true });
 
+// o "agora" do teste e da página (contexto.clock.install, no abrir): meio-dia de hoje. Os
+// registros ficam a minutos e dias dele, então perto da meia-noite nenhum cai em outro dia
+// (às 00:02, o de 3 minutos atrás já era ontem e o de 3 dias e 5 minutos, um 4º dia)
+const AGORA = (() => { const data = new Date(); data.setHours(12, 0, 0, 0); return data.getTime(); })();
+
 const dia = (n) => {
-    const data = new Date();
+    const data = new Date(AGORA);
     data.setDate(data.getDate() + n);
     return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, "0")}-${String(data.getDate()).padStart(2, "0")}`;
 };
 const br = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
-const atras = (minutos) => new Date(Date.now() - minutos * 60000).toISOString();
+const atras = (minutos) => new Date(AGORA - minutos * 60000).toISOString();
 
 const base = { status: "Confirmado", horario: "08:00", transportadora: "Trans A", frete_conta: "nossa", prazos_pagamento: [], periodo: "28 dias" };
 
@@ -148,6 +153,8 @@ let navegador = null;
             if(!fs.existsSync(arquivo)) return rota.fulfill({ status: 404, body: "" });
             return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
         });
+        // o relógio da página começa no AGORA do teste e anda normalmente
+        await contexto.clock.install({ time: AGORA });
         await contexto.addInitScript((log) => { window.__log = log; }, LOG);
         if(antes) await contexto.addInitScript(antes);
         const pagina = await contexto.newPage();

@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - ASSINATURAS ESPERANDO INTERNET
 // ======================================
-// A assinatura do cliente feita sem internet (motorista-assinatura.js) não se perde: a imagem pronta (com o carimbo da hora e do local em que foi assinada) fica guardada no celular e sobe sozinha quando a internet volta (o aviso do navegador e cada carga das entregas). Enquanto espera, o cartão da entrega mostra o aviso, com o Enviar agora e o ⬇️ Baixar (para mandar pelo WhatsApp se nada der certo).
+// A assinatura do cliente feita sem internet (motorista-assinatura.js) não se perde: a imagem pronta (com o carimbo da hora e do local em que foi assinada) fica guardada no celular e sobe sozinha quando a internet volta (o aviso do navegador e cada carga das entregas). Enquanto espera, o cartão da entrega mostra o aviso, com o Enviar agora e o ⬇️ Baixar (para mandar pelo WhatsApp se nada der certo). O canhoto assinado na tela sobe com "tela" no nome do arquivo: com ele (ou com a assinatura guardada), o cartão não pede mais o canhoto (motorista-fotos.js).
 //
 // Fica no localStorage (uns 150 KB por assinatura). Não coube: a imagem baixa no celular,
 // para mandar depois pelo 📝 Canhoto assinado.
@@ -9,7 +9,27 @@
 
 const CHAVE_ASSINATURAS_PENDENTES = "motoristaAssinaturasPendentes";
 
+// no nome do arquivo do canhoto assinado na tela (1/canhoto-tela-...jpg): é assim que o cartão sabe
+// que ele já foi assinado (a foto do canhoto de papel é 1/canhoto-...jpg)
+const MARCA_ASSINADO_NA_TELA = "tela";
+
 let enviandoPendentes = false;
+
+
+function assinadoNaTela(foto){
+
+    return foto?.tipo === "canhoto" && String(foto.caminho || "").includes(`/canhoto-${MARCA_ASSINADO_NA_TELA}-`);
+}
+
+
+// a entrega já tem o canhoto assinado na tela: "enviado" (no sistema), "guardado" (no celular,
+// esperando a internet) ou "" (não)
+function assinaturaNaTelaDaEntrega(id){
+
+    if((fotosMotorista.get(Number(id)) || []).some(assinadoNaTela)) return "enviado";
+
+    return pendentesDaEntrega(Number(id)).length ? "guardado" : "";
+}
 
 
 // [{ chave, agendamento, imagem (data:image/jpeg), criado }]
@@ -79,7 +99,7 @@ function baixarImagemCanhoto(imagem, id){
 // sobe a imagem pronta e põe no cartão
 async function enviarCanhotoDigital(id, imagem){
 
-    const foto = await enviarFotoEntrega(id, "canhoto", imagem, { pronta: true });
+    const foto = await enviarFotoEntrega(id, "canhoto", imagem, { pronta: true, marca: MARCA_ASSINADO_NA_TELA });
 
     fotosMotorista.set(id, [...(fotosMotorista.get(id) || []), foto]);
 

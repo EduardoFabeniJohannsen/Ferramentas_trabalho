@@ -125,11 +125,6 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     line-height:1.4;
 }
 
-.entrega-motorista.concluida{
-    border-left-color:#22c55e;
-    opacity:.75;
-}
-
 .entrega-motorista.cancelada{
     border-left-color:#ef4444;
     opacity:.55;
@@ -255,23 +250,6 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     background:#166534;
     color:#fff;
 }
-
-.anteriores-motorista{
-    margin-top:10px;
-}
-
-.anteriores-motorista summary{
-    padding:10px;
-    border-radius:8px;
-    background:#0f172a;
-    color:#94a3b8;
-    cursor:pointer;
-}
-
-.anteriores-motorista[open] summary{
-    margin-bottom:10px;
-}
-
 
 @media(max-width:560px){
 

@@ -2,7 +2,8 @@
 // fotos, a janela (ver, copiar para o Outlook, baixar, pôr mais, apagar só as do login), as fotos na
 // confirmação do ✉️, o aviso sem o SQL, o aviso da guarda com o prazo que o admin pôs e a foto
 // reduzida antes de subir. Na Minhas entregas
-// (motorista.html, aberta na mesma sessão): os botões em cada entrega (menos a cancelada), as
+// (motorista.html, aberta na mesma sessão): os botões em cada entrega (nenhum na cancelada; o 📝
+// canhoto e o ✍️ só nos tipos com NF de remessa, a coleta tem só o 📷), as
 // miniaturas, o envio, o aviso sem internet e o 🗑️. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
@@ -28,7 +29,8 @@ const entregasMotorista = {
     entregas: [
         { id: 1, data: dia(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Construtora Alfa", destino_nome: "Obra Alfa" },
         { id: 2, data: dia(0), horario: "10:00", tipo: "Coleta", status: "Cancelado", plataforma: "WTE12C002", cliente: "Obra Beta" },
-        { id: 3, data: dia(1), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta" }
+        { id: 3, data: dia(0), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta" },
+        { id: 4, data: dia(0), horario: "11:00", tipo: "Coleta", status: "Confirmado", plataforma: "WTE12C004", cliente: "Obra Gama", origem_nome: "Obra Gama" }
     ]
 };
 
@@ -230,11 +232,13 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     await motorista.waitForSelector(".entrega-motorista");
     await esperar(motorista, () => document.querySelectorAll(".fotos-motorista .foto-entrega").length === 2);
 
-    const blocos = await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())]));
+    const blocos = Object.fromEntries(await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())])));
     // (o ✍️ Assinar na tela das entregas: teste-agenda-fotos-nf.js)
     const assinar = "✍️ Assinar na tela";
-    confere("Minhas entregas: 📷 máquina e 📝 canhoto em cada entrega, menos na cancelada",
-        JSON.stringify(blocos) === JSON.stringify([["1", ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar]], ["2", []], ["3", ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar]]]), blocos);
+    const comCanhoto = ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar];
+    confere("Minhas entregas: 📷 máquina, 📝 canhoto e ✍️ na entrega, nada na cancelada",
+        JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([comCanhoto, [], comCanhoto]), blocos);
+    confere("a coleta não tem canhoto assinado: só o 📷", JSON.stringify(blocos[4]) === JSON.stringify(["📷 Fotos da máquina"]), blocos[4]);
     confere("abre a câmera ou a galeria (sem forçar a câmera)", await motorista.evaluate(() => {
         const campo = document.querySelector(".fotos-motorista .foto-maquina input");
         return campo.type === "file" && campo.accept === "image/*" && campo.multiple && !campo.hasAttribute("capture");

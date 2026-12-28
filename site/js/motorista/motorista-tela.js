@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista por dia (de hoje em diante; os últimos 7 dias ficam em "Dias anteriores", fechado): horário, tipo e status, máquina (e a que volta, na troca e na entrega/coleta), carregamento em outro dia, cliente, saída e entrega com o botão do mapa, contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Cancelado fica apagado e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista de hoje (a concluída sai; a cancelada fica, apagada, para ele saber), mais as que ele carrega hoje na W Rental para entregar outro dia (o cartão diz o dia da entrega). Os outros dias não aparecem. Em cada uma: horário, tipo e status, máquina (e a que volta, na troca e na entrega/coleta), carregamento em outro dia, cliente, saída e entrega com o botão do mapa, contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Cancelado fica apagado e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -95,7 +95,31 @@ function blocoContatoMotorista(contato){
 }
 
 
-function cartaoEntregaMotorista(entrega){
+function diaDaEntregaMotorista(entrega){
+
+    return String(entrega.data || "").slice(0, 10);
+}
+
+
+// carrega hoje na W Rental para entregar outro dia (o carregamento só vale nos tipos de expedição)
+function carregaHojeMotorista(entrega, hoje){
+
+    return !!textoCarregamentoMotorista(entrega) && String(entrega.data_carregamento).slice(0, 10) === hoje;
+}
+
+
+// o que o motorista vê: as de hoje e as que ele carrega hoje para entregar outro dia; a concluída
+// sai (a cancelada fica, apagada, para ele saber que não vai mais)
+function entregasDeHojeMotorista(entregas, hoje){
+
+    return entregas.filter(entrega =>
+        String(entrega.status || "").trim() !== STATUS_CONCLUIDO &&
+        (diaDaEntregaMotorista(entrega) === hoje || carregaHojeMotorista(entrega, hoje))
+    );
+}
+
+
+function cartaoEntregaMotorista(entrega, hoje){
 
     const status = String(entrega.status || "").trim();
 
@@ -104,8 +128,6 @@ function cartaoEntregaMotorista(entrega){
     cartao.dataset.id = entrega.id;
 
     cartao.classList.toggle("cancelada", status === "Cancelado");
-
-    cartao.classList.toggle("concluida", status === STATUS_CONCLUIDO);
 
     // horário, tipo e status
     const topo = criar("div", "topo-entrega-motorista");
@@ -120,6 +142,11 @@ function cartaoEntregaMotorista(entrega){
     }
 
     cartao.appendChild(topo);
+
+    // carrega hoje, entrega outro dia
+    const dia = diaDaEntregaMotorista(entrega);
+
+    if(dia !== hoje) cartao.appendChild(linhaMotorista("📅 Entrega", tituloDiaMotorista(dia, hoje), "linha-dia-entrega"));
 
     if(entrega.plataforma) cartao.appendChild(linhaMotorista("🚜 Equipamento", entrega.plataforma, "linha-equipamento"));
 
@@ -156,24 +183,6 @@ function cartaoEntregaMotorista(entrega){
 }
 
 
-// [[dia, [entregas]]] na ordem das datas (a função já manda em ordem)
-function entregasPorDiaMotorista(entregas){
-
-    const dias = new Map();
-
-    entregas.forEach(entrega => {
-
-        const dia = String(entrega.data || "").slice(0, 10);
-
-        if(!dias.has(dia)) dias.set(dia, []);
-
-        dias.get(dia).push(entrega);
-    });
-
-    return [...dias.entries()].sort(([a], [b]) => a.localeCompare(b));
-}
-
-
 function secaoDiaMotorista(dia, entregas, hoje){
 
     const secao = criar("section", "dia-motorista");
@@ -188,7 +197,7 @@ function secaoDiaMotorista(dia, entregas, hoje){
 
     secao.appendChild(titulo);
 
-    entregas.forEach(entrega => secao.appendChild(cartaoEntregaMotorista(entrega)));
+    entregas.forEach(entrega => secao.appendChild(cartaoEntregaMotorista(entrega, hoje)));
 
     return secao;
 }
@@ -251,34 +260,7 @@ function desenharMotorista(){
 
     const hoje = dataISO(0);
 
-    const dias = entregasPorDiaMotorista(dadosMotorista.entregas);
+    const deHoje = entregasDeHojeMotorista(dadosMotorista.entregas, hoje);
 
-    const proximos = dias.filter(([dia]) => dia >= hoje);
-
-    const anteriores = dias.filter(([dia]) => dia < hoje);
-
-    const partes = [];
-
-    if(!proximos.length) partes.push(avisoMotorista("Nenhuma entrega sua de hoje em diante."));
-
-    proximos.forEach(([dia, entregas]) => partes.push(secaoDiaMotorista(dia, entregas, hoje)));
-
-    if(anteriores.length){
-
-        const anterioresAbertos = !!lista.querySelector("details.anteriores-motorista")?.open;
-
-        const caixa = criar("details", "anteriores-motorista");
-
-        caixa.open = anterioresAbertos;
-
-        const total = anteriores.reduce((soma, [, entregas]) => soma + entregas.length, 0);
-
-        caixa.appendChild(criar("summary", "", `Dias anteriores (últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}): ${total}`));
-
-        anteriores.forEach(([dia, entregas]) => caixa.appendChild(secaoDiaMotorista(dia, entregas, hoje)));
-
-        partes.push(caixa);
-    }
-
-    lista.replaceChildren(...partes);
+    lista.replaceChildren(deHoje.length ? secaoDiaMotorista(hoje, deHoje, hoje) : avisoMotorista("Nenhuma entrega sua para hoje."));
 }

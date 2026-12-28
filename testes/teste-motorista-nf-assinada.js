@@ -61,7 +61,7 @@ const entregasMotorista = {
     entregas: [
         { id: 1, data: dia(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Construtora Alfa",
             destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC" },
-        { id: 3, data: dia(1), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta", nf_remessa: "4600" }
+        { id: 3, data: dia(0), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta", nf_remessa: "4600" }
     ]
 };
 
@@ -234,11 +234,18 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     await esperar(pagina, () => document.getElementById("painelAssinatura").hidden);
     const subiu = await pagina.evaluate(() => window.__enviados.filter(e => /\/canhoto-/.test(e.caminho)));
     const linha = await ultimoGravado("fotos_entregas");
-    confere("salvar: sobe uma imagem (JPEG) no 📝 Canhoto assinado da entrega", subiu.length === 1 && /^1\/canhoto-/.test(subiu[0].caminho) && subiu[0].tipo === "image/jpeg" &&
+    confere("salvar: sobe uma imagem (JPEG) no 📝 Canhoto assinado da entrega", subiu.length === 1 && /^1\/canhoto-tela-/.test(subiu[0].caminho) && subiu[0].tipo === "image/jpeg" &&
         linha?.dados.tipo === "canhoto" && linha?.dados.agendamento_id === 1, [subiu, linha]);
     confere("avisa que salvou", (await pagina.innerText("#toast")).includes("Assinatura salva"), await pagina.innerText("#toast"));
     confere("fechar solta o GPS (desliga sozinho depois) e esquece a NF", await pagina.evaluate(() =>
         !localizacaoSegura && !nfsProntasAssinatura.length && !document.querySelector("#previaNfAssinatura").children.length));
+
+    // assinado na tela, o cartão tira o ✍️ (teste-agenda-fotos-nf.js): para assinar de novo a mesma
+    // entrega, os canhotos saem, como se o motorista tivesse apagado pela 🗑️
+    const apagarCanhotos = () => pagina.evaluate(() => fotosMotorista.forEach((fotos, id) => {
+        fotosMotorista.set(id, fotos.filter(foto => foto.tipo !== "canhoto"));
+        redesenharFotosMotorista(id);
+    }));
 
     // ---------- sem a NF: o canhoto feito pelo site ----------
     const canhotoSemNf = async (id) => {
@@ -260,6 +267,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     });
     confere("o canhoto feito pelo site: na largura do canhoto", digital.largura === nf.largura && digital.altura > 500, digital);
 
+    await apagarCanhotos();
     await pagina.evaluate(() => { window.__nfFora = true; arquivosFotos.clear(); });
     await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
     confere("a NF não abre (sem internet): o painel avisa e manda usar o 📄", await esperar(pagina, () => (document.querySelector("#previaNfAssinatura .aviso-previa-nf.erro")?.innerText || "").includes("Não deu para abrir a NF")));
@@ -285,6 +293,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         foto.numero === "4531" && foto.quantas === 1 && foto.alturaImagem !== foto.alturaFoto, foto);
 
     // ---------- a localização ----------
+    await apagarCanhotos();
     await pagina.evaluate(() => { window.__gpsModo = "negado"; ultimaLocalizacao = null; pararLocalizacao(); });
     await pagina.click('.entrega-motorista[data-id="3"] .foto-assinar');
     confere("sem permissão: o painel diz que o canhoto sai sem o local", await esperar(pagina, () => document.getElementById("localAssinatura").innerText.includes("Sem permissão de localização")),

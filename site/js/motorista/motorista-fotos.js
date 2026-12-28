@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina e 📝 Canhoto assinado abrem a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria), e, nos tipos com NF de remessa, o ✍️ Assinar na tela (motorista-assinatura.js). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez, com a contagem dos segundos que ele ainda pode levar). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina abre a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria) e, só nos tipos com NF de remessa (a coleta não tem canhoto), o 📝 Canhoto assinado (a foto do canhoto de papel) e o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez, com a contagem dos segundos que ele ainda pode levar). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // id do agendamento -> [fotos] das entregas da lista
@@ -88,10 +88,21 @@ function preencherFotosMotorista(bloco, id){
 
     const botoes = criar("div", "botoes-fotos-motorista");
 
-    // a NF é o escritório que põe (no 📷 da agenda)
-    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => { if(!info.escritorio) botoes.appendChild(botaoEnviarFotoMotorista(id, tipo, info)); });
+    // o canhoto (a foto do de papel ou assinar na tela) só nos tipos com NF de remessa; já assinado
+    // na tela, não pede mais
+    const comCanhoto = podeAssinarNaTela(entregaDoMotorista(id));
 
-    if(podeAssinarNaTela(entregaDoMotorista(id))){
+    const assinado = comCanhoto ? assinaturaNaTelaDaEntrega(id) : "";
+
+    const pedeCanhoto = comCanhoto && !assinado;
+
+    // a NF é o escritório que põe (no 📷 da agenda)
+    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
+
+        if(!info.escritorio && (tipo !== "canhoto" || pedeCanhoto)) botoes.appendChild(botaoEnviarFotoMotorista(id, tipo, info));
+    });
+
+    if(pedeCanhoto){
 
         const assinar = criar("button", "btn-foto-motorista foto-assinar", "✍️ Assinar na tela");
 
@@ -105,6 +116,9 @@ function preencherFotosMotorista(bloco, id){
     }
 
     const partes = [botoes];
+
+    // o guardado no celular já tem o aviso dele (blocoPendentesMotorista)
+    if(assinado === "enviado") partes.push(criar("p", "canhoto-na-tela", "✅ Canhoto assinado na tela. Para assinar de novo, apague o canhoto (🗑️) embaixo."));
 
     const pendentes = blocoPendentesMotorista(id);
 

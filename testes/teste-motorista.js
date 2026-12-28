@@ -1,6 +1,6 @@
 // Login de motorista: a página "Minhas entregas" (motorista.html) e o Motorista no cartão do
-// Admin. A página: entregas por dia (hoje e amanhã com o nome, os 7 dias anteriores
-// fechados), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
+// Admin. A página: só as entregas de hoje (a concluída e as de outro dia ficam de fora; a que
+// carrega hoje para entregar amanhã entra, com o dia da entrega), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
 // carregamento, saída e entrega com o mapa, contato com Ligar e WhatsApp, observação),
 // texto de fora nunca vira HTML, link estranho não vira link, os avisos (sem motorista
 // ligado, sem SQL, sem internet, e o sinal que cai e volta: tenta de novo sozinho), recarga pelo
@@ -88,13 +88,20 @@ const ENTREGAS = [
     { id: 2, data: dia(0), horario: "CONFIRMAR", tipo: "Troca técnica", status: "A confirmar", plataforma: "WAE18R009", plataforma_recolha: "WTE12C001",
         cliente: "<img src=x onerror=window.__xss=1>Gama", destino_nome: "Obra Gama", destino_endereco: "Rua B, 200, Centro, Brusque/SC",
         link_destino: "javascript:window.__xss=1", contato: "Ana 47 3333-1234 / Beto (47) 98888-0000" },
-    { id: 3, data: dia(1), horario: "07:30", tipo: "Coleta", status: "Em rota", plataforma: "WTE8C15", cliente: "Diagonal",
+    { id: 3, data: dia(0), horario: "07:30", tipo: "Coleta", status: "Em rota", plataforma: "WTE8C15", cliente: "Diagonal",
         origem_nome: "Diagonal Tecidos", origem_endereco: "Rua C, 10 - Centro, Gaspar - SC", destino_nome: "" },
-    { id: 4, data: dia(1), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Construtora Delta",
+    { id: 4, data: dia(0), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Construtora Delta",
         origem_nome: "Obra 1", origem_endereco: "Rua 1, 100, Blumenau - SC", destino_nome: "Obra 2", destino_endereco: "Rua 2, 200, Blumenau - SC",
         contato_origem: "Paulo 47 99111-2222", contato: "Rita" },
-    { id: 5, data: dia(3), horario: "IMEDIATO", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon",
-        data_carregamento: dia(2), horario_carregamento: "16:00", destino_nome: "Obra Epsilon" }
+    { id: 5, data: dia(0), horario: "IMEDIATO", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon", destino_nome: "Obra Epsilon" },
+    // carrega hoje na W Rental, entrega amanhã: entra hoje
+    { id: 7, data: dia(1), horario: "07:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16012", cliente: "Zeta",
+        data_carregamento: dia(0), horario_carregamento: "16:00", destino_nome: "Obra Zeta" },
+    // de fora: a concluída de hoje e as de amanhã e depois
+    { id: 8, data: dia(0), horario: "06:00", tipo: "Entrega", status: "Concluído", plataforma: "WAD16013", cliente: "Eta", destino_nome: "Obra Eta" },
+    { id: 9, data: dia(1), horario: "13:00", tipo: "Coleta", status: "Confirmado", plataforma: "WTE8C16", cliente: "Teta", origem_nome: "Obra Teta" },
+    { id: 10, data: dia(3), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16014", cliente: "Iota",
+        data_carregamento: dia(2), horario_carregamento: "16:00", destino_nome: "Obra Iota" }
 ];
 
 const MOTORISTAS = [
@@ -212,19 +219,12 @@ const confere = (nome, ok, extra) => {
         confere("mostra a hora da atualização", /^Atualizado às \d{2}:\d{2}$/.test(await pagina.innerText("#motoristaAtualizado")), await pagina.innerText("#motoristaAtualizado"));
 
         const titulos = await pagina.$$eval(".lista-motorista > .dia-motorista .titulo-dia-motorista", l => l.map(t => t.firstChild.textContent));
-        const esperados = [
-            `Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`,
-            `Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))}`,
-            `${ddmm(dia(3))} · ${semana(dia(3))}`
-        ];
-        confere("dias de hoje em diante, com Hoje e Amanhã", JSON.stringify(titulos) === JSON.stringify(esperados), titulos);
-        confere("quantos agendamentos no dia", (await pagina.innerText(".dia-hoje .quantos-motorista")) === "2 agendamentos");
-
-        const anteriores = await pagina.evaluate(() => {
-            const caixa = document.querySelector("details.anteriores-motorista");
-            return caixa && { aberta: caixa.open, resumo: caixa.querySelector("summary").innerText, ids: [...caixa.querySelectorAll(".entrega-motorista")].map(c => c.dataset.id) };
-        });
-        confere("dias anteriores ficam fechados embaixo", anteriores && !anteriores.aberta && anteriores.resumo === "Dias anteriores (últimos 7 dias): 1" && JSON.stringify(anteriores.ids) === '["6"]', anteriores);
+        confere("só o dia de hoje", JSON.stringify(titulos) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`]), titulos);
+        const ids = await pagina.$$eval(".entrega-motorista", l => l.map(c => c.dataset.id));
+        confere("as de hoje e a que carrega hoje para entregar amanhã; a concluída, a de anteontem e as de amanhã em diante ficam de fora",
+            JSON.stringify(ids) === '["1","2","3","4","5","7"]', ids);
+        confere("quantos agendamentos no dia", (await pagina.innerText(".dia-hoje .quantos-motorista")) === "6 agendamentos");
+        confere("sem os dias anteriores", (await pagina.$$("details.anteriores-motorista")).length === 0);
 
         const cartao = (id) => pagina.evaluate((id) => {
             const c = document.querySelector(`.entrega-motorista[data-id="${id}"]`);
@@ -263,11 +263,13 @@ const confere = (nome, ok, extra) => {
         confere("transferência: só o contato com telefone ganha os botões", JSON.stringify(transferencia.links.filter(l => l[1].startsWith("tel:")).map(l => l[1])) === '["tel:+5547991112222"]', transferencia.links);
 
         const cancelada = await cartao(5);
-        confere("cancelado fica apagado e IMEDIATO vira Imediato", cancelada.classes.includes("cancelada") && cancelada.texto.startsWith("Imediato | Entrega | Cancelado"), cancelada);
-        confere("carrega em outro dia: o carregamento", cancelada.texto.includes(`📦 Carrega na W Rental: ${ddmm(dia(2))} · ${semana(dia(2))} · 16:00`), cancelada.texto);
+        confere("cancelado fica apagado (para ele saber) e IMEDIATO vira Imediato", cancelada.classes.includes("cancelada") && cancelada.texto.startsWith("Imediato | Entrega | Cancelado"), cancelada);
 
-        const concluida = await cartao(6);
-        confere("concluído fica marcado", concluida.classes.includes("concluida"));
+        const carrega = await cartao(7);
+        confere("carrega hoje, entrega amanhã: o dia da entrega logo embaixo do topo e o carregamento",
+            carrega.texto.startsWith(`07:00 | Entrega | Confirmado | 📅 Entrega: Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))}`) &&
+            carrega.texto.includes(`📦 Carrega na W Rental: ${ddmm(dia(0))} · ${semana(dia(0))} · 16:00`), carrega.texto);
+        confere("a de hoje não repete o dia", !entrega.texto.includes("📅 Entrega"), entrega.texto);
 
         // nada de valores na lista (a função nem manda; a página também não procura)
         const tudo = await textoLista(pagina);
@@ -344,7 +346,7 @@ const confere = (nome, ok, extra) => {
     {
         const { contexto, pagina } = await abrir("motorista.html", { resposta: "vazio" });
         await esperar(pagina, () => !document.querySelector("#listaMotorista").innerText.includes("Carregando"));
-        confere("sem entrega de hoje em diante: avisa (as anteriores continuam)", (await textoLista(pagina)).startsWith("Nenhuma entrega sua de hoje em diante.") && (await pagina.$$("details.anteriores-motorista")).length === 1, await textoLista(pagina));
+        confere("sem entrega hoje (só as de antes): avisa", (await textoLista(pagina)) === "Nenhuma entrega sua para hoje.", await textoLista(pagina));
         await contexto.close();
     }
 

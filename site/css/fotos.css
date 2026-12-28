@@ -108,6 +108,12 @@
     font-size:13px;
     color:#94a3b8;
 }
+/* a Minhas entregas: o canhoto já assinado na tela (motorista-fotos.js) */
+.canhoto-na-tela{
+    margin:6px 0 0;
+    font-size:13px;
+    color:#4ade80;
+}
 .fotos-aviso,
 .aviso-fotos{
     margin:6px 0 0;
@@ -495,6 +501,9 @@ body.tema-claro .envio-fotos{
 }
 body.tema-claro .envio-fotos.contagem-gps{
     color:#b45309;
+}
+body.tema-claro .canhoto-na-tela{
+    color:#15803d;
 }
 body.tema-claro .fotos-aviso{
     color:#b45309;

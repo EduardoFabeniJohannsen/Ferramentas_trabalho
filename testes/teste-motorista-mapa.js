@@ -1,7 +1,8 @@
-// Minhas entregas (motorista.html): 🗺️ Mapa. As entregas do motorista de hoje em diante (sem
-// as canceladas e sem os dias que já passaram) no Google Maps, em tela cheia: um pino por
-// local, numerado na ordem do dia e do horário, a lista por dia com o "Rota ↗" (sai da W
-// Rental Itajaí), a janela do pino (máquina, a que volta, status, local; sem Editar), × e
+// Minhas entregas (motorista.html): 🗺️ Mapa. As entregas do motorista de hoje (sem a
+// cancelada, sem os outros dias e sem a de outro dia que ele só carrega hoje na W Rental) no
+// Google Maps, em tela cheia: um pino por local, numerado na ordem do horário, a lista do dia
+// com o "Rota ↗" (sai da W Rental Itajaí), a janela do pino (máquina, a que volta, status,
+// local; sem Editar), × e
 // Esc fecham, e no celular o mapa em cima e a lista embaixo. O mapa em si é o mesmo da
 // agenda (js/mapa-*.js; os detalhes dos links e da busca estão no teste-agenda-mapa.js).
 // Google Maps e Supabase simulados: nada aqui sai para a internet.
@@ -22,8 +23,9 @@ const ddmm = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 const MOTORISTA = { id: 7, nome: "João Silva", transportadora: "Transportes Alfa" };
 
-// na ordem do mapa: hoje 08:00 (1), hoje 10:00 (2), amanhã 13:00 retirada (3) e entrega (4), amanhã CONFIRMAR (5),
-// depois de amanhã 14:00 (6: a rua que o Google não entende, só a cidade)
+// na ordem do mapa, tudo hoje: 08:00 (1), 10:00 (2), 13:00 retirada (3) e entrega (4), 14:00 (5: a rua que o
+// Google não entende, só a cidade), CONFIRMAR (6). Fora do mapa: a de ontem, a cancelada, a de amanhã que
+// carrega hoje (8) e a de amanhã (9)
 const ENTREGAS = [
     { id: 6, data: dia(-1), horario: "09:00", tipo: "Coleta", status: "Concluído", plataforma: "WTE12C090", cliente: "Antiga Ltda",
         origem_nome: "Obra Antiga", origem_endereco: "Rua Velha, 5, Itajaí/SC" },
@@ -32,14 +34,18 @@ const ENTREGAS = [
         link_destino: "https://www.google.com/maps/place/Obra/@-26.80,-48.60,17z/data=!3m1!4b1!4m6!3m5!8m2!3d-26.9011!4d-48.6522" },
     { id: 2, data: dia(0), horario: "08:00", tipo: "Coleta", status: "Em rota", plataforma: "WTE12R002", cliente: "Beta Ltda",
         origem_nome: "Obra Beta", link_origem: "-26.95, -48.70", destino_nome: "" },
-    { id: 3, data: dia(1), horario: "CONFIRMAR", tipo: "Troca técnica", status: "A confirmar", plataforma: "WAE18R009", plataforma_recolha: "WTE12C001",
+    { id: 3, data: dia(0), horario: "CONFIRMAR", tipo: "Troca técnica", status: "A confirmar", plataforma: "WAE18R009", plataforma_recolha: "WTE12C001",
         cliente: "<img src=x onerror=window.__xss=1>Gama", destino_nome: "Obra Gama", destino_endereco: "Rua X, 10, Brusque/SC" },
-    { id: 4, data: dia(1), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Construtora Delta",
+    { id: 4, data: dia(0), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Construtora Delta",
         origem_nome: "Obra 1", link_origem: "-27.1, -48.9", destino_nome: "Obra 2", destino_endereco: "Lugar Nenhum, 0, Nada/SC" },
-    { id: 5, data: dia(1), horario: "09:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon",
+    { id: 5, data: dia(0), horario: "09:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon",
         destino_nome: "Obra Epsilon", destino_endereco: "Rua E, 5, Itajaí/SC" },
-    { id: 7, data: dia(2), horario: "14:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE20R011", cliente: "MG Porto Belo",
-        destino_nome: "Sertão da Santa Lúzia", destino_endereco: "R. Agenor P. Lino, Porto Belo - SC, 88210-000" }
+    { id: 7, data: dia(0), horario: "14:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE20R011", cliente: "MG Porto Belo",
+        destino_nome: "Sertão da Santa Lúzia", destino_endereco: "R. Agenor P. Lino, Porto Belo - SC, 88210-000" },
+    { id: 8, data: dia(1), horario: "07:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16012", cliente: "Zeta",
+        data_carregamento: dia(0) + "T16:00:00", destino_nome: "Obra Zeta", link_destino: "-27.2, -48.6" },
+    { id: 9, data: dia(1), horario: "08:00", tipo: "Coleta", status: "Confirmado", plataforma: "WTE12C003", cliente: "Iota",
+        origem_nome: "Obra Iota", link_origem: "-27.3, -48.6" }
 ];
 
 // o que a busca de endereços do Google acha (o resto: ZERO_RESULTS)
@@ -221,11 +227,11 @@ const mapaPronto = () =>
         confere("5 pinos (6 locais: 1 endereço que não existe; sem a de ontem e a cancelada)", pinos.length === 5 && !!porNumero["5"] && !!porNumero["6"] && !porNumero["4"], pinos.map(p => p.numero));
         confere("1: a coleta das 08:00 de hoje (coordenadas no link)", porNumero["1"]?.lat === -26.95 && porNumero["1"]?.lng === -48.70, porNumero["1"]);
         confere("2: a entrega das 10:00 (o ponto do link longo)", porNumero["2"]?.lat === -26.9011 && porNumero["2"]?.lng === -48.6522, porNumero["2"]);
-        confere("3: a retirada da transferência de amanhã 13:00", porNumero["3"]?.lat === -27.1 && porNumero["3"]?.lng === -48.9, porNumero["3"]);
-        confere("5: a troca sem horário no fim do dia, pelo endereço (aproximado: pino apagado)", porNumero["5"]?.lat === -27.098 && porNumero["5"]?.opacidade === 0.55, porNumero["5"]);
-        confere("6: o Google devolveu o Brasil inteiro: o pino vai para a cidade (Porto Belo), apagado", porNumero["6"]?.lat === -27.158 && porNumero["6"]?.lng === -48.553 && porNumero["6"]?.opacidade === 0.55, porNumero["6"]);
-        const cores = await pagina.evaluate((dias) => [corDoDia(dias[0]), corDoDia(dias[1])], [dia(0), dia(1)]);
-        confere("pino na cor do dia", porNumero["1"]?.cor === cores[0] && porNumero["3"]?.cor === cores[1] && cores[0] !== cores[1], [porNumero["1"]?.cor, porNumero["3"]?.cor, cores]);
+        confere("3: a retirada da transferência das 13:00", porNumero["3"]?.lat === -27.1 && porNumero["3"]?.lng === -48.9, porNumero["3"]);
+        confere("5: o Google devolveu o Brasil inteiro: o pino vai para a cidade (Porto Belo), apagado", porNumero["5"]?.lat === -27.158 && porNumero["5"]?.lng === -48.553 && porNumero["5"]?.opacidade === 0.55, porNumero["5"]);
+        confere("6: a troca sem horário no fim do dia, pelo endereço (aproximado: pino apagado)", porNumero["6"]?.lat === -27.098 && porNumero["6"]?.opacidade === 0.55, porNumero["6"]);
+        const corHoje = await pagina.evaluate((d) => corDoDia(d), dia(0));
+        confere("pino na cor do dia", pinos.every(p => p.cor === corHoje), [pinos.map(p => p.cor), corHoje]);
         const unidades = await pagina.evaluate(() => window.__marcadores.filter(m => m.opcoes.label.text === "W").map(m => m.opcoes.title));
         confere("a unidade de Itajaí aparece como W", JSON.stringify(unidades) === JSON.stringify(["W Rental Itajaí"]), unidades);
         const limites = await pagina.evaluate(() => window.__mapa.limites.map(p => p.lat));
@@ -233,20 +239,20 @@ const mapaPronto = () =>
 
         // ---------- a lista ----------
         const lista = await lerLista(pagina);
-        confere("lista: hoje, amanhã e depois, com o título dos dias da página", lista.length === 3 && lista[0].dia.startsWith(`Hoje · ${ddmm(dia(0))} · `) && lista[1].dia.startsWith(`Amanhã · ${ddmm(dia(1))} · `), lista.map(b => b.dia));
-        confere("lista: hoje na ordem do horário", lista[0]?.itens[0]?.startsWith("1 08:00 · Coleta · Beta Ltda") && lista[0]?.itens[1] === "2 10:00 · Entrega · Construtora Alfa | Rua A, 1, Itajaí/SC", lista[0]?.itens);
-        const amanha = lista[1]?.itens || [];
-        confere("lista: transferência com retirada e entrega; o endereço que não existe diz o motivo", amanha[0]?.startsWith("3 13:00 · Transferência entre obras (retirada) · Construtora Delta") && amanha[1]?.includes("(entrega) · Construtora Delta | ⚠️ Sem local: não achei o endereço"), amanha.slice(0, 2));
-        confere("lista: CONFIRMAR vira 'A confirmar' e vai para o fim do dia", amanha[2] === "5 A confirmar · Troca técnica · <img src=x onerror=window.__xss=1>Gama | ≈ aproximado · Rua X, 10, Brusque/SC", amanha[2]);
-        confere("lista: a rua não achada avisa que é só a cidade", lista[2]?.itens[0] === "6 14:00 · Entrega · MG Porto Belo | ≈ só a cidade (rua não achada) · R. Agenor P. Lino, Porto Belo - SC, 88210-000", lista[2]?.itens);
+        confere("lista: só hoje, com o título do dia da página", lista.length === 1 && lista[0].dia.startsWith(`Hoje · ${ddmm(dia(0))} · `), lista.map(b => b.dia));
+        const hoje = lista[0]?.itens || [];
+        confere("lista: na ordem do horário", hoje[0]?.startsWith("1 08:00 · Coleta · Beta Ltda") && hoje[1] === "2 10:00 · Entrega · Construtora Alfa | Rua A, 1, Itajaí/SC", hoje.slice(0, 2));
+        confere("lista: transferência com retirada e entrega; o endereço que não existe diz o motivo", hoje[2]?.startsWith("3 13:00 · Transferência entre obras (retirada) · Construtora Delta") && hoje[3]?.includes("(entrega) · Construtora Delta | ⚠️ Sem local: não achei o endereço"), hoje.slice(2, 4));
+        confere("lista: a rua não achada avisa que é só a cidade", hoje[4] === "5 14:00 · Entrega · MG Porto Belo | ≈ só a cidade (rua não achada) · R. Agenor P. Lino, Porto Belo - SC, 88210-000", hoje[4]);
+        confere("lista: CONFIRMAR vira 'A confirmar' e vai para o fim do dia", hoje[5] === "6 A confirmar · Troca técnica · <img src=x onerror=window.__xss=1>Gama | ≈ aproximado · Rua X, 10, Brusque/SC", hoje[5]);
         const textoTodo = await pagina.innerText("#listaMapa");
-        confere("sem a de ontem e sem a cancelada", !textoTodo.includes("Antiga") && !textoTodo.includes("Epsilon"));
+        confere("sem a de ontem, a cancelada, a de amanhã que carrega hoje e a de amanhã", !textoTodo.includes("Antiga") && !textoTodo.includes("Epsilon") && !textoTodo.includes("Zeta") && !textoTodo.includes("Iota"), textoTodo);
         const resumo = await pagina.textContent("#resumoMapa");
         confere("resumo do mapa", resumo === "5 de 6 no mapa · 2 aproximado(s) · 1 sem local", resumo);
         await pagina.screenshot({ path: path.join(saida, "motorista-mapa.png") });
 
         // ---------- a janela do pino ----------
-        await pagina.click("#listaMapa .mapa-parada[data-numero='5']");
+        await pagina.click("#listaMapa .mapa-parada[data-numero='6']");
         const janela = await pagina.evaluate(() => ({
             aberta: !!window.__janela?.aberta,
             texto: window.__janela?.conteudo?.innerText || window.__janela?.conteudo?.textContent,
@@ -255,7 +261,7 @@ const mapaPronto = () =>
             centro: window.__mapa.centro
         }));
         confere("clicar na lista abre a janela do pino e centraliza", janela.aberta && janela.centro?.lat === -27.098, janela);
-        confere("janela: número, tipo, horário, dia, cliente, máquina, a que volta e status", janela.texto?.includes(`5 · Troca técnica · A confirmar · ${ddmm(dia(1))}`) && janela.texto.includes("Máquina: WAE18R009") && janela.texto.includes("Traz de volta: WTE12C001") && janela.texto.includes("Status: A confirmar") && janela.texto.includes("Local: Obra Gama — Rua X, 10, Brusque/SC"), janela.texto);
+        confere("janela: número, tipo, horário, dia, cliente, máquina, a que volta e status", janela.texto?.includes(`6 · Troca técnica · A confirmar · ${ddmm(dia(0))}`) && janela.texto.includes("Máquina: WAE18R009") && janela.texto.includes("Traz de volta: WTE12C001") && janela.texto.includes("Status: A confirmar") && janela.texto.includes("Local: Obra Gama — Rua X, 10, Brusque/SC"), janela.texto);
         confere("janela: sem ✏️ Editar (o motorista só vê)", janela.botoes === 0, janela.botoes);
         confere("janela: sem link, o Abrir no Google Maps vai no ponto achado", janela.link === "https://www.google.com/maps/search/?api=1&query=-27.098,-48.917", janela.link);
         confere("texto de fora não vira HTML", !(await pagina.evaluate(() => window.__xss)));
@@ -268,10 +274,7 @@ const mapaPronto = () =>
         await pagina.locator("#listaMapa .mapa-dia").nth(0).locator(".btn-rota-mapa").click();
         const rota = await pagina.evaluate(() => window.__abertos.pop());
         const rotaParametros = rota ? Object.fromEntries(new URL(rota).searchParams) : {};
-        confere("Rota ↗ de hoje: sai da W Rental Itajaí e passa pelos locais na ordem do horário", rota?.startsWith("https://www.google.com/maps/dir/?") && rotaParametros.origin === "-26.93,-48.7" && rotaParametros.waypoints === "-26.95,-48.7" && rotaParametros.destination === "-26.9011,-48.6522" && rotaParametros.travelmode === "driving", rotaParametros);
-        await pagina.locator("#listaMapa .mapa-dia").nth(1).locator(".btn-rota-mapa").click();
-        const rotaAmanha = Object.fromEntries(new URL(await pagina.evaluate(() => window.__abertos.pop())).searchParams);
-        confere("Rota ↗ de amanhã: pula o local que não achou", rotaAmanha.waypoints === "-27.1,-48.9" && rotaAmanha.destination === "-27.098,-48.917", rotaAmanha);
+        confere("Rota ↗ de hoje: sai da W Rental Itajaí e passa pelos locais na ordem do horário, pulando o que não achou", rota?.startsWith("https://www.google.com/maps/dir/?") && rotaParametros.origin === "-26.93,-48.7" && rotaParametros.waypoints === "-26.95,-48.7|-26.9011,-48.6522|-27.1,-48.9|-27.158,-48.553" && rotaParametros.destination === "-27.098,-48.917" && rotaParametros.travelmode === "driving", rotaParametros);
 
         // ---------- fechar ----------
         await pagina.keyboard.press("Escape");
@@ -325,13 +328,13 @@ const mapaPronto = () =>
         await contexto.close();
     }
 
-    // ---------- sem entregas de hoje em diante ----------
+    // ---------- sem entregas de hoje no mapa (a cancelada e a de amanhã que carrega hoje ficam só na lista) ----------
     {
-        const { contexto, pagina, erros } = await abrir(ENTREGAS.filter(e => e.data < dia(0) || e.status === "Cancelado"));
+        const { contexto, pagina, erros } = await abrir(ENTREGAS.filter(e => e.data < dia(0) || e.status === "Cancelado" || e.id === 8));
         await pagina.click("#btnMapaMotorista");
         await pagina.waitForTimeout(300);
         const texto = await pagina.textContent("#listaMapa");
-        confere("sem entregas: o mapa avisa", texto.includes("Nenhuma entrega sua de hoje em diante"), texto);
+        confere("sem entregas: o mapa avisa", texto.includes("Nenhuma entrega sua hoje para mostrar no mapa."), texto);
         confere("sem entregas: resumo vazio", (await pagina.textContent("#resumoMapa")) === "");
         confere("sem entregas: sem erros no console", erros.length === 0, erros);
         await contexto.close();

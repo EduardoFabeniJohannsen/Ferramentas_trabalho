@@ -1,22 +1,16 @@
 // ======================================
 // MINHAS ENTREGAS - MAPA (botão 🗺️ Mapa)
 // ======================================
-// As entregas do motorista de hoje em diante (as canceladas não) no Google Maps, para ver o caminho antes de sair: um pino por local do cliente, na cor do dia e numerado na ordem do horário, com a lista ao lado (no celular, embaixo) e o "Rota ↗" de cada dia, que abre a rota no Google Maps (sai da W Rental Itajaí). A janela do pino mostra tipo, horário, cliente, máquina (e a que volta) e o local, com "Abrir no Google Maps". O mapa em si é o mesmo da agenda (js/mapa-*.js). Abre em tela cheia; × ou Esc fecha. Carregar depois de js/mapa-paradas.js e de js/entregas-texto.js.
+// As entregas do motorista de hoje (as da lista, menos a cancelada e a que ele só carrega hoje) no Google Maps, para ver o caminho antes de sair: um pino por local do cliente, na cor do dia e numerado na ordem do horário, com a lista ao lado (no celular, embaixo) e o "Rota ↗" de cada dia, que abre a rota no Google Maps (sai da W Rental Itajaí). A janela do pino mostra tipo, horário, cliente, máquina (e a que volta) e o local, com "Abrir no Google Maps". O mapa em si é o mesmo da agenda (js/mapa-*.js). Abre em tela cheia; × ou Esc fecha. Carregar depois de js/mapa-paradas.js e de js/entregas-texto.js.
 
 
-function diaDaEntregaMotorista(entrega){
-
-    return String(entrega.data || "").slice(0, 10);
-}
-
-
-// de hoje em diante, sem as canceladas, por dia e horário
+// as de hoje da lista (motorista-tela.js), sem a cancelada e a que só carrega hoje, por horário
 function entregasDoMapaMotorista(){
 
     const hoje = dataISO(0);
 
-    return (dadosMotorista?.entregas || [])
-        .filter(entrega => diaDaEntregaMotorista(entrega) >= hoje && String(entrega.status || "").trim() !== "Cancelado")
+    return entregasDeHojeMotorista(dadosMotorista?.entregas || [], hoje)
+        .filter(entrega => diaDaEntregaMotorista(entrega) === hoje && String(entrega.status || "").trim() !== "Cancelado")
         .sort((a, b) =>
             diaDaEntregaMotorista(a).localeCompare(diaDaEntregaMotorista(b)) ||
             chaveHorarioMapa(a.horario).localeCompare(chaveHorarioMapa(b.horario)) ||
@@ -51,7 +45,7 @@ function abrirMapaMotorista(){
         montarParadasMapa(entregasDoMapaMotorista(), ladosMotoristaNoMapa, diaDaEntregaMotorista),
         {
             idMapa: "mapaMotorista",
-            textoVazio: "Nenhuma entrega sua de hoje em diante para mostrar no mapa."
+            textoVazio: "Nenhuma entrega sua hoje para mostrar no mapa."
         }
     );
 }

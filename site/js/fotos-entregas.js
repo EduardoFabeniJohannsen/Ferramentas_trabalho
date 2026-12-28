@@ -182,7 +182,8 @@ function fotosPorAgendamento(fotos){
 
 // reduz (o PDF sobe como está), sobe o arquivo e grava a linha; a linha que não entrou leva o
 // arquivo junto. opcoes: { desenhar(canvas) (por cima da foto, antes de virar JPEG), pronta: true
-// (já reduzida por quem chama: sobe como está), numero (o da NF, que vai no canhoto assinado na tela) }
+// (já reduzida por quem chama: sobe como está), numero (o da NF, que vai no canhoto assinado na tela),
+// marca (um pedaço a mais no nome do arquivo: "tela" no canhoto assinado na tela, 1/canhoto-tela-...) }
 async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
     const pdf = arquivo.type === "application/pdf";
@@ -193,7 +194,7 @@ async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
     const sorteio = Math.random().toString(36).slice(2, 8);
 
-    const caminho = `${agendamentoId}/${tipo}-${Date.now()}-${sorteio}.${pdf ? "pdf" : "jpg"}`;
+    const caminho = `${agendamentoId}/${tipo}${opcoes.marca ? `-${opcoes.marca}` : ""}-${Date.now()}-${sorteio}.${pdf ? "pdf" : "jpg"}`;
 
     const { error: erroArquivo } =
         await supabaseClient

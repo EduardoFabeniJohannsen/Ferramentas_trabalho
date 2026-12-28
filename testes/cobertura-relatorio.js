@@ -7,11 +7,12 @@
 // sem teste fora dela.
 //   npm run cobertura                 quanto está coberto, por pasta, e as funções sem teste
 //   npm run cobertura -- --guardar    grava a lista com as funções sem teste de agora
-// Arquivo do site que mudou depois de todos os mapas que passam por ele: ainda não dá para saber
+// Arquivo do site que mudou depois de todos os mapas que passam por ele, ou por onde passava um teste
+// que mudou depois do mapa dele (pode ser esse teste que executa a função): ainda não dá para saber
 // (rode os testes dele); na lista, fica o que ela já dizia dele.
 const fs = require("fs");
 const path = require("path");
-const { analisarScript, lerMapa, TOPO } = require("./cobertura-funcoes.js");
+const { analisarScript, lerMapa, arquivosDoMapaVencido, TOPO } = require("./cobertura-funcoes.js");
 
 const RAIZ = path.resolve(__dirname, "..");
 
@@ -38,21 +39,43 @@ function scriptsDoSite(pasta = path.join(RAIZ, "site", "js")){
 const testesDaPasta = () => fs.readdirSync(__dirname).filter(nome => /^teste-.*\.js$/.test(nome)).sort();
 
 
-// cada script do site: { funcoes, testadas (Set), passam (os testes que carregam ele), sabe }.
-// sabe = algum mapa que passa por ele foi gravado depois de ele mudar (ou, se nenhum passa,
-// todos os testes têm mapa gravado depois disso). semMapa = os testes sem mapa que valha
+// dá para julgar as funções do arquivo? Algum mapa que passa por ele foi gravado depois da última
+// mudança dele (sem mapa que passe: todos os testes têm mapa, gravado depois dela) e nenhum teste
+// que passava por ele mudou depois do mapa (vencidos: os arquivos de cada mapa que não vale mais;
+// pode ser esse teste que executa a função)
+function daParaSaber(arquivo, mudouEm, mapas, semMapa, vencidos){
+
+    if(vencidos.some(arquivos => arquivos[arquivo])) return false;
+
+    const passam = Object.values(mapas).filter(mapa => mapa.arquivos[arquivo]);
+
+    return passam.length
+        ? passam.some(mapa => mapa.gravadoEm > mudouEm)
+        : !semMapa.length && Object.values(mapas).every(mapa => mapa.gravadoEm > mudouEm);
+}
+
+
+// cada script do site: { funcoes, testadas (Set), passam (os testes que carregam ele), sabe
+// (daParaSaber) }. semMapa = os testes sem mapa que valha
 function situacao({ testes = testesDaPasta(), scripts = scriptsDoSite() } = {}){
 
     const mapas = {};
 
     const semMapa = [];
 
+    const vencidos = [];
+
     for(const teste of testes){
 
         const mapa = lerMapa(teste);
 
-        if(mapa) mapas[teste] = mapa;
-        else semMapa.push(teste);
+        if(mapa){ mapas[teste] = mapa; continue; }
+
+        semMapa.push(teste);
+
+        const arquivos = arquivosDoMapaVencido(teste);
+
+        if(arquivos) vencidos.push(arquivos);
     }
 
     const arquivos = {};
@@ -69,9 +92,7 @@ function situacao({ testes = testesDaPasta(), scripts = scriptsDoSite() } = {}){
 
         const testadas = new Set(passam.flatMap(teste => mapas[teste].arquivos[arquivo]).filter(nome => nome !== TOPO));
 
-        const sabe = passam.length
-            ? passam.some(teste => mapas[teste].gravadoEm > mudouEm)
-            : !semMapa.length && Object.values(mapas).every(mapa => mapa.gravadoEm > mudouEm);
+        const sabe = daParaSaber(arquivo, mudouEm, mapas, semMapa, vencidos);
 
         arquivos[arquivo] = { funcoes, testadas, passam, sabe };
     }
@@ -110,7 +131,7 @@ const naLista = (lista, arquivo, nome) => (lista[arquivo] || []).includes(nome);
 
 // o que mudou em relação à lista: novas (sem teste e fora dela), ganharam (na lista, com teste
 // agora), sumiram (na lista, mas a função ou o arquivo não existe mais) e semSaber (arquivos que
-// mudaram depois dos mapas que passam por eles, com função sem teste fora da lista)
+// ainda não dá para julgar, daParaSaber, com função sem teste fora da lista)
 function comparar(estado, lista = lerLista()){
 
     const novas = [];
@@ -222,7 +243,7 @@ function mostrarRelatorio(){
 
     if(sumiram.length) console.log(`\nNa lista, mas não existem mais (saem com --guardar): ${sumiram.join("; ")}`);
 
-    if(semSaber.length) console.log(`\nMudaram depois dos mapas (rode os testes deles para saber): ${semSaber.join(", ")}`);
+    if(semSaber.length) console.log(`\nAinda não dá para saber (o arquivo, ou um teste que passa por ele, mudou depois do mapa: rode os testes deles): ${semSaber.join(", ")}`);
 }
 
 
@@ -240,7 +261,7 @@ if(require.main === module){
 
         console.log(`Lista gravada (${path.relative(RAIZ, ARQUIVO_LISTA)}): ${Object.values(conteudo.funcoes).flat().length} funções sem teste.`);
 
-        if(semSaber.length) console.log(`Ficou o que ela dizia de ${semSaber.length} arquivo(s) que mudaram depois dos mapas: ${semSaber.join(", ")}.`);
+        if(semSaber.length) console.log(`Ficou o que ela dizia de ${semSaber.length} arquivo(s) que ainda não dá para saber (o arquivo, ou um teste que passa por ele, mudou depois do mapa): ${semSaber.join(", ")}.`);
 
     }else{
 
@@ -249,4 +270,4 @@ if(require.main === module){
 }
 
 
-module.exports = { scriptsDoSite, situacao, semTeste, lerLista, comparar, listaNova, ARQUIVO_LISTA };
+module.exports = { scriptsDoSite, situacao, daParaSaber, semTeste, lerLista, comparar, listaNova, ARQUIVO_LISTA };

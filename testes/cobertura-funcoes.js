@@ -5,8 +5,10 @@
 //     ouvintes de evento, IIFE) é "código solto" (TOPO).
 //   - lerCobertura / gravarCobertura: o mapa de cada teste, em
 //     testes/capturas/cobertura/<teste>.json (fora do Git, como o tempos.json): as
-//     funções do site que ele executou, por arquivo. Quem grava é o cobertura.js; quem
-//     lê é o mudados.js.
+//     funções do site que ele executou, por arquivo. Quem grava é o cobertura.js (e o
+//     cobertura-rapidos.js); quem lê é o mudados.js. O relatório de cobertura lê pelo
+//     lerMapa (de qualquer idade) e, do mapa que não vale mais, os arquivos por onde ele
+//     passava (arquivosDoMapaVencido).
 // Um mapa só vale com o mesmo teste e os mesmos apoios (e dados de mentira, dados-x.js) de quando foi gravado, na mesma
 // VERSAO_MAPA e com menos de VALIDADE_MAPA_MS: fora disso, o teste volta às regras de
 // página do mudados.js (e grava um mapa novo na próxima vez que rodar inteiro).
@@ -299,6 +301,23 @@ function lerMapa(teste){
 }
 
 
+// os arquivos por onde passava o mapa do teste, mesmo o que não vale mais (o teste ou o apoio mudou
+// depois de gravar), ou null: o relatório de cobertura não julga esses arquivos até o teste rodar
+function arquivosDoMapaVencido(teste){
+
+    try{
+
+        const mapa = JSON.parse(fs.readFileSync(arquivoDoMapa(teste), "utf8"));
+
+        return mapa.arquivos && typeof mapa.arquivos === "object" ? mapa.arquivos : null;
+
+    }catch{
+
+        return null;
+    }
+}
+
+
 // o mapa do teste, ou null (não tem, de outra versão, velho ou o teste mudou)
 function lerCobertura(teste, agora = Date.now()){
 
@@ -308,4 +327,4 @@ function lerCobertura(teste, agora = Date.now()){
 }
 
 
-module.exports = { analisarScript, funcaoNaPosicao, funcaoNaLinha, gravarCobertura, lerCobertura, lerMapa, TOPO, PASTA_COBERTURA };
+module.exports = { analisarScript, funcaoNaPosicao, funcaoNaLinha, gravarCobertura, lerCobertura, lerMapa, arquivosDoMapaVencido, TOPO, PASTA_COBERTURA };

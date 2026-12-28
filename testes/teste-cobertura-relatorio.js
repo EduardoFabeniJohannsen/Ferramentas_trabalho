@@ -3,12 +3,14 @@
 // funções que rodaram, deixa de fora a que não rodou, o script de js/vendor e a expressão do teste, e
 // não grava quando o teste falha. E as contas do cobertura-relatorio.js: as funções sem teste, o que
 // mudou em relação à lista (a nova, a que ganhou teste, a que sumiu, o arquivo que ainda não dá para
-// saber) e a lista nova do --guardar. A lista de verdade fica no teste-cobertura-sem-teste.
+// saber), a lista nova do --guardar e quando dá para julgar um arquivo (o que mudou depois do mapa e
+// o de um teste que mudou depois do dele ficam para depois). A lista de verdade fica no
+// teste-cobertura-sem-teste.
 const { execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { semTeste, comparar, listaNova } = require("./cobertura-relatorio.js");
+const { semTeste, comparar, listaNova, daParaSaber } = require("./cobertura-relatorio.js");
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -92,6 +94,18 @@ confere("arquivo que mudou depois dos mapas: fica para depois (não conta como n
 const nova = listaNova(estado, lista);
 confere("--guardar: as sem teste de agora; do arquivo que ainda não dá para saber, o que a lista dizia",
     igual(nova.funcoes, { "site/js/a.js": ["g", "h"], "site/js/c.js": ["m"] }) && typeof nova.explica === "string", nova.funcoes);
+
+// ---------- dá para julgar o arquivo? (daParaSaber) ----------
+
+const mapaX = { "teste-x.js": { gravadoEm: 200, arquivos: { "site/js/a.js": ["(topo)", "f"] } } };
+confere("o arquivo que um mapa gravado depois da mudança dele executa: dá para julgar", daParaSaber("site/js/a.js", 100, mapaX, [], []) === true);
+confere("o arquivo que mudou depois do mapa: ainda não", daParaSaber("site/js/a.js", 300, mapaX, [], []) === false);
+confere("um teste que passava por ele mudou depois do mapa (o mapa vencido): ainda não, pode ser esse teste que executa a função",
+    daParaSaber("site/js/a.js", 100, mapaX, ["teste-y.js"], [{ "site/js/a.js": ["(topo)", "g"] }]) === false);
+confere("o teste mudado que não passava por ele não atrapalha",
+    daParaSaber("site/js/a.js", 100, mapaX, ["teste-y.js"], [{ "site/js/b.js": ["(topo)"] }]) === true);
+confere("o arquivo por onde nenhum mapa passa: só com todos os testes com mapa, gravado depois da mudança dele",
+    daParaSaber("site/js/c.js", 100, mapaX, [], []) === true && daParaSaber("site/js/c.js", 100, mapaX, ["teste-novo.js"], []) === false);
 
 console.log(falhas ? `${falhas} falha(s)` : "todos ok");
 process.exitCode = falhas ? 1 : 0;

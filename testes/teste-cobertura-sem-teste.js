@@ -3,7 +3,8 @@
 // se não tem como, `npm run cobertura -- --guardar` põe a função na lista (e o commit mostra). Lê os
 // mapas de cobertura que os testes gravam fora do GitHub: sem eles (o GitHub), só confere a lista.
 // O rodar.js roda este teste por último, depois de os outros gravarem os mapas deles. Arquivo do
-// site que mudou depois de todos os mapas que passam por ele fica para depois (rode os testes dele).
+// site que mudou depois de todos os mapas que passam por ele, ou por onde passava um teste que mudou
+// depois do mapa dele (ex.: veio do Git, de outro computador), fica para depois (rode os testes dele).
 const fs = require("fs");
 const { situacao, comparar, lerLista, ARQUIVO_LISTA } = require("./cobertura-relatorio.js");
 
@@ -39,7 +40,7 @@ if(!estado.comMapa.length){
 
     if(ganharam.length) console.log(`(ganharam teste: saem da lista com npm run cobertura -- --guardar: ${ganharam.join("; ")})`);
 
-    if(semSaber.length) console.log(`(mudaram depois dos mapas que passam por eles, ainda sem saber: ${semSaber.join(", ")})`);
+    if(semSaber.length) console.log(`(ainda sem saber: o arquivo, ou um teste que passa por ele, mudou depois do mapa; rode os testes deles: ${semSaber.join(", ")})`);
 }
 
 console.log(falhas ? `${falhas} falha(s)` : "todos ok");

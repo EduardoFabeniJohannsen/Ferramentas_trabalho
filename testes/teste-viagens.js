@@ -2,9 +2,9 @@
 // viagens_transportadora (o período do mês, ◀ e ▶), o resumo (viagens, o frete por conta da W Rental
 // e do cliente, o total e as sem canhoto; a cancelada não conta), cada viagem (o frete e quem paga, o
 // ⚠️ Sem canhoto, o 💳 card com o frete da W Rental ou dividido, o motorista ou "ainda sem motorista",
-// contato com Ligar e WhatsApp), os motoristas dela e quem tem login, os filtros (motorista e o
-// Mostrar: sem canhoto, sem card, com card, de quem é o frete; antes do SQL do card, nada de card),
-// texto de fora nunca vira HTML, as
+// contato com Ligar e WhatsApp), os motoristas dela e quem tem login, o ⚙️ Filtros (as caixinhas do
+// motorista, de quem é o frete, do card e do canhoto, quantas tem cada opção, o que está filtrando e o
+// Limpar; antes do SQL do card, nada de card), texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
 // não tem o 📝), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
@@ -125,28 +125,82 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("os motoristas dela e quem tem login", JSON.stringify(motoristas) === JSON.stringify(["João Silva 🔑 tem login", "Pedro Souza · sem login"]), motoristas);
     await pagina.screenshot({ path: captura("viagens.png"), fullPage: true });
 
-    // ---------- os filtros ----------
-    const opcoes = await pagina.$$eval("#viagensMotorista option", l => l.map(o => o.textContent));
-    confere("filtro: os motoristas e as sem motorista", JSON.stringify(opcoes) === JSON.stringify(["Todos os motoristas", "João Silva", "Pedro Souza", "(Sem motorista)"]), opcoes);
-    await pagina.selectOption("#viagensMotorista", "Pedro Souza");
-    confere("filtro do motorista: só as dele, e o resumo segue", JSON.stringify(await ids()) === '["2"]' && (await resumo())[0][1] === "1" && (await resumo())[2][1] === "R$ 400,00", await resumo());
-    await pagina.selectOption("#viagensMotorista", "__sem__");
-    confere("(Sem motorista): as que ainda não têm", JSON.stringify(await ids()) === '["3"]', await ids());
-    await pagina.selectOption("#viagensMotorista", "");
-    const mostrar = await pagina.$$eval("#viagensMostrar option", l => l.map(o => o.value));
-    confere("cada opção do Mostrar tem o seu filtro", await pagina.evaluate((valores) => valores.every(valor => !valor || typeof FILTROS_MOSTRAR_VIAGENS[valor] === "function") &&
-        Object.keys(FILTROS_MOSTRAR_VIAGENS).every(chave => valores.includes(chave)), mostrar), mostrar);
-    const mostrando = {};
-    for(const valor of mostrar.filter(Boolean)){
-        await pagina.selectOption("#viagensMostrar", valor);
-        mostrando[valor] = (await ids()).join(",");
+    // ---------- ⚙️ Filtros (caixinhas, como na agenda) ----------
+    const painel = "#painelFiltrosViagens";
+    const grupo = (id) => pagina.locator(`${painel} [data-grupo="${id}"]`);
+    const opcao = (id, texto) => grupo(id).locator("label", { hasText: texto }).locator("input");
+    const linhas = (id) => grupo(id).locator("label").evaluateAll(l => l.map(r => [...r.querySelectorAll("span")].map(s => s.textContent).join(" ")));
+    const botaoFiltros = () => pagina.innerText("#btnFiltrosViagens");
+    const filtrando = () => pagina.innerText("#textoFiltrandoViagens");
+    confere("o ⚙️ Filtros começa fechado e sem filtrar", !(await pagina.isVisible(painel)) && (await botaoFiltros()) === "⚙️ Filtros ▾" &&
+        !(await pagina.isVisible("#viagensFiltrando")), await botaoFiltros());
+    await pagina.click("#btnFiltrosViagens");
+    const grupos = await pagina.$$eval(`${painel} .grupo-filtro-viagens`, l => l.map(g => [g.dataset.grupo, g.querySelector("legend").textContent]));
+    confere("aberto: os grupos de caixinhas (motorista, frete, card e canhoto)", JSON.stringify(grupos) === JSON.stringify([
+        ["motorista", "👷 Motorista"], ["conta", "💰 Frete por conta de"], ["card", "💳 Card"], ["canhoto", "📝 Canhoto assinado"]
+    ]), grupos);
+    confere("os motoristas com quantas viagens cada um, e as sem motorista", JSON.stringify(await linhas("motorista")) === JSON.stringify([
+        "(Selecionar tudo)", "João Silva (3)", "Pedro Souza (1)", "(Sem motorista) (1)"
+    ]), await linhas("motorista"));
+
+    await opcao("motorista", "(Selecionar tudo)").click();
+    confere("(Selecionar tudo) desmarcado: nenhuma viagem, e o botão e a linha dizem", (await ids()).length === 0 &&
+        (await botaoFiltros()) === "⚙️ Filtros (1) ▾" && (await filtrando()) === "Filtrando: motorista: nenhum", [await botaoFiltros(), await filtrando()]);
+    await opcao("motorista", "Pedro Souza").click();
+    confere("só o Pedro: as dele, e o resumo segue", JSON.stringify(await ids()) === '["2"]' && (await resumo())[0][1] === "1" && (await resumo())[2][1] === "R$ 400,00" &&
+        (await filtrando()) === "Filtrando: motorista: Pedro Souza", [await ids(), await filtrando()]);
+    confere("marcar não fecha o painel", await pagina.isVisible(painel));
+    await opcao("motorista", "(Sem motorista)").click();
+    confere("Pedro + (Sem motorista); o (Selecionar tudo) fica no meio-termo", JSON.stringify(await ids()) === '["2","3"]' &&
+        (await filtrando()) === "Filtrando: motorista: Pedro Souza + (Sem motorista)" && await opcao("motorista", "(Selecionar tudo)").evaluate(c => c.indeterminate), await filtrando());
+    await opcao("motorista", "João Silva").click();
+    confere("tudo marcado de novo: o grupo não filtra", (await ids()).length === 5 && (await botaoFiltros()) === "⚙️ Filtros ▾" && !(await pagina.isVisible("#viagensFiltrando")));
+
+    // cada opção sozinha: desmarca tudo, marca ela, olha a lista e marca tudo de novo
+    const sozinha = {};
+    for(const [id, textos] of [["conta", ["W Rental", "Dividido", "Cliente"]], ["card", ["Sem card", "Com card", "Não precisa"]], ["canhoto", ["Sem canhoto", "Com canhoto", "Não precisa"]]]){
+        for(const texto of textos){
+            await opcao(id, "(Selecionar tudo)").click();
+            await opcao(id, texto).click();
+            sozinha[`${id}: ${texto}`] = (await ids()).join(",");
+            await opcao(id, "(Selecionar tudo)").click();
+        }
     }
-    confere("Mostrar: sem canhoto, sem card, com card e de quem é o frete (a cancelada fica na lista do frete, não no card)", JSON.stringify(mostrando) === JSON.stringify({
-        "sem-canhoto": "1", "sem-card": "3,5", "com-card": "1", "wrental": "1,4,5", "dividido": "3", "cliente": "2"
-    }), mostrando);
-    await pagina.selectOption("#viagensMostrar", "sem-card");
-    confere("o resumo segue o Mostrar", (await resumo())[0][1] === "2" && (await resumo())[5][1] === "2", await resumo());
-    await pagina.selectOption("#viagensMostrar", "");
+    confere("cada opção: de quem é o frete, o card (a cancelada e a do cliente não precisam) e o canhoto (a coleta, a cancelada e a de depois não precisam)", JSON.stringify(sozinha) === JSON.stringify({
+        "conta: W Rental": "1,4,5", "conta: Dividido": "3", "conta: Cliente": "2",
+        "card: Sem card": "3,5", "card: Com card": "1", "card: Não precisa": "4,2",
+        "canhoto: Sem canhoto": "1", "canhoto: Com canhoto": "2", "canhoto: Não precisa": "4,3,5"
+    }), sozinha);
+
+    await opcao("card", "(Selecionar tudo)").click();
+    await opcao("card", "Sem card").click();
+    confere("as quantas de cada motorista seguem os outros grupos", JSON.stringify(await linhas("motorista")) === JSON.stringify([
+        "(Selecionar tudo)", "João Silva (1)", "Pedro Souza (0)", "(Sem motorista) (1)"
+    ]), await linhas("motorista"));
+    await opcao("canhoto", "(Selecionar tudo)").click();
+    await opcao("canhoto", "Não precisa").click();
+    confere("dois grupos juntos: o botão conta e a linha diz os dois", JSON.stringify(await ids()) === '["3","5"]' && (await botaoFiltros()) === "⚙️ Filtros (2) ▾" &&
+        (await filtrando()) === "Filtrando: card: Sem card · canhoto: Não precisa", [await ids(), await filtrando()]);
+    confere("o resumo segue os filtros", (await resumo())[0][1] === "2" && (await resumo())[5][1] === "2", await resumo());
+    await pagina.screenshot({ path: captura("viagens-filtros.png") });
+    await pagina.click("h2");
+    confere("clicar fora fecha o painel e o filtro fica", !(await pagina.isVisible(painel)) && JSON.stringify(await ids()) === '["3","5"]');
+    await pagina.click(".btn-limpar-filtros-viagens");
+    confere("× Limpar filtros: todas de novo", (await ids()).length === 5 && (await botaoFiltros()) === "⚙️ Filtros ▾" && !(await pagina.isVisible("#viagensFiltrando")));
+
+    const regras = await pagina.evaluate(() => {
+        const todos = ["a", "b", "c"];
+        const semA = marcarOpcaoFiltroViagens(null, "a", false, todos);
+        return {
+            semA: [...semA],
+            deVolta: marcarOpcaoFiltroViagens(semA, "a", true, todos),
+            marcado: motoristasDasViagens([], [], new Set(["Zeca"])),
+            antesDoSql: viagensFiltradas([{ id: 9, tipo: "Entrega", frete: 100, frete_conta: "nossa" }], { marcados: { card: new Set(["com"]) }, fotos: new Map(), hoje: "2026-01-01" }).length,
+            grupos: gruposFiltroVisiveis([{ id: 9 }]).map(g => g.id)
+        };
+    });
+    confere("desmarcar guarda os marcados, tudo marcado volta a não filtrar, o motorista marcado fica na lista, e antes do SQL do card o grupo do card some e não esconde nada",
+        JSON.stringify(regras) === JSON.stringify({ semA: ["b", "c"], deVolta: null, marcado: ["Zeca"], antesDoSql: 1, grupos: ["motorista", "conta", "canhoto"] }), regras);
     const antesDoSql = await pagina.evaluate(() => {
         const viagem = { id: 9, tipo: "Entrega", frete: 100, frete_conta: "nossa" };
         return { semCard: semCardViagem(viagem), resumo: resumoViagens([viagem], new Map(), "2026-01-01").comCardNoBanco };

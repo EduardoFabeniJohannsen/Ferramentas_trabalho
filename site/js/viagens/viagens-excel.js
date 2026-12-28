@@ -86,13 +86,8 @@ function nomeArquivoExcelViagens(){
 
 async function baixarExcelViagens(){
 
-    const viagens =
-        viagensFiltradas(dadosViagens?.viagens || [], {
-            motorista: $("viagensMotorista").value,
-            mostrar: $("viagensMostrar").value,
-            fotos: fotosViagens,
-            hoje: dataISO(0)
-        });
+    // as da tela: com o ⚙️ Filtros (viagens-filtros.js)
+    const viagens = viagensFiltradas(dadosViagens?.viagens || [], contextoFiltrosViagens());
 
     if(!viagens.length) return mostrarToast("Nenhuma viagem na tela para o Excel", true);
 

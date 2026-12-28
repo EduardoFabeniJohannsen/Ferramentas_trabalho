@@ -88,6 +88,112 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     cursor:default;
 }
 
+/* o ⚙️ Filtros (viagens-filtros.js): cinza; filtrando, âmbar (não some viagem sem ninguém ver) */
+.viagens-barra .btn-filtros-viagens{
+    background:#334155;
+}
+
+.viagens-barra .btn-filtros-viagens.filtrando{
+    background:#f59e0b;
+    color:#0f172a;
+    font-weight:700;
+}
+
+.painel-filtros-viagens:not([hidden]){
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+    align-items:start;
+    gap:12px;
+    margin:-4px 0 14px;
+    padding:12px;
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.grupo-filtro-viagens{
+    min-width:0;
+    margin:0;
+    padding:6px 8px 8px;
+    border:1px solid #334155;
+    border-radius:8px;
+}
+
+.grupo-filtro-viagens legend{
+    padding:0 6px;
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+    color:#94a3b8;
+}
+
+/* muitos motoristas: a lista rola */
+.grupo-filtro-viagens[data-grupo="motorista"]{
+    max-height:260px;
+    overflow-y:auto;
+}
+
+.opcao-filtro-viagens{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px;
+    border-radius:6px;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.opcao-filtro-viagens:hover{
+    background:#334155;
+}
+
+.opcao-filtro-viagens input{
+    flex:none;
+    width:18px;
+    height:18px;
+    margin:0;
+    padding:0;
+}
+
+.opcao-todas-viagens{
+    font-weight:700;
+    border-bottom:1px solid #334155;
+    border-radius:6px 6px 0 0;
+}
+
+.quantas-filtro-viagens{
+    margin-left:auto;
+    font-size:12px;
+    color:#94a3b8;
+}
+
+.opcao-sem-motorista-viagens > span:nth-child(2){
+    font-style:italic;
+    color:#94a3b8;
+}
+
+.viagens-filtrando:not([hidden]){
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 12px;
+    margin:-4px 0 12px;
+    font-size:14px;
+    color:#fbbf24;
+}
+
+.btn-limpar-filtros-viagens{
+    width:auto;
+    margin:0;
+    padding:6px 12px;
+    border:1px solid #475569;
+    border-radius:8px;
+    background:transparent;
+    color:#e2e8f0;
+    font-size:13px;
+    cursor:pointer;
+}
+
 .viagens-atualizado{
     font-size:13px;
     color:#94a3b8;

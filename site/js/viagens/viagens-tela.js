@@ -1,7 +1,7 @@
 // ======================================
 // VIAGENS DA TRANSPORTADORA - TELA
 // ======================================
-// Desenha as viagens do mês por dia: o resumo em cima (quantas viagens, o frete por conta da W
+// Desenha as viagens do mês por dia (as que passam no ⚙️ Filtros, viagens-filtros.js): o resumo em cima (quantas viagens, o frete por conta da W
 // Rental, o por conta do cliente, quantas estão sem o canhoto e quantas sem o card), os motoristas
 // dela (quem já tem login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem
 // canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
@@ -304,25 +304,6 @@ function desenharMotoristasViagens(){
 }
 
 
-// a lista de motoristas do filtro (a escolha fica, se o motorista continua na lista)
-function preencherFiltroMotoristaViagens(viagens){
-
-    const select = $("viagensMotorista");
-
-    const atual = select.value;
-
-    const opcao = (texto, valor) => { const item = criar("option", "", texto); item.value = valor; return item; };
-
-    select.replaceChildren(
-        opcao("Todos os motoristas", ""),
-        ...motoristasDasViagens(viagens, dadosViagens?.motoristas).map(nome => opcao(nome, nome)),
-        opcao("(Sem motorista)", SEM_MOTORISTA_VIAGENS)
-    );
-
-    select.value = [...select.options].some(item => item.value === atual) ? atual : "";
-}
-
-
 function textoQuemViagens(){
 
     return dadosViagens?.transportadora?.nome || "";
@@ -386,17 +367,12 @@ function desenharViagens(){
 
     const todas = dadosViagens.viagens;
 
-    preencherFiltroMotoristaViagens(todas);
+    // o ⚙️ Filtros (viagens-filtros.js): o botão, o que está filtrando e o painel
+    atualizarFiltrosViagens(todas);
 
-    const filtradas =
-        viagensFiltradas(todas, {
-            motorista: $("viagensMotorista").value,
-            mostrar: $("viagensMostrar").value,
-            fotos: fotosViagens,
-            hoje
-        });
+    const filtradas = viagensFiltradas(todas, contextoFiltrosViagens());
 
-    // o resumo segue os filtros (o motorista escolhido e o Mostrar)
+    // o resumo segue os filtros
     desenharResumoViagens(filtradas, hoje);
 
     desenharMotoristasViagens();

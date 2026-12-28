@@ -5,16 +5,13 @@
 // quem paga (a parte da W Rental e a do cliente, a mesma conta da Análise de fretes:
 // nossoCustoDoFrete, agendamento-comum.js), as viagens que precisam do canhoto assinado (as que
 // levam máquina para o cliente, já feitas, e ainda sem o 📝), as que precisam do 💳 card (frete por
-// conta da W Rental ou dividido, a mesma regra do Só sem card da agenda) e ainda estão sem, os
-// filtros de motorista e do Mostrar (sem canhoto, sem card, com card, de quem é o frete), o resumo
-// do período e o mês (o primeiro e o último dia, o anterior e o próximo).
+// conta da W Rental ou dividido, a mesma regra do Só sem card da agenda) e ainda estão sem, os grupos
+// do ⚙️ Filtros (o motorista, de quem é o frete, o card e o canhoto: cada viagem cai numa opção de
+// cada um; o que passa, quantas tem cada opção e o texto do que está filtrando), o resumo do período
+// e o mês (o primeiro e o último dia, o anterior e o próximo).
 //
 // O card só vem do banco nas viagens em que a W Rental paga o frete; antes do SQL do card
 // (v16.179.0), a viagem vem sem a chave card e nada de card aparece (nem conta como sem card).
-
-
-// o filtro "(Sem motorista)" da lista de motoristas
-const SEM_MOTORISTA_VIAGENS = "__sem__";
 
 
 function numeroViagem(valor){
@@ -135,37 +132,118 @@ function motoristaDaViagem(viagem){
 }
 
 
-// o Mostrar do alto: o value de cada opção do #viagensMostrar ("" = todas)
-const FILTROS_MOSTRAR_VIAGENS = {
-    "sem-canhoto": (viagem, { fotos, hoje }) => semCanhotoViagem(viagem, fotos.get(Number(viagem.id)), hoje),
-    "sem-card": (viagem) => semCardViagem(viagem),
-    "com-card": (viagem) => precisaCardViagem(viagem) && !!cardDaViagem(viagem),
-    "wrental": (viagem) => freteDaViagem(viagem).conta === "nossa",
-    "dividido": (viagem) => freteDaViagem(viagem).conta === "dividido",
-    "cliente": (viagem) => freteDaViagem(viagem).conta === "cliente"
-};
+// ======================================
+// OS FILTROS (o ⚙️ Filtros, viagens-filtros.js)
+// ======================================
+// Cada grupo põe a viagem numa opção só (valor); null = o grupo não vale para ela (o card antes do
+// SQL do card). O filtro de cada grupo: null = todas, Set = só as opções marcadas.
+
+const GRUPOS_FILTRO_VIAGENS = [
+    {
+        id: "motorista", nome: "motorista", titulo: "👷 Motorista",
+        // as opções saem das viagens e do cadastro (opcoesFiltroViagens); "" = sem motorista
+        valor: (viagem) => motoristaDaViagem(viagem)
+    },
+    {
+        id: "conta", nome: "frete", titulo: "💰 Frete por conta de",
+        opcoes: [["nossa", "W Rental"], ["dividido", "Dividido"], ["cliente", "Cliente"]],
+        valor: (viagem) => freteDaViagem(viagem).conta
+    },
+    {
+        id: "card", nome: "card", titulo: "💳 Card",
+        opcoes: [["sem", "Sem card"], ["com", "Com card"], ["nao-precisa", "Não precisa (frete do cliente ou cancelada)"]],
+        valor: (viagem) => !cardNaViagem(viagem) ? null : !precisaCardViagem(viagem) ? "nao-precisa" : cardDaViagem(viagem) ? "com" : "sem"
+    },
+    {
+        id: "canhoto", nome: "canhoto", titulo: "📝 Canhoto assinado",
+        opcoes: [["sem", "⚠️ Sem canhoto"], ["com", "Com canhoto"], ["nao-precisa", "Não precisa (coleta, cancelada ou ainda não feita)"]],
+        valor: (viagem, { fotos, hoje }) => !precisaCanhotoViagem(viagem, hoje) ? "nao-precisa"
+            : semCanhotoViagem(viagem, fotos.get(Number(viagem.id)), hoje) ? "sem" : "com"
+    }
+];
 
 
-// os filtros do alto: { motorista ("" = todos; SEM_MOTORISTA_VIAGENS), mostrar (FILTROS_MOSTRAR_VIAGENS), fotos (Map), hoje }
-function viagensFiltradas(viagens, { motorista, mostrar, fotos, hoje }){
+// as viagens que passam nos filtros: { marcados: { grupo: null | Set }, fotos (Map), hoje }.
+// exceto: o grupo que não entra (a contagem das opções dele segue só os outros)
+function viagensFiltradas(viagens, { marcados = {}, fotos, hoje }, exceto = ""){
 
-    const filtro = FILTROS_MOSTRAR_VIAGENS[mostrar];
+    const contexto = { fotos, hoje };
 
-    return viagens.filter(viagem =>
-        (!motorista || (motorista === SEM_MOTORISTA_VIAGENS ? !motoristaDaViagem(viagem) : motoristaDaViagem(viagem) === motorista)) &&
-        (!filtro || filtro(viagem, { fotos, hoje }))
-    );
+    return viagens.filter(viagem => GRUPOS_FILTRO_VIAGENS.every(grupo => {
+
+        const escolhidos = marcados[grupo.id];
+
+        if(!escolhidos || grupo.id === exceto) return true;
+
+        const valor = grupo.valor(viagem, contexto);
+
+        return valor === null || escolhidos.has(valor);
+    }));
 }
 
 
-// os motoristas do filtro: os do cadastro dela e os que aparecem nas viagens, em ordem
-function motoristasDasViagens(viagens, cadastrados){
+// quantas viagens cada opção do grupo tem, com os filtros dos outros grupos
+function contagemFiltroViagens(viagens, grupoId, contexto){
+
+    const grupo = GRUPOS_FILTRO_VIAGENS.find(item => item.id === grupoId);
+
+    const contagem = {};
+
+    viagensFiltradas(viagens, contexto, grupoId).forEach(viagem => {
+
+        const valor = grupo.valor(viagem, contexto);
+
+        if(valor !== null) contagem[valor] = (contagem[valor] || 0) + 1;
+    });
+
+    return contagem;
+}
+
+
+// os motoristas do filtro: os do cadastro dela, os que aparecem nas viagens e os marcados, em ordem
+function motoristasDasViagens(viagens, cadastrados, marcados){
 
     const nomes = new Set((cadastrados || []).map(motorista => String(motorista.nome || "").trim()).filter(Boolean));
 
     viagens.forEach(viagem => { if(motoristaDaViagem(viagem)) nomes.add(motoristaDaViagem(viagem)); });
 
+    (marcados || []).forEach(nome => { if(nome) nomes.add(nome); });
+
     return [...nomes].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
+
+// [[valor, rótulo]] do grupo; o motorista: os nomes e "(Sem motorista)" no fim
+function opcoesFiltroViagens(grupo, viagens, cadastrados, marcados){
+
+    if(grupo.opcoes) return grupo.opcoes;
+
+    return [...motoristasDasViagens(viagens, cadastrados, marcados).map(nome => [nome, nome]), ["", "(Sem motorista)"]];
+}
+
+
+// marcou ou desmarcou uma opção: tudo marcado = o grupo não filtra (null). Guarda os MARCADOS: um
+// motorista que aparece depois não entra num filtro já feito
+function marcarOpcaoFiltroViagens(atual, valor, marcado, todos){
+
+    const marcados = new Set(atual || todos);
+
+    if(marcado) marcados.add(valor);
+
+    else marcados.delete(valor);
+
+    return todos.every(item => marcados.has(item)) ? null : marcados;
+}
+
+
+// "card: Sem card", "motorista: João + Pedro", "frete: 2 de 3" (o rótulo sem o parêntese)
+function textoFiltroViagens(grupo, marcados, opcoes){
+
+    const rotulos = opcoes.filter(([valor]) => marcados.has(valor)).map(([, rotulo]) => rotulo.split(" (")[0] || rotulo);
+
+    const quais = !rotulos.length ? "nenhum" : rotulos.length > 2 ? `${rotulos.length} de ${opcoes.length}` : rotulos.join(" + ");
+
+    return `${grupo.nome}: ${quais}`;
 }
 
 

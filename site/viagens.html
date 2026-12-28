@@ -67,21 +67,9 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 
             </div>
 
-            <select id="viagensMotorista" data-mudanca="desenharViagens" aria-label="Motorista">
-                <option value="">Todos os motoristas</option>
-            </select>
-
-            <!-- quais viagens mostrar: sem canhoto, sem card, com card ou de quem é o frete
-                 (FILTROS_MOSTRAR_VIAGENS, viagens-calculo.js) -->
-            <select id="viagensMostrar" data-mudanca="desenharViagens" aria-label="Quais viagens mostrar">
-                <option value="">Todas as viagens</option>
-                <option value="sem-canhoto">⚠️ Sem canhoto</option>
-                <option value="sem-card">💳 Sem card</option>
-                <option value="com-card">💳 Com card</option>
-                <option value="wrental">Frete por conta da W Rental</option>
-                <option value="dividido">Frete dividido</option>
-                <option value="cliente">Frete por conta do cliente</option>
-            </select>
+            <!-- os filtros com caixinhas: motorista, de quem é o frete, card e canhoto (viagens-filtros.js) -->
+            <button type="button" id="btnFiltrosViagens" class="btn-filtros-viagens" data-clique="alternarFiltrosViagens"
+                aria-expanded="false" aria-controls="painelFiltrosViagens">⚙️ Filtros ▾</button>
 
             <button type="button" id="btnAtualizarViagens" data-clique="carregarViagens" data-arg="true">↻ Atualizar</button>
 
@@ -91,6 +79,15 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
             <span class="viagens-atualizado" id="viagensAtualizado"></span>
 
         </div>
+
+        <!-- os grupos do ⚙️ Filtros, montados pelo viagens-filtros.js -->
+        <div class="painel-filtros-viagens" id="painelFiltrosViagens" hidden></div>
+
+        <!-- o que está filtrando -->
+        <p class="viagens-filtrando" id="viagensFiltrando" hidden>
+            <span id="textoFiltrandoViagens"></span>
+            <button type="button" class="btn-limpar-filtros-viagens" data-clique="limparFiltrosViagens">× Limpar filtros</button>
+        </p>
 
         <!-- quantas viagens, o frete de cada lado e quantas sem o canhoto -->
         <div id="resumoViagens" class="resumo-viagens"></div>
@@ -134,6 +131,7 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 <script src="js/viagens/viagens-calculo.js" defer></script>
 <script src="js/viagens/viagens-dados.js" defer></script>
 <script src="js/viagens/viagens-tela.js" defer></script>
+<script src="js/viagens/viagens-filtros.js" defer></script>
 <script src="js/viagens/viagens-fotos.js" defer></script>
 <!-- a biblioteca de planilha (js/vendor/xlsx) só é baixada no clique do 📥 Excel (excel-comum.js) -->
 <script src="js/excel-comum.js" defer></script>

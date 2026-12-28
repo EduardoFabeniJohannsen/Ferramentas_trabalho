@@ -126,6 +126,7 @@ const BOTOES_LINHA = [
     { id: "card", rotulo: "💳 Copiar pedido de card (frete por nossa conta)" },
     { id: "coleta", rotulo: "↩️ Criar coleta (da entrega ou da troca) ou a volta da oficina" },
     { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)" },
+    { id: "troca", rotulo: "🔁 Criar troca técnica (da máquina que está no cliente)" },
     // o id continua "renovacao" (era só o da renovação) para valer a escolha já salva
     { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)" },
     { id: "fotos", rotulo: "📷 Fotos da entrega (máquina, canhoto e NF de remessa)" },

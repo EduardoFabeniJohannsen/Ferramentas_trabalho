@@ -14,7 +14,7 @@
 // Fora dos tipos que têm, o campo some e o salvar limpa. O início da cobrança fica como foi
 // digitado, mesmo igual ao dia da entrega (aí não diverge; se a entrega for adiantada para a
 // quinta, ele continua na sexta). A entrega remarcada para depois dele, sem mexer nele, leva o
-// início da cobrança junto. O 📆 Duplicar, o ↩️ e o 🏗️ não copiam: são de cada agendamento.
+// início da cobrança junto. O 📆 Duplicar, o ↩️, o 🏗️ e o 🔁 não copiam: são de cada agendamento.
 // Carregar antes de agenda-init.js.
 
 // [campo, bloco do formulário, os tipos que têm]

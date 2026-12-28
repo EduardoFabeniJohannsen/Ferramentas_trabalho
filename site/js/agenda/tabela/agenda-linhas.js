@@ -3,7 +3,7 @@
 // ======================================
 // Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
 // Zap, 🧾 faturamento, 💳 pedido de card, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
-// ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📷 fotos da entrega, 📆 duplicar, 🔍
+// 🔁 troca técnica (da máquina que ficou no cliente), ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📷 fotos da entrega, 📆 duplicar, 🔍
 // estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
 // agenda-offline-tela.js).
 
@@ -191,6 +191,27 @@ function criarItemAgenda(item){
     }
 
     if(botaoLigado("transferencia")) botoes.appendChild(botaoTransferencia);
+
+    // 🔁 a máquina que ficou no cliente deu defeito: cria a troca técnica dela
+    // (agenda-troca-tecnica.js). Nos outros tipos fica invisível, para alinhar
+    const botaoTroca = criar("button", "btn-troca", "🔁");
+
+    botaoTroca.type = "button";
+
+    if(TIPOS_GERAM_TROCA_TECNICA.includes(item.tipo)){
+
+        botaoTroca.title = `Criar uma troca técnica a partir desta ${nomeTipoDaColeta(item)} (volta a máquina que está no cliente)`;
+
+        botaoTroca.addEventListener("click", () => criarTrocaTecnicaDaEntrega(item));
+
+    }else{
+
+        botaoTroca.style.visibility = "hidden";
+
+        botaoTroca.tabIndex = -1;
+    }
+
+    if(botaoLigado("troca")) botoes.appendChild(botaoTroca);
 
     // ✉️: um botão só para os emails (agenda-emails.js): abre o menu com os que
     // valem para o tipo (renovação, confirmação de entrega, agendamento e

@@ -458,6 +458,13 @@ tr.ag-item td.ag-proposta:first-child{
 .ag-botoes .btn-transferencia:hover{
     background:#6b21a8;
 }
+/* 🔁 troca técnica: a cor da etiqueta do tipo */
+.ag-botoes .btn-troca{
+    background:#0f766e;
+}
+.ag-botoes .btn-troca:hover{
+    background:#115e59;
+}
 /* 📷 fotos da entrega: quantas fotos no canto (data-fotos, agenda-fotos.js) */
 .ag-botoes .btn-fotos{
     position:relative;

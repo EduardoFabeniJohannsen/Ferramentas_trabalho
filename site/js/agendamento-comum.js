@@ -82,6 +82,7 @@ const TIPO_MANUTENCAO_TERCEIRIZADA = "Manutenção terceirizada";
 //   duasReferencias: dois contratos, cada um com a sua referência do Zap; a da
 //     coleta sai primeiro (agenda-entrega-coleta.js)
 //   geraColeta: deixa uma máquina no cliente: o ↩️ cria a coleta dela (agenda-coleta.js)
+//     e o 🔁, a troca técnica dela (agenda-troca-tecnica.js)
 //   confirmaEntrega: a máquina chega a um cliente (na transferência entre obras ela
 //     já estava com ele): o ✉️ tem o 📦 Confirmação de entrega (agenda-emails.js) e o
 //     🗂️ Administrativo cobra a NF de remessa, o checklist e a confirmação
@@ -197,6 +198,9 @@ const TIPOS_CONTRATO_NOVO = tiposCom("contratoNovo");
 const TIPOS_DUAS_REFERENCIAS = tiposCom("duasReferencias");
 
 const TIPOS_GERAM_COLETA = tiposCom("geraColeta");
+
+// a máquina que ficou no cliente também pode ser trocada (o 🔁 da linha)
+const TIPOS_GERAM_TROCA_TECNICA = TIPOS_GERAM_COLETA;
 
 const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
 

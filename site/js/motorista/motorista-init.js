@@ -21,4 +21,8 @@
     // as entregas na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
     marcarPaginaPronta();
 
+    // o 🔔 Ligar os avisos de serviço novo (motorista-avisos.js): depois da carga, que diz se o
+    // login é de um motorista
+    prepararAvisosMotorista();
+
 })();

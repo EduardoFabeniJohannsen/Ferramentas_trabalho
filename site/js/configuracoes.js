@@ -143,6 +143,10 @@ const AREAS_CONFIGURACOES = [
           explica: "A Minhas entregas abre nas pendências de hoje; o 🕘 Anteriores mostra os fretes de até tantos dias atrás (o que a função entregas_motorista devolve), para o motorista conferir e pôr o canhoto que faltou. O que for mais antigo, o escritório põe no 📷 da agenda e a transportadora, na Viagens.",
           banco: "a função entregas_motorista" },
 
+        { constante: "VALIDADE_AVISO_MOTORISTA_MINUTOS", valor: 1440, unidade: "minutos", nome: "Validade do 🔔 aviso de serviço novo",
+          explica: "Com o celular do motorista desligado ou sem sinal, o aviso espera no serviço de notificações do celular (do Google ou da Apple) até isso; depois, cai fora sem chegar. Precisa cobrir o celular desligado de noite com o serviço marcado para a manhã seguinte. O serviço continua na Minhas entregas de qualquer jeito.",
+          banco: "a Edge Function avisar-motorista (o TTL de cada aviso)" },
+
         { constante: "DIAS_PERIODO_MAXIMO_VIAGENS", valor: 400, unidade: "dias", nome: "Período máximo da Viagens",
           explica: "O maior período que a Viagens pode pedir de uma vez (a página pede um mês).",
           banco: "a função viagens_transportadora (recusa um período maior)" }

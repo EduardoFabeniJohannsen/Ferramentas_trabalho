@@ -109,8 +109,10 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border:1px solid #7f1d1d;
 }
 
-/* 📍 ligar a localização (motorista-localizacao.js): em cima da lista, com o botão grande */
-.aviso-localizacao{
+/* 📍 ligar a localização (motorista-localizacao.js) e 🔔 ligar os avisos de serviço novo
+   (motorista-avisos.js, em azul): em cima da lista, com o botão grande */
+.aviso-localizacao,
+.aviso-servicos{
     margin:0 0 14px;
     padding:12px 14px;
     border:1px solid #a16207;
@@ -120,19 +122,23 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     font-size:15px;
     line-height:1.4;
 }
-.aviso-localizacao p{
+.aviso-localizacao p,
+.aviso-servicos p{
     margin:0;
 }
-.aviso-localizacao .como-liberar-localizacao{
+.aviso-localizacao .como-liberar-localizacao,
+.aviso-servicos .como-liberar-avisos{
     margin:8px 0 0;
     padding-left:18px;
     font-size:14px;
     color:#e2e8f0;
 }
-.aviso-localizacao .como-liberar-localizacao li + li{
+.aviso-localizacao .como-liberar-localizacao li + li,
+.aviso-servicos .como-liberar-avisos li + li{
     margin-top:6px;
 }
-.aviso-localizacao .btn-ligar-localizacao{
+.aviso-localizacao .btn-ligar-localizacao,
+.aviso-servicos .btn-ligar-avisos{
     width:100%;
     margin:10px 0 0;
     padding:12px;
@@ -141,6 +147,15 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     color:#111827;
     font-size:16px;
     font-weight:700;
+}
+.aviso-servicos{
+    border-color:#1d4ed8;
+    background:#0b1530;
+    color:#bfdbfe;
+}
+.aviso-servicos .btn-ligar-avisos{
+    background:#2563eb;
+    color:#ffffff;
 }
 
 

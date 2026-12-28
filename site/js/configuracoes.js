@@ -33,6 +33,10 @@ const AREAS_CONFIGURACOES = [
           explica: "Quem criou, mudou ou excluiu cada agendamento. O mais antigo que isso é apagado.",
           banco: "a tarefa limpeza-historicos (todo dia às 0h10)" },
 
+        { constante: "MESES_FOTOS_MAQUINA", valor: 12, unidade: "meses", nome: "Guarda das 📷 fotos da máquina",
+          explica: "Contados do envio de cada foto: a mais antiga que isso é apagada (o arquivo e a linha). O 📝 canhoto e a 📄 NF ficam sempre: são a prova da entrega. Numa locação mais longa que isso, a foto da entrega sai antes da coleta.",
+          banco: "a tarefa limpeza-fotos-maquina (todo dia às 0h20), que chama a função limpar-fotos" },
+
         { constante: "DIAS_ERROS_SITE", valor: 30, unidade: "dias", nome: "Guarda dos ⚠️ Erros",
           explica: "Os erros do navegador de cada pessoa, na aba ⚠️ Erros do Admin. Os mais antigos saem quando chega um novo.",
           banco: "a função registrar_erro_site" },
@@ -42,8 +46,8 @@ const AREAS_CONFIGURACOES = [
           banco: "a função registrar_uso_armazenamento (a tarefa uso-armazenamento-diario, todo dia às 23:55)" },
 
         { constante: "DIAS_REGISTRO_TAREFAS", valor: 30, unidade: "dias", nome: "Guarda do registro das tarefas automáticas",
-          explica: "O banco anota cada rodada da limpeza e da medição do armazenamento; o mais antigo que isso é apagado.",
-          banco: "as tarefas limpeza-historicos e uso-armazenamento-diario (cron.job_run_details)" }
+          explica: "O banco anota cada rodada das limpezas e da medição do armazenamento; o mais antigo que isso é apagado.",
+          banco: "as tarefas limpeza-historicos, limpeza-fotos-maquina e uso-armazenamento-diario (cron.job_run_details)" }
     ] },
 
     { area: "Leitura do banco", itens: [

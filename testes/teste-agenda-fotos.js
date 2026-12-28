@@ -64,6 +64,9 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await botao1.click();
     await pagina.waitForSelector("#modalFotos.aberto");
     confere("abre a janela com o cliente e a máquina", (await pagina.innerText("#resumoFotos")).includes("Construtora Alfa · WAE18R001"), await pagina.innerText("#resumoFotos"));
+    const guarda = await pagina.evaluate(() => ({ texto: document.querySelector("#modalFotos .fotos-guarda")?.innerText || "", tempo: textoConfiguracao("MESES_FOTOS_MAQUINA") }));
+    confere("a janela diz por quanto tempo as fotos da máquina ficam (o tempo do cadastro) e que o canhoto e a NF ficam sempre",
+        guarda.texto.includes(`fotos da máquina ficam guardadas por ${guarda.tempo}`) && guarda.texto.includes("o canhoto e a NF, sempre"), guarda);
     await esperar(pagina, () => document.querySelectorAll("#galeriaFotosAgenda .foto-entrega").length === 2);
     const grupos = await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent));
     confere("um bloco por tipo, máquina primeiro", JSON.stringify(grupos) === JSON.stringify(["📷 Fotos da máquina (1)", "📝 Canhoto assinado (1)"]), grupos);

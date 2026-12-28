@@ -165,10 +165,10 @@ const textosErrados = paginas.flatMap(({ nome, texto }) =>
         .map(([, , , constante, conteudo]) => `${nome}: ${constante} deveria dizer "${textoDe(constante)}" (diz "${conteudo.trim()}")`));
 confere("o texto marcado com data-configuracao (ou o title dele) diz o valor do cadastro", textosErrados.length === 0, textosErrados);
 
-confere("as páginas marcam onde o texto diz o valor (o 5 MB do pedido, os 12 meses do histórico, os limiares do armazenamento...)",
+confere("as páginas marcam onde o texto diz o valor (o 5 MB do pedido, os 12 meses do histórico, a guarda das fotos da máquina, os limiares do armazenamento...)",
     ["LIMITE_PDF_BYTES", "MESES_HISTORICO_USO", "LIMITE_PARADO_MS", "DIAS_ERROS_SITE", "LIMIAR_ATENCAO_ARMAZENAMENTO", "LIMIAR_ABA_ARMAZENAMENTO",
         "LIMIAR_CRITICO_ARMAZENAMENTO", "DIAS_PRAZO_OBRAS", "DIAS_GERADAS", "DIAS_PROPOSTAS_ADMIN", "DIAS_GRAFICO_POR_DIA", "ACRESCIMO_BITRIBUTACAO",
-        "PERIODO_DIAS_WEG", "PERIODOS_FRETE_BONIFICADO_WEG"].every(constante => marcadas.some(([c]) => c === constante)));
+        "PERIODO_DIAS_WEG", "PERIODOS_FRETE_BONIFICADO_WEG", "MESES_FOTOS_MAQUINA"].every(constante => marcadas.some(([c]) => c === constante)));
 
 // ---------- a guarda: número solto no topo de um arquivo ----------
 

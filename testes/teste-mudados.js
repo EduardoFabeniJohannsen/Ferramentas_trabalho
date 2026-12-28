@@ -37,7 +37,8 @@ confere("script da agenda: sem o geral pelo cadastro das páginas (teste-erros)"
 confere("CSS da agenda (carregado pela agenda.html)", tem(escolhe("site/css/agenda-modal.css"), "teste-agenda.js"));
 
 const erros = escolhe("site/js/admin/admin-erros.js");
-confere("assunto no nome: admin-erros.js chama teste-erros", tem(erros, "teste-erros.js", "teste-paginas.js"), erros);
+// o teste-erros (o de todas as páginas) não entra: o teste-admin-erros é o mais específico
+confere("assunto no nome: admin-erros.js chama teste-admin-erros", tem(erros, "teste-admin-erros.js", "teste-paginas.js") && !erros.includes("teste-erros.js"), erros);
 confere("assunto no nome: agenda-conflitos.js chama teste-conflitos", tem(escolhe("site/js/agenda/formulario/agenda-conflitos.js"), "teste-conflitos.js"));
 
 confere("admin.css: também a página que carrega ele (Propostas Zap)", tem(escolhe("site/css/admin.css"), "teste-propostas-copiadas.js"));

@@ -60,6 +60,9 @@ const CAMPOS_HISTORICO = {
     pedido_numero: "Nº do pedido",
     pedido_pdf_nome: "PDF do pedido",
     tarefas_adm: "Administrativo",
+    // o motorista registra na Minhas entregas (agenda-frustrado-motorista.js)
+    frustrado_motivo: "Frete frustrado (motivo do motorista)",
+    frustrado_em: "Frete frustrado (quando)",
     excluido_em: "Excluído em",
     excluido_por: "Excluído por"
 };
@@ -92,7 +95,7 @@ function valorHistorico(coluna, valor){
 
     if(coluna === "data" || coluna === "data_carregamento" || coluna === "data_cobranca") return dataBR(valor) || String(valor);
 
-    if(coluna === "excluido_em") return dataHoraBR(valor);
+    if(coluna === "excluido_em" || coluna === "frustrado_em") return dataHoraBR(valor);
 
     if(coluna === "frete" || coluna === "frete_nossa" || coluna === "frete_coleta"){
 

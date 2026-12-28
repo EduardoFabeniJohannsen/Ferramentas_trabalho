@@ -5,7 +5,8 @@
 // Rental, o por conta do cliente, quantas estão sem o canhoto e quantas sem o card), os motoristas
 // dela (quem já tem login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem
 // canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
-// sem card"), máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega
+// sem card"), o 🚫 frete frustrado que o motorista registrou (o motivo e quando), máquina (e a que
+// volta), carregamento em outro dia, cliente, motorista, saída e entrega
 // com o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
 // O motorista das viagens de hoje em diante é uma lista, para passar o serviço (viagens-passar.js).
 // Cancelada fica apagada e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem
@@ -137,6 +138,16 @@ function cartaoViagem(viagem, hoje){
     topo.appendChild(criar("span", "frete-viagem", textoFreteViagem(viagem)));
 
     cartao.appendChild(topo);
+
+    // 🚫 o motorista registrou frete frustrado na Minhas entregas: o motivo e quando
+    const frustrado = String(viagem.frustrado_motivo || "").trim();
+
+    if(frustrado){
+
+        const quando = viagem.frustrado_em ? ` (registrado em ${dataHoraBR(viagem.frustrado_em)})` : "";
+
+        cartao.appendChild(linhaViagem("🚫 Frete frustrado", frustrado + quando, "linha-frustrado-viagem"));
+    }
 
     // o card, só com o frete da W Rental (ou dividido) e o SQL do card rodado
     if(cardNaViagem(viagem) && precisaCardViagem(viagem)){

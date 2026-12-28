@@ -141,6 +141,9 @@ function abrirModalAgenda(id, valoresIniciais, aviso){
 
     atualizarBotoesModal(!!item, !!rascunho);
 
+    // o frete frustrado que o motorista registrou (agenda-frustrado-motorista.js)
+    atualizarAvisoFrustrado(item);
+
     if(aviso){
 
         $("avisoRascunho").innerText = aviso;

@@ -110,6 +110,12 @@ function doBanco(linha){
 
     item.freteConta = linha.frete_conta || "nossa";
 
+    // o frete frustrado que o motorista registrou: só lido, o formulário não grava
+    // (agenda-frustrado-motorista.js)
+    item.frustradoMotivo = linha.frustrado_motivo || "";
+
+    item.frustradoEm = linha.frustrado_em || "";
+
     item.freteNossa =
         (linha.frete_nossa === null || linha.frete_nossa === undefined)
             ? ""

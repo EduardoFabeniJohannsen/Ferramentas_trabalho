@@ -99,3 +99,39 @@
 body.tema-claro .item-lixeira{
     border-bottom-color:var(--claro-linha);
 }
+/* o frete frustrado que o motorista registrou (agenda-frustrado-motorista.js):
+   o aviso no topo do formulário, na cor da etiqueta do Frete frustrado */
+.aviso-frustrado-agenda{
+    margin:0 0 10px;
+    padding:8px 12px;
+    border-left:4px solid #b91c1c;
+    border-radius:6px;
+    background:rgba(185, 28, 28, .14);
+    font-size:13px;
+    color:#e5e7eb;
+}
+.aviso-frustrado-agenda p{
+    margin:0 0 4px;
+    white-space:pre-line;
+}
+.aviso-frustrado-agenda p:last-child{
+    margin-bottom:0;
+}
+.titulo-aviso-frustrado{
+    font-weight:bold;
+    color:#fca5a5;
+}
+.passos-aviso-frustrado{
+    color:#cbd5e1;
+    font-size:12px;
+}
+body.tema-claro .aviso-frustrado-agenda{
+    background:#fef2f2;
+    color:#1f2937;
+}
+body.tema-claro .titulo-aviso-frustrado{
+    color:#b91c1c;
+}
+body.tema-claro .passos-aviso-frustrado{
+    color:#475569;
+}

@@ -1,0 +1,322 @@
+// ======================================
+// MINHAS ENTREGAS - CONCLUIR E FRETE FRUSTRADO
+// ======================================
+// O fim do serviço pelo motorista, nos dele do dia e nos que ficaram para trás (sem os concluídos e
+// os cancelados): o ✅ Concluir serviço, depois das fotos de cada momento da máquina e, nos tipos com
+// canhoto, do canhoto assinado (faltando algo, diz o quê), e o 🚫 Frete frustrado, quando não deu
+// para fazer: a 📷 foto no local (com o carimbo do dia, da hora e do local) e o motivo escrito; o
+// escritório vê na agenda e remarca. Registrado, o cartão mostra o motivo e o ↩️ Desfazer. Pergunta
+// antes e passa pelas funções concluir_servico_motorista e registrar_frete_frustrado do banco, que
+// conferem de novo (passar-servico.js); depois recarrega a lista.
+//
+// Antes do SQL (a entrega vem sem a chave frustrado_motivo), nada disso aparece. O motivo digitado
+// fica guardado enquanto a lista recarrega (a foto sobe e redesenha o cartão).
+
+
+const FUNCAO_CONCLUIR_MOTORISTA = "concluir_servico_motorista";
+
+const FUNCAO_FRUSTRADO_MOTORISTA = "registrar_frete_frustrado";
+
+// o "momento" da foto do frete frustrado: sem marca no nome do arquivo, o título no carimbo
+const MOMENTO_FRUSTRADO = { marca: "", rotulo: "Frete frustrado no local" };
+
+// id -> o motivo digitado, com o 🚫 Frete frustrado aberto
+const frustradosAbertos = new Map();
+
+// os que tocaram no ✅ Concluir faltando algo: a linha do que falta fica
+const faltaMostrada = new Set();
+
+
+// o SQL do concluir e do frete frustrado rodou (a entrega vem com a chave)
+function sqlConcluirMotorista(entrega){
+
+    return !!entrega && "frustrado_motivo" in entrega;
+}
+
+
+function motivoFrustrado(entrega){
+
+    return String(entrega?.frustrado_motivo || "").trim();
+}
+
+
+// do dia ou de antes, sem concluir nem cancelar, e sem frete frustrado registrado
+function podeFecharServico(entrega, hoje){
+
+    const status = statusMotorista(entrega);
+
+    return sqlConcluirMotorista(entrega) && status !== STATUS_CONCLUIDO && status !== "Cancelado" &&
+        diaDaEntregaMotorista(entrega) <= hoje && !motivoFrustrado(entrega);
+}
+
+
+function fotosDaEntregaMotorista(entrega){
+
+    return fotosMotorista.get(Number(entrega.id)) || [];
+}
+
+
+// o que ainda falta para concluir: ["📷 Descarregando no cliente", "📝 o canhoto assinado"]
+function faltaParaConcluir(entrega){
+
+    const fotos = fotosDaEntregaMotorista(entrega);
+
+    const falta = momentosDoAgendamento(entrega)
+        .filter(momento => !fotos.some(foto => foto.tipo === "maquina" && marcaDaFoto(foto) === momento.marca))
+        .map(momento => `📷 ${momento.rotulo}`);
+
+    if(podeAssinarNaTela(entrega) && !fotos.some(foto => foto.tipo === "canhoto")) falta.push("📝 o canhoto assinado");
+
+    return falta;
+}
+
+
+function botaoFecharServico(texto, classe, aoTocar){
+
+    const botao = criar("button", classe, texto);
+
+    botao.type = "button";
+
+    botao.addEventListener("click", aoTocar);
+
+    return botao;
+}
+
+
+// os botões e a linha do que falta (o formulário do frete frustrado fica, para não perder o que foi
+// digitado)
+function preencherFecharServico(bloco, entrega){
+
+    const id = Number(entrega.id);
+
+    const falta = faltaParaConcluir(entrega);
+
+    const botoes = criar("div", "botoes-fechar-servico");
+
+    botoes.append(
+        botaoFecharServico("✅ Concluir serviço", `btn-concluir-motorista${falta.length ? " falta" : ""}`, () => concluirServicoMotorista(entrega)),
+        botaoFecharServico("🚫 Frete frustrado", "btn-frustrado-motorista", () => alternarFrustradoMotorista(entrega))
+    );
+
+    const partes = [botoes];
+
+    if(faltaMostrada.has(id) && falta.length) partes.push(criar("p", "falta-concluir", `Para concluir, falta: ${falta.join(" · ")}`));
+
+    bloco.querySelector(".topo-fechar-servico").replaceChildren(...partes);
+
+    const estado = bloco.querySelector(".estado-foto-frustrado");
+
+    if(estado) estado.innerText = textoFotoFrustrado(entrega);
+}
+
+
+// no cartão do motorista-tela.js; null = não vale para este serviço
+function blocoFecharServico(entrega, hoje){
+
+    if(!podeFecharServico(entrega, hoje)) return null;
+
+    const bloco = criar("div", "fechar-servico");
+
+    bloco.dataset.agendamento = entrega.id;
+
+    bloco.appendChild(criar("div", "topo-fechar-servico"));
+
+    preencherFecharServico(bloco, entrega);
+
+    if(frustradosAbertos.has(Number(entrega.id))) bloco.appendChild(formFrustradoMotorista(entrega));
+
+    return bloco;
+}
+
+
+// a foto subiu ou foi apagada (motorista-fotos.js): o que falta e a foto do frete frustrado mudam
+function redesenharFecharServico(id){
+
+    const entrega = entregaDoMotorista(id);
+
+    if(!entrega) return;
+
+    document.querySelectorAll(".fechar-servico").forEach(bloco => {
+
+        if(Number(bloco.dataset.agendamento) === id) preencherFecharServico(bloco, entrega);
+    });
+}
+
+
+async function concluirServicoMotorista(entrega){
+
+    const id = Number(entrega.id);
+
+    if(faltaParaConcluir(entrega).length){
+
+        faltaMostrada.add(id);
+
+        redesenharFecharServico(id);
+
+        return;
+    }
+
+    if(!confirm("Concluir este serviço?")) return;
+
+    if(!(await chamarFuncaoServico(FUNCAO_CONCLUIR_MOTORISTA, { p_agendamento_id: id }, "concluir o serviço"))) return;
+
+    faltaMostrada.delete(id);
+
+    mostrarToast("✅ Serviço concluído");
+
+    await carregarEntregasMotorista();
+}
+
+
+// ======================================
+// 🚫 FRETE FRUSTRADO
+// ======================================
+
+function textoFotoFrustrado(entrega){
+
+    if(fotosDaEntregaMotorista(entrega).some(foto => foto.tipo === "frustrado")) return "✅ Foto no local enviada";
+
+    return enviosFotosMotorista.has(Number(entrega.id)) ? "⏳ A foto está subindo..." : "Ainda sem a foto no local";
+}
+
+
+function formFrustradoMotorista(entrega){
+
+    const id = Number(entrega.id);
+
+    const form = criar("div", "form-frustrado");
+
+    form.appendChild(criar("p", "titulo-frustrado", "🚫 Frete frustrado: não deu para fazer o serviço"));
+
+    form.appendChild(criar("p", "passo-frustrado", "1. Tire a foto no local"));
+
+    form.appendChild(botaoEnviarFotoMotorista(id, "frustrado", "📷 Foto no local", MOMENTO_FRUSTRADO));
+
+    form.appendChild(criar("p", "estado-foto-frustrado", textoFotoFrustrado(entrega)));
+
+    form.appendChild(criar("p", "passo-frustrado", "2. Escreva o motivo"));
+
+    const motivo = criar("textarea", "motivo-frustrado");
+
+    motivo.rows = 3;
+
+    motivo.placeholder = "Ex.: cliente fechado, obra sem acesso para o caminhão";
+
+    motivo.setAttribute("aria-label", "Motivo do frete frustrado");
+
+    motivo.value = frustradosAbertos.get(id) || "";
+
+    motivo.addEventListener("input", () => frustradosAbertos.set(id, motivo.value));
+
+    form.appendChild(motivo);
+
+    const botoes = criar("div", "botoes-frustrado");
+
+    botoes.append(
+        botaoFecharServico("🚫 Registrar frete frustrado", "btn-enviar-frustrado", () => enviarFreteFrustrado(entrega)),
+        botaoFecharServico("Cancelar", "btn-cancelar-frustrado", () => fecharFrustradoMotorista(id))
+    );
+
+    form.appendChild(botoes);
+
+    return form;
+}
+
+
+function alternarFrustradoMotorista(entrega){
+
+    const id = Number(entrega.id);
+
+    if(frustradosAbertos.has(id)){
+
+        fecharFrustradoMotorista(id);
+
+        return;
+    }
+
+    frustradosAbertos.set(id, "");
+
+    document.querySelectorAll(".fechar-servico").forEach(bloco => {
+
+        if(Number(bloco.dataset.agendamento) === id) bloco.appendChild(formFrustradoMotorista(entrega));
+    });
+}
+
+
+function fecharFrustradoMotorista(id){
+
+    frustradosAbertos.delete(id);
+
+    document.querySelectorAll(`.fechar-servico[data-agendamento="${id}"] .form-frustrado`).forEach(form => form.remove());
+}
+
+
+async function enviarFreteFrustrado(entrega){
+
+    const id = Number(entrega.id);
+
+    const motivo = String(frustradosAbertos.get(id) || "").trim();
+
+    if(!fotosDaEntregaMotorista(entrega).some(foto => foto.tipo === "frustrado")){
+
+        mostrarToast(enviosFotosMotorista.has(id) ? "Espere a foto terminar de subir" : "Falta a foto no local", true);
+
+        return;
+    }
+
+    if(!motivo){
+
+        mostrarToast("Escreva o motivo", true);
+
+        return;
+    }
+
+    if(!confirm("Registrar frete frustrado? O escritório da W Rental vai ver a foto e o motivo.")) return;
+
+    if(!(await chamarFuncaoServico(FUNCAO_FRUSTRADO_MOTORISTA, { p_agendamento_id: id, p_motivo: motivo }, "registrar o frete frustrado"))) return;
+
+    frustradosAbertos.delete(id);
+
+    mostrarToast("🚫 Frete frustrado registrado");
+
+    await carregarEntregasMotorista();
+}
+
+
+// já registrado: o motivo no cartão e o ↩️ Desfazer (enquanto a agenda não mudou o serviço)
+function avisoFrustradoMotorista(entrega){
+
+    const motivo = motivoFrustrado(entrega);
+
+    if(!motivo) return null;
+
+    // "28/12/2026 14:32" (helpers.js)
+    const quando = entrega.frustrado_em ? dataHoraBR(entrega.frustrado_em) : "";
+
+    const aviso = criar("div", "aviso-frustrado-motorista");
+
+    aviso.appendChild(criar("p", "titulo-frustrado", `🚫 Frete frustrado registrado${quando ? ` (${quando})` : ""}`));
+
+    aviso.appendChild(criar("p", "motivo-registrado", motivo));
+
+    const status = statusMotorista(entrega);
+
+    if(status !== STATUS_CONCLUIDO && status !== "Cancelado" && entrega.tipo !== TIPO_FRETE_FRUSTRADO){
+
+        aviso.appendChild(botaoFecharServico("↩️ Desfazer", "btn-desfazer-frustrado", () => desfazerFreteFrustrado(entrega)));
+    }
+
+    return aviso;
+}
+
+
+async function desfazerFreteFrustrado(entrega){
+
+    if(!confirm("Desfazer o frete frustrado? A foto no local fica (apague no 🗑️ se precisar).")) return;
+
+    if(!(await chamarFuncaoServico(FUNCAO_FRUSTRADO_MOTORISTA, { p_agendamento_id: Number(entrega.id), p_motivo: null }, "desfazer o frete frustrado"))) return;
+
+    mostrarToast("Frete frustrado desfeito");
+
+    await carregarEntregasMotorista();
+}

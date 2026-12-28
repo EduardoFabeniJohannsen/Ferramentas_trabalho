@@ -280,6 +280,21 @@ tr.ag-item select.tag-select option{
 .tag[data-tipo="Manutenção terceirizada"]{
     background:#57534e;
 }
+/* o motorista registrou frete frustrado e falta converter (agenda-frustrado-motorista.js):
+   embaixo do tipo (a coluna é estreita), com contorno para não parecer o tipo Frete frustrado */
+.tag.tag-frustrado-motorista{
+    display:block;
+    width:max-content;
+    margin-top:4px;
+    border:1px solid #f87171;
+    background:transparent;
+    color:#fca5a5;
+    cursor:help;
+}
+body.tema-claro .tag.tag-frustrado-motorista{
+    border-color:#b91c1c;
+    color:#b91c1c;
+}
 
 /* ===== Transferência entre unidades (agenda-unidades.js) =====
    O modal ganha a classe form-entre-unidades: aparecem as caixas de saída e

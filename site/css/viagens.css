@@ -460,6 +460,19 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     background:#1e293b;
 }
 
+/* o frete frustrado que o motorista registrou (viagens-tela.js) */
+.linha-frustrado-viagem{
+    padding:6px 8px;
+    border-left:4px solid #b91c1c;
+    border-radius:6px;
+    background:rgba(185, 28, 28, .16);
+}
+
+.linha-frustrado-viagem > .rotulo-viagem{
+    color:#fca5a5;
+    font-weight:700;
+}
+
 .locais-viagem{
     display:grid;
     grid-template-columns:1fr 1fr;

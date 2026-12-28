@@ -109,7 +109,7 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": RE
     await cartao(5).locator(".btn-pegar-motorista").click();
     confere("o banco recusou: mostra o porquê", await esperar(pagina, () => document.getElementById("toast").innerText.includes("Este serviço não é seu nem da sua transportadora")), await toast());
     // (as falhas vão para o console de propósito: não contam como erro da página)
-    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[passar serviço]")));
+    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[serviço]")));
 
     // ---------- antes do SQL: sem colegas nem sem_motorista ----------
     await pagina.evaluate(async (resposta) => {

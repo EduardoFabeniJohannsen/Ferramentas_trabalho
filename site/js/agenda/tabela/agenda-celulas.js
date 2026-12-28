@@ -90,7 +90,8 @@ function criarCelulasAgenda(item){
 
     tagTipo.dataset.tipo = item.tipo;
 
-    celulas.tipo = celula("tipo", tagTipo);
+    // e, embaixo, o 🚫 se o motorista registrou frete frustrado e falta converter (agenda-frustrado-motorista.js)
+    celulas.tipo = celula("tipo", tagTipo, etiquetaFrustradoMotorista(item));
 
     // ---------- plataforma / cliente ----------
     // troca técnica e entrega/coleta mostram as duas máquinas: a que vai e a que volta

@@ -6,7 +6,8 @@
 // motorista, de quem é o frete, do card e do canhoto, quantas tem cada opção, o que está filtrando e o
 // Limpar; antes do SQL do card, nada de card), o 👷 Motorista de hoje em diante numa lista para passar
 // o serviço (pergunta, chama a passar_servico_motorista e recarrega; sem o SQL, avisa e volta ao de
-// antes; o motorista fora do cadastro dela), texto de fora nunca vira HTML, as
+// antes; o motorista fora do cadastro dela), o 🚫 frete frustrado que o motorista registrou (o motivo e
+// quando), texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
 // não tem o 📝), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
@@ -237,7 +238,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         (await listaMotorista(2).inputValue()) === "8" && !(await listaMotorista(2).isDisabled()), await pagina.innerText("#toast"));
     await pagina.evaluate(() => { supabaseClient.rpc = window.__rpcAntesDoSql; });
     // (a falha vai para o console de propósito: não conta como erro da página)
-    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[passar serviço]")));
+    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[serviço]")));
     const fora = await pagina.evaluate(() => {
         const lista = linhaMotoristaViagem({ id: 9, data: dataISO(0), status: "Confirmado", motorista: "Zé de Fora" }, dataISO(0)).querySelector("select");
         return { valor: lista.value, desligada: lista.selectedOptions[0].disabled, texto: lista.selectedOptions[0].textContent };
@@ -248,6 +249,13 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         return { semCard: semCardViagem(viagem), resumo: resumoViagens([viagem], new Map(), "2026-01-01").comCardNoBanco };
     });
     confere("antes do SQL do card (a viagem vem sem a chave card): não conta como sem card e o resumo não mostra", !antesDoSql.semCard && !antesDoSql.resumo, antesDoSql);
+    const frustrado = await pagina.evaluate(() => {
+        const base = { id: 9, data: dataISO(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", motorista: "João Silva" };
+        const com = cartaoViagem({ ...base, frustrado_motivo: "<b>Obra</b> fechada", frustrado_em: "2026-01-05T13:05:00Z" }, dataISO(0)).querySelector(".linha-frustrado-viagem");
+        return { texto: com?.innerText, html: com?.innerHTML.includes("<b>"), sem: !!cartaoViagem({ ...base, frustrado_motivo: null }, dataISO(0)).querySelector(".linha-frustrado-viagem") };
+    });
+    confere("🚫 o frete frustrado que o motorista registrou: o motivo e quando (texto, nunca HTML); sem registro, nada", !!frustrado.texto &&
+        frustrado.texto.startsWith("🚫 Frete frustrado: <b>Obra</b> fechada (registrado em 05/01/2026 ") && !frustrado.html && !frustrado.sem, frustrado);
 
     // ---------- 📥 Excel (a planilha simulada guarda as linhas e o nome do arquivo) ----------
     await pagina.evaluate(() => {

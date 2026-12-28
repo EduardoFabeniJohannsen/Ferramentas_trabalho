@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS (COMUM)
 // ======================================
-// As fotos de cada agendamento (📷 a máquina, ao carregar e depois de descarregar, com o momento no nome do arquivo: fotos-momentos.js; e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto, com o número dela, que vai no canhoto assinado na tela), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
+// As fotos de cada agendamento (📷 a máquina, ao carregar e depois de descarregar, com o momento no nome do arquivo: fotos-momentos.js; 📝 o canhoto assinado; e 🚫 a foto no local do frete frustrado, que só o motorista põe), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto, com o número dela, que vai no canhoto assinado na tela), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
 //
 // A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
 // só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
@@ -18,7 +18,9 @@ const TABELA_FOTOS = "fotos_entregas";
 const TIPOS_FOTO = {
     maquina: { icone: "📷", rotulo: "Fotos da máquina" },
     canhoto: { icone: "📝", rotulo: "Canhoto assinado", papel: true },
-    nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true, papel: true }
+    nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true, papel: true },
+    // a foto no local do frete frustrado: só o motorista põe (motorista-concluir.js)
+    frustrado: { icone: "🚫", rotulo: "Frete frustrado (no local)" }
 };
 
 const LADO_MAIOR_FOTO_MAQUINA = configuracao("LADO_MAIOR_FOTO_MAQUINA");

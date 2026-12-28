@@ -50,6 +50,9 @@ async function atualizarFotosMotorista(entregas){
     }
 
     document.querySelectorAll(".fotos-motorista").forEach(bloco => preencherFotosMotorista(bloco, Number(bloco.dataset.agendamento)));
+
+    // o que falta para concluir muda com as fotos (motorista-concluir.js)
+    document.querySelectorAll(".fechar-servico").forEach(bloco => redesenharFecharServico(Number(bloco.dataset.agendamento)));
 }
 
 
@@ -186,6 +189,9 @@ function redesenharFotosMotorista(id){
 
         if(Number(bloco.dataset.agendamento) === id) preencherFotosMotorista(bloco, id);
     });
+
+    // o que falta para concluir e a foto do frete frustrado (motorista-concluir.js)
+    redesenharFecharServico(id);
 }
 
 

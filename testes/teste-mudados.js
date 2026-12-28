@@ -53,6 +53,8 @@ confere("rodar.js, package.json ou GitHub: roda tudo", ["testes/rodar.js", "pack
 
 confere("teste mudado: roda ele", JSON.stringify(escolhe("testes/teste-leads.js")) === '["teste-leads.js"]', escolhe("testes/teste-leads.js"));
 confere("ARQUIVOS.md: nenhum de navegador (o teste-mapa é rápido)", JSON.stringify(escolhe("ARQUIVOS.md")) === "[]");
+confere("tempos de referência e lista das funções sem teste: nenhum de navegador (só os rápidos leem)",
+    JSON.stringify(escolhe("testes/tempos-referencia.json")) === "[]" && JSON.stringify(escolhe("testes/cobertura-sem-teste.json")) === "[]");
 confere("caminho com barra invertida (Windows)", tem(escolhe("site\\js\\leads\\leads-cards.js"), "teste-leads.js"));
 
 // testes feitos com o apoio (testes/apoio-agenda.js): abrem o navegador sem citar o Chrome

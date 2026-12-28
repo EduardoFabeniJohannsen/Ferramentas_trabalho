@@ -5,21 +5,34 @@
 //
 // Não mexe nos testes: troca o chromium.launch do playwright-core por um que segue
 // cada navegador, contexto e página (newContext, newPage, close). A página é lida antes
-// de fechar. Só grava se o teste passou, se toda página aberta foi lida e se ele abriu
-// todas as páginas dele (com TESTE_PAGINAS, o apoio-paginas.js marca que abriu só
-// parte); senão fica o mapa de antes. TESTE_NOME (o rodar.js passa) diz de quem é.
+// de fechar e antes de cada navegação do teste (goto, reload, goBack, goForward): quando
+// a página troca de documento, o Chrome joga fora o que rodou no que saiu. Só grava se o
+// teste passou, se toda página aberta foi lida e se ele abriu todas as páginas dele (com
+// TESTE_PAGINAS, o apoio-paginas.js marca que abriu só parte); senão fica o mapa de
+// antes. TESTE_NOME (o rodar.js passa) diz de quem é.
+//
+// A leitura no meio do teste desliga a cobertura (pagina.coverage do Playwright), anota e
+// liga de novo, na mesma sessão do Chrome que o Playwright usa: uma sessão a mais na
+// página (newCDPSession) desfaz o sem internet do teste (setOffline) quando a página
+// recarrega. Limite: a navegação que a própria página faz (o link, o location.reload do
+// site) ainda perde o que rodou no documento que saiu depois da última leitura, porque o
+// Chrome segura os comandos enquanto a página navega e a leitura só chega no documento novo.
 const { chromium } = require("playwright-core");
 const { analisarScript, funcaoNaPosicao, gravarCobertura, TOPO } = require("./cobertura-funcoes.js");
 
 // "site/js/agenda/agenda-utils.js" -> Set(nomes das funções executadas)
 const executadas = new Map();
 
-const abertas = new Set();
+// página -> a leitura dela em andamento (uma leitura espera a anterior terminar)
+const abertas = new Map();
 
 let incompleta = false;
 
 // o mesmo script lido em várias páginas: as funções do topo dele uma vez só
 const analisados = new Map();
+
+// os métodos do teste que trocam o documento da página: lê antes de navegar
+const NAVEGAM = ["goto", "reload", "goBack", "goForward"];
 
 
 // "http://site.test/js/agenda/agenda-utils.js?v=1" -> "site/js/agenda/agenda-utils.js"
@@ -65,28 +78,16 @@ function anotar(entradas){
 }
 
 
+const ligar = (pagina) => pagina.coverage.startJSCoverage({ resetOnNavigation: false });
+
+
 async function comecar(pagina){
 
     try{
 
-        await pagina.coverage.startJSCoverage({ resetOnNavigation: false });
+        await ligar(pagina);
 
-        abertas.add(pagina);
-
-    }catch{
-
-        incompleta = true;
-    }
-}
-
-
-async function terminar(pagina){
-
-    if(!abertas.delete(pagina)) return;
-
-    try{
-
-        anotar(await pagina.coverage.stopJSCoverage());
+        abertas.set(pagina, Promise.resolve());
 
     }catch{
 
@@ -94,11 +95,48 @@ async function terminar(pagina){
     }
 }
 
+
+// anota o que rodou até agora; com religar, liga de novo para o que vem (no fim, não)
+function ler(pagina, religar){
+
+    const anterior = abertas.get(pagina);
+
+    if(!anterior) return Promise.resolve();
+
+    const leitura = anterior.then(async () => {
+
+        try{
+
+            anotar(await pagina.coverage.stopJSCoverage());
+
+            if(religar) await ligar(pagina);
+
+        }catch{
+
+            incompleta = true;
+        }
+    });
+
+    if(religar) abertas.set(pagina, leitura);
+    else abertas.delete(pagina);
+
+    return leitura;
+}
+
+
+const terminar = (pagina) => ler(pagina, false);
 
 const terminarTodas = (paginas) => Promise.all([...paginas].map(terminar));
 
 
 function seguirPagina(pagina){
+
+    for(const metodo of NAVEGAM){
+
+        const original = pagina[metodo].bind(pagina);
+
+        pagina[metodo] = async (...argumentos) => { await ler(pagina, true); return original(...argumentos); };
+    }
 
     const fechar = pagina.close.bind(pagina);
 
@@ -121,7 +159,7 @@ function seguirContexto(contexto){
     const fechar = contexto.close.bind(contexto);
 
     contexto.close = async (...argumentos) => {
-        await terminarTodas([...abertas].filter(pagina => pagina.context() === contexto));
+        await terminarTodas([...abertas.keys()].filter(pagina => pagina.context() === contexto));
         return fechar(...argumentos);
     };
 
@@ -150,7 +188,7 @@ chromium.launch = async (...argumentos) => {
 
     const fechar = navegador.close.bind(navegador);
 
-    navegador.close = async (...mais) => { await terminarTodas(abertas); return fechar(...mais); };
+    navegador.close = async (...mais) => { await terminarTodas(abertas.keys()); return fechar(...mais); };
 
     return navegador;
 };

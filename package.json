@@ -9,6 +9,7 @@
     "test": "node testes/rodar.js",
     "mapa": "node testes/gerar-mapa.js",
     "tempos": "node testes/rodar.js --guardar-referencia",
+    "cobertura": "node testes/cobertura-relatorio.js",
     "prepare": "node testes/ligar-pre-commit.js"
   },
   "devDependencies": {

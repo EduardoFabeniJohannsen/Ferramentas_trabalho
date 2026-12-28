@@ -20,7 +20,7 @@ Antes de mexer, leia o `ARQUIVOS.md`: o que cada arquivo faz, a ordem dos script
 ## Antes de entregar
 
 1. `npm run mapa`
-2. `npm test -- --mudados`: os testes rápidos e os ligados ao que mudou. A rodada completa roda no GitHub a cada envio.
+2. `npm test -- --mudados`: os testes rápidos e os ligados ao que mudou. A rodada completa roda no GitHub a cada envio. Função nova que nenhum teste executa: o `teste-cobertura-sem-teste.js` acusa (`npm run cobertura` mostra o relatório). Escreva o teste; se não tem como, `npm run cobertura -- --guardar` põe a função na lista `testes/cobertura-sem-teste.json` e conte ao usuário quais entraram.
 3. Confira a rodada dos **Testes** do último envio pela API pública (o `gh` não está instalado): `https://api.github.com/repos/EduardoFabeniJohannsen/Ferramentas_trabalho/actions/workflows/testes.yml/runs?per_page=1`. Use o endereço do `testes.yml`: a lista geral (`/actions/runs`) mistura o "Publicar site", que passa sempre. A rodada tem 4 jobs, um por parte dos testes (`testes/partes.js`), listados em `/actions/runs/<id da rodada>/jobs`. Se falhou, as anotações do job que falhou dizem qual teste e quais verificações: `/check-runs/<id do job>/annotations`. O registro inteiro pede login. Rodada verde também pode ter anotação amarela (veja a dos 4 jobs) de teste **instável** (passou só tentando de novo, `testes/rodar.js`): conte ao usuário e arrume a espera do teste.
 
 Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/teste-agenda-frete-frustrado.js`).

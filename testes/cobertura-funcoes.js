@@ -280,16 +280,15 @@ function gravarCobertura(teste, arquivos){
 }
 
 
-// o mapa do teste, ou null (não tem, de outra versão, velho ou o teste mudou)
-function lerCobertura(teste, agora = Date.now()){
+// o mapa do teste de qualquer idade, ou null (não tem, de outra versão ou o teste mudou): o
+// relatório de cobertura (cobertura-relatorio.js) usa
+function lerMapa(teste){
 
     try{
 
         const mapa = JSON.parse(fs.readFileSync(arquivoDoMapa(teste), "utf8"));
 
-        if(mapa.versao !== VERSAO_MAPA || !(agora - mapa.gravadoEm < VALIDADE_MAPA_MS)) return null;
-
-        if(mapa.assinatura !== assinaturaDoTeste(teste)) return null;
+        if(mapa.versao !== VERSAO_MAPA || mapa.assinatura !== assinaturaDoTeste(teste)) return null;
 
         return mapa;
 
@@ -300,4 +299,13 @@ function lerCobertura(teste, agora = Date.now()){
 }
 
 
-module.exports = { analisarScript, funcaoNaPosicao, funcaoNaLinha, gravarCobertura, lerCobertura, TOPO, PASTA_COBERTURA };
+// o mapa do teste, ou null (não tem, de outra versão, velho ou o teste mudou)
+function lerCobertura(teste, agora = Date.now()){
+
+    const mapa = lerMapa(teste);
+
+    return mapa && agora - mapa.gravadoEm < VALIDADE_MAPA_MS ? mapa : null;
+}
+
+
+module.exports = { analisarScript, funcaoNaPosicao, funcaoNaLinha, gravarCobertura, lerCobertura, lerMapa, TOPO, PASTA_COBERTURA };

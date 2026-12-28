@@ -6,8 +6,10 @@
 //                            o último commit (ver mudados.js); os que abrem várias
 //                            páginas abrem só as ligadas ao que mudou (TESTE_PAGINAS)
 //   npm test -- --mudados --explicar   e por que cada teste entrou
-// Os de navegador rodam com o cobertura.js carregado antes (grava o mapa das funções
-// do site que cada um executou, que o --mudados usa); no GitHub, sem ele.
+// Cada teste roda com o gravador da cobertura carregado antes (o cobertura.js nos de
+// navegador, o cobertura-rapidos.js nos rápidos): grava o mapa das funções do site que ele
+// executou, que o --mudados e o relatório de cobertura usam; no GitHub, sem ele. Os de
+// POR_ULTIMO (o teste-cobertura-sem-teste, que lê os mapas) rodam depois de todos.
 //   npm test -- --juntos=1   um de cada vez (padrão: até JUNTOS_PADRAO ao mesmo tempo)
 //   npm test -- --tentativas=1   sem tentar de novo (padrão: TENTATIVAS_PADRAO)
 //   npm test -- --parte=2/4  só a 2ª de 4 partes, divididas pelo tempo (partes.js): o GitHub
@@ -33,6 +35,9 @@ const LIMITE_MS = 5 * 60 * 1000;
 const TENTATIVAS_PADRAO = 3;
 
 const LIMITE_TENTAR_DE_NOVO = 5;
+
+// rodam depois de todos os outros: leem os mapas de cobertura que eles gravam no fim
+const POR_ULTIMO = ["teste-cobertura-sem-teste.js"];
 
 // o computador do GitHub tem 4 processadores; mais que isso, um Chrome atrasa o outro
 const JUNTOS_PADRAO = Math.max(1, Math.min(4, os.cpus().length - 1));
@@ -177,9 +182,11 @@ const rodar = (nome) => new Promise(resolver => {
     delete env.TESTE_PAGINAS;
     if(paginasPorTeste.has(nome)) env.TESTE_PAGINAS = paginasPorTeste.get(nome);
 
-    // o de navegador grava o mapa das funções do site que executou (cobertura.js); no
-    // GitHub não (o mapa se perde no fim da rodada e a cobertura deixa tudo ~13% mais lento)
-    const antes = abreNavegador(nome) && !process.env.GITHUB_ACTIONS ? ["--require", path.join(__dirname, "cobertura.js")] : [];
+    // cada teste grava o mapa das funções do site que executou: o de navegador pelo cobertura.js,
+    // o rápido (o script do site no vm do Node) pelo cobertura-rapidos.js. No GitHub não (o mapa
+    // se perde no fim da rodada e a cobertura deixa tudo ~13% mais lento)
+    const gravador = abreNavegador(nome) ? "cobertura.js" : "cobertura-rapidos.js";
+    const antes = process.env.GITHUB_ACTIONS ? [] : ["--require", path.join(__dirname, gravador)];
 
     const processo = spawn(process.execPath, [...antes, path.join(__dirname, nome)], { env });
 
@@ -283,7 +290,10 @@ async function tentarDeNovo(resultados){
 
     const primeiros = [];
 
-    const fila = [...testes];
+    // os que leem o que os outros gravam (os mapas de cobertura) rodam depois de todos
+    const fila = testes.filter(nome => !POR_ULTIMO.includes(nome));
+
+    const ultimos = testes.filter(nome => POR_ULTIMO.includes(nome));
 
     // cada "trabalhador" pega o próximo da fila quando o dele termina. A falha só é mostrada
     // (e anotada no GitHub) depois das outras tentativas
@@ -296,7 +306,11 @@ async function tentarDeNovo(resultados){
         }
     };
 
-    await Promise.all(Array.from({ length: Math.min(juntos, testes.length) }, trabalhador));
+    await Promise.all(Array.from({ length: Math.min(juntos, fila.length) }, trabalhador));
+
+    fila.push(...ultimos);
+
+    await trabalhador();
 
     // só de quem rodou inteiro: com só algumas páginas o tempo não é o de verdade
     guardarTempos(primeiros.filter(r => !r.parcial));

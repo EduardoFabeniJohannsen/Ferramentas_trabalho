@@ -1,8 +1,10 @@
 // O mapa de cobertura (cobertura.js, carregado antes de cada teste de navegador pelo
 // rodar.js): um processo de mentira abre a página inicial pelo apoio-paginas.js, chama
 // uma função do site e fecha; o mapa gravado tem o que rodou (e não o que não rodou).
-// Também: teste que falha, que abriu só parte das páginas ou que deixa página aberta
-// não grava. Os mapas vão para uma pasta temporária (não mexe nos de verdade).
+// A recarga e o goto do teste não perdem o que rodou antes deles, e o gravador não desfaz
+// o sem internet do teste. Também: teste que falha, que abriu só parte das páginas ou que
+// deixa página aberta não grava.
+// Os mapas vão para uma pasta temporária (não mexe nos de verdade).
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
@@ -64,6 +66,27 @@ confere("página que ficou aberta (sem ler a cobertura) não grava", rodarComCob
 confere("fechar a página (e não o navegador) também lê a cobertura", rodarComCobertura("teste-fecha.js", `
     await pagina.evaluate(() => dataHoraBR("2026-12-14T12:00:00Z"));
     await pagina.close();
+    await navegador.close();`)?.arquivos["site/js/helpers.js"]?.includes("dataHoraBR"));
+
+// o Chrome joga fora o que rodou no documento que sai: o gravador lê antes de navegar. E
+// recarrega sem desfazer o sem internet do teste (uma sessão a mais do Chrome na página,
+// newCDPSession, desfaria o setOffline)
+const recarregou = rodarComCobertura("teste-recarrega.js", `
+    await pagina.evaluate(() => dataHoraBR("2026-12-14T12:00:00Z"));
+    await contexto.setOffline(true);
+    await pagina.reload();
+    const online = String(await pagina.evaluate(() => navigator.onLine));
+    require("fs").writeFileSync(require("path").join(process.env.TESTE_COBERTURA_PASTA, "online.txt"), online);
+    await navegador.close();`);
+confere("recarregar a página não perde o que rodou antes dela", recarregou?.arquivos["site/js/helpers.js"]?.includes("dataHoraBR"));
+
+let online = "?";
+try{ online = fs.readFileSync(path.join(pasta, "online.txt"), "utf8"); }catch{}
+confere("e o gravador não desfaz o sem internet do teste quando a página recarrega", online === "false", online);
+
+confere("nem ir para outra página com o goto", rodarComCobertura("teste-outra-pagina.js", `
+    await pagina.evaluate(() => dataHoraBR("2026-12-14T12:00:00Z"));
+    await pagina.goto("http://site.test/propostas.html");
     await navegador.close();`)?.arquivos["site/js/helpers.js"]?.includes("dataHoraBR"));
 
 fs.rmSync(pasta, { recursive: true, force: true });

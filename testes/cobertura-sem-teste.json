@@ -1,0 +1,200 @@
+{
+  "explica": "As funções do site que nenhum teste executa (npm run cobertura -- --guardar grava; testes/cobertura-relatorio.js explica). Função nova fora desta lista sem teste: o teste-cobertura-sem-teste falha.",
+  "funcoes": {
+    "site/js/admin/admin-aparelhos.js": [
+      "excluirAparelho",
+      "mensagemFalhaAparelhos",
+      "renomearAparelho"
+    ],
+    "site/js/admin/admin-clientes.js": [
+      "fecharGrupoManualClientes"
+    ],
+    "site/js/admin/admin-dados.js": [
+      "criarUsuarioAdmin"
+    ],
+    "site/js/admin/admin-erros-copiar.js": [
+      "copiarErroSite",
+      "copiarErrosVisiveis"
+    ],
+    "site/js/admin/admin-motoristas.js": [
+      "rotuloMotoristaAdmin"
+    ],
+    "site/js/agenda/dados/agenda-banco.js": [
+      "excluirAgendamentoBanco"
+    ],
+    "site/js/agenda/filtros/agenda-busca.js": [
+      "limparBuscaAgenda"
+    ],
+    "site/js/agenda/filtros/agenda-filtro-datas.js": [
+      "alternarTodasDatas"
+    ],
+    "site/js/agenda/filtros/agenda-filtro-status.js": [
+      "alternarTodosStatus"
+    ],
+    "site/js/agenda/formulario/agenda-etapas.js": [
+      "salvarEtapas"
+    ],
+    "site/js/agenda/formulario/agenda-form-campos.js": [
+      "alternarRetirada"
+    ],
+    "site/js/agenda/formulario/agenda-modal.js": [
+      "descartarRascunho",
+      "excluirAgendamentoAberto"
+    ],
+    "site/js/agenda/formulario/agenda-pagamento.js": [
+      "adicionarPrazo",
+      "copiarFaturamento"
+    ],
+    "site/js/agenda/formulario/agenda-pedido-pdf.js": [
+      "abrirPedidoPdf",
+      "enviarPedidoPdf",
+      "removerPedidoPdfStorage"
+    ],
+    "site/js/agenda/formulario/agenda-pedido.js": [
+      "anexarPedidoPdf",
+      "apagarPedidoPdf"
+    ],
+    "site/js/agenda/formulario/agenda-plataformas.js": [
+      "removerLinhaPlataforma"
+    ],
+    "site/js/agenda/mensagens/agenda-renovacao.js": [
+      "mudarFeriadoRenovacao"
+    ],
+    "site/js/agenda/mensagens/agenda-zap.js": [
+      "copiarAgendamentoZap"
+    ],
+    "site/js/agenda/paineis/agenda-demanda.js": [
+      "escolherPeriodoDemanda"
+    ],
+    "site/js/agenda/paineis/agenda-lixeira.js": [
+      "apagarDeVez",
+      "restaurarDaLixeira"
+    ],
+    "site/js/agenda/tabela/agenda-larguras.js": [
+      "ajustarLarguraAoConteudo"
+    ],
+    "site/js/analise-fretes/analise-excel-colunas.js": [
+      "textoOutrosContratos"
+    ],
+    "site/js/arquivo-faltando.js": [
+      "enviarRegistroAntesDeRecarregar",
+      "recarregarPorArquivo"
+    ],
+    "site/js/auth-guard.js": [
+      "fazerLogout",
+      "sairDoSistema"
+    ],
+    "site/js/dispositivo.js": [
+      "sairPorAparelhoBloqueado"
+    ],
+    "site/js/estoque/estoque-dados.js": [
+      "avisarFalhaCarregar"
+    ],
+    "site/js/estoque/estoque-folder.js": [
+      "escolherFolder"
+    ],
+    "site/js/estoque/estoque-upload.js": [
+      "cancelarPrevia"
+    ],
+    "site/js/fotos-entregas.js": [
+      "baixarFotoEntrega"
+    ],
+    "site/js/gerar-propostas/gerar-dados.js": [
+      "excluirPropostaGerar"
+    ],
+    "site/js/gerar-propostas/gerar-lista.js": [
+      "buscarGerar",
+      "textoBuscaGerar"
+    ],
+    "site/js/gerar-propostas/gerar-som.js": [
+      "alternarSomGerar",
+      "escolherSomGerar"
+    ],
+    "site/js/index/index-ferramentas.js": [
+      "maiusculo",
+      "minusculo"
+    ],
+    "site/js/motorista/motorista-assinatura.js": [
+      "limparAssinatura"
+    ],
+    "site/js/motorista/motorista-pendentes.js": [
+      "baixarImagemCanhoto"
+    ],
+    "site/js/propostas/busca-fretes.js": [
+      "buscarLinhasFretes"
+    ],
+    "site/js/propostas/propostas-config.js": [
+      "alternarCidadeSaida",
+      "alternarEmojis",
+      "alternarSepararPagamento",
+      "alternarValorDiaria"
+    ],
+    "site/js/propostas/propostas-minhas.js": [
+      "itensCorrecaoMinha",
+      "textoMinhasCorrigidas",
+      "textoMinhasGeradas"
+    ],
+    "site/js/propostas/propostas-tabelas-precos.js": [
+      "lerCopiaTabela"
+    ],
+    "site/js/supabase-config.js": [
+      "fetchSupabase"
+    ],
+    "site/js/tabelas/tabelas-dados.js": [
+      "tratarValor"
+    ],
+    "site/js/tabelas/tabelas-desenho.js": [
+      "criarCampo"
+    ],
+    "site/js/tabelas/tabelas-editor.js": [
+      "adicionarLinha",
+      "criarLinhaNova",
+      "criarLinhaTabela",
+      "excluirLinha",
+      "salvarCampo"
+    ],
+    "site/js/tabelas/tabelas-init.js": [
+      "alternarModoEdicao"
+    ],
+    "site/js/transportadoras/transp-banco.js": [
+      "adicionarMotoristaBanco",
+      "excluirMotoristaBanco",
+      "excluirVeiculoBanco",
+      "renomearMotoristaBanco",
+      "salvarVeiculoBanco"
+    ],
+    "site/js/transportadoras/transp-cad-banco.js": [
+      "adicionarTransportadoraBanco",
+      "contarUsosTransportadora",
+      "excluirTransportadoraBanco"
+    ],
+    "site/js/transportadoras/transp-cad-tela.js": [
+      "adicionarTransportadoraTransp",
+      "escolherTransportadora",
+      "excluirTransportadoraAtual",
+      "fecharFormNovaTransp",
+      "textoUsosTransportadora"
+    ],
+    "site/js/transportadoras/transp-docs.js": [
+      "abrirDocumento",
+      "enviarDocumento",
+      "excluirDocumento",
+      "removerArquivosStorage"
+    ],
+    "site/js/transportadoras/transp-form-motorista.js": [
+      "excluirMotoristaTransp"
+    ],
+    "site/js/transportadoras/transp-form-veiculo.js": [
+      "salvarVeiculoTransp"
+    ],
+    "site/js/transportadoras/transp-form.js": [
+      "maiusculoCampoTransp"
+    ],
+    "site/js/viagens/viagens-calculo.js": [
+      "mesValidoViagens"
+    ],
+    "site/js/viagens/viagens-dados.js": [
+      "escolherMesViagens"
+    ]
+  }
+}

@@ -27,6 +27,8 @@
 //   - testes/apoio-x.js (o apoio dos testes de página) ou testes/dados-x.js (os dados de
 //     mentira de um assunto, sem navegador, usados pelo teste rápido e pelo de página):
 //     os testes que usam ele (require), inteiros.
+//   - os tempos de referência e a lista das funções sem teste (DADOS_DOS_RAPIDOS): nenhum
+//     de navegador (só os rápidos leem, e eles sempre rodam).
 //   - outro arquivo de testes/, package.json, .github/ ou .githooks/: roda tudo.
 //   - helpers.js com só a VERSAO_SISTEMA mudada não conta (toda entrega sobe a
 //     versão; sem isso, toda entrega rodaria tudo).
@@ -42,6 +44,10 @@ const { analisarScript, funcaoNaLinha, lerCobertura, TOPO } = require("./cobertu
 
 const raiz = path.resolve(__dirname, "..");
 const site = path.join(raiz, "site");
+
+// os arquivos de testes/ que só os rápidos leem: a divisão das partes (teste-partes) e a lista das
+// funções sem teste (teste-cobertura-sem-teste)
+const DADOS_DOS_RAPIDOS = ["testes/tempos-referencia.json", "testes/cobertura-sem-teste.json"];
 
 // a partir de quantas páginas um arquivo (ou um teste) conta como geral
 const PAGINAS_GERAL = 5;
@@ -236,6 +242,9 @@ function escolhaDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
 
             continue;
         }
+
+        // só os rápidos leem (o teste-partes e o teste-cobertura-sem-teste), e eles sempre rodam
+        if(DADOS_DOS_RAPIDOS.includes(caminho)) continue;
 
         if(/^(testes\/|\.github\/|\.githooks\/|package(-lock)?\.json$)/.test(caminho)) return { todos: `mudou ${caminho} (ferramenta dos testes)` };
 

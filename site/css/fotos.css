@@ -259,6 +259,32 @@ body.assinatura-aberta{
 .texto-assinatura strong{
     color:#f8fafc;
 }
+/* a NF (a 1ª página, com a assinatura no canhoto enquanto o cliente assina): tocar abre o PDF.
+   Só o alto da página (o canhoto e o cabeçalho), para o nome, o CPF e o quadro de assinar
+   ficarem perto no celular */
+.previa-nf-assinatura:empty{
+    display:none;
+}
+.previa-nf{
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:34vh;
+    object-fit:cover;
+    object-position:top;
+    margin-bottom:8px;
+    border-radius:6px;
+    background:#ffffff;
+    cursor:zoom-in;
+}
+.aviso-previa-nf{
+    margin:0 0 8px;
+    font-size:14px;
+    color:#94a3b8;
+}
+.aviso-previa-nf.erro{
+    color:#fbbf24;
+}
 .nf-assinatura{
     display:flex;
     flex-wrap:wrap;
@@ -348,6 +374,18 @@ body.assinatura-aberta{
 }
 .aviso-assinatura.erro{
     color:#fbbf24;
+}
+/* a localização do carimbo: procurando (cinza) ou pronta (verde) */
+.local-assinatura{
+    margin:0 0 8px;
+    font-size:12px;
+    color:#94a3b8;
+}
+.local-assinatura:empty{
+    display:none;
+}
+.local-assinatura.pronta{
+    color:#4ade80;
 }
 
 /* ===== Agenda: a janela do 📷 e as fotos na confirmação do ✉️ ===== */

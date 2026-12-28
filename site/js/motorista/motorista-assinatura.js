@@ -1,22 +1,12 @@
 // ======================================
 // MINHAS ENTREGAS - ASSINATURA NA TELA
 // ======================================
-// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda; abre no leitor de PDF do celular), escreve o nome (e, se quiser, o documento) e assina com o dedo. Vira a imagem de um canhoto (o recebimento dos equipamentos da NF de remessa, sempre com o número dela, a máquina, o cliente e o local, quem recebeu e a assinatura) com o carimbo do dia, da hora e do local (motorista-carimbo.js), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js). Feito para o celular: o topo e o Salvar ficam sempre à vista, com o teclado aberto também (o painel acompanha a parte da tela que sobra), o Enter do teclado passa para o próximo campo e encostar no quadro fecha o teclado.
+// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda aparece no painel, já com a assinatura no canhoto enquanto ele assina: motorista-nf-canhoto.js), escreve o nome e o CPF (os pontos e o traço entram sozinhos; se escrever, o CPF tem que estar certo) e assina com o dedo. Vira a NF com a assinatura, a data e a hora, o nome e o CPF carimbados no canhoto dela ou, sem a NF em PDF, um canhoto feito pelo site (motorista-canhoto.js), com o carimbo do dia, da hora e do local embaixo (motorista-carimbo.js: o GPS liga quando o painel abre, o painel diz se a localização está pronta e o Salvar espera por ela no máximo uns segundos), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js). Feito para o celular: o topo e o Salvar ficam sempre à vista, com o teclado aberto também (o painel acompanha a parte da tela que sobra), o Enter do teclado passa para o próximo campo e encostar no quadro fecha o teclado.
 //
 // O número da NF: o das NFs anexadas (o escritório escreve ao pôr a NF); sem nenhuma com número,
 // o do agendamento (nf_remessa, que a entregas_motorista manda depois do SQL da NF); sem nenhum,
 // o motorista escreve o da nota que foi junto (obrigatório).
 
-
-const LARGURA_CANHOTO = configuracao("LARGURA_CANHOTO");
-
-const MARGEM_CANHOTO = 48;
-
-// a assinatura no canhoto: no máximo esta altura (a largura acompanha)
-const ALTURA_MAXIMA_ASSINATURA = 360;
-
-// espaço em branco embaixo para o carimbo (até duas linhas)
-const ESPACO_CARIMBO = 150;
 
 const QUALIDADE_CANHOTO = configuracao("QUALIDADE_CANHOTO");
 
@@ -34,6 +24,9 @@ let salvandoAssinatura = false;
 
 // a largura do quadro na tela (girou o celular: o quadro recomeça)
 let larguraQuadroAssinatura = 0;
+
+// a assinatura recortada e azul (motorista-canhoto.js), feita de novo a cada traço; null sem assinatura
+let assinaturaRecortada = null;
 
 
 function podeAssinarNaTela(entrega){
@@ -104,6 +97,27 @@ function dadosEntregaAssinatura(entrega){
 }
 
 
+// o que vai no canhoto agora: { quando, nome, cpf, assinatura } (motorista-canhoto.js)
+function dadosDoCanhoto(){
+
+    return {
+        quando: new Date(),
+        nome: $("nomeAssinatura").value.trim(),
+        cpf: $("cpfAssinatura").value.trim(),
+        assinatura: assinaturaRecortada
+    };
+}
+
+
+// a situação da localização, no painel
+function mostrarLocalAssinatura(){
+
+    $("localAssinatura").innerText = textoSituacaoLocalizacao();
+
+    $("localAssinatura").classList.toggle("pronta", !!localizacaoRecente());
+}
+
+
 function avisoAssinatura(texto, erro = false){
 
     const aviso = $("avisoAssinatura");
@@ -134,8 +148,17 @@ function abrirAssinatura(id){
 
     mostrarTextoAssinatura();
 
-    // a NF que o escritório pôs, para o cliente conferir
+    // o GPS liga já: a localização fica pronta enquanto o cliente assina
+    ouvintesLocalizacao.add(mostrarLocalAssinatura);
+
+    vigiarLocalizacao(true);
+
+    mostrarLocalAssinatura();
+
+    // a NF que o escritório pôs, para o cliente conferir: no painel e no 📄 (o PDF inteiro)
     const notas = (fotosMotorista.get(Number(id)) || []).filter(foto => foto.tipo === "nf");
+
+    mostrarPreviasNf(notas, numerosNfAssinatura);
 
     $("nfAssinatura").replaceChildren(...notas.map((nota, posicao) => {
 
@@ -146,7 +169,7 @@ function abrirAssinatura(id){
 
     $("nomeAssinatura").value = "";
 
-    $("documentoAssinatura").value = "";
+    $("cpfAssinatura").value = "";
 
     avisoAssinatura("");
 
@@ -185,7 +208,7 @@ function proximoCampoAssinatura(evento){
 
     evento.preventDefault();
 
-    const campos = ["numeroNfAssinatura", "nomeAssinatura", "documentoAssinatura"].map(id => $(id)).filter(campo => !campo.closest("[hidden]"));
+    const campos = ["numeroNfAssinatura", "nomeAssinatura", "cpfAssinatura"].map(id => $(id)).filter(campo => !campo.closest("[hidden]"));
 
     const proximo = campos[campos.indexOf(evento.target) + 1];
 
@@ -206,6 +229,13 @@ function fecharAssinatura(){
     document.body.classList.remove("assinatura-aberta");
 
     entregaAssinatura = null;
+
+    // o GPS desliga no tempo de sempre e a NF que ainda abria fica de fora
+    ouvintesLocalizacao.delete(mostrarLocalAssinatura);
+
+    soltarLocalizacao();
+
+    esquecerNfsAssinatura();
 }
 
 
@@ -242,7 +272,11 @@ function prepararQuadroAssinatura(){
 
     tracosAssinatura = 0;
 
+    assinaturaRecortada = null;
+
     $("painelAssinatura").classList.remove("assinado");
+
+    desenharPreviasNf();
 }
 
 
@@ -322,105 +356,16 @@ function continuarTraco(evento){
 }
 
 
+// acabou o traço: a NF do painel mostra a assinatura como vai ficar no canhoto
 function terminarTraco(){
 
+    if(!desenhandoAssinatura) return;
+
     desenhandoAssinatura = false;
-}
 
+    assinaturaRecortada = recorteAssinatura($("quadroAssinatura"));
 
-// ======================================
-// O CANHOTO (A IMAGEM QUE SOBE)
-// ======================================
-
-function quebrarTextoCanhoto(contexto, texto, largura){
-
-    const linhas = [];
-
-    let atual = "";
-
-    String(texto).split(/\s+/).filter(Boolean).forEach(palavra => {
-
-        const junto = atual ? `${atual} ${palavra}` : palavra;
-
-        if(atual && contexto.measureText(junto).width > largura){
-
-            linhas.push(atual);
-
-            atual = palavra;
-
-        }else{
-
-            atual = junto;
-        }
-    });
-
-    if(atual) linhas.push(atual);
-
-    return linhas;
-}
-
-
-// fundo branco: o título, o recebimento, a entrega, quem recebeu e a assinatura; embaixo, o
-// espaço do carimbo
-function canvasCanhotoDigital(entrega, numeros, nome, documento){
-
-    const util = LARGURA_CANHOTO - MARGEM_CANHOTO * 2;
-
-    const blocos = [
-        ["CANHOTO DE RECEBIMENTO · assinado na tela do celular", "700 32px Arial, sans-serif"],
-        [textoRecebimento(numeros), "700 30px Arial, sans-serif"],
-        ...dadosEntregaAssinatura(entrega).map(([rotulo, valor]) => [`${rotulo}: ${valor}`, "400 28px Arial, sans-serif"]),
-        [`Recebido por: ${nome}${documento ? ` · Documento: ${documento}` : ""}`, "700 30px Arial, sans-serif"]
-    ];
-
-    const medidor = document.createElement("canvas").getContext("2d");
-
-    const linhas = blocos.flatMap(([texto, fonte]) => {
-
-        medidor.font = fonte;
-
-        return quebrarTextoCanhoto(medidor, texto, util).map(linha => [linha, fonte]);
-    });
-
-    const quadro = $("quadroAssinatura");
-
-    const escala = Math.min(util / quadro.width, ALTURA_MAXIMA_ASSINATURA / quadro.height);
-
-    const alturaAssinatura = Math.round(quadro.height * escala);
-
-    const canvas = document.createElement("canvas");
-
-    canvas.width = LARGURA_CANHOTO;
-
-    canvas.height = MARGEM_CANHOTO + linhas.length * 44 + 20 + alturaAssinatura + 60 + ESPACO_CARIMBO;
-
-    const contexto = canvas.getContext("2d");
-
-    contexto.fillStyle = "#ffffff";
-
-    contexto.fillRect(0, 0, canvas.width, canvas.height);
-
-    contexto.fillStyle = "#0f172a";
-
-    contexto.textBaseline = "top";
-
-    let y = MARGEM_CANHOTO;
-
-    linhas.forEach(([linha, fonte]) => { contexto.font = fonte; contexto.fillText(linha, MARGEM_CANHOTO, y); y += 44; });
-
-    y += 20;
-
-    contexto.drawImage(quadro, MARGEM_CANHOTO, y, Math.round(quadro.width * escala), alturaAssinatura);
-
-    y += alturaAssinatura + 8;
-
-    contexto.fillRect(MARGEM_CANHOTO, y, util, 2);
-
-    contexto.font = "400 24px Arial, sans-serif";
-
-    contexto.fillText("Assinatura de quem recebeu", MARGEM_CANHOTO, y + 12);
-
-    return canvas;
+    desenharPreviasNf();
 }
 
 
@@ -432,7 +377,7 @@ async function salvarAssinatura(){
 
     const nome = $("nomeAssinatura").value.trim();
 
-    const documento = $("documentoAssinatura").value.trim();
+    const cpf = $("cpfAssinatura").value.trim();
 
     const numeros = numerosDoCanhoto();
 
@@ -454,6 +399,15 @@ async function salvarAssinatura(){
         return;
     }
 
+    if(cpf && !cpfValido(cpf)){
+
+        avisoAssinatura("O CPF não confere: confira os números (ou deixe em branco).", true);
+
+        $("cpfAssinatura").focus();
+
+        return;
+    }
+
     if(!tracosAssinatura) return avisoAssinatura("Falta a assinatura: o cliente assina com o dedo no quadro branco.", true);
 
     const id = Number(entrega.id);
@@ -464,19 +418,27 @@ async function salvarAssinatura(){
 
     try{
 
-        avisoAssinatura("Pegando a localização...");
+        // a NF costuma estar aberta e a localização pronta (os dois começam quando o painel abre)
+        avisoAssinatura("Preparando a NF...");
+
+        const nfs = await nfsAssinatura;
+
+        if(!localizacaoRecente()) avisoAssinatura("Pegando a localização (no máximo uns segundos)...");
 
         const local = await localizacaoAgora();
 
-        const canvas = canvasCanhotoDigital(entrega, numeros, nome, documento);
+        const dados = dadosDoCanhoto();
 
-        desenharCarimbo(canvas, linhasCarimbo(new Date(), null, local));
+        const imagens = [];
 
-        const imagem = await blobDoCanvas(canvas, "image/jpeg", QUALIDADE_CANHOTO);
+        for(const canvas of imagensDoCanhoto(entrega, numeros, dados, local, nfs)) imagens.push(await blobDoCanvas(canvas, "image/jpeg", QUALIDADE_CANHOTO));
 
         avisoAssinatura("Enviando...");
 
-        const resultado = await enviarOuGuardarCanhoto(id, imagem);
+        // uma por NF: sem internet, todas ficam guardadas (o resultado é o da última)
+        let resultado = "";
+
+        for(const imagem of imagens) resultado = await enviarOuGuardarCanhoto(id, imagem);
 
         salvandoAssinatura = false;
 
@@ -522,12 +484,21 @@ async function salvarAssinatura(){
         if(evento.key === "Escape" && !$("painelAssinatura").hidden) fecharAssinatura();
     });
 
-    ["numeroNfAssinatura", "nomeAssinatura", "documentoAssinatura"].forEach(id => {
+    // os pontos e o traço do CPF entram sozinhos (cpf.js)
+    $("cpfAssinatura").addEventListener("input", mascararCampoCpf);
+
+    ["numeroNfAssinatura", "nomeAssinatura", "cpfAssinatura"].forEach(id => {
 
         $(id).addEventListener("keydown", proximoCampoAssinatura);
 
-        // escreveu: o aviso de erro já foi resolvido (ou vai ser de novo no Salvar)
-        $(id).addEventListener("input", () => { if($("avisoAssinatura").classList.contains("erro")) avisoAssinatura(""); });
+        // escreveu: o aviso de erro já foi resolvido (ou vai ser de novo no Salvar); a NF do painel
+        // mostra o nome e o CPF
+        $(id).addEventListener("input", () => {
+
+            if($("avisoAssinatura").classList.contains("erro")) avisoAssinatura("");
+
+            desenharPreviasNf();
+        });
     });
 
     // o número escrito aparece no texto do recebimento

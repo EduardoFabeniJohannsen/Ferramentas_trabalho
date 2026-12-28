@@ -127,7 +127,8 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     // o GPS do celular (http não tem: o site publicado é https)
     await motorista.addInitScript(() => {
         Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
-            getCurrentPosition: (ok) => setTimeout(() => ok({ coords: { latitude: -26.91234, longitude: -48.66123, accuracy: 12.4 } }), 10)
+            watchPosition: (ok) => { setTimeout(() => ok({ coords: { latitude: -26.91234, longitude: -48.66123, accuracy: 12.4 } }), 10); return 1; },
+            clearWatch(){}
         } });
     });
     await motorista.setViewportSize({ width: 420, height: 900 });
@@ -200,7 +201,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await motorista.keyboard.press("Enter");
     const depoisDoNome = await motorista.evaluate(() => document.activeElement.id);
     await motorista.keyboard.press("Enter");
-    confere("Enter no nome vai para o documento; no documento, fecha o teclado", depoisDoNome === "documentoAssinatura" &&
+    confere("Enter no nome vai para o CPF; no CPF, fecha o teclado", depoisDoNome === "cpfAssinatura" &&
         !(await motorista.evaluate(() => document.activeElement.matches("input"))), depoisDoNome);
     await motorista.click("#btnSalvarAssinatura");
     confere("sem o nome: avisa", (await motorista.innerText("#avisoAssinatura")).includes("nome de quem recebeu"), await motorista.innerText("#avisoAssinatura"));
@@ -220,17 +221,18 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     confere("o dedo desenha no quadro (a dica e o aviso somem)", await motorista.evaluate(() => tracosAssinatura === 1 &&
         document.getElementById("painelAssinatura").classList.contains("assinado") && !document.getElementById("avisoAssinatura").innerText));
     confere("encostar no quadro fecha o teclado (o campo perde o foco)", !(await motorista.evaluate(() => document.activeElement.matches("input"))));
-    await motorista.fill("#documentoAssinatura", "12.345.678-9");
+    await motorista.fill("#cpfAssinatura", "123.456.789-09");
     await motorista.screenshot({ path: captura("motorista-assinatura.png") });
 
     // o canhoto que sobe (a imagem vai para capturas/, para ver)
     const canhoto = await motorista.evaluate(() => {
-        const canvas = canvasCanhotoDigital(entregaAssinatura, numerosDoCanhoto(), "Fulano de Tal", "12.345.678-9");
+        const canvas = canvasCanhotoDigital(entregaAssinatura, numerosDoCanhoto(), { nome: "Fulano de Tal", cpf: "123.456.789-09", assinatura: assinaturaRecortada });
         desenharCarimbo(canvas, linhasCarimbo(new Date(), null, { latitude: -26.91234, longitude: -48.66123, precisao: 12 }));
-        return { largura: canvas.width, altura: canvas.height, png: canvas.toDataURL("image/png") };
+        return { largura: canvas.width, altura: canvas.height, padrao: configuracao("LARGURA_CANHOTO"), png: canvas.toDataURL("image/png") };
     });
     fs.writeFileSync(captura("motorista-canhoto-assinado.png"), Buffer.from(canhoto.png.split(",")[1], "base64"));
-    confere("o canhoto: 1200 px de largura, com espaço para texto, assinatura e carimbo", canhoto.largura === 1200 && canhoto.altura > 600 && canhoto.altura < 1200, [canhoto.largura, canhoto.altura]);
+    confere("o canhoto feito pelo site (a NF de mentira daqui não abre): na largura do canhoto, com espaço para texto, assinatura e carimbo",
+        canhoto.largura === canhoto.padrao && canhoto.altura > 600 && canhoto.altura < 1300, [canhoto.largura, canhoto.altura]);
 
     await motorista.click("#btnSalvarAssinatura");
     await esperar(motorista, () => document.getElementById("painelAssinatura").hidden);
@@ -241,7 +243,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     confere("aparece no cartão", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="canhoto"] .foto-entrega').count()) === 1);
 
     await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
-    confere("abre limpo (nome, documento e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("documentoAssinatura").value && tracosAssinatura === 0));
+    confere("abre limpo (nome, CPF e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("cpfAssinatura").value && tracosAssinatura === 0));
     confere("sem número no sistema: pede o da nota", await motorista.isVisible("#campoNumeroNf") && (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº ___.") &&
         !(await motorista.innerText("#nfAssinatura")));
     await motorista.fill("#nomeAssinatura", "Ciclano");

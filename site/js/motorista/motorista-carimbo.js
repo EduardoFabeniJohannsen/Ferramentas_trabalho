@@ -1,43 +1,174 @@
 // ======================================
 // MINHAS ENTREGAS - CARIMBO DAS FOTOS
 // ======================================
-// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local (as coordenadas do GPS do celular, com a precisão), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. Sem GPS ou sem permissão, o carimbo diz isso.
+// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local (as coordenadas do GPS do celular, com a precisão), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. O GPS fica ligado enquanto o painel da assinatura está aberto (a localização fica pronta enquanto o cliente assina) e um pouco depois de cada foto; o envio e o Salvar esperam por ele no máximo ESPERA_GPS_MS e seguem sem: sem GPS, sem permissão ou sem resposta, o carimbo diz isso.
 //
 // O GPS só funciona em https (o site publicado). A data da câmera vem do EXIF do JPEG
-// (DateTimeOriginal); a foto reduzida perde o EXIF, por isso o carimbo fica na imagem.
+// (DateTimeOriginal); a foto reduzida perde o EXIF, por isso o carimbo fica na imagem. A posição
+// de até LOCALIZACAO_RECENTE_MS atrás vale de novo (o motorista no mesmo lugar); o GPS desliga
+// sozinho esse tempo depois do último pedido (gasta bateria), menos com o painel aberto.
 
 
 const MINUTOS_FOTO_NA_HORA = configuracao("MINUTOS_FOTO_NA_HORA");
 
 const ESPERA_GPS_MS = configuracao("ESPERA_GPS_MS");
 
-const ESPERA_MAXIMA_GPS_MS = configuracao("ESPERA_MAXIMA_GPS_MS");
+const LOCALIZACAO_RECENTE_MS = configuracao("LOCALIZACAO_RECENTE_MS");
 
 // só o começo do arquivo: o EXIF fica no início do JPEG
 const BYTES_EXIF = 128 * 1024;
 
 
-// { latitude, longitude, precisao } ou { erro: "texto para o carimbo" }; nunca falha
+// a última posição ({ latitude, longitude, precisao, em }) e o motivo de não ter ("" = procurando)
+let ultimaLocalizacao = null;
+
+let erroLocalizacao = "";
+
+// o watchPosition ligado (ou null), o painel que segura ele ligado e quando ele desliga
+let vigiaLocalizacao = null;
+
+let localizacaoSegura = false;
+
+let fimVigiaLocalizacao = null;
+
+// quem quer saber quando a posição (ou o erro) chega: o painel e quem espera no localizacaoAgora
+const ouvintesLocalizacao = new Set();
+
+
+function avisarLocalizacao(){
+
+    ouvintesLocalizacao.forEach(ouvir => ouvir());
+}
+
+
+function pararLocalizacao(){
+
+    if(vigiaLocalizacao !== null) navigator.geolocation?.clearWatch(vigiaLocalizacao);
+
+    vigiaLocalizacao = null;
+}
+
+
+// desliga o GPS um tempo depois do último pedido (com o painel aberto, não)
+function agendarFimLocalizacao(){
+
+    clearTimeout(fimVigiaLocalizacao);
+
+    if(!localizacaoSegura) fimVigiaLocalizacao = setTimeout(pararLocalizacao, LOCALIZACAO_RECENTE_MS);
+}
+
+
+// liga o GPS (se não está ligado); segurar: fica ligado até o soltarLocalizacao
+function vigiarLocalizacao(segurar = false){
+
+    if(segurar) localizacaoSegura = true;
+
+    agendarFimLocalizacao();
+
+    if(vigiaLocalizacao !== null) return;
+
+    if(!navigator.geolocation){
+
+        erroLocalizacao = "celular sem GPS";
+
+        return avisarLocalizacao();
+    }
+
+    erroLocalizacao = "";
+
+    vigiaLocalizacao = navigator.geolocation.watchPosition(
+        posicao => {
+            ultimaLocalizacao = { latitude: posicao.coords.latitude, longitude: posicao.coords.longitude, precisao: posicao.coords.accuracy, em: Date.now() };
+            erroLocalizacao = "";
+            avisarLocalizacao();
+        },
+        erro => {
+            // sem permissão não adianta insistir; sem resposta, o GPS continua procurando
+            erroLocalizacao = erro?.code === 1 ? "sem permissão de localização" : "GPS não respondeu";
+            if(erro?.code === 1) pararLocalizacao();
+            avisarLocalizacao();
+        },
+        { enableHighAccuracy: true, timeout: ESPERA_GPS_MS, maximumAge: LOCALIZACAO_RECENTE_MS }
+    );
+}
+
+
+// o painel fechou: o GPS desliga no tempo de sempre
+function soltarLocalizacao(){
+
+    localizacaoSegura = false;
+
+    agendarFimLocalizacao();
+}
+
+
+// a posição pega há pouco, ou null
+function localizacaoRecente(){
+
+    if(!ultimaLocalizacao || Date.now() - ultimaLocalizacao.em > LOCALIZACAO_RECENTE_MS) return null;
+
+    const { latitude, longitude, precisao } = ultimaLocalizacao;
+
+    return { latitude, longitude, precisao };
+}
+
+
+// { latitude, longitude, precisao } ou { erro: "texto para o carimbo" }: a posição recente na hora
+// ou a que chegar em até ESPERA_GPS_MS; nunca falha nem passa disso
 function localizacaoAgora(){
+
+    const recente = localizacaoRecente();
+
+    if(recente){
+
+        vigiarLocalizacao();
+
+        return Promise.resolve(recente);
+    }
+
+    vigiarLocalizacao();
+
+    if(erroLocalizacao === "celular sem GPS") return Promise.resolve({ erro: erroLocalizacao });
 
     return new Promise(ok => {
 
-        if(!navigator.geolocation) return ok({ erro: "celular sem GPS" });
+        const terminar = (resultado) => {
 
-        const desiste = setTimeout(() => ok({ erro: "GPS não respondeu" }), ESPERA_MAXIMA_GPS_MS);
+            clearTimeout(desiste);
 
-        navigator.geolocation.getCurrentPosition(
-            posicao => {
-                clearTimeout(desiste);
-                ok({ latitude: posicao.coords.latitude, longitude: posicao.coords.longitude, precisao: posicao.coords.accuracy });
-            },
-            erro => {
-                clearTimeout(desiste);
-                ok({ erro: erro?.code === 1 ? "sem permissão de localização" : "GPS não respondeu" });
-            },
-            { enableHighAccuracy: true, timeout: ESPERA_GPS_MS, maximumAge: 60000 }
-        );
+            ouvintesLocalizacao.delete(ouvir);
+
+            ok(resultado);
+        };
+
+        const ouvir = () => {
+
+            const agora = localizacaoRecente();
+
+            if(agora) return terminar(agora);
+
+            if(erroLocalizacao === "sem permissão de localização") terminar({ erro: erroLocalizacao });
+        };
+
+        const desiste = setTimeout(() => terminar({ erro: erroLocalizacao || "GPS não respondeu" }), ESPERA_GPS_MS);
+
+        ouvintesLocalizacao.add(ouvir);
     });
+}
+
+
+// para o painel: "📍 Localização pronta (± 12 m)" / procurando / o motivo de não ter
+function textoSituacaoLocalizacao(){
+
+    const recente = localizacaoRecente();
+
+    if(recente) return `📍 Localização pronta${Number.isFinite(recente.precisao) ? ` (± ${Math.round(recente.precisao)} m)` : ""}`;
+
+    if(erroLocalizacao === "sem permissão de localização") return "📍 Sem permissão de localização: o canhoto sai sem o local (libere a localização do site no navegador).";
+
+    if(erroLocalizacao === "celular sem GPS") return "📍 Este celular não dá a localização: o canhoto sai sem o local.";
+
+    return "📍 Procurando a localização... (se não achar, o canhoto sai sem o local)";
 }
 
 
@@ -175,18 +306,25 @@ function linhasCarimbo(agora, tirada, local){
 }
 
 
-// a faixa escura embaixo da imagem, com as linhas em branco
-function desenharCarimbo(canvas, linhas){
+// o tamanho da letra, o espaço entre as linhas, a margem e a altura da faixa do carimbo
+function medidasCarimbo(largura, altura, quantasLinhas){
 
-    const contexto = canvas.getContext("2d");
-
-    const fonte = Math.max(14, Math.round(Math.min(canvas.width, canvas.height * 1.5) * 0.03));
+    const fonte = Math.max(14, Math.round(Math.min(largura, altura * 1.5) * 0.03));
 
     const entre = Math.round(fonte * 1.3);
 
     const margem = Math.round(fonte * 0.5);
 
-    const altura = linhas.length * entre + margem * 2;
+    return { fonte, entre, margem, altura: quantasLinhas * entre + margem * 2 };
+}
+
+
+// a faixa escura embaixo da imagem, com as linhas em branco
+function desenharCarimbo(canvas, linhas){
+
+    const contexto = canvas.getContext("2d");
+
+    const { fonte, entre, margem, altura } = medidasCarimbo(canvas.width, canvas.height, linhas.length);
 
     const topo = canvas.height - altura;
 

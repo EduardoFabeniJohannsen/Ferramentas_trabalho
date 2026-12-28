@@ -152,8 +152,8 @@ const AREAS_CONFIGURACOES = [
         { constante: "QUALIDADE_FOTO_PAPEL", valor: 0.75, unidade: "fração", nome: "Qualidade da foto de papel (JPEG)",
           explica: "Um pouco acima da da máquina: a letra do canhoto e da NF precisa ficar nítida." },
 
-        { constante: "LARGURA_CANHOTO", valor: 1200, unidade: "px", nome: "Largura do canhoto assinado",
-          explica: "O canhoto que o cliente assina na tela da Minhas entregas sai com essa largura." },
+        { constante: "LARGURA_CANHOTO", valor: 1400, unidade: "px", nome: "Largura do canhoto assinado",
+          explica: "O canhoto que o cliente assina na tela da Minhas entregas sai com essa largura: a 1ª página da NF com a assinatura no canhoto (a letra pequena da NF precisa continuar legível) ou, sem a NF em PDF, o canhoto feito pelo site." },
 
         { constante: "QUALIDADE_CANHOTO", valor: 0.85, unidade: "fração", nome: "Qualidade do canhoto (JPEG)",
           explica: "Mais alta que a das fotos: o texto do canhoto precisa ficar legível." },
@@ -165,11 +165,11 @@ const AREAS_CONFIGURACOES = [
         { constante: "MINUTOS_FOTO_NA_HORA", valor: 10, unidade: "minutos", nome: "Foto na hora",
           explica: "Tirada até tanto antes de enviar, a foto é \"na hora\" (carimbo numa linha); mais antiga, o carimbo diz quando foi tirada e, à parte, o envio." },
 
-        { constante: "ESPERA_GPS_MS", valor: 15000, unidade: "ms", nome: "Espera pela localização",
-          explica: "Quanto o envio da foto espera o GPS do celular para o carimbo." },
+        { constante: "ESPERA_GPS_MS", valor: 10000, unidade: "ms", nome: "Espera pela localização",
+          explica: "O envio da foto e o Salvar da assinatura esperam o GPS do celular no máximo isso; sem resposta, seguem e o carimbo diz que não achou. Na assinatura o GPS liga quando o painel abre, e a localização costuma estar pronta antes do Salvar." },
 
-        { constante: "ESPERA_MAXIMA_GPS_MS", valor: 40000, unidade: "ms", nome: "Espera máxima pela localização",
-          explica: "A pergunta da permissão de localização que ninguém responde não segura o envio mais que isso." }
+        { constante: "LOCALIZACAO_RECENTE_MS", valor: 120000, unidade: "ms", nome: "Localização que vale de novo",
+          explica: "A posição pega há menos que isso vale para a próxima foto ou assinatura (o motorista no mesmo lugar), sem esperar o GPS. O GPS desliga sozinho esse tempo depois do último uso, para não gastar bateria." }
     ] },
 
     { area: "Aparelhos e presença", itens: [

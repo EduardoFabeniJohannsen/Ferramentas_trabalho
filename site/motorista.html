@@ -150,11 +150,14 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
 
     <div class="assinatura-caixa">
 
+        <!-- a NF que o escritório pôs no 📷 da agenda, para o cliente conferir: a 1ª página, com a
+             assinatura no canhoto enquanto ele assina (motorista-nf-canhoto.js), e o 📄 que abre o PDF inteiro -->
+        <div id="previaNfAssinatura" class="previa-nf-assinatura"></div>
+
+        <div id="nfAssinatura" class="nf-assinatura"></div>
+
         <!-- o recebimento (com o número da NF de remessa), a máquina, o cliente e o local -->
         <p id="textoAssinatura" class="texto-assinatura"></p>
-
-        <!-- a NF que o escritório pôs no 📷 da agenda, para o cliente conferir -->
-        <div id="nfAssinatura" class="nf-assinatura"></div>
 
         <!-- só quando o sistema não sabe o número da NF: o motorista copia da nota que foi junto -->
         <label id="campoNumeroNf" class="campo-assinatura" hidden>Nº da NF de remessa (está na nota)
@@ -165,8 +168,8 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
             <input id="nomeAssinatura" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
         </label>
 
-        <label class="campo-assinatura">Documento (RG ou CPF), se quiser
-            <input id="documentoAssinatura" type="text" maxlength="30" autocomplete="off" spellcheck="false" enterkeyhint="done">
+        <label class="campo-assinatura">CPF de quem recebeu
+            <input id="cpfAssinatura" type="text" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" autocomplete="off" spellcheck="false" enterkeyhint="done">
         </label>
 
         <div class="area-assinatura">
@@ -179,6 +182,9 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
     <div class="assinatura-rodape">
 
         <p id="avisoAssinatura" class="aviso-assinatura" role="status"></p>
+
+        <!-- a localização para o carimbo: procurando, pronta ou o motivo de não ter -->
+        <p id="localAssinatura" class="local-assinatura"></p>
 
         <div class="botoes-assinatura">
             <button type="button" class="btn-limpar-assinatura" data-clique="limparAssinatura">Limpar</button>
@@ -218,10 +224,14 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
 <script src="js/fotos-entregas.js" defer></script>
 <script src="js/entregas-texto.js" defer></script>
 <script src="js/recarga-viva.js" defer></script>
+<script src="js/cpf.js" defer></script>
+<script src="js/leitor-pdf.js" defer></script>
 <script src="js/motorista/motorista-dados.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
 <script src="js/motorista/motorista-carimbo.js" defer></script>
 <script src="js/motorista/motorista-fotos.js" defer></script>
+<script src="js/motorista/motorista-canhoto.js" defer></script>
+<script src="js/motorista/motorista-nf-canhoto.js" defer></script>
 <script src="js/motorista/motorista-assinatura.js" defer></script>
 <script src="js/motorista/motorista-pendentes.js" defer></script>
 <script src="js/motorista/motorista-mapa.js" defer></script>

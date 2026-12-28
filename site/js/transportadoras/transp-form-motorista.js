@@ -54,13 +54,8 @@ function abrirModalMotorista(id){
             { inputMode: "numeric", placeholder: "000.000.000-00", maxLength: 14 }
         );
 
-    campoCpf.querySelector("input").addEventListener(
-        "input",
-        (evento) => {
-
-            evento.target.value = formatarCPF(evento.target.value);
-        }
-    );
+    // os pontos e o traço entram sozinhos (cpf.js)
+    campoCpf.querySelector("input").addEventListener("input", mascararCampoCpf);
 
     grade.appendChild(campoCpf);
 

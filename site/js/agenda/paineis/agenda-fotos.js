@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - FOTOS DA ENTREGA (📷)
 // ======================================
-// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas, com o carimbo do dia, da hora e do local, e o canhoto assinado na tela) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em blocos (📷 máquina, 📝 canhoto e 📄 NF de remessa, que só o escritório põe: PDF ou foto, e o motorista abre para o cliente conferir antes de assinar na tela), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantos arquivos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
+// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas, com o carimbo do dia, da hora e do local, e o canhoto assinado na tela) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em blocos (📷 máquina, 📝 canhoto e 📄 NF de remessa, que só o escritório põe: PDF ou foto, uma de cada vez e com o número dela, sugerido pelo nome do arquivo ou pelo do agendamento, que vai no canhoto assinado na tela; o motorista abre a NF para o cliente conferir antes de assinar), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantos arquivos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
 
 
 // fotos criadas até tantos dias antes do 1º dia da agenda (carregamento na véspera)
@@ -14,6 +14,9 @@ let semSqlFotosAgenda = false;
 
 // o agendamento da janela aberta
 let itemFotosAgenda = null;
+
+// a NF escolhida no 📄, esperando o número
+let nfEscolhidaAgenda = null;
 
 // só a leitura mais nova vale (duas recargas seguidas: a primeira pode chegar depois)
 let leituraFotosAgenda = 0;
@@ -140,6 +143,8 @@ async function abrirFotosAgenda(item){
 
     $("envioFotos").innerText = "";
 
+    cancelarNfAgenda();
+
     $("galeriaFotosAgenda").replaceChildren(avisoFotos("Carregando as fotos..."));
 
     $("modalFotos").classList.add("aberto");
@@ -155,6 +160,8 @@ function fecharFotosAgenda(){
     $("modalFotos")?.classList.remove("aberto");
 
     itemFotosAgenda = null;
+
+    cancelarNfAgenda();
 
     // pôs ou tirou foto: o número do 📷 da linha
     atualizarBotoesFotos();
@@ -192,8 +199,9 @@ function desenharFotosAgenda(){
 }
 
 
-// o campo de arquivo da janela (data-elemento): data-tipo diz se é máquina, canhoto ou NF
-async function adicionarFotosAgenda(campo){
+// o campo de arquivo da janela (data-elemento): data-tipo diz se é máquina, canhoto ou NF (a NF
+// espera o número antes de subir)
+function adicionarFotosAgenda(campo){
 
     const item = itemFotosAgenda;
 
@@ -204,6 +212,90 @@ async function adicionarFotosAgenda(campo){
     campo.value = "";
 
     if(!item || !arquivos.length || !TIPOS_FOTO[tipo]) return;
+
+    if(tipo === "nf") escolherNfAgenda(item, arquivos[0]);
+
+    else enviarArquivosAgenda(item, tipo, arquivos);
+}
+
+
+// ======================================
+// A NF E O NÚMERO DELA
+// ======================================
+
+// pelo nome do arquivo (a chave de acesso de 44 dígitos ou "NF 4521"), senão o do agendamento
+// (o campo NF de remessa ou o do 🗂️ Administrativo), se nenhuma NF anexada já tem ele
+function numeroNfSugerido(item, nome){
+
+    const chave = /\d{44}/.exec(String(nome).replace(/[\s.-]/g, ""));
+
+    // chave: UF, ano e mês, CNPJ, modelo e série; o número vem depois (9 dígitos)
+    if(chave) return String(Number(chave[0].slice(25, 34)));
+
+    const escrito = /(?:nfe?|nota)\D{0,4}(\d{1,9})(?!\d)/i.exec(String(nome));
+
+    if(escrito) return String(Number(escrito[1]));
+
+    const doAgendamento = nfRemessaDe(item);
+
+    const anexadas = (fotosAgenda.get(Number(item.id)) || []).filter(foto => foto.tipo === "nf").map(foto => String(foto.numero || ""));
+
+    return anexadas.includes(doAgendamento) ? "" : doAgendamento;
+}
+
+
+function escolherNfAgenda(item, arquivo){
+
+    nfEscolhidaAgenda = arquivo;
+
+    $("nomeNfEscolhida").innerText = `📄 ${arquivo.name}`;
+
+    $("numeroNfEscolhida").value = numeroNfSugerido(item, arquivo.name);
+
+    $("nfEscolhida").hidden = false;
+
+    $("numeroNfEscolhida").focus();
+
+    $("numeroNfEscolhida").select();
+}
+
+
+function cancelarNfAgenda(){
+
+    nfEscolhidaAgenda = null;
+
+    if($("nfEscolhida")) $("nfEscolhida").hidden = true;
+}
+
+
+// o número é obrigatório: vai no canhoto que o cliente assina na tela
+async function enviarNfAgenda(){
+
+    const item = itemFotosAgenda;
+
+    const arquivo = nfEscolhidaAgenda;
+
+    const numero = $("numeroNfEscolhida").value.trim().replace(/\s+/g, " ");
+
+    if(!item || !arquivo) return cancelarNfAgenda();
+
+    if(!numero){
+
+        mostrarToast("Escreva o número da NF: ele vai no canhoto que o cliente assina na tela", true);
+
+        $("numeroNfEscolhida").focus();
+
+        return;
+    }
+
+    cancelarNfAgenda();
+
+    await enviarArquivosAgenda(item, "nf", [arquivo], { numero });
+}
+
+
+// as fotos (ou a NF) uma de cada vez, com o "Enviando..."
+async function enviarArquivosAgenda(item, tipo, arquivos, opcoes = {}){
 
     const id = Number(item.id);
 
@@ -217,7 +309,7 @@ async function adicionarFotosAgenda(campo){
 
             desenharFotosAgenda();
 
-            const foto = await enviarFotoEntrega(id, tipo, arquivo);
+            const foto = await enviarFotoEntrega(id, tipo, arquivo, opcoes);
 
             fotosAgenda.set(id, [...(fotosAgenda.get(id) || []), foto]);
 
@@ -317,3 +409,14 @@ async function mostrarFotosConfirmacao(item){
             : [avisoFotos("Nenhuma foto no sistema para este agendamento (o 📷 da linha põe as que chegaram pelo WhatsApp).")])
     );
 }
+
+
+// Enter no número da NF envia
+$("numeroNfEscolhida")?.addEventListener("keydown", evento => {
+
+    if(evento.key !== "Enter") return;
+
+    evento.preventDefault();
+
+    enviarNfAgenda();
+});

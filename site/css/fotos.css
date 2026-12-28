@@ -185,12 +185,15 @@ button.btn-foto-motorista{
     background:#334155;
 }
 
-/* ===== Minhas entregas: o painel da assinatura (tela cheia) ===== */
+/* ===== Minhas entregas: o painel da assinatura (tela cheia) =====
+   Uma coluna: o topo e o rodapé (aviso e Salvar) sempre à vista, só o meio rola. Com o teclado
+   aberto, o painel fica do tamanho da parte da tela que sobra (o JS acerta a altura). */
 .painel-assinatura{
     position:fixed;
     inset:0;
     z-index:1200;
-    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
     background:#1e293b;
 }
 .painel-assinatura[hidden]{
@@ -199,16 +202,37 @@ button.btn-foto-motorista{
 body.assinatura-aberta{
     overflow:hidden;
 }
-.assinatura-caixa{
-    max-width:640px;
-    margin:0 auto;
-    padding:12px 16px 24px;
+/* centralizado até 640px de largura (o fundo vai de ponta a ponta) */
+.assinatura-topo,
+.assinatura-caixa,
+.assinatura-rodape{
+    padding-left:max(16px, calc((100% - 640px) / 2));
+    padding-right:max(16px, calc((100% - 640px) / 2));
 }
 .assinatura-topo{
+    flex:none;
     display:flex;
     align-items:center;
     justify-content:space-between;
     gap:12px;
+    padding-top:8px;
+    padding-bottom:8px;
+    border-bottom:1px solid #334155;
+}
+.assinatura-caixa{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding-top:12px;
+    padding-bottom:16px;
+}
+.assinatura-rodape{
+    flex:none;
+    padding-top:8px;
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));
+    border-top:1px solid #334155;
+    background:#1e293b;
 }
 .assinatura-topo h3{
     margin:0;
@@ -253,6 +277,9 @@ body.assinatura-aberta{
     font-size:13px;
     color:#94a3b8;
 }
+.campo-assinatura[hidden]{
+    display:none;
+}
 .campo-assinatura input{
     margin-top:4px;
 }
@@ -287,10 +314,12 @@ body.assinatura-aberta{
 .botoes-assinatura{
     display:flex;
     gap:8px;
-    margin-top:10px;
 }
+/* grandes, para o dedo */
 .botoes-assinatura button{
     margin:0;
+    min-height:48px;
+    font-size:16px;
 }
 .btn-limpar-assinatura{
     background:#334155;
@@ -310,10 +339,12 @@ body.assinatura-aberta{
     cursor:default;
 }
 .aviso-assinatura{
-    min-height:1.2em;
-    margin:8px 0 0;
+    margin:0 0 8px;
     font-size:14px;
     color:#94a3b8;
+}
+.aviso-assinatura:empty{
+    display:none;
 }
 .aviso-assinatura.erro{
     color:#fbbf24;
@@ -346,6 +377,43 @@ body.assinatura-aberta{
 }
 .btn-foto-agenda.foto-nf:hover{
     background:#334155;
+}
+/* a NF escolhida, esperando o número */
+.nf-escolhida{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 10px;
+    margin-top:10px;
+    padding:8px 10px;
+    border:1px solid #475569;
+    border-radius:8px;
+}
+.nf-escolhida[hidden]{
+    display:none;
+}
+.nome-nf-escolhida{
+    font-size:13px;
+    color:#cbd5e1;
+    overflow-wrap:anywhere;
+}
+.numero-nf-escolhida{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+}
+.numero-nf-escolhida input{
+    width:130px;
+    margin:0;
+    padding:6px 8px;
+}
+.nf-escolhida button{
+    margin:0;
+    padding:7px 12px;
+}
+.nf-escolhida .btn-cancelar-nf{
+    background:#475569;
 }
 .btn-foto-agenda.desligado{
     opacity:.5;
@@ -389,4 +457,10 @@ body.tema-claro .botoes-foto .btn-foto:not(.btn-copiar-foto){
 }
 body.tema-claro .fotos-confirmacao{
     border-top-color:#cbd5e1;
+}
+body.tema-claro .nf-escolhida{
+    border-color:#cbd5e1;
+}
+body.tema-claro .nome-nf-escolhida{
+    color:#0f172a;
 }

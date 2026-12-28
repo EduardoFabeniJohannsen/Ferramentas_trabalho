@@ -5,7 +5,7 @@
 
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; worker-src 'self' blob:; frame-src 'self' https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <!-- já abre a conexão com o banco enquanto os arquivos baixam -->
 <link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
 
@@ -1681,11 +1681,21 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
                 <label class="btn-foto-agenda">📝 Pôr o canhoto assinado
                     <input type="file" accept="image/*" multiple hidden data-tipo="canhoto" data-mudanca="adicionarFotosAgenda" data-elemento>
                 </label>
-                <!-- a NF (PDF ou foto): o motorista abre na Minhas entregas para o cliente conferir antes de assinar na tela -->
+                <!-- a NF (PDF ou foto), uma de cada vez: o motorista abre na Minhas entregas para o cliente conferir antes de assinar na tela -->
                 <label class="btn-foto-agenda foto-nf">📄 Pôr a NF de remessa
-                    <input type="file" accept="application/pdf,image/*" multiple hidden data-tipo="nf" data-mudanca="adicionarFotosAgenda" data-elemento>
+                    <input type="file" accept="application/pdf,image/*" hidden data-tipo="nf" data-mudanca="adicionarFotosAgenda" data-elemento>
                 </label>
                 <span id="envioFotos" class="envio-fotos"></span>
+            </div>
+
+            <!-- a NF escolhida espera o número, que vai no canhoto assinado na tela (agenda-fotos.js) -->
+            <div id="nfEscolhida" class="nf-escolhida" hidden>
+                <span id="nomeNfEscolhida" class="nome-nf-escolhida"></span>
+                <label class="numero-nf-escolhida">Nº da NF
+                    <input id="numeroNfEscolhida" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="send">
+                </label>
+                <button type="button" class="btn-enviar-nf" data-clique="enviarNfAgenda">📄 Enviar a NF</button>
+                <button type="button" class="btn-cancelar-nf" data-clique="cancelarNfAgenda">Cancelar</button>
             </div>
 
             <!-- a limpeza diária do banco (função limpar-fotos) apaga as da máquina depois desse tempo -->

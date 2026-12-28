@@ -5,7 +5,7 @@
 
 <meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com; connect-src 'self' https://qhneylwmrzuesaloqetr.supabase.co wss://qhneylwmrzuesaloqetr.supabase.co https://get.geojs.io https://*.googleapis.com https://*.google.com https://*.gstatic.com data: blob:; worker-src 'self' blob:; frame-src 'self' https://*.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <!-- já abre a conexão com o banco enquanto os arquivos baixam -->
 <link rel="preconnect" href="https://qhneylwmrzuesaloqetr.supabase.co" crossorigin>
 
@@ -142,25 +142,31 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
     hidden
 >
 
+    <!-- o topo e o rodapé ficam sempre à vista (com o teclado aberto também); só o meio rola -->
+    <div class="assinatura-topo">
+        <h3 id="tituloAssinatura">✍️ Assinatura de quem recebeu</h3>
+        <button type="button" class="btn-fechar-assinatura" data-clique="fecharAssinatura" title="Fechar" aria-label="Fechar a assinatura">×</button>
+    </div>
+
     <div class="assinatura-caixa">
 
-        <div class="assinatura-topo">
-            <h3 id="tituloAssinatura">✍️ Assinatura de quem recebeu</h3>
-            <button type="button" class="btn-fechar-assinatura" data-clique="fecharAssinatura" title="Fechar" aria-label="Fechar a assinatura">×</button>
-        </div>
-
-        <!-- o recebimento (NF de remessa), a máquina, o cliente e o local -->
+        <!-- o recebimento (com o número da NF de remessa), a máquina, o cliente e o local -->
         <p id="textoAssinatura" class="texto-assinatura"></p>
 
         <!-- a NF que o escritório pôs no 📷 da agenda, para o cliente conferir -->
         <div id="nfAssinatura" class="nf-assinatura"></div>
 
+        <!-- só quando o sistema não sabe o número da NF: o motorista copia da nota que foi junto -->
+        <label id="campoNumeroNf" class="campo-assinatura" hidden>Nº da NF de remessa (está na nota)
+            <input id="numeroNfAssinatura" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="next">
+        </label>
+
         <label class="campo-assinatura">Nome de quem recebeu
-            <input id="nomeAssinatura" type="text" maxlength="80" autocomplete="off">
+            <input id="nomeAssinatura" type="text" maxlength="80" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="next">
         </label>
 
         <label class="campo-assinatura">Documento (RG ou CPF), se quiser
-            <input id="documentoAssinatura" type="text" maxlength="30" autocomplete="off">
+            <input id="documentoAssinatura" type="text" maxlength="30" autocomplete="off" spellcheck="false" enterkeyhint="done">
         </label>
 
         <div class="area-assinatura">
@@ -168,12 +174,16 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
             <span class="dica-assinatura">Assine aqui com o dedo</span>
         </div>
 
+    </div>
+
+    <div class="assinatura-rodape">
+
+        <p id="avisoAssinatura" class="aviso-assinatura" role="status"></p>
+
         <div class="botoes-assinatura">
             <button type="button" class="btn-limpar-assinatura" data-clique="limparAssinatura">Limpar</button>
             <button type="button" id="btnSalvarAssinatura" class="btn-salvar-assinatura" data-clique="salvarAssinatura">✅ Salvar assinatura</button>
         </div>
-
-        <p id="avisoAssinatura" class="aviso-assinatura" role="status"></p>
 
     </div>
 

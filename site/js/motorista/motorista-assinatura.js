@@ -1,10 +1,11 @@
 // ======================================
 // MINHAS ENTREGAS - ASSINATURA NA TELA
 // ======================================
-// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda; abre no leitor de PDF do celular), escreve o nome (e, se quiser, o documento) e assina com o dedo. Vira a imagem de um canhoto (o recebimento dos equipamentos da NF de remessa, com o número dela, a máquina, o cliente e o local, quem recebeu e a assinatura) com o carimbo do dia, da hora e do local (motorista-carimbo.js), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js).
+// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda; abre no leitor de PDF do celular), escreve o nome (e, se quiser, o documento) e assina com o dedo. Vira a imagem de um canhoto (o recebimento dos equipamentos da NF de remessa, sempre com o número dela, a máquina, o cliente e o local, quem recebeu e a assinatura) com o carimbo do dia, da hora e do local (motorista-carimbo.js), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js). Feito para o celular: o topo e o Salvar ficam sempre à vista, com o teclado aberto também (o painel acompanha a parte da tela que sobra), o Enter do teclado passa para o próximo campo e encostar no quadro fecha o teclado.
 //
-// O número da NF vem da função entregas_motorista (nf_remessa); sem o SQL que põe ele lá,
-// o canhoto sai sem o número ("da NF de remessa desta entrega").
+// O número da NF: o das NFs anexadas (o escritório escreve ao pôr a NF); sem nenhuma com número,
+// o do agendamento (nf_remessa, que a entregas_motorista manda depois do SQL da NF); sem nenhum,
+// o motorista escreve o da nota que foi junto (obrigatório).
 
 
 const LARGURA_CANHOTO = configuracao("LARGURA_CANHOTO");
@@ -19,8 +20,10 @@ const ESPACO_CARIMBO = 150;
 
 const QUALIDADE_CANHOTO = configuracao("QUALIDADE_CANHOTO");
 
-// a entrega do painel aberto
+// a entrega do painel aberto e os números da NF que o sistema sabe (vazio: o motorista escreve)
 let entregaAssinatura = null;
+
+let numerosNfAssinatura = [];
 
 // quantos traços o cliente já fez (zero: não assinou)
 let tracosAssinatura = 0;
@@ -39,13 +42,52 @@ function podeAssinarNaTela(entrega){
 }
 
 
-function textoRecebimento(entrega){
+// os números das NFs anexadas; sem nenhuma com número, o do agendamento
+function numerosNfDaEntrega(entrega){
 
-    const nf = String(entrega.nf_remessa || "").trim();
+    const anexadas = (fotosMotorista.get(Number(entrega.id)) || [])
+        .filter(foto => foto.tipo === "nf")
+        .map(foto => String(foto.numero || "").trim())
+        .filter(Boolean);
 
-    return nf
-        ? `Recebi os equipamentos abaixo, da NF de remessa nº ${nf}.`
-        : "Recebi os equipamentos abaixo, da NF de remessa desta entrega.";
+    if(anexadas.length) return [...new Set(anexadas)];
+
+    const doAgendamento = String(entrega.nf_remessa || "").trim();
+
+    return doAgendamento ? [doAgendamento] : [];
+}
+
+
+// "da NF de remessa nº 4521" / "das NFs de remessa nº 4521 e 4522" (sem número ainda: ___)
+function textoRecebimento(numeros){
+
+    if(numeros.length > 1) return `Recebi os equipamentos abaixo, das NFs de remessa nº ${numeros.slice(0, -1).join(", ")} e ${numeros[numeros.length - 1]}.`;
+
+    return `Recebi os equipamentos abaixo, da NF de remessa nº ${numeros[0] || "___"}.`;
+}
+
+
+// os do sistema ou o que o motorista escreveu
+function numerosDoCanhoto(){
+
+    if(numerosNfAssinatura.length) return numerosNfAssinatura;
+
+    const escrito = $("numeroNfAssinatura").value.trim().replace(/\s+/g, " ");
+
+    return escrito ? [escrito] : [];
+}
+
+
+function mostrarTextoAssinatura(){
+
+    const entrega = entregaAssinatura;
+
+    if(!entrega) return;
+
+    $("textoAssinatura").replaceChildren(
+        criar("strong", "", textoRecebimento(numerosDoCanhoto())),
+        ...dadosEntregaAssinatura(entrega).map(([rotulo, valor]) => criar("span", "", `${rotulo}: ${valor}`))
+    );
 }
 
 
@@ -84,16 +126,23 @@ function abrirAssinatura(id){
 
     entregaAssinatura = entrega;
 
-    $("textoAssinatura").replaceChildren(
-        criar("strong", "", textoRecebimento(entrega)),
-        ...dadosEntregaAssinatura(entrega).map(([rotulo, valor]) => criar("span", "", `${rotulo}: ${valor}`))
-    );
+    numerosNfAssinatura = numerosNfDaEntrega(entrega);
+
+    $("numeroNfAssinatura").value = "";
+
+    $("campoNumeroNf").hidden = numerosNfAssinatura.length > 0;
+
+    mostrarTextoAssinatura();
 
     // a NF que o escritório pôs, para o cliente conferir
     const notas = (fotosMotorista.get(Number(id)) || []).filter(foto => foto.tipo === "nf");
 
-    $("nfAssinatura").replaceChildren(...notas.map((nota, posicao) =>
-        botaoFoto(notas.length > 1 ? `📄 Abrir a NF ${posicao + 1}` : "📄 Abrir a NF de remessa", "Baixar e abrir a NF (PDF)", () => baixarFotoEntrega(nota), "btn-nf-assinatura")));
+    $("nfAssinatura").replaceChildren(...notas.map((nota, posicao) => {
+
+        const nome = nota.numero ? `📄 Abrir a NF nº ${nota.numero}` : notas.length > 1 ? `📄 Abrir a NF ${posicao + 1}` : "📄 Abrir a NF de remessa";
+
+        return botaoFoto(nome, "Baixar e abrir a NF (PDF)", () => baixarFotoEntrega(nota), "btn-nf-assinatura");
+    }));
 
     $("nomeAssinatura").value = "";
 
@@ -105,8 +154,46 @@ function abrirAssinatura(id){
 
     document.body.classList.add("assinatura-aberta");
 
+    ajustarPainelAoTeclado();
+
+    $("painelAssinatura").querySelector(".assinatura-caixa").scrollTop = 0;
+
     // o quadro só tem tamanho depois de aparecer
     prepararQuadroAssinatura();
+}
+
+
+// o painel ocupa só a parte da tela que o teclado deixa (no iPhone, a página não encolhe sozinha)
+function ajustarPainelAoTeclado(){
+
+    const painel = $("painelAssinatura");
+
+    const visivel = window.visualViewport;
+
+    if(!visivel || painel.hidden) return;
+
+    painel.style.height = `${Math.round(visivel.height)}px`;
+
+    painel.style.top = `${Math.round(visivel.offsetTop)}px`;
+}
+
+
+// o Enter do teclado: o próximo campo; no último, fecha o teclado e mostra o quadro
+function proximoCampoAssinatura(evento){
+
+    if(evento.key !== "Enter") return;
+
+    evento.preventDefault();
+
+    const campos = ["numeroNfAssinatura", "nomeAssinatura", "documentoAssinatura"].map(id => $(id)).filter(campo => !campo.closest("[hidden]"));
+
+    const proximo = campos[campos.indexOf(evento.target) + 1];
+
+    if(proximo) return proximo.focus();
+
+    evento.target.blur();
+
+    $("quadroAssinatura").scrollIntoView({ block: "center", behavior: "smooth" });
 }
 
 
@@ -178,6 +265,9 @@ function pontoAssinatura(evento){
 function comecarTraco(evento){
 
     evento.preventDefault();
+
+    // o preventDefault segura o foco no campo: o teclado ficaria aberto em cima do quadro
+    if(document.activeElement?.matches?.("input, textarea")) document.activeElement.blur();
 
     const quadro = $("quadroAssinatura");
 
@@ -272,13 +362,13 @@ function quebrarTextoCanhoto(contexto, texto, largura){
 
 // fundo branco: o título, o recebimento, a entrega, quem recebeu e a assinatura; embaixo, o
 // espaço do carimbo
-function canvasCanhotoDigital(entrega, nome, documento){
+function canvasCanhotoDigital(entrega, numeros, nome, documento){
 
     const util = LARGURA_CANHOTO - MARGEM_CANHOTO * 2;
 
     const blocos = [
         ["CANHOTO DE RECEBIMENTO · assinado na tela do celular", "700 32px Arial, sans-serif"],
-        [textoRecebimento(entrega), "400 30px Arial, sans-serif"],
+        [textoRecebimento(numeros), "700 30px Arial, sans-serif"],
         ...dadosEntregaAssinatura(entrega).map(([rotulo, valor]) => [`${rotulo}: ${valor}`, "400 28px Arial, sans-serif"]),
         [`Recebido por: ${nome}${documento ? ` · Documento: ${documento}` : ""}`, "700 30px Arial, sans-serif"]
     ];
@@ -344,6 +434,17 @@ async function salvarAssinatura(){
 
     const documento = $("documentoAssinatura").value.trim();
 
+    const numeros = numerosDoCanhoto();
+
+    if(!numeros.length){
+
+        avisoAssinatura("Escreva o número da NF de remessa (está na nota que foi junto).", true);
+
+        $("numeroNfAssinatura").focus();
+
+        return;
+    }
+
     if(!nome){
 
         avisoAssinatura("Escreva o nome de quem recebeu.", true);
@@ -367,7 +468,7 @@ async function salvarAssinatura(){
 
         const local = await localizacaoAgora();
 
-        const canvas = canvasCanhotoDigital(entrega, nome, documento);
+        const canvas = canvasCanhotoDigital(entrega, numeros, nome, documento);
 
         desenharCarimbo(canvas, linhasCarimbo(new Date(), null, local));
 
@@ -421,10 +522,26 @@ async function salvarAssinatura(){
         if(evento.key === "Escape" && !$("painelAssinatura").hidden) fecharAssinatura();
     });
 
-    // o teclado que abre só muda a altura: a largura mudou é porque girou
+    ["numeroNfAssinatura", "nomeAssinatura", "documentoAssinatura"].forEach(id => {
+
+        $(id).addEventListener("keydown", proximoCampoAssinatura);
+
+        // escreveu: o aviso de erro já foi resolvido (ou vai ser de novo no Salvar)
+        $(id).addEventListener("input", () => { if($("avisoAssinatura").classList.contains("erro")) avisoAssinatura(""); });
+    });
+
+    // o número escrito aparece no texto do recebimento
+    $("numeroNfAssinatura").addEventListener("input", mostrarTextoAssinatura);
+
+    window.visualViewport?.addEventListener("resize", ajustarPainelAoTeclado);
+
+    window.visualViewport?.addEventListener("scroll", ajustarPainelAoTeclado);
+
+    // o teclado que abre só muda a altura: a largura mudou muito é porque girou (pouco é a barra de
+    // rolagem do computador)
     window.addEventListener("resize", () => {
 
-        if($("painelAssinatura").hidden || quadro.getBoundingClientRect().width === larguraQuadroAssinatura) return;
+        if($("painelAssinatura").hidden || Math.abs(quadro.getBoundingClientRect().width - larguraQuadroAssinatura) < 40) return;
 
         const tinha = tracosAssinatura > 0;
 

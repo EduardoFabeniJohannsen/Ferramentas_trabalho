@@ -95,8 +95,11 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
         }
         confere(`${arquivo}: tem a CSP padrão`, cspDe(html) === (cspDaPagina[arquivo] || cspPadrao), cspDe(html));
         confere(`${arquivo}: a CSP vem antes de qualquer script`, html.indexOf("Content-Security-Policy") < html.indexOf("<script"));
-        // sem ela o celular desenha a página com 980px e diminui: nada feito para o celular vale
-        confere(`${arquivo}: tem a meta viewport (largura do celular)`, html.includes('<meta name="viewport" content="width=device-width, initial-scale=1">'));
+        // sem ela o celular desenha a página com 980px e diminui: nada feito para o celular vale. O
+        // interactive-widget: o teclado aberto encolhe a página (no Android), em vez de cobrir os
+        // botões de baixo das janelas (antes, era preciso fechar o teclado para chegar neles)
+        confere(`${arquivo}: tem a meta viewport (largura do celular, o teclado encolhe a página)`,
+            html.includes('<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">'));
         confere(`${arquivo}: nenhum <script> com código dentro`, scripts.every(atributos => /\bsrc="/.test(atributos)));
         // a <meta> da CSP desliga a busca antecipada do Chrome: sem defer, cada script só começa
         // a baixar quando o anterior termina (uns 3 s pra abrir a agenda com o cache vencido)

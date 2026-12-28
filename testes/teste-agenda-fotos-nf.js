@@ -1,9 +1,10 @@
 // NF de remessa e assinatura na tela. Na agenda: o 📄 Pôr a NF de remessa da janela do 📷 (PDF sobe
-// como está), o quadro do PDF (baixa, sem o 📋 Copiar), o title do 📷 com fotos e NF e o aviso sem o
-// SQL da NF. Na Minhas entregas (motorista.html, aberta na mesma sessão): o carimbo das fotos (dia,
+// como está, com o número, sugerido pelo nome do arquivo ou pelo agendamento), o quadro do PDF (baixa,
+// sem o 📋 Copiar), o title do 📷 com fotos e NF e o aviso sem o SQL da NF. Na Minhas entregas (motorista.html, aberta na mesma sessão): o carimbo das fotos (dia,
 // hora e local; foto antiga da galeria diz quando foi tirada e de onde foi enviada; a data do EXIF),
-// a NF no cartão, o ✍️ Assinar na tela (o painel, as conferências, o canhoto que sobe) e a assinatura
-// guardada sem internet, que sobe quando a internet volta. Banco simulado: nada aqui toca o Supabase de produção.
+// a NF no cartão, o ✍️ Assinar na tela (o painel, o número da NF sempre no canhoto, as conferências,
+// o canhoto que sobe, o teclado do celular: Enter passa de campo, o quadro fecha o teclado, o Salvar
+// fica à vista na tela pequena) e a assinatura guardada sem internet, que sobe quando a internet volta. Banco simulado: nada aqui toca o Supabase de produção.
 const fs = require("fs");
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
@@ -20,12 +21,12 @@ const JPEG_EXIF = [...Buffer.concat([Buffer.from([0xFF, 0xD8, 0xFF, 0xE1, 0x00, 
 
 const linhas = [
     { id: 1, tipo: "Entrega", status: "Confirmado", data: dia(0), horario: "08:00", plataforma: "WAE18R001", cliente: "Construtora Alfa",
-        proposta: "700201", periodo: "28 dias", transportadora: "Trans A", destino_endereco: "Rua X, 10, Brusque/SC", frete: 350, frete_conta: "nossa" }
+        proposta: "700201", periodo: "28 dias", transportadora: "Trans A", destino_endereco: "Rua X, 10, Brusque/SC", frete: 350, frete_conta: "nossa", nf_remessa: "4600" }
 ];
 
 const fotos = [
     { id: 11, agendamento_id: 1, tipo: "maquina", caminho: "1/maquina-1.jpg", usuario: "u2", email: "joao@motoristas.com", criado_em: `${dia(0)}T14:32:00Z` },
-    { id: 21, agendamento_id: 1, tipo: "nf", caminho: "1/nf-1.pdf", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:00:00Z` }
+    { id: 21, agendamento_id: 1, tipo: "nf", caminho: "1/nf-1.pdf", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:00:00Z`, numero: "4530" }
 ];
 
 const entregasMotorista = {
@@ -56,7 +57,10 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await botao.click();
     await pagina.waitForSelector("#modalFotos.aberto");
     confere("janela: 📷 Fotos e NF da entrega", (await pagina.innerText("#modalFotos h3")).includes("Fotos e NF"));
-    confere("o 📄 Pôr a NF de remessa aceita PDF e foto", await pagina.evaluate(() => document.querySelector('#modalFotos input[data-tipo="nf"]').accept === "application/pdf,image/*"));
+    confere("o 📄 Pôr a NF de remessa aceita PDF e foto, uma de cada vez", await pagina.evaluate(() => {
+        const campo = document.querySelector('#modalFotos input[data-tipo="nf"]');
+        return campo.accept === "application/pdf,image/*" && !campo.multiple;
+    }));
     await esperar(pagina, () => !!document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"]'));
     confere("a NF tem o bloco dela, por último", JSON.stringify(await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent))) ===
         JSON.stringify(["📷 Fotos da máquina (1)", "📄 NF de remessa (1)"]));
@@ -64,26 +68,54 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
         const cartao = document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega');
         const link = cartao.querySelector(".abrir-foto");
         return link.classList.contains("arquivo-pdf") && link.download === "nf-1-21.pdf" && !cartao.querySelector("img") &&
+            link.innerText.includes("Abrir a NF nº 4530") && cartao.querySelector(".legenda-foto").innerText.startsWith("Nº 4530 · fulana") &&
             !cartao.querySelector(".btn-copiar-foto") && !!cartao.querySelector(".btn-baixar-foto");
     }));
 
+    // o número sugerido: pelo nome do arquivo (chave de acesso ou "NF 4521"), senão o do agendamento
+    const sugeridos = await pagina.evaluate(() => {
+        const item = agendamentos.find(a => a.id === 1);
+        return [
+            numeroNfSugerido(item, "NFe42261212345678000190550010000045211000045210.pdf"),
+            numeroNfSugerido(item, "4226 1212 3456 7800 0190 5500 1000 0045 2110 0004 5210.pdf"),
+            numeroNfSugerido(item, "NF 000004522.pdf"),
+            numeroNfSugerido(item, "scan.pdf"),
+            numeroNfSugerido({ ...item, nfRemessa: "4530" }, "scan.pdf")
+        ];
+    });
+    confere("número sugerido: chave de acesso, NF no nome, o do agendamento (se nenhuma anexada já tem ele)",
+        JSON.stringify(sugeridos) === JSON.stringify(["4521", "4521", "4522", "4600", ""]), sugeridos);
+
     await pagina.setInputFiles('#modalFotos input[data-tipo="nf"]', { name: "nf-4521.pdf", mimeType: "application/pdf", buffer: PDF });
+    await pagina.waitForSelector("#nfEscolhida:not([hidden])");
+    await pagina.locator("#modalFotos .modal-fotos").screenshot({ path: captura("agenda-fotos-nf.png") });
+    confere("escolher a NF não sobe ainda: pede o número, já sugerido pelo nome", (await pagina.inputValue("#numeroNfEscolhida")) === "4521" &&
+        (await pagina.innerText("#nomeNfEscolhida")).includes("nf-4521.pdf") && (await pagina.evaluate(() => window.__enviados.length)) === 0);
+    await pagina.fill("#numeroNfEscolhida", "");
+    await pagina.click('[data-clique="enviarNfAgenda"]');
+    confere("sem o número não sobe", (await pagina.innerText("#toast")).includes("número da NF") && (await pagina.evaluate(() => window.__enviados.length)) === 0 &&
+        await pagina.isVisible("#nfEscolhida"), await pagina.innerText("#toast"));
+    await pagina.fill("#numeroNfEscolhida", " 4521 ");
+    await pagina.press("#numeroNfEscolhida", "Enter");
     await esperar(pagina, () => window.__enviados.length === 1 && !document.getElementById("envioFotos").innerText);
     const enviado = await pagina.evaluate(() => window.__enviados[0]);
-    confere("o PDF sobe como está (.pdf, application/pdf, mesmo tamanho)", /^1\/nf-\d+-[a-z0-9]+\.pdf$/.test(enviado.caminho) && enviado.tipo === "application/pdf" && enviado.tamanho === PDF.length, enviado);
+    confere("Enter envia; o PDF sobe como está (.pdf, application/pdf, mesmo tamanho)", /^1\/nf-\d+-[a-z0-9]+\.pdf$/.test(enviado.caminho) && enviado.tipo === "application/pdf" && enviado.tamanho === PDF.length, enviado);
     const gravado = await ultimoGravado("fotos_entregas");
-    confere("vira a linha do tipo nf", gravado.dados.tipo === "nf" && gravado.dados.caminho === enviado.caminho, gravado);
-    confere("avisa NF enviada", (await pagina.innerText("#toast")).includes("NF enviada"), await pagina.innerText("#toast"));
-    confere("aparece no bloco da NF", (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega').count()) === 2);
+    confere("vira a linha do tipo nf, com o número", gravado.dados.tipo === "nf" && gravado.dados.caminho === enviado.caminho && gravado.dados.numero === "4521", gravado);
+    confere("avisa NF enviada e o pedido do número some", (await pagina.innerText("#toast")).includes("NF enviada") && !(await pagina.isVisible("#nfEscolhida")), await pagina.innerText("#toast"));
+    confere("aparece no bloco da NF, com o número", (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega').count()) === 2 &&
+        (await pagina.innerText('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"]')).includes("Abrir a NF nº 4521"));
     await pagina.click('#modalFotos [data-clique="fecharFotosAgenda"]');
     confere("o title do 📷 conta as NFs", (await botao.getAttribute("title")).includes("1 foto e 2 NFs"), await botao.getAttribute("title"));
 
     const semSqlNf = await pagina.evaluate(() => {
         const mime = { error: "invalid_mime_type", message: "mime type application/pdf is not supported" };
         const regra = { code: "23514", message: 'new row for relation "fotos_entregas" violates check constraint "fotos_entregas_tipo_check"' };
-        return [faltaSqlNf(mime), faltaSqlNf(regra), faltaSqlFotos(mime), faltaSqlFotos(regra), mensagemErroFoto(mime)];
+        const coluna = { code: "PGRST204", message: "Could not find the 'numero' column of 'fotos_entregas' in the schema cache" };
+        return [faltaSqlNf(mime), faltaSqlNf(regra), faltaSqlNf(coluna), faltaSqlFotos(mime), faltaSqlFotos(regra), faltaSqlFotos(coluna), mensagemErroFoto(mime)];
     });
-    confere("sem o SQL da NF: reconhece (sem confundir com a falta do SQL das fotos)", semSqlNf[0] && semSqlNf[1] && !semSqlNf[2] && !semSqlNf[3] && semSqlNf[4].includes("SQL da NF"), semSqlNf);
+    confere("sem o SQL da NF (PDF, tipo nf ou a coluna do número): reconhece, sem confundir com a falta do SQL das fotos",
+        JSON.stringify(semSqlNf.slice(0, 6)) === "[true,true,true,false,false,false]" && semSqlNf[6].includes("SQL da NF"), semSqlNf);
     const grande = await pagina.evaluate(() => enviarFotoEntrega(1, "nf", new File([new Uint8Array(6 * 1024 * 1024)], "x.pdf", { type: "application/pdf" })).then(() => "foi", e => e.message));
     confere("PDF de mais de 5 MB não sobe", grande.includes("5 MB"), grande);
 
@@ -153,9 +185,23 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await motorista.click('.entrega-motorista[data-id="1"] .foto-assinar');
     await motorista.waitForSelector("#painelAssinatura:not([hidden])");
     const texto = await motorista.innerText("#textoAssinatura");
-    confere("o painel: o recebimento com o nº da NF, a máquina, o cliente e o local",
-        texto.includes("Recebi os equipamentos abaixo, da NF de remessa nº 4521.") && texto.includes("Equipamento: WAE18R001") && texto.includes("Cliente: Construtora Alfa") && texto.includes("Local: Obra Alfa · Rua X, 10, Brusque/SC"), texto);
-    confere("o 📄 Abrir a NF de remessa, para o cliente conferir", (await motorista.innerText("#nfAssinatura")).includes("📄 Abrir a NF de remessa"));
+    confere("o painel: o recebimento com o nº da NF anexada (não o do agendamento), a máquina, o cliente e o local",
+        texto.includes("Recebi os equipamentos abaixo, da NF de remessa nº 4530.") && texto.includes("Equipamento: WAE18R001") && texto.includes("Cliente: Construtora Alfa") && texto.includes("Local: Obra Alfa · Rua X, 10, Brusque/SC"), texto);
+    confere("o 📄 Abrir a NF nº 4530, para o cliente conferir; o número não é pedido", (await motorista.innerText("#nfAssinatura")).includes("📄 Abrir a NF nº 4530") && !(await motorista.isVisible("#campoNumeroNf")));
+    const numeros = await motorista.evaluate(() => [
+        numerosNfDaEntrega({ id: 1, nf_remessa: "4521" }), numerosNfDaEntrega({ id: 3, nf_remessa: "4521" }), numerosNfDaEntrega({ id: 3 }),
+        textoRecebimento(["4530", "4531", "4532"])
+    ]);
+    confere("o número: o das NFs anexadas, senão o do agendamento, senão nenhum (o motorista escreve); várias NFs",
+        JSON.stringify(numeros) === JSON.stringify([["4530"], ["4521"], [], "Recebi os equipamentos abaixo, das NFs de remessa nº 4530, 4531 e 4532."]), numeros);
+
+    // o teclado do celular: o Enter passa de campo; no último, fecha o teclado
+    await motorista.focus("#nomeAssinatura");
+    await motorista.keyboard.press("Enter");
+    const depoisDoNome = await motorista.evaluate(() => document.activeElement.id);
+    await motorista.keyboard.press("Enter");
+    confere("Enter no nome vai para o documento; no documento, fecha o teclado", depoisDoNome === "documentoAssinatura" &&
+        !(await motorista.evaluate(() => document.activeElement.matches("input"))), depoisDoNome);
     await motorista.click("#btnSalvarAssinatura");
     confere("sem o nome: avisa", (await motorista.innerText("#avisoAssinatura")).includes("nome de quem recebeu"), await motorista.innerText("#avisoAssinatura"));
     await motorista.fill("#nomeAssinatura", "Fulano de Tal");
@@ -169,15 +215,17 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
         for(const [x, y] of [[80, 90], [130, 160], [190, 70], [250, 150], [320, 100]]) await motorista.mouse.move(caixa.x + x, caixa.y + y, { steps: 4 });
         await motorista.mouse.up();
     };
+    await motorista.focus("#nomeAssinatura");
     await assinar();
     confere("o dedo desenha no quadro (a dica e o aviso somem)", await motorista.evaluate(() => tracosAssinatura === 1 &&
         document.getElementById("painelAssinatura").classList.contains("assinado") && !document.getElementById("avisoAssinatura").innerText));
+    confere("encostar no quadro fecha o teclado (o campo perde o foco)", !(await motorista.evaluate(() => document.activeElement.matches("input"))));
     await motorista.fill("#documentoAssinatura", "12.345.678-9");
     await motorista.screenshot({ path: captura("motorista-assinatura.png") });
 
     // o canhoto que sobe (a imagem vai para capturas/, para ver)
     const canhoto = await motorista.evaluate(() => {
-        const canvas = canvasCanhotoDigital(entregaAssinatura, "Fulano de Tal", "12.345.678-9");
+        const canvas = canvasCanhotoDigital(entregaAssinatura, numerosDoCanhoto(), "Fulano de Tal", "12.345.678-9");
         desenharCarimbo(canvas, linhasCarimbo(new Date(), null, { latitude: -26.91234, longitude: -48.66123, precisao: 12 }));
         return { largura: canvas.width, altura: canvas.height, png: canvas.toDataURL("image/png") };
     });
@@ -194,7 +242,32 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
 
     await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
     confere("abre limpo (nome, documento e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("documentoAssinatura").value && tracosAssinatura === 0));
-    confere("sem o nº da NF: o canhoto diz a NF desta entrega", (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa desta entrega") && !(await motorista.innerText("#nfAssinatura")));
+    confere("sem número no sistema: pede o da nota", await motorista.isVisible("#campoNumeroNf") && (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº ___.") &&
+        !(await motorista.innerText("#nfAssinatura")));
+    await motorista.fill("#nomeAssinatura", "Ciclano");
+    await assinar();
+    await motorista.click("#btnSalvarAssinatura");
+    confere("sem o número não salva (o canhoto tem que ter o número)", (await motorista.innerText("#avisoAssinatura")).includes("número da NF de remessa") &&
+        (await motorista.evaluate(() => document.activeElement.id)) === "numeroNfAssinatura", await motorista.innerText("#avisoAssinatura"));
+    await motorista.type("#numeroNfAssinatura", "7777");
+    confere("o número escrito aparece no texto e o aviso some", (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº 7777.") &&
+        !(await motorista.innerText("#avisoAssinatura")));
+    await motorista.keyboard.press("Enter");
+    confere("Enter no número vai para o nome", (await motorista.evaluate(() => document.activeElement.id)) === "nomeAssinatura");
+
+    // tela pequena (teclado aberto): o painel cabe nela, o Salvar e o × ficam à vista, o meio rola
+    await motorista.setViewportSize({ width: 420, height: 430 });
+    await motorista.evaluate(() => ajustarPainelAoTeclado());
+    const tela = await motorista.evaluate(() => {
+        const caixa = (id) => document.getElementById(id).getBoundingClientRect();
+        const meio = document.querySelector(".assinatura-caixa");
+        return { altura: document.getElementById("painelAssinatura").getBoundingClientRect().height, salvar: caixa("btnSalvarAssinatura").bottom,
+            fechar: caixa("tituloAssinatura").top, rola: meio.scrollHeight > meio.clientHeight, assinatura: tracosAssinatura };
+    });
+    confere("tela pequena: o Salvar e o × à vista, o meio rola, a assinatura continua", tela.altura === 430 && tela.salvar <= 430 && tela.fechar >= 0 && tela.rola && tela.assinatura === 1, tela);
+    await motorista.screenshot({ path: captura("motorista-assinatura-teclado.png") });
+    await motorista.setViewportSize({ width: 420, height: 900 });
+    await motorista.evaluate(() => ajustarPainelAoTeclado());
     await motorista.keyboard.press("Escape");
     confere("Esc fecha", await motorista.evaluate(() => document.getElementById("painelAssinatura").hidden));
 
@@ -205,6 +278,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     });
     const enviadosAntes = await motorista.evaluate(() => window.__enviados.length);
     await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    await motorista.fill("#numeroNfAssinatura", "7777");
     await motorista.fill("#nomeAssinatura", "Ciclano");
     await assinar();
     await motorista.click("#btnSalvarAssinatura");

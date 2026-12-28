@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS (COMUM)
 // ======================================
-// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar na tela. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
+// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto, com o número dela, que vai no canhoto assinado na tela), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
 //
 // A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
 // só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
@@ -46,14 +46,21 @@ let quemFotos = null;
 // a tabela ou o bucket das fotos ainda não existem no banco
 function faltaSqlFotos(erro){
 
+    // a coluna do número da NF que falta também cita a tabela: é só o SQL da NF
+    if(faltaSqlNf(erro)) return false;
+
     return faltaTabelaNoBanco(erro, TABELA_FOTOS) || /bucket not found/i.test(String(erro?.message || ""));
 }
 
 
-// as fotos já funcionam, mas o bucket ainda não aceita PDF ou a tabela ainda não aceita o tipo nf
+// as fotos já funcionam, mas o bucket ainda não aceita PDF, a tabela ainda não aceita o tipo nf
+// ou ainda não tem a coluna do número da NF
 function faltaSqlNf(erro){
 
-    return /mime type .*not supported|invalid_mime_type|fotos_entregas_tipo_check/i.test(`${erro?.error || ""} ${erro?.message || ""}`);
+    const texto = `${erro?.error || ""} ${erro?.message || ""}`;
+
+    return /mime type .*not supported|invalid_mime_type|fotos_entregas_tipo_check/i.test(texto) ||
+        (["PGRST204", "42703"].includes(erro?.code) && /numero/i.test(texto));
 }
 
 
@@ -143,7 +150,8 @@ async function lerFotosEntregas({ ids, desde } = {}){
         let consulta =
             supabaseClient
                 .from(TABELA_FOTOS)
-                .select("id, agendamento_id, tipo, caminho, usuario, email, criado_em");
+                // tudo: o numero (da NF) só existe depois do SQL da NF
+                .select("*");
 
         if(ids) consulta = consulta.in("agendamento_id", ids);
 
@@ -174,7 +182,7 @@ function fotosPorAgendamento(fotos){
 
 // reduz (o PDF sobe como está), sobe o arquivo e grava a linha; a linha que não entrou leva o
 // arquivo junto. opcoes: { desenhar(canvas) (por cima da foto, antes de virar JPEG), pronta: true
-// (já reduzida por quem chama: sobe como está) }
+// (já reduzida por quem chama: sobe como está), numero (o da NF, que vai no canhoto assinado na tela) }
 async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
     const pdf = arquivo.type === "application/pdf";
@@ -198,7 +206,7 @@ async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
     const { data, error } =
         await supabaseClient
             .from(TABELA_FOTOS)
-            .insert({ agendamento_id: agendamentoId, tipo, caminho })
+            .insert({ agendamento_id: agendamentoId, tipo, caminho, ...(opcoes.numero ? { numero: opcoes.numero } : {}) })
             .select()
             .single();
 
@@ -415,7 +423,9 @@ function legendaFoto(foto){
         ? new Date(foto.criado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", "")
         : "";
 
-    return [quem, quando].filter(Boolean).join(" · ");
+    const numero = foto.tipo === "nf" && foto.numero ? `Nº ${foto.numero}` : "";
+
+    return [numero, quem, quando].filter(Boolean).join(" · ");
 }
 
 
@@ -446,7 +456,7 @@ function miniaturaPdf(foto, link){
 
     link.appendChild(criar("span", "icone-pdf", "📄"));
 
-    link.appendChild(criar("span", "rotulo-pdf", "Abrir a NF (PDF)"));
+    link.appendChild(criar("span", "rotulo-pdf", foto.numero ? `Abrir a NF nº ${foto.numero}` : "Abrir a NF (PDF)"));
 }
 
 

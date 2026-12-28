@@ -38,7 +38,7 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 - Outros: `agenda-emails.js` (emails de cada tipo) e `agenda-coleta.js`.
 - Outras páginas: `site/js/mapa-links.js` (mapa), `entregas-texto.js` (Minhas entregas e Viagens: os locais), o resumo da Análise de movimentações (`movimentos-calculo.js` e `analise-movimentacoes.html`).
 - Banco: o tipo entra na regra `agendamentos_tipo_check`, por SQL. Sem o SQL, `mensagemErroSalvar` (`agenda-banco.js`) avisa.
-- Testes que listam os tipos: `teste-tipos-agendamento.js` (as listas que saem do cadastro), `teste-agenda.js`, `teste-agenda-tipos.js` e `teste-analise-movimentacoes.js`.
+- Testes que listam os tipos: `teste-tipos-agendamento.js` (as listas que saem do cadastro), `teste-agenda-unidades.js`, `teste-agenda-tipos.js` e `teste-analise-movimentacoes.js`.
 
 ### Campo novo no formulário da agenda (coluna nova no banco)
 - `agenda.html`: o campo.
@@ -67,7 +67,7 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 - `agenda-config.js`: em `BOTOES_LINHA` (o usuário liga e desliga no 🔘 Botões).
 - `agenda-linhas.js`: em `criarItemAgenda`. Nos tipos em que não vale, o botão fica invisível (`visibility: hidden`, `tabIndex = -1`) para alinhar; no celular some.
 - `agenda-tabela.css`: a cor.
-- Testes que contam os botões: `teste-agenda.js` e `teste-agenda-celular.js`.
+- Testes que contam os botões: `teste-agenda-botoes.js` e `teste-agenda-celular.js`.
 
 ### Decisão nova, ou mudar o valor de uma (prazo, limite, intervalo, tamanho, regra)
 - `site/js/configuracoes.js`: o item na área dele (`constante`, `valor`, `unidade`, `nome`, `explica` e, se vale no banco, `banco`). Mudar o valor é só trocar ali (e o porquê, se mudou o motivo); o Admin e o mapa acompanham.

@@ -5,8 +5,7 @@
 
 const DIAS_SEMANA_RENOVACAO = ["domingo", "segunda-feira", "terça-feira", "quarta-feira", "quinta-feira", "sexta-feira", "sábado"];
 
-// "3 períodos" = 90 dias (como nas Propostas: acima de 30 dias, em períodos de 30)
-const DIAS_POR_PERIODO_RENOVACAO = 30;
+const DIAS_POR_PERIODO_RENOVACAO = configuracao("DIAS_POR_PERIODO_RENOVACAO");
 
 
 // "2026-11-29" -> Date ao meio-dia (sem pular de dia por fuso)

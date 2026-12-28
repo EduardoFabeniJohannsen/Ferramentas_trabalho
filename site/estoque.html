@@ -136,8 +136,8 @@ CONTAINER
 
                 <select id="filtroPrazoObras" data-mudanca="filtrarObras" aria-label="Prazo">
                     <option value="">Todas as obras</option>
-                    <option value="retorno">⏰ Retorno em até 7 dias (ou que já passou)</option>
-                    <option value="chegaram">🆕 Chegaram nos últimos 7 dias</option>
+                    <option value="retorno" data-configuracao="DIAS_PRAZO_OBRAS">⏰ Retorno em até 7 dias (ou que já passou)</option>
+                    <option value="chegaram" data-configuracao="DIAS_PRAZO_OBRAS">🆕 Chegaram nos últimos 7 dias</option>
                 </select>
 
                 <button type="button" id="btnMapaObras" data-clique="abrirMapaObras">
@@ -333,6 +333,7 @@ Rota ↗ de cada cidade (estoque-mapa.js; o mapa é o mesmo da agenda, js/mapa-*
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

@@ -7,7 +7,7 @@
 // o canhoto sai sem o número ("da NF de remessa desta entrega").
 
 
-const LARGURA_CANHOTO = 1200;
+const LARGURA_CANHOTO = configuracao("LARGURA_CANHOTO");
 
 const MARGEM_CANHOTO = 48;
 
@@ -17,7 +17,7 @@ const ALTURA_MAXIMA_ASSINATURA = 360;
 // espaço em branco embaixo para o carimbo (até duas linhas)
 const ESPACO_CARIMBO = 150;
 
-const QUALIDADE_CANHOTO = 0.85;
+const QUALIDADE_CANHOTO = configuracao("QUALIDADE_CANHOTO");
 
 // a entrega do painel aberto
 let entregaAssinatura = null;

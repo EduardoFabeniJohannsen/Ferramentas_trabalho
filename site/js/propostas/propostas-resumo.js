@@ -218,7 +218,7 @@ function secaoEquipamentoResumo(item, infoPeriodo, maquinas){
 
     secao.append(
         linhaResumo("Locação", moedaResumo(item.locacao)),
-        linhaResumo("Seguro (7%)", moedaResumo(item.seguro)),
+        linhaResumo(`Seguro (${textoConfiguracao("TAXA_SEGURO")})`, moedaResumo(item.seguro)),
         linhaResumo("Máquina + seguro", moedaResumo(item.total), "resumo-forte"),
         linhaResumo("📅 Diária", moedaResumo(item.diaria), "resumo-diaria")
     );

@@ -57,6 +57,8 @@ function atualizarBotaoLocacaoComplementar(){
 // fica sem o acréscimo de 20% (frete x 2), e os rótulos da
 // "Copiar Proposta Zap" saem sem o "(+20%)".
 
+const ACRESCIMO_BITRIBUTACAO = configuracao("ACRESCIMO_BITRIBUTACAO");
+
 let bitributacaoAtiva = true;
 
 
@@ -94,7 +96,7 @@ function atualizarBotaoBitributacao(){
         );
 
         botao.innerText =
-            `Bitributação (+20%): ${
+            `Bitributação (+${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}): ${
                 bitributacaoAtiva ? "Ativada" : "Desativada"
             }`;
     });
@@ -126,7 +128,7 @@ function valorLocacaoComplementar(){
     return {
         frete: frete,
         idaVolta: idaVolta,
-        total: idaVolta * (bitributacaoAtiva ? 1.2 : 1)
+        total: idaVolta * (bitributacaoAtiva ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
     };
 }
 

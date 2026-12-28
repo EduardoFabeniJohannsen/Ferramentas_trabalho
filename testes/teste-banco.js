@@ -20,6 +20,8 @@ const ctx = {
     clearTimeout: (id) => clearTimeout(id)
 };
 vm.createContext(ctx);
+// as decisões (o tempo limite, as esperas, as linhas por consulta) vêm do cadastro, como nas páginas
+vm.runInContext(fs.readFileSync(path.join(raiz, "js/configuracoes.js"), "utf8"), ctx);
 vm.runInContext(fs.readFileSync(path.join(raiz, "js/banco.js"), "utf8"), ctx);
 
 let falhas = 0;

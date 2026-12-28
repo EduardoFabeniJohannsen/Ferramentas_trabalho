@@ -1,0 +1,59 @@
+/* ===== Admin: ⚙️ Configurações (admin-configuracoes.js) ===== */
+/* uma tabela por área: a decisão (com a constante em cinza), o valor e o porquê */
+.area-configuracoes h3{
+    margin:18px 0 8px;
+}
+/* as colunas no mesmo lugar em todas as áreas */
+.tabela-configuracoes{
+    table-layout:fixed;
+}
+.tabela-configuracoes th,
+.tabela-configuracoes td{
+    text-align:left;
+    vertical-align:top;
+}
+.tabela-configuracoes th:nth-child(1){
+    width:30%;
+}
+.tabela-configuracoes th:nth-child(2){
+    width:150px;
+}
+.tabela-configuracoes .col-valor{
+    font-weight:bold;
+}
+.constante-configuracao{
+    display:block;
+    margin-top:2px;
+    color:#94a3b8;
+    font-size:12px;
+    overflow-wrap:anywhere;
+}
+/* o que também vale no banco: mudar precisa de SQL */
+.banco-configuracao{
+    display:block;
+    margin-top:4px;
+    color:#fbbf24;
+    font-size:13px;
+}
+/* no celular, cada decisão vira um bloco (sem rolar de lado) */
+@media (max-width:700px){
+    .tabela-configuracoes thead{
+        display:none;
+    }
+    .tabela-configuracoes,
+    .tabela-configuracoes tbody,
+    .tabela-configuracoes tr,
+    .tabela-configuracoes td{
+        display:block;
+        width:auto;
+        min-width:0;
+    }
+    .tabela-configuracoes tr{
+        padding:6px 0;
+        border-bottom:1px solid #334155;
+    }
+    .tabela-configuracoes td{
+        padding:3px 10px;
+        border-bottom:none;
+    }
+}

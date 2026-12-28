@@ -22,7 +22,7 @@ const TRANSP_TABELAS = {
 // bucket privado: os PDFs só abrem por link temporário
 const BUCKET_DOCS = "docs-transportadoras";
 
-const LIMITE_PDF_BYTES = 5 * 1024 * 1024;
+const LIMITE_PDF_BYTES = configuracao("LIMITE_PDF_BYTES");
 
 // carreta tem 2 placas (cavalo + carreta); prancha tem 1
 const TIPOS_VEICULO = ["Prancha", "Carreta"];

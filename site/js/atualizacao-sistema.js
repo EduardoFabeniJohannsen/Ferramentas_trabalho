@@ -14,13 +14,12 @@
 // então trocar VERSAO_SISTEMA continua sendo o único passo. Carregar depois de
 // helpers.js.
 
-const INTERVALO_VERIFICAR_VERSAO_MS = 2 * 60 * 1000;
+const INTERVALO_VERIFICAR_VERSAO_MS = configuracao("INTERVALO_VERIFICAR_VERSAO_MS");
 
 // estava ocupada: olha de novo depois disso
 const RETENTAR_ATUALIZACAO_MS = 15000;
 
-// sem mexer na página por esse tempo, pode recarregar
-const TEMPO_PARADO_PARA_ATUALIZAR_MS = 60000;
+const TEMPO_PARADO_PARA_ATUALIZAR_MS = configuracao("TEMPO_PARADO_PARA_ATUALIZAR_MS");
 
 // versão que esta aba já tentou carregar (evita recarregar sem parar)
 const CHAVE_TENTATIVA_ATUALIZACAO = "sistemaTentativaAtualizacao";

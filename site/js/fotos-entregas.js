@@ -20,17 +20,15 @@ const TIPOS_FOTO = {
     nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true }
 };
 
-// o lado maior da foto que sobe (o canhoto continua legível) e a qualidade do JPEG
-const LADO_MAIOR_FOTO = 1600;
+const LADO_MAIOR_FOTO = configuracao("LADO_MAIOR_FOTO");
 
-const QUALIDADE_FOTO = 0.75;
+const QUALIDADE_FOTO = configuracao("QUALIDADE_FOTO");
 
 const AVISO_SEM_SQL_FOTOS = "As fotos ainda não estão liberadas no Supabase (falta rodar o SQL das fotos).";
 
 const AVISO_SEM_SQL_NF = "A NF ainda não está liberada no Supabase (falta rodar o SQL da NF e da assinatura).";
 
-// o mesmo limite do bucket (o PDF sobe como está)
-const LIMITE_PDF_BYTES = 5 * 1024 * 1024;
+const LIMITE_PDF_BYTES = configuracao("LIMITE_PDF_BYTES");
 
 
 // caminho -> Promise<{ blob, url }>: a mesma foto não baixa duas vezes
@@ -176,7 +174,7 @@ async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
     const pdf = arquivo.type === "application/pdf";
 
-    if(pdf && arquivo.size > LIMITE_PDF_BYTES) throw new Error("o PDF passa de 5 MB");
+    if(pdf && arquivo.size > LIMITE_PDF_BYTES) throw new Error(`o PDF passa de ${textoConfiguracao("LIMITE_PDF_BYTES")}`);
 
     const foto = pdf || opcoes.pronta ? arquivo : await reduzirFoto(arquivo, opcoes.desenhar);
 

@@ -5,8 +5,7 @@
 
 const TABELA_AGENDAMENTOS_CLIENTES = "agendamentos";
 
-// trava contra laço sem fim (anos de agenda cabem nisso)
-const LIMITE_LINHAS_CLIENTES = 50000;
+const LIMITE_LINHAS_CLIENTES = configuracao("LIMITE_LINHAS_CLIENTES");
 
 // o desfazer volta de tantos em tantos (a lista de ids vai no endereço)
 const LOTE_DESFAZER_CLIENTES = 200;

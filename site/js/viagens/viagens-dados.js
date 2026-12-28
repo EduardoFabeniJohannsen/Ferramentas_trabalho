@@ -19,9 +19,6 @@ const FUNCAO_VIAGENS = "viagens_transportadora";
 // a transportadora que o admin escolheu no "Ver como" (localStorage)
 const CHAVE_VER_COMO_VIAGENS = "viagensVerComo";
 
-// ao voltar para a aba, recarrega se passou mais que isso
-const INTERVALO_VOLTA_VIAGENS_MS = 30000;
-
 
 // { transportadora: { id, nome } | null, motoristas: [{ id, nome, login }], viagens: [...],
 // mes: "AAAA-MM" } da última carga boa
@@ -366,6 +363,5 @@ function trocarVerComoViagens(){
 const recargaViagens =
     criarRecargaViva({
         recarregar: () => carregarViagens(),
-        voltaMs: INTERVALO_VOLTA_VIAGENS_MS,
         ultimaCarga: () => ultimaCargaViagens
     });

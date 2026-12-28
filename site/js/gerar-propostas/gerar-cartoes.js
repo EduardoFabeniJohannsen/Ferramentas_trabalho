@@ -127,7 +127,7 @@ function resumoGerar(proposta){
     const frete = [
         dados.freteBonificado === "ambas" ? "" : moedaGerar(dados.frete),
         FRETE_BONIFICADO_GERAR[dados.freteBonificado] || "",
-        config.locacaoComplementar ? `locação complementar${config.bitributacao ? " +20%" : ""}` : "",
+        config.locacaoComplementar ? `locação complementar${config.bitributacao ? ` +${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}` : ""}` : "",
         dados.cidadeSaida ? `saindo de ${dados.cidadeSaida}` : ""
     ].filter(Boolean).join(", ");
 

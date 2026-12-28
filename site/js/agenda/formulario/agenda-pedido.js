@@ -9,8 +9,6 @@
 // do PDF para o Supabase fica em agenda-pedido-pdf.js. Precisa vir
 // carregado DEPOIS de agenda-pagamento.js e antes de agenda-init.js.
 
-const LIMITE_PDF_PEDIDO = 5 * 1024 * 1024;
-
 // estado do PDF no formulário:
 // salvo = PDF que já está gravado { caminho, nome }
 // novo = arquivo escolhido, ainda não enviado (vai ao clicar em Salvar)
@@ -125,9 +123,9 @@ function anexarPedidoPdf(arquivo){
         return mostrarToast("Só arquivos PDF", true);
     }
 
-    if(arquivo.size > LIMITE_PDF_PEDIDO){
+    if(arquivo.size > configuracao("LIMITE_PDF_BYTES")){
 
-        return mostrarToast("PDF maior que 5 MB", true);
+        return mostrarToast(`PDF maior que ${textoConfiguracao("LIMITE_PDF_BYTES")}`, true);
     }
 
     pedidoPdf.novo = arquivo;

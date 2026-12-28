@@ -94,7 +94,7 @@ function freteDoTotalSeguro(){
         frete,
         idaVolta,
         comBitributacao,
-        total: idaVolta * (comBitributacao ? 1.2 : 1)
+        total: idaVolta * (comBitributacao ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
     };
 }
 

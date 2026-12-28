@@ -34,8 +34,7 @@ const PORTES_LEADS = [
 // muitos cards deixariam a página pesada: o resto aparece filtrando
 const LIMITE_CARDS_LEADS = 200;
 
-// ao voltar pra aba, recarrega se passou mais que isso
-const INTERVALO_RECARGA_LEADS_MS = 30000;
+const INTERVALO_VOLTA_ABA_MS = configuracao("INTERVALO_VOLTA_ABA_MS");
 
 // espera parar de digitar pra gravar a observação
 const ATRASO_SALVAR_OBS_MS = 800;
@@ -54,8 +53,7 @@ let ultimaCargaLeads = 0;
 // última busca do agente: { created_at, inseridos, repetidos, ... } ou null
 let ultimaBuscaAgente = null;
 
-// a busca roda todo dia: passou disso sem rodar, algo deu errado
-const LIMITE_BUSCA_ATRASADA_MS = 26 * 60 * 60 * 1000;
+const LIMITE_BUSCA_ATRASADA_MS = configuracao("LIMITE_BUSCA_ATRASADA_MS");
 
 let usuarioLeads = { id: "", email: "" };
 

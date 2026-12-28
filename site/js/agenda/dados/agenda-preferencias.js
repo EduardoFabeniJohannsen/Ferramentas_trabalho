@@ -17,8 +17,7 @@
 
 const TABELA_PREFERENCIAS = "preferencias_usuario";
 
-// espera do banco ao abrir: passou disso, a agenda abre com as do navegador
-const TEMPO_LIMITE_PREFERENCIAS_MS = 3000;
+const TEMPO_LIMITE_PREFERENCIAS_MS = configuracao("TEMPO_LIMITE_PREFERENCIAS_MS");
 
 // junta as mudanças seguidas (arrastar colunas, marcar vários filtros) numa gravação só
 const ESPERA_SUBIR_PREFERENCIAS_MS = 1000;

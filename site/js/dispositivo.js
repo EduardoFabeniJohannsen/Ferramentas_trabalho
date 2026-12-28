@@ -18,16 +18,11 @@
 // aparece assim que os scripts dela rodam, sem esperar a cidade nem o banco, e a resposta chega por
 // trás (pendente recarrega e cai no aviso; bloqueado sai do login).
 
-const ESPERA_CONFERIR_PENDENTE_MS = 15000;
+const ESPERA_CONFERIR_PENDENTE_MS = configuracao("ESPERA_CONFERIR_PENDENTE_MS");
 
-// com a página aberta e à vista: o admin pode desconectar a qualquer momento (quem segura os dados
-// é o banco; aqui é a tela sair). Era de 2 em 2 min, também com a aba escondida: as abas abertas o
-// dia todo faziam quase todas as chamadas ao banco (umas 3.500 num dia útil)
-const INTERVALO_CONFERIR_DISPOSITIVO_MS = 10 * 60 * 1000;
+const INTERVALO_CONFERIR_DISPOSITIVO_MS = configuracao("INTERVALO_CONFERIR_DISPOSITIVO_MS");
 
-// ao voltar para a aba, só confere se a última foi há mais que isso (trocar de aba toda hora não
-// vira uma chamada a cada troca)
-const ESPERA_CONFERIR_AO_VOLTAR_MS = 2 * 60 * 1000;
+const ESPERA_CONFERIR_AO_VOLTAR_MS = configuracao("ESPERA_CONFERIR_AO_VOLTAR_MS");
 
 // de quanto em quanto vê se já está na hora de conferir
 const PASSO_CONFERIR_DISPOSITIVO_MS = 60 * 1000;
@@ -167,8 +162,7 @@ async function sairPorAparelhoBloqueado(){
 
 const CHAVE_APARELHO_LIBERADO = "aparelhoLiberado";
 
-// tanto tempo sem uma resposta liberado (sem abrir o site): volta a esperar a conferência
-const VALIDADE_APARELHO_LIBERADO_MS = 30 * 24 * 60 * 60 * 1000;
+const VALIDADE_APARELHO_LIBERADO_MS = configuracao("VALIDADE_APARELHO_LIBERADO_MS");
 
 
 // o login desta página (lerSessao e usuarioSalvoNoAparelho são do auth-guard.js)

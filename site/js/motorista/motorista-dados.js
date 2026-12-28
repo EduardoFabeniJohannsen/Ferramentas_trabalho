@@ -9,9 +9,6 @@ const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
 // o motorista escolhido pelo admin no "Ver como" (localStorage)
 const CHAVE_VER_COMO_MOTORISTA = "motoristaVerComo";
 
-// ao voltar para a aba, recarrega se passou mais que isso
-const INTERVALO_VOLTA_MOTORISTA_MS = 30000;
-
 
 // { motorista: { id, nome, transportadora } | null, entregas: [...] } da última carga boa
 let dadosMotorista = null;
@@ -213,6 +210,5 @@ function trocarVerComoMotorista(){
 const recargaMotorista =
     criarRecargaViva({
         recarregar: () => carregarEntregasMotorista(),
-        voltaMs: INTERVALO_VOLTA_MOTORISTA_MS,
         ultimaCarga: () => ultimaCargaMotorista
     });

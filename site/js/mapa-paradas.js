@@ -3,8 +3,7 @@
 // ======================================
 // O 🗺️ Mapa da agenda, da Minhas entregas e do estoque, com as paradas que a página monta (montarParadasMapa: uma por local, numeradas como os pinos; mostrarParadasNoMapa abre). Ao lado do mapa (#listaMapa), separadas por dia (no estoque, por cidade), com a situação de cada uma (procurando, aproximado, sem local e o motivo) e o "Rota ↗" do dia: abre no Google Maps a rota que sai da W Rental Itajaí e passa pelos locais do dia na ordem do horário (o Google abre até 10 paradas pelo link). Clicar na lista leva ao pino. No topo, o resumo (#resumoMapa). Cada página define tituloParadaMapa(parada), tituloDiaMapa(dia) e conteudoJanelaMapa(parada); se quiser, também saidaRotaMapa() (de onde a rota sai; "" = de onde a pessoa está) e textoRotaMapa(dia) (a dica do Rota ↗). Carregar depois de mapa-google.js.
 
-// o Google Maps abre até 10 paradas pelo link (9 no caminho + o destino)
-const MAX_PARADAS_ROTA = 10;
+const MAX_PARADAS_ROTA = configuracao("MAX_PARADAS_ROTA");
 
 // as paradas desta abertura: { numero, item, lado, dia, papel, ponto | erro, marcador }
 let paradasMapa = [];

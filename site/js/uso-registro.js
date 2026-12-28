@@ -20,21 +20,20 @@
 
 const FUNCAO_USO_SITE = "registrar_uso_site";
 
-// de quanto em quanto soma o tempo e de quanto em quanto manda
+// de quanto em quanto soma o tempo
 const PASSO_USO_MS = 5000;
 
-const ENVIO_USO_MS = 60000;
+const ENVIO_USO_MS = configuracao("ENVIO_USO_MS");
 
 // computador dormindo ou aba congelada: um passo não conta mais que isso
 const PASSO_MAXIMO_USO_MS = 2 * PASSO_USO_MS;
 
-// por página aberta: botões diferentes (o resto não entra) e o tamanho do texto
-const LIMITE_BOTOES_USO = 80;
+const LIMITE_BOTOES_USO = configuracao("LIMITE_BOTOES_USO");
 
+// o tamanho do texto de cada botão
 const TAMANHO_ROTULO_USO = 40;
 
-// tempo para abrir acima disso não vale (computador dormindo no meio da abertura)
-const LIMITE_TEMPO_ABERTURA_MS = 600000;
+const LIMITE_TEMPO_ABERTURA_MS = configuracao("LIMITE_TEMPO_ABERTURA_MS");
 
 const visitaUso = {
     id: novoIdUso(),

@@ -13,9 +13,9 @@
 
 const TABELA_PROPOSTAS_ADMIN = "propostas_copiadas";
 
-const DIAS_PROPOSTAS_ADMIN = 90;
+const DIAS_PROPOSTAS_ADMIN = configuracao("DIAS_PROPOSTAS_ADMIN");
 
-const LIMITE_PROPOSTAS_ADMIN = 500;
+const LIMITE_PROPOSTAS_ADMIN = configuracao("LIMITE_PROPOSTAS_ADMIN");
 
 // a tabela mostra de 20 em 20 (com todas, a página ficava enorme)
 const PASSO_PROPOSTAS_ADMIN = 20;

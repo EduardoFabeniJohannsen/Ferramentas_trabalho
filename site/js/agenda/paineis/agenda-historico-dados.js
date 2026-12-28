@@ -5,8 +5,7 @@
 
 const TABELA_HISTORICO = "agendamentos_log";
 
-// quantos registros vêm de cada vez (o "Carregar mais" traz os próximos)
-const PAGINA_HISTORICO = 100;
+const PAGINA_HISTORICO = configuracao("PAGINA_HISTORICO");
 
 // os registros na tela e o que falta saber
 const historico = {

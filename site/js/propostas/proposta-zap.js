@@ -218,14 +218,14 @@ function montarPropostaZap(){
 
     const valorComplementar =
         (locacaoComplementarAtiva && !semFrete)
-            ? (valorFreteNumero * fretesCobrados()) * (bitributacaoAtiva ? 1.2 : 1)
+            ? (valorFreteNumero * fretesCobrados()) * (bitributacaoAtiva ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
             : 0;
 
 
     // sufixo dos rótulos: só aparece com a bitributação ativada
     const sufixoBitributacao =
         bitributacaoAtiva
-            ? "(+20%)"
+            ? `(+${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")})`
             : "";
 
 
@@ -400,8 +400,8 @@ ${marca("💵")}*${rotuloTotal}: R$ ${formatarMoedaBR(totalItem)}*
             : locacaoComplementarAtiva
             ? `(Frete incluso como "Locação Complementar")`
             : bonificado
-                ? `(Nosso frete é terceirizado, sendo um boleto na ${bonificado === "entrega" ? "retirada" : "entrega"}, boleto com vencimento em 14 dias)`
-                : `(Nosso frete é terceirizado, sendo um boleto na entrega e outro na retirada, boleto com vencimento em 14 dias)`;
+                ? `(Nosso frete é terceirizado, sendo um boleto na ${bonificado === "entrega" ? "retirada" : "entrega"}, boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")})`
+                : `(Nosso frete é terceirizado, sendo um boleto na entrega e outro na retirada, boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")})`;
 
     // sem observação, a linha some (não fica uma linha em branco a mais)
     const linhaNotaFrete =

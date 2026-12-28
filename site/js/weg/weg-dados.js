@@ -10,11 +10,10 @@
 
 const contratoWEG = {
 
-    // dias de cada período (1 período = 28 dias)
-    periodoDias: 28,
+    // os termos do contrato ficam no cadastro das decisões (configuracoes.js); os preços, aqui embaixo
+    periodoDias: configuracao("PERIODO_DIAS_WEG"),
 
-    // a partir de quantos períodos o frete é bonificado
-    periodosFreteBonificado: 5,
+    periodosFreteBonificado: configuracao("PERIODOS_FRETE_BONIFICADO_WEG"),
 
     // ordem dos grupos no documento (2ª e 3ª letra do modelo:
     // ME = mastro, TE = tesoura, AD = articulada diesel, AE = articulada elétrica)

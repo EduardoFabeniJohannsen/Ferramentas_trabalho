@@ -54,7 +54,7 @@ CONTAINER (admin ou acesso "propostas-copiadas" marcado no Admin)
             <p class="dica-admin">
                 Cada vez que alguém copia a Proposta Zap, fica registrado aqui: quem fez,
                 aparelho, cidade aproximada (pelo IP), cliente, equipamentos com o desconto,
-                total, configurações ativadas e a mensagem. Últimos 90 dias. Para filtrar como no
+                total, configurações ativadas e a mensagem. Últimos <span data-configuracao="DIAS_PROPOSTAS_ADMIN">90 dias</span>. Para filtrar como no
                 Excel, clique no título de uma coluna da tabela (▾).
             </p>
 
@@ -216,6 +216,7 @@ CONTAINER (admin ou acesso "propostas-copiadas" marcado no Admin)
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

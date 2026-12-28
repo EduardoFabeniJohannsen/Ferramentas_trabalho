@@ -13,7 +13,7 @@
 // corrigida_por e correcao) o gatilho do banco preenche; antes do SQL dela,
 // não aparece nada.
 
-const LIMITE_MINHAS_MANDADAS = 10;
+const LIMITE_MINHAS_MANDADAS = configuracao("LIMITE_MINHAS_MANDADAS");
 
 const ATRASO_MINHAS_MS = 500;
 

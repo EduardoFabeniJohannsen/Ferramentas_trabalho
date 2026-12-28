@@ -9,6 +9,7 @@ Antes de mexer, leia o `ARQUIVOS.md`: o que cada arquivo faz, a ordem dos script
 - CSP: nada de `onclick` nem `<script>` com código dentro. Use `data-clique`, `data-mudanca` e `data-entrada` (`acoes.js`).
 - Uma ligação feita ao carregar o script (IIFE) não pode citar direto uma função de script que carrega depois. Use `() => funcao()`.
 - Leitura do banco: pelo `banco.js`. O que pode passar de 1000 linhas vai pelo `lerTodasAsLinhas`: o Supabase entrega no máximo 1000 por consulta, mesmo com `.limit()` maior, e o resto some sem erro. Consulta solta: `consultarBanco` (tempo limite e nova tentativa). Não escreva outro laço de `.range()` nem outro tempo limite. Na agenda, a leitura que precisa valer sem internet vai pelo `lerComCopia` (`agenda-offline-dados.js`), com o nome da cópia em `COPIAS_OFFLINE`.
+- Decisão do site (quanto tempo guardar, quanto buscar do banco, de quanto em quanto atualizar, validade, tamanho, limiar, regra do negócio) fica no cadastro do `site/js/configuracoes.js`, com o valor, a unidade, o nome e o porquê, e o arquivo lê pelo nome: `const DIAS_PASSADOS_AGENDA = configuracao("DIAS_PASSADOS_AGENDA")`. Nunca escreva o número solto no arquivo nem no texto: o texto usa `textoConfiguracao("…")` e, no `.html`, o trecho que diz o valor leva `data-configuracao`. A que vale no banco (limpeza, função, bucket) entra também, com `banco` dizendo onde. O Admin mostra todas na aba ⚙️ Configurações e o `teste-configuracoes.js` acusa número solto no topo de um arquivo (o que é só mecânica, desenho ou conta vai para a lista `TECNICAS` dele).
 - O repositório é público, então o SQL nunca entra nele. O SQL vai para um arquivo fora do repositório e o usuário roda no SQL Editor do Supabase.
 - Código que depende de SQL novo precisa funcionar, ou avisar sem quebrar, antes de o SQL rodar. Uma coluna nova só vai no salvar se tiver valor ou se já tinha antes (o `naoVai` de `conferirFreteTroca`, em `agenda-troca-contrato-frete.js`).
 - Toda mudança no site sobe a `VERSAO_SISTEMA` em `site/js/helpers.js`: feat sobe o 2º número e fix sobe o 3º. Mudança só de testes, ferramentas ou comentários não sobe.
@@ -67,6 +68,12 @@ Teste novo de página: use `testes/apoio-agenda.js` (exemplo curto: `testes/test
 - `agenda-linhas.js`: em `criarItemAgenda`. Nos tipos em que não vale, o botão fica invisível (`visibility: hidden`, `tabIndex = -1`) para alinhar; no celular some.
 - `agenda-tabela.css`: a cor.
 - Testes que contam os botões: `teste-agenda.js` e `teste-agenda-celular.js`.
+
+### Decisão nova, ou mudar o valor de uma (prazo, limite, intervalo, tamanho, regra)
+- `site/js/configuracoes.js`: o item na área dele (`constante`, `valor`, `unidade`, `nome`, `explica` e, se vale no banco, `banco`). Mudar o valor é só trocar ali (e o porquê, se mudou o motivo); o Admin e o mapa acompanham.
+- Quem usa: `const NOME = configuracao("NOME")`, com o mesmo nome. Dois arquivos da mesma página não podem declarar a mesma constante: o segundo usa a do primeiro ou `configuracao("NOME")` direto. Texto com o valor: `textoConfiguracao("NOME")` ("30 dias", "5 MB", "7%").
+- Página que diz o valor no texto: `<span data-configuracao="NOME">30 dias</span>` (o `teste-configuracoes.js` confere que o texto é o do cadastro).
+- A do banco (`banco`): o SQL fora do repositório (a tarefa, a função ou o bucket) e o valor no cadastro, juntos, depois do OK do usuário.
 
 ### Página nova
 - `site/js/paginas.js`: uma linha em `PAGINAS_INFO` (a ordem é a do menu), com as marcas: o texto do link (`menu`), o nome na caixinha e nas listas do Admin (`nome`), a vez dela entre as páginas para onde vai quem abriu uma sem acesso (`destino`), só do admin (`soAdmin`) ou de terceiro (`terceiro`, com a `coluna` de quem é o login). O menu, a caixinha do Admin, os destinos, as páginas de terceiro e as listas de páginas dos testes saem dele sozinhos; nunca digite uma lista de páginas à mão em outro arquivo.

@@ -5,8 +5,7 @@
 
 const ROTULO_SEM_TRANSPORTADORA = "(Sem transportadora)";
 
-// a mais usada numa cidade só vira alerta cobrando pelo menos isso a mais
-const DIFERENCA_ALERTA_CIDADE = 0.05;
+const DIFERENCA_ALERTA_CIDADE = configuracao("DIFERENCA_ALERTA_CIDADE");
 
 
 // filtro: { de, ate, tipo ("" = todos), transportadora ("" = todas), soConcluidos }

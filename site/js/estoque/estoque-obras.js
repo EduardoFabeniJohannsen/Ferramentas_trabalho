@@ -210,7 +210,7 @@ function atualizarBarraMarcadas(){
 
     $("textoMarcadas").textContent =
         `${quantas} ${quantas === 1 ? "obra marcada" : "obras marcadas"}` +
-        (quantas > MAX_OBRAS_ROTA ? ` (a rota leva as ${MAX_OBRAS_ROTA} primeiras)` : "");
+        (quantas > MAX_PARADAS_ROTA ? ` (a rota leva as ${MAX_PARADAS_ROTA} primeiras)` : "");
 }
 
 
@@ -222,9 +222,9 @@ function abrirRotaObras(){
 
     if(!link) return mostrarToast("As obras marcadas não têm endereço no estoque", true);
 
-    if(marcadas.length > MAX_OBRAS_ROTA){
+    if(marcadas.length > MAX_PARADAS_ROTA){
 
-        mostrarToast(`O Google Maps abre até ${MAX_OBRAS_ROTA} paradas: foram as ${MAX_OBRAS_ROTA} primeiras marcadas`);
+        mostrarToast(`O Google Maps abre até ${MAX_PARADAS_ROTA} paradas: foram as ${MAX_PARADAS_ROTA} primeiras marcadas`);
     }
 
     window.open(link, "_blank", "noopener");

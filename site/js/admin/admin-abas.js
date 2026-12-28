@@ -2,10 +2,10 @@
 // ADMIN - ABAS
 // ======================================
 // O Admin mostra uma seção por vez, pelos botões do alto: 👥 Usuários (com o Online agora), 📱
-// Aparelhos, 📊 Histórico de uso, 🏷️ Nomes dos clientes, 📇 Cadastro dos clientes, ⚠️ Erros e 💾
-// Armazenamento. A última aba aberta volta aberta (neste navegador). O botão dos 📱 Aparelhos mostra
+// Aparelhos, 📊 Histórico de uso, 🏷️ Nomes dos clientes, 📇 Cadastro dos clientes, ⚠️ Erros, 💾
+// Armazenamento e ⚙️ Configurações. A última aba aberta volta aberta (neste navegador). O botão dos 📱 Aparelhos mostra
 // quantos estão aguardando liberação, o dos ⚠️ Erros, quantos erros há na lista, e o do 💾
-// Armazenamento, quantos medidores passaram de 80%. Abrir o 📇 Cadastro já carrega os clientes e
+// Armazenamento, quantos medidores passaram do limiar da aba (LIMIAR_ABA_ARMAZENAMENTO). Abrir o 📇 Cadastro já carrega os clientes e
 // abrir o 💾 Armazenamento desenha o gráfico (escondido, ele não tem largura).
 //
 // Cada seção do admin.html tem `data-aba` com o nome da aba, o mesmo do `data-arg` do botão dela.

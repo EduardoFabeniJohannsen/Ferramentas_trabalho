@@ -19,17 +19,15 @@ const LIMITES_PLANO_SUPABASE = {
 
 const PLANO_PADRAO_SUPABASE = "free";
 
-const LIMIAR_ATENCAO_ARMAZENAMENTO = 70;
+const LIMIAR_ATENCAO_ARMAZENAMENTO = configuracao("LIMIAR_ATENCAO_ARMAZENAMENTO");
 
-const LIMIAR_CRITICO_ARMAZENAMENTO = 90;
+const LIMIAR_CRITICO_ARMAZENAMENTO = configuracao("LIMIAR_CRITICO_ARMAZENAMENTO");
 
-// a partir daqui o botão da aba acende
-const LIMIAR_ABA_ARMAZENAMENTO = 80;
+const LIMIAR_ABA_ARMAZENAMENTO = configuracao("LIMIAR_ABA_ARMAZENAMENTO");
 
-// a previsão olha os últimos 30 dias registrados e precisa de pelo menos 3 dias
-const DIAS_PREVISAO_ARMAZENAMENTO = 30;
+const DIAS_PREVISAO_ARMAZENAMENTO = configuracao("DIAS_PREVISAO_ARMAZENAMENTO");
 
-const MINIMO_DIAS_PREVISAO = 3;
+const MINIMO_DIAS_PREVISAO = configuracao("MINIMO_DIAS_PREVISAO");
 
 const SITUACOES_ARMAZENAMENTO = {
     ok: "✅ Tranquilo",

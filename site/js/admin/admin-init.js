@@ -9,6 +9,9 @@
     // a última aba aberta (admin-abas.js)
     abrirAbaAdminGuardada();
 
+    // as decisões do sistema (não lê o banco: vêm do configuracoes.js)
+    desenharConfiguracoes();
+
     $("filtroUsuarios").addEventListener(
         "input",
         desenharPerfis
@@ -35,7 +38,7 @@
 
     carregarErrosSite();
 
-    // o 💾 Armazenamento (o banco e o tráfego de saída): o botão da aba acende acima de 80%
+    // o 💾 Armazenamento (o banco e o tráfego de saída): o botão da aba acende acima do limiar
     carregarArmazenamento();
 
     // o tempo de "parado há 12 min" continua contando sem ninguém avisar
@@ -63,6 +66,6 @@
 
         if(document.visibilityState === "visible") carregarAparelhos();
 
-    }, 30000);
+    }, configuracao("INTERVALO_APARELHOS_ADMIN_MS"));
 
 })();

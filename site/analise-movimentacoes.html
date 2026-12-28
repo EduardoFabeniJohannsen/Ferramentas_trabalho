@@ -98,8 +98,8 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
             <h3 id="tituloMovimentos">Saídas e retornos por dia</h3>
 
             <p class="dica-admin">
-                Passe o mouse (ou toque) numa coluna para ver o dia. Períodos de mais de 2 meses
-                mostram uma coluna por semana.
+                Passe o mouse (ou toque) numa coluna para ver o dia. Períodos de mais de
+                <span data-configuracao="DIAS_GRAFICO_POR_DIA">62 dias</span> mostram uma coluna por semana.
             </p>
 
             <div class="legenda-movimentos">
@@ -200,6 +200,7 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

@@ -12,10 +12,9 @@
 
 const TABELA_ERROS_SITE = "erros_site";
 
-// o banco apaga os mais antigos quando chega um erro novo
-const DIAS_ERROS_SITE = 30;
+const DIAS_ERROS_SITE = configuracao("DIAS_ERROS_SITE");
 
-const LIMITE_ERROS_SITE = 200;
+const LIMITE_ERROS_SITE = configuracao("LIMITE_ERROS_SITE");
 
 const ROTULOS_TIPO_ERRO = {
     codigo: "Código",

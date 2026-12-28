@@ -12,17 +12,13 @@
 // renovar (supabase-js) antes de falhar. A agenda lê sem tentar de novo (tentar: false): sem
 // resposta, ela mostra logo a cópia do aparelho, e a recarga ao vivo tenta depois.
 
-// sinal fraco: depois disso a consulta vira erro de rede (ela continua, mas a tela não espera)
-const TEMPO_LIMITE_CARGA_MS = 20000;
+const TEMPO_LIMITE_CARGA_MS = configuracao("TEMPO_LIMITE_CARGA_MS");
 
-// falha passageira: espera e tenta de novo, uma vez para cada espera
-const ESPERAS_TENTAR_DE_NOVO_MS = [1000, 3000];
+const ESPERAS_TENTAR_DE_NOVO_MS = configuracao("ESPERAS_TENTAR_DE_NOVO_MS");
 
-// o Supabase devolve no máximo 1000 linhas por consulta (o resto some sem erro)
-const LINHAS_POR_PAGINA = 1000;
+const LINHAS_POR_PAGINA = configuracao("LINHAS_POR_PAGINA");
 
-// trava contra laço sem fim
-const LIMITE_LINHAS_PADRAO = 100000;
+const LIMITE_LINHAS_PADRAO = configuracao("LIMITE_LINHAS_PADRAO");
 
 // o servidor do Supabase fora do ar por um instante (Bad Gateway, Service Unavailable, Gateway
 // Timeout): passageira, como a falta de rede

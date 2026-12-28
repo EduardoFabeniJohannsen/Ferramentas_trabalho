@@ -1,9 +1,11 @@
 // Atualiza o ARQUIVOS.md a partir dos arquivos do projeto: `npm run mapa`.
 // Gera a ordem dos scripts de cada página e, de cada arquivo, a descrição (o primeiro
 // parágrafo do comentário do cabeçalho, logo depois do título), as linhas e as funções,
-// e a lista dos arquivos grandes. As outras seções são escritas à mão.
+// a lista dos arquivos grandes e a das decisões do site (o cadastro do configuracoes.js,
+// com os arquivos que leem cada uma). As outras seções são escritas à mão.
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 
 // limite de tamanho de um arquivo: só as linhas com código (linha em branco e
 // comentário não contam)
@@ -105,11 +107,60 @@ const ordemDaPagina = (html, jsAtual) => {
 };
 
 
+// ---------- as decisões do site (o cadastro do configuracoes.js) ----------
+const TITULO_CONFIGURACOES = "## Configurações (as decisões do site)\n";
+
+const INTRO_CONFIGURACOES =
+    "Sai do `configuracoes.js` pelo `npm run mapa` (não edite à mão): cada decisão com o valor, o nome, " +
+    "onde vale no banco (🗄️: mudar precisa de SQL também) e os arquivos que leem ela. Para mudar uma: o " +
+    "valor no `configuracoes.js` (o porquê de cada uma está lá e na aba ⚙️ Configurações do Admin).";
+
+// [{ area, constante, nome, banco, texto (o valor por extenso) }], na ordem do cadastro
+const lerConfiguracoes = (raiz) => {
+    const ctx = {};
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(path.join(raiz, "js", "configuracoes.js"), "utf8"), ctx);
+    return JSON.parse(vm.runInContext(
+        "JSON.stringify(CONFIGURACOES_INFO.map(item => ({ ...item, texto: textoConfiguracao(item.constante) })))", ctx
+    ));
+};
+
+// os arquivos que leem cada decisão: configuracao("X") ou textoConfiguracao("X") nos scripts e
+// data-configuracao="X" nas páginas
+const textoConfiguracoes = (raiz, scripts) => {
+    const paginas = fs.readdirSync(raiz).filter(nome => nome.endsWith(".html"))
+        .map(nome => ({ nome, texto: fs.readFileSync(path.join(raiz, nome), "utf8") }));
+    const usam = (constante) => [
+        ...scripts.filter(({ nome, texto }) => nome !== "configuracoes.js" && texto.match(new RegExp(`[cC]onfiguracao\\("${constante}"\\)`))),
+        ...paginas.filter(({ texto }) => texto.includes(`data-configuracao="${constante}"`))
+    ].map(({ nome }) => `\`${nome}\``);
+    const itens = lerConfiguracoes(raiz);
+    const areas = [...new Set(itens.map(item => item.area))];
+    return areas.map(area => [
+        `**${area}**`,
+        ...itens.filter(item => item.area === area).map(item => {
+            const onde = usam(item.constante);
+            return `- \`${item.constante}\` = ${item.texto}: ${item.nome}` +
+                (item.banco ? `. 🗄️ ${item.banco}` : "") +
+                (onde.length ? `. Em ${onde.join(", ")}` : "");
+        })
+    ].join("\n")).join("\n\n");
+};
+
+
 function gerarMapa(raiz, atual){
 
     const scripts = lerScripts(raiz);
 
     let mapa = atual.replace(/\r\n/g, "\n");
+
+    // ---------- as decisões do site ----------
+    if(mapa.includes(TITULO_CONFIGURACOES) && fs.existsSync(path.join(raiz, "js", "configuracoes.js"))){
+        const inicio = mapa.indexOf(TITULO_CONFIGURACOES) + TITULO_CONFIGURACOES.length;
+        const fim = mapa.indexOf("\n## ", inicio);
+        const corpo = `\n${INTRO_CONFIGURACOES}\n\n${textoConfiguracoes(raiz, scripts)}\n`;
+        mapa = mapa.slice(0, inicio) + corpo + (fim < 0 ? "" : mapa.slice(fim));
+    }
 
     // ---------- ordem por página ----------
     mapa = mapa.replace(

@@ -31,7 +31,7 @@ function gerarDocumento() {
         freteInvalido ? "#ef4444" : "";
 
     const complementar =
-        (freteBonificado || freteInvalido) ? 0 : frete * 2 * 1.2;
+        (freteBonificado || freteInvalido) ? 0 : frete * 2 * (1 + configuracao("ACRESCIMO_BITRIBUTACAO"));
 
     let valorLocacao = 0;
 

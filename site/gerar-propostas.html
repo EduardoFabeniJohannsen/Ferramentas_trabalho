@@ -50,7 +50,7 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
             prontos para copiar (o desconto e a locação complementar já no formato do Zoho). Vai gerar? Clique em ✋ Estou gerando: os outros veem que é
             sua. Depois de gerar no Zoho, ponha o Nº da proposta (opcional) e clique em
             ✅ Gerada: quem mandou fica sabendo na hora, e a proposta vai para Geradas
-            (últimos 30 dias), de onde dá para voltar. Nome ou texto errado? ✏️ Editar corrige
+            (últimos <span data-configuracao="DIAS_GERADAS">30 dias</span>), de onde dá para voltar. Nome ou texto errado? ✏️ Editar corrige
             aqui mesmo, e quem mandou vê o que foi corrigido. 📄 Abrir leva a proposta para a tela
             de Propostas, para refazer as contas. 🗑️ Excluir apaga de vez. Chegou proposta nova,
             toca um aviso (🔔 liga e desliga; ao lado, escolha o toque ou o 🐦 bem-te-vi).
@@ -109,6 +109,7 @@ CONTAINER (admin ou acesso "gerar-propostas" marcado no Admin)
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

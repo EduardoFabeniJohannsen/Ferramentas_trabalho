@@ -13,9 +13,7 @@
 
 const TABELA_PROPOSTAS_COPIADAS = "propostas_copiadas";
 
-// copiar de novo a mesma proposta (mesmo cliente e texto) logo em seguida não
-// vira outro registro
-const INTERVALO_REPETIDA_MS = 10 * 60 * 1000;
+const INTERVALO_REPETIDA_MS = configuracao("INTERVALO_REPETIDA_MS");
 
 let ultimaPropostaRegistrada = { chave: "", quando: 0 };
 

@@ -16,8 +16,7 @@ const COLUNAS_USO_TUDO = `${COLUNAS_USO_LEVES}, cliques, aparelho`;
 // o tempo para abrir (ms desde o clique no link): até aparecer e até os dados na tela
 const COLUNAS_USO_TEMPOS = "ms_mostrou, ms_pronta";
 
-// trava contra uma busca enorme (todos os usuários em 90 dias)
-const LIMITE_USO_SITE = 20000;
+const LIMITE_USO_SITE = configuracao("LIMITE_USO_SITE");
 
 const LIMITE_BOTOES_USO_TELA = 30;
 

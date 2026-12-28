@@ -12,9 +12,9 @@
 // Lê quem tem o acesso "gerar-propostas" (policy com tem_acesso). Lê todas as
 // colunas ("*"): as novas aparecem sozinhas quando o SQL delas rodar.
 
-const DIAS_GERADAS = 30;
+const DIAS_GERADAS = configuracao("DIAS_GERADAS");
 
-const LIMITE_PROPOSTAS_GERAR = 500;
+const LIMITE_PROPOSTAS_GERAR = configuracao("LIMITE_PROPOSTAS_GERAR");
 
 // junta vários avisos seguidos numa recarga só
 const ATRASO_RECARGA_GERAR_MS = 500;
@@ -22,7 +22,7 @@ const ATRASO_RECARGA_GERAR_MS = 500;
 // digitando o Nº do Zoho: tenta de novo depois disso
 const RETENTAR_RECARGA_GERAR_MS = 2000;
 
-const RECARGA_SEGURANCA_GERAR_MS = 5 * 60 * 1000;
+const RECARGA_SEGURANCA_MS = configuracao("RECARGA_SEGURANCA_MS");
 
 let propostasGerar = [];
 
@@ -347,7 +347,7 @@ function iniciarTempoRealGerar(){
     ouvirPropostasGerar(() => agendarRecargaGerar());
 
     // aba escondida também recarrega (o aviso de proposta nova aparece ao voltar)
-    setInterval(() => agendarRecargaGerar(), RECARGA_SEGURANCA_GERAR_MS);
+    setInterval(() => agendarRecargaGerar(), RECARGA_SEGURANCA_MS);
 
     // "há 25 min" a cada minuto, sem redesenhar
     iniciarRelogioTempos();

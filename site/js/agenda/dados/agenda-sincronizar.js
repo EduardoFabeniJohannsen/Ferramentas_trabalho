@@ -12,8 +12,7 @@
 // fila do aparelho, o próprio banco) e para o aviso perdido, sem mexer em quem avisa. A lista de ids
 // e updated_at pesa umas 30 vezes menos que a agenda inteira (247 agendamentos: 14 KB contra 413 KB).
 
-// mais que isso mudou: carregar tudo custa quase o mesmo e é uma consulta só
-const LIMITE_LINHAS_SINCRONIZAR = 150;
+const LIMITE_LINHAS_SINCRONIZAR = configuracao("LIMITE_LINHAS_SINCRONIZAR");
 
 // ids por consulta na leitura dos que mudaram (o endereço da consulta fica curto)
 const IDS_POR_LEITURA_AGENDA = 100;

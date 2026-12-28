@@ -76,7 +76,7 @@
 
         if(document.hidden) return;
 
-        if(Date.now() - ultimaCargaLeads < INTERVALO_RECARGA_LEADS_MS) return;
+        if(Date.now() - ultimaCargaLeads < INTERVALO_VOLTA_ABA_MS) return;
 
         if(document.querySelector(".modal-overlay.aberto")) return;
 

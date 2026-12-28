@@ -141,7 +141,7 @@ CONTAINER (admin ou acesso "analise-fretes": quanto se gasta e com quem)
 
             <p class="dica-admin">
                 Passe o mouse (ou toque) numa coluna para ver o dia: viagens, valor e quem fez.
-                Períodos de mais de 2 meses mostram uma coluna por semana.
+                Períodos de mais de <span data-configuracao="DIAS_GRAFICO_POR_DIA">62 dias</span> mostram uma coluna por semana.
             </p>
 
             <!-- analise-grafico.js -->
@@ -375,6 +375,7 @@ CONTAINER (admin ou acesso "analise-fretes": quanto se gasta e com quem)
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

@@ -91,8 +91,7 @@ function fretesCobrados(){
 // Autorizado e ICMS: botões da página inicial. FreteZOHO e FreteZOHOLocComp:
 // o "Copiar frete" da proposta escolhe um pelo ⚙️ (propostas-textos.js).
 
-// a proposta vale por tantos dias depois do orçamento (dias corridos)
-const DIAS_VALIDADE_PROPOSTA = 7;
+const DIAS_VALIDADE_PROPOSTA = configuracao("DIAS_VALIDADE_PROPOSTA");
 
 
 // as observações da proposta, em todo texto do frete (com ou sem locação

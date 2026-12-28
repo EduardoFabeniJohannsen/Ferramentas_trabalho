@@ -87,6 +87,11 @@ const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
             confere(`${arquivo}: carrega o cadastro das páginas antes do auth-guard.js`, srcs.includes("js/paginas.js") && srcs.indexOf("js/paginas.js") < srcs.indexOf("js/auth-guard.js"), srcs.slice(0, 8));
             // o jeito comum de ler do banco (banco.js), logo depois do helpers.js: os scripts da página usam
             confere(`${arquivo}: carrega o banco.js logo depois do helpers.js`, srcs.includes("js/helpers.js") && srcs.indexOf("js/banco.js") === srcs.indexOf("js/helpers.js") + 1, srcs.slice(0, 8));
+            // as decisões do site (configuracoes.js) logo depois do arquivo-faltando.js: o que vem
+            // depois lê delas ao carregar, e se ele faltar, o arquivo-faltando.js já está ligado
+            confere(`${arquivo}: carrega o configuracoes.js logo depois do arquivo-faltando.js`, srcs.includes("js/arquivo-faltando.js") && srcs.indexOf("js/configuracoes.js") === srcs.indexOf("js/arquivo-faltando.js") + 1, srcs.slice(0, 8));
+        }else{
+            confere("login.html: não carrega o configuracoes.js (nada do login lê dele)", !html.includes("js/configuracoes.js"));
         }
         confere(`${arquivo}: tem a CSP padrão`, cspDe(html) === (cspDaPagina[arquivo] || cspPadrao), cspDe(html));
         confere(`${arquivo}: a CSP vem antes de qualquer script`, html.indexOf("Content-Security-Policy") < html.indexOf("<script"));

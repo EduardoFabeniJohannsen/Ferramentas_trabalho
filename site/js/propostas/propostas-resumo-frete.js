@@ -48,21 +48,21 @@ function secaoFreteResumo(){
 
         secao.append(
             linhaResumo("Locação complementar", moedaResumo(complementar.total), "", complementar.total),
-            notaResumo(`${moedaResumo(frete)} ${vezes}${bitributacaoAtiva ? " + 20% bitributação" : ""}`)
+            notaResumo(`${moedaResumo(frete)} ${vezes}${bitributacaoAtiva ? ` + ${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")} bitributação` : ""}`)
         );
 
     }else if(bonificado){
 
         secao.append(
             linhaResumo(`Só a ${cobrado}`, moedaResumo(frete)),
-            notaResumo(`${bonificado === "entrega" ? "Entrega" : "Retirada"} bonificada. Terceirizado: um boleto na ${cobrado} (boleto com vencimento em 14 dias), fora do valor final.`)
+            notaResumo(`${bonificado === "entrega" ? "Entrega" : "Retirada"} bonificada. Terceirizado: um boleto na ${cobrado} (boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
         );
 
     }else{
 
         secao.append(
             linhaResumo("Entrega + retirada", moedaResumo(frete * 2)),
-            notaResumo("Terceirizado: um boleto na entrega e outro na retirada (boleto com vencimento em 14 dias), fora do valor final.")
+            notaResumo(`Terceirizado: um boleto na entrega e outro na retirada (boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
         );
     }
 

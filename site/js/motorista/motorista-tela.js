@@ -273,7 +273,7 @@ function desenharMotorista(){
 
         const total = anteriores.reduce((soma, [, entregas]) => soma + entregas.length, 0);
 
-        caixa.appendChild(criar("summary", "", `Dias anteriores (últimos 7 dias): ${total}`));
+        caixa.appendChild(criar("summary", "", `Dias anteriores (últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}): ${total}`));
 
         anteriores.forEach(([dia, entregas]) => caixa.appendChild(secaoDiaMotorista(dia, entregas, hoje)));
 

@@ -3,7 +3,7 @@
 // ======================================
 // Sobe a fila do aparelho (agenda-offline-fila.js) uma entrada de cada vez, numa aba só (navigator.locks): inserir manda o id_local (se já tinha chegado, o banco recusa o repetido e vale o que está lá) e o agendamento ganha o id do banco (trocarIdLocal); atualizar lê antes o agendamento no banco e, no campo que outra pessoa mudou nesse meio tempo, fica o dela (vai para o aviso de conflitos); lixeira chama a função do banco. Mexeram na entrada enquanto ela subia: fica só o que mudou depois. Falta de rede ou login vencido: para e tenta depois; outro erro: marca a entrada e segue. Carregar depois de agenda-offline-fila.js e antes de agenda-init.js.
 
-const INTERVALO_ENVIO_FILA_MS = 30000;
+const INTERVALO_ENVIO_FILA_MS = configuracao("INTERVALO_ENVIO_FILA_MS");
 
 // nomes dos campos no aviso de quem mexeu no mesmo dado
 const ROTULOS_CAMPOS_OFFLINE = {

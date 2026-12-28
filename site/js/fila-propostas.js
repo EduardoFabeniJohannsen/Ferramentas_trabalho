@@ -24,10 +24,9 @@ const TEXTOS_FILA = [
     ["zap", "Proposta Zap"]
 ];
 
-// a espera fica amarela e depois vermelha (em minutos)
-const ESPERA_ATENCAO_MIN = 30;
+const ESPERA_ATENCAO_MIN = configuracao("ESPERA_ATENCAO_MIN");
 
-const ESPERA_ATRASADA_MIN = 120;
+const ESPERA_ATRASADA_MIN = configuracao("ESPERA_ATRASADA_MIN");
 
 const RELOGIO_TEMPOS_MS = 60 * 1000;
 

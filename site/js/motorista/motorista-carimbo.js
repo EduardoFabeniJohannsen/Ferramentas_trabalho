@@ -7,13 +7,11 @@
 // (DateTimeOriginal); a foto reduzida perde o EXIF, por isso o carimbo fica na imagem.
 
 
-// tirada até tantos minutos antes de enviar: foto "na hora" (carimbo de uma linha)
-const MINUTOS_FOTO_NA_HORA = 10;
+const MINUTOS_FOTO_NA_HORA = configuracao("MINUTOS_FOTO_NA_HORA");
 
-const ESPERA_GPS_MS = 15000;
+const ESPERA_GPS_MS = configuracao("ESPERA_GPS_MS");
 
-// a permissão de localização que ninguém responde não segura o envio para sempre
-const ESPERA_MAXIMA_GPS_MS = 40000;
+const ESPERA_MAXIMA_GPS_MS = configuracao("ESPERA_MAXIMA_GPS_MS");
 
 // só o começo do arquivo: o EXIF fica no início do JPEG
 const BYTES_EXIF = 128 * 1024;

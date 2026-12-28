@@ -62,7 +62,7 @@ const supabaseFalso = {
         preencherListaEquipamentos: () => {}
     };
     vm.createContext(ctx);
-    for(const arquivo of ["helpers.js", "banco.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
+    for(const arquivo of ["configuracoes.js", "helpers.js", "banco.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
         vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ctx, { filename: arquivo });
     }
 

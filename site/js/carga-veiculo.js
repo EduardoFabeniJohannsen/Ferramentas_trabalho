@@ -20,8 +20,7 @@ const TABELA_VEICULOS = "veiculos";
 const CAMPOS_VEICULO_CARGA =
     "id, transportadora, tipo, placa, placa2, largura, comprimento, altura_com_patola, altura_sem_patola, capacidade_carga";
 
-// altura máxima do veículo com a carga, na estrada (resolução do Contran)
-const ALTURA_MAXIMA_ESTRADA = 4.4;
+const ALTURA_MAXIMA_ESTRADA = configuracao("ALTURA_MAXIMA_ESTRADA");
 
 // as contas com metros deixam resto (1,3 + 3,1 dá 4,4000000000000004)
 const FOLGA_CARGA = 0.001;

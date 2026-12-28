@@ -80,7 +80,7 @@ function textoComplementarAdmin(dados){
 
     if(!config.locacaoComplementar) return "";
 
-    return config.bitributacao ? "Locação complementar +20%" : "Locação complementar";
+    return config.bitributacao ? `Locação complementar +${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}` : "Locação complementar";
 }
 
 

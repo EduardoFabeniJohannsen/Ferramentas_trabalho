@@ -254,7 +254,7 @@
 
         if(document.visibilityState !== "visible") return;
 
-        if(Date.now() - ultimoCarregamento < INTERVALO_RECARGA_MS) return;
+        if(Date.now() - ultimoCarregamento < INTERVALO_VOLTA_ABA_MS) return;
 
         // com um formulário aberto não recarrega
         if(document.querySelector(".modal-overlay.aberto")) return;

@@ -7,11 +7,9 @@
 // tabela vazia e o desenho das colunas em SVG). Fica direto em js/ porque duas páginas usam (como o
 // agendamento-comum.js); carregar depois dele.
 
-// trava contra laço sem fim (anos de agenda cabem nisso)
-const LIMITE_LINHAS_ANALISE = 50000;
+const LIMITE_LINHAS_ANALISE = configuracao("LIMITE_LINHAS_ANALISE");
 
-// períodos maiores que isso: uma faixa por semana em vez de uma por dia
-const DIAS_GRAFICO_POR_DIA = 62;
+const DIAS_GRAFICO_POR_DIA = configuracao("DIAS_GRAFICO_POR_DIA");
 
 const NOMES_DIA_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 

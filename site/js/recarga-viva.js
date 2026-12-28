@@ -9,7 +9,7 @@
 // fim. Com a tela ocupada (na agenda, um formulário aberto), tenta de novo daqui a pouco. O que
 // trazer é de cada página. Carregar depois de helpers.js.
 //
-// Uso: const recarga = criarRecargaViva({ recarregar, ocupada, voltaMs, ultimaCarga }); com a página
+// Uso: const recarga = criarRecargaViva({ recarregar, ocupada, ultimaCarga }); com a página
 // pronta, recarga.iniciar(). recarga.agendar() pede uma recarga (ex: a internet voltou) e
 // recarga.pendente = true faz outra depois da que está andando (ex: gravou no meio dela).
 //
@@ -23,16 +23,17 @@ const ATRASO_RECARGA_VIVA_MS = 800;
 // tela ocupada: tenta de novo depois disso
 const RETENTAR_RECARGA_VIVA_MS = 2000;
 
-// aviso perdido (sem internet, por exemplo) se resolve nesse tempo
-const RECARGA_SEGURANCA_MS = 5 * 60 * 1000;
+const RECARGA_SEGURANCA_MS = configuracao("RECARGA_SEGURANCA_MS");
+
+const INTERVALO_VOLTA_ABA_MS = configuracao("INTERVALO_VOLTA_ABA_MS");
 
 
 // recarregar: async () => a recarga da página
 // ocupada: () => true quando recarregar agora atrapalharia (espera e tenta de novo)
-// voltaMs e ultimaCarga (vão juntos): ao voltar para a aba, recarrega também se a última carga boa
-//   da página (ultimaCarga(), em ms; a do ↻ Atualizar também conta) foi há mais de voltaMs; sem
-//   eles, só se chegou aviso com ela escondida
-function criarRecargaViva({ recarregar, ocupada = () => false, voltaMs = 0, ultimaCarga = null }){
+// ultimaCarga: () => quando foi a última carga boa da página (em ms; a do ↻ Atualizar também conta):
+//   ao voltar para a aba, recarrega também se ela foi há mais de INTERVALO_VOLTA_ABA_MS; sem ela,
+//   só se chegou aviso com a aba escondida
+function criarRecargaViva({ recarregar, ocupada = () => false, ultimaCarga = null }){
 
     // timer: o aviso esperando; andando: recarregando; pendente: falta outra recarga
     const recarga = { timer: null, andando: false, pendente: false };
@@ -104,7 +105,7 @@ function criarRecargaViva({ recarregar, ocupada = () => false, voltaMs = 0, ulti
 
             if(document.hidden) return;
 
-            const ficouParaTras = voltaMs > 0 && !!ultimaCarga && Date.now() - ultimaCarga() > voltaMs;
+            const ficouParaTras = !!ultimaCarga && Date.now() - ultimaCarga() > INTERVALO_VOLTA_ABA_MS;
 
             // a recarga, ao começar, já zera o pendente
             if(recarga.pendente || ficouParaTras) recarga.agendar(0);

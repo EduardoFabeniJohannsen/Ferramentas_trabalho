@@ -19,11 +19,7 @@ const TABELA_MOTORISTAS = "motoristas";
 
 const TABELA_TRANSPORTADORAS = "transportadoras";
 
-// quantos dias pra trás a agenda carrega (os sem data vêm sempre)
-const DIAS_PASSADOS_AGENDA = 30;
-
-// ao voltar pra aba, recarrega se passou mais que isso (ms)
-const INTERVALO_RECARGA_MS = 30000;
+const DIAS_PASSADOS_AGENDA = configuracao("DIAS_PASSADOS_AGENDA");
 
 const CAMPOS_BANCO = {
     data: "data",

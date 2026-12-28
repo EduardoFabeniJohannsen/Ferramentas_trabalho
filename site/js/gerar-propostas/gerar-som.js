@@ -27,7 +27,7 @@ const SONS_GERAR = {
     "bem-te-vi": [[2000, 2600, 0, 0.1], [2700, 2500, 0.16, 0.1], [3000, 2200, 0.34, 0.46]]
 };
 
-const VOLUME_SOM_GERAR = 0.25;
+const VOLUME_SOM_GERAR = configuracao("VOLUME_SOM_GERAR");
 
 // preparado ao abrir (se o som está ligado) ou no primeiro clique ou tecla
 let audioGerar = null;

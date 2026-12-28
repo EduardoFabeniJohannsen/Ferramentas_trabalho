@@ -7,8 +7,7 @@ const BANCO_LOCAL_NOME = "agendaOffline";
 
 const BANCO_LOCAL_TABELA = "dados";
 
-// gravar: depois disso vai para a fila (o id_local impede gravar duas vezes)
-const TEMPO_LIMITE_GRAVAR_MS = 15000;
+const TEMPO_LIMITE_GRAVAR_MS = configuracao("TEMPO_LIMITE_GRAVAR_MS");
 
 // hora (ms) da cópia que está na tela (0 = a lista veio do servidor)
 let agendaDaCopiaEm = 0;

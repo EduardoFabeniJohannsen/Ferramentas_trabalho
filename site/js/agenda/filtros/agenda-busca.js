@@ -13,7 +13,7 @@
 // Pesquisando, os filtros de data e de status e o modo não escondem nada (tipo e transportadora
 // continuam valendo).
 
-const LIMITE_BUSCA_ANTIGOS = 200;
+const LIMITE_BUSCA_ANTIGOS = configuracao("LIMITE_BUSCA_ANTIGOS");
 
 // onde o banco procura os antigos
 const COLUNAS_BUSCA_ANTIGOS = [

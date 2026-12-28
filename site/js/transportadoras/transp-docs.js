@@ -171,7 +171,7 @@ function desenharBlocoDocumentos(container, dono){
         criar(
             "p",
             "subtitulo-transp",
-            "📎 Documentos (PDF, até 5 MB cada)"
+            `📎 Documentos (PDF, até ${textoConfiguracao("LIMITE_PDF_BYTES")} cada)`
         )
     );
 
@@ -279,7 +279,7 @@ function desenharBlocoDocumentos(container, dono){
 
         if(arquivo.size > LIMITE_PDF_BYTES){
 
-            return mostrarToast("PDF maior que 5 MB", true);
+            return mostrarToast(`PDF maior que ${textoConfiguracao("LIMITE_PDF_BYTES")}`, true);
         }
 
         botaoAnexar.disabled = true;

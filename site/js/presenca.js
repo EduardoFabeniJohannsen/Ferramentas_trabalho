@@ -15,10 +15,9 @@
 // aproximada pelo IP (o e-mail o admin busca na tabela perfis).
 // Carregar depois de helpers.js e auth-guard.js.
 
-// sem mexer na página por esse tempo conta como parado
-const LIMITE_PARADO_MS = 2 * 60 * 1000;
+const LIMITE_PARADO_MS = configuracao("LIMITE_PARADO_MS");
 
-const INTERVALO_CONFERIR_PRESENCA_MS = 20000;
+const INTERVALO_CONFERIR_PRESENCA_MS = configuracao("INTERVALO_CONFERIR_PRESENCA_MS");
 
 // cidade pelo IP: serviço gratuito, sem chave. Guardada no navegador por um
 // tempo para não consultar a cada página.
@@ -26,7 +25,7 @@ const URL_CIDADE_IP = "https://get.geojs.io/v1/ip/geo.json";
 
 const CHAVE_CIDADE_IP = "presencaCidade";
 
-const VALIDADE_CIDADE_IP_MS = 6 * 60 * 60 * 1000;
+const VALIDADE_CIDADE_IP_MS = configuracao("VALIDADE_CIDADE_IP_MS");
 
 // marca pelo começo do modelo que o Android informa
 const MARCAS_ANDROID = [

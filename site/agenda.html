@@ -1008,7 +1008,7 @@ MODAL (novo / editar)
                     </div>
 
                     <div id="campoPedidoPdf">
-                        <label for="arquivoPedidoPdf">PDF do pedido (até 5 MB)</label>
+                        <label for="arquivoPedidoPdf">PDF do pedido (até <span data-configuracao="LIMITE_PDF_BYTES">5 MB</span>)</label>
                         <input type="file" id="arquivoPedidoPdf" accept="application/pdf,.pdf">
                     </div>
 
@@ -1721,6 +1721,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/supabase-config.js" defer></script>
 <script src="js/registro-erros.js" defer></script>
 <script src="js/arquivo-faltando.js" defer></script>
+<script src="js/configuracoes.js" defer></script>
 <script src="js/dispositivo.js" defer></script>
 <script src="js/paginas.js" defer></script>
 <script src="js/auth-guard.js" defer></script>

@@ -21,11 +21,9 @@
 // foi preenchido sozinho; o que a pessoa digitou fica.
 // Carregar depois de agenda-pagamento.js e antes de agenda-init.js.
 
-// quantos agendamentos antigos entram nas sugestões (os mais recentes)
-const LIMITE_HISTORICO_CLIENTES = 3000;
+const LIMITE_HISTORICO_CLIENTES = configuracao("LIMITE_HISTORICO_CLIENTES");
 
-// depois disso, abrir o formulário busca de novo
-const VALIDADE_HISTORICO_CLIENTES_MS = 10 * 60 * 1000;
+const VALIDADE_HISTORICO_CLIENTES_MS = configuracao("VALIDADE_HISTORICO_CLIENTES_MS");
 
 // status, frete e transportadora: o frete sugerido pelo local (agenda-frete-local.js)
 const COLUNAS_HISTORICO_CLIENTES = [

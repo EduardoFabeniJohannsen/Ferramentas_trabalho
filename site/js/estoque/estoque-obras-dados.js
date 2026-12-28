@@ -5,11 +5,7 @@
 
 const STATUS_NOS_CLIENTES = ["locado", "locado_manutencao"];
 
-// os filtros de prazo olham esta janela de dias
-const DIAS_PRAZO_OBRAS = 7;
-
-// o Google Maps abre até 10 paradas pelo link (9 no caminho + o destino)
-const MAX_OBRAS_ROTA = 10;
+const DIAS_PRAZO_OBRAS = configuracao("DIAS_PRAZO_OBRAS");
 
 const SEM_CIDADE_OBRAS = "Sem cidade";
 
@@ -216,7 +212,7 @@ function linkRotaObras(obras){
     const enderecos =
         obras
             .filter(obra => obra.endereco.texto)
-            .slice(0, MAX_OBRAS_ROTA)
+            .slice(0, MAX_PARADAS_ROTA)
             .map(obra => enderecoParaBusca(obra.endereco.texto));
 
     if(!enderecos.length) return "";

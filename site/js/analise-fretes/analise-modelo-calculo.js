@@ -8,8 +8,7 @@
 
 const TIPOS_PRECO_MODELO = [TIPO_ENTREGA, TIPO_COLETA];
 
-// variação menor que isso (para cima ou para baixo) é "estável"
-const VARIACAO_ESTAVEL = 0.01;
+const VARIACAO_ESTAVEL = configuracao("VARIACAO_ESTAVEL");
 
 const MESES_CURTOS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 

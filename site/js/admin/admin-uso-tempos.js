@@ -7,9 +7,9 @@
 // 4 s precisa melhorar, acima disso é ruim. A marca vem junto do número (não
 // depende da cor).
 
-const TEMPO_BOM_MS = 2500;
+const TEMPO_BOM_MS = configuracao("TEMPO_BOM_MS");
 
-const TEMPO_LENTO_MS = 4000;
+const TEMPO_LENTO_MS = configuracao("TEMPO_LENTO_MS");
 
 const COLUNAS_TEMPOS_USO = 6;
 

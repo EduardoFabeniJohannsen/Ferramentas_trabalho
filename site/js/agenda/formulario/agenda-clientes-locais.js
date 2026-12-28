@@ -10,7 +10,7 @@
 // link e o contato daquele lado. Quem escolhe o cliente e preenche sozinho é o agenda-clientes.js.
 // Carregar depois dele e antes de agenda-init.js.
 
-const MAX_LOCAIS_CLIENTE = 15;
+const MAX_LOCAIS_CLIENTE = configuracao("MAX_LOCAIS_CLIENTE");
 
 
 // os do cadastro (na ordem dele) e depois os do histórico, um por endereço, o

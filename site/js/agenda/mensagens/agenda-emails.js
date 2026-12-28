@@ -74,29 +74,10 @@ function abrirMenuEmails(item, botao){
 }
 
 
-// embaixo do botão, alinhado pela direita; sem espaço embaixo, em cima
+// embaixo do botão, alinhado pela direita; sem espaço embaixo, em cima (agenda-utils.js)
 function posicionarMenuEmails(botao){
 
-    const menu = $("menuEmails");
-
-    const caixa = botao.getBoundingClientRect();
-
-    const margem = 8;
-
-    const largura = menu.offsetWidth;
-
-    const altura = menu.offsetHeight;
-
-    const esquerda = Math.min(
-        Math.max(margem, caixa.right - largura),
-        window.innerWidth - largura - margem
-    );
-
-    const embaixo = caixa.bottom + 4 + altura <= window.innerHeight - margem;
-
-    menu.style.left = `${Math.max(margem, esquerda)}px`;
-
-    menu.style.top = `${embaixo ? caixa.bottom + 4 : Math.max(margem, caixa.top - 4 - altura)}px`;
+    posicionarJuntoAoBotao($("menuEmails"), botao);
 }
 
 

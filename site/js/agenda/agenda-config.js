@@ -119,21 +119,29 @@ const COLUNAS_TRANSPORTADOR = [
 // ocultoPadrao: começa desligado para todo mundo; quem quiser liga no 🔘 Botões.
 // (O excluir começa oculto: o pessoal excluía depois de carregar, em vez de
 // marcar como concluído com o ✅.)
+// rotulo: o do 🔘 Botões; nome: o que aparece ao lado do ícone na telinha do ☰ (num botão só)
 const BOTOES_LINHA = [
-    { id: "concluir", rotulo: "✅ Marcar como concluído (só na expedição)", soExpedicao: true },
-    { id: "zap", rotulo: "📋 Copiar agendamento" },
-    { id: "faturamento", rotulo: "🧾 Copiar faturamento" },
-    { id: "card", rotulo: "💳 Copiar pedido de card (frete por nossa conta)" },
-    { id: "coleta", rotulo: "↩️ Criar coleta (da entrega ou da troca) ou a volta da oficina" },
-    { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)" },
-    { id: "troca", rotulo: "🔁 Criar troca técnica (da máquina que está no cliente)" },
+    { id: "concluir", rotulo: "✅ Marcar como concluído (só na expedição)", nome: "Marcar como concluído", soExpedicao: true },
+    { id: "zap", rotulo: "📋 Copiar agendamento", nome: "Copiar agendamento" },
+    { id: "faturamento", rotulo: "🧾 Copiar faturamento", nome: "Copiar faturamento" },
+    { id: "card", rotulo: "💳 Copiar pedido de card (frete por nossa conta)", nome: "Copiar pedido de card" },
+    { id: "coleta", rotulo: "↩️ Criar coleta (da entrega ou da troca) ou a volta da oficina", nome: "Criar coleta" },
+    { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)", nome: "Criar transferência entre obras" },
+    { id: "troca", rotulo: "🔁 Criar troca técnica (da máquina que está no cliente)", nome: "Criar troca técnica" },
     // o id continua "renovacao" (era só o da renovação) para valer a escolha já salva
-    { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)" },
-    { id: "fotos", rotulo: "📷 Fotos da entrega (máquina, canhoto e NF de remessa)" },
-    { id: "duplicar", rotulo: "📆 Duplicar (outro dia)" },
-    { id: "estoque", rotulo: "🔍 Consultar estoque" },
-    { id: "editar", rotulo: "✏️ Editar" },
-    { id: "excluir", rotulo: "🗑️ Excluir", ocultoPadrao: true }
+    { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)", nome: "Emails" },
+    { id: "fotos", rotulo: "📷 Fotos da entrega (máquina, canhoto e NF de remessa)", nome: "Fotos da entrega" },
+    { id: "duplicar", rotulo: "📆 Duplicar (outro dia)", nome: "Duplicar" },
+    { id: "estoque", rotulo: "🔍 Consultar estoque", nome: "Consultar estoque" },
+    { id: "editar", rotulo: "✏️ Editar", nome: "Editar" },
+    { id: "excluir", rotulo: "🗑️ Excluir", nome: "Excluir", ocultoPadrao: true }
+];
+
+// como os botões ficam na linha (🔘 Botões, valendo nos dois modos); o 1º é o de quem nunca escolheu
+const JEITOS_BOTOES_LINHA = [
+    { id: "empilhados", rotulo: "▦ Empilhados (em duas fileiras)" },
+    { id: "fileira", rotulo: "➖ Numa fileira só" },
+    { id: "menu", rotulo: "☰ Num botão só (abre uma telinha com os botões)" }
 ];
 
 const CHAVE_AGENDA_MODO = "agendaModo";
@@ -149,8 +157,8 @@ const CHAVE_AGENDA_COLUNAS = "agendaColunas";
 const CHAVE_AGENDA_COLUNAS_VISIVEIS = "agendaColunasVisiveis";
 
 // botões da linha que cada usuário ocultou e os ocultos por padrão que ele
-// ligou (valem nos dois modos), neste navegador e no perfil (agenda-preferencias.js): { ocultos: [], mostrados: [] }.
-// Salvo antes desta versão é só a lista dos ocultos.
+// ligou (valem nos dois modos), e o jeito deles na linha, neste navegador e no perfil (agenda-preferencias.js):
+// { ocultos: [], mostrados: [], jeito: "empilhados" }. Salvo antes é só a lista dos ocultos.
 const CHAVE_AGENDA_BOTOES = "agendaBotoes";
 
 // largura das colunas de cada usuário (uma por modo), só neste navegador (depende da tela)
@@ -252,6 +260,9 @@ let colunasVisiveis = { expedicao: {}, transportador: {} };
 
 // ids de BOTOES_LINHA que não aparecem (escolha do usuário + os ocultos por padrão)
 let botoesOcultos = [];
+
+// o id de JEITOS_BOTOES_LINHA que o usuário escolheu
+let jeitoBotoesLinha = JEITOS_BOTOES_LINHA[0].id;
 
 // coluna que está sendo arrastada pelo título
 let colunaArrastada = null;

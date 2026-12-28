@@ -1,10 +1,11 @@
 // ======================================
 // AGENDA - BOTÕES DA LINHA
 // ======================================
-// Botão 🔘 Botões: cada usuário escolhe quais botões aparecem em cada agendamento (nos dois modos).
-// O 🗑️ Excluir começa oculto para todo mundo (ocultoPadrao em BOTOES_LINHA), inclusive quem já
-// tinha salvo a escolha; só aparece se o usuário ligar. Também mede a largura da coluna dos botões
-// quando as larguras são fixas. Carregar antes de agenda-init.js.
+// Botão 🔘 Botões: cada usuário escolhe quais botões aparecem em cada agendamento (nos dois modos)
+// e o jeito deles na linha: empilhados em duas fileiras (o padrão), numa fileira só ou num botão só
+// ☰ (agenda-botoes-jeito.js). O 🗑️ Excluir começa oculto para todo mundo (ocultoPadrao em
+// BOTOES_LINHA), inclusive quem já tinha salvo a escolha; só aparece se o usuário ligar. Também
+// mede a largura da coluna dos botões quando as larguras são fixas. Carregar antes de agenda-init.js.
 //
 // Botão 🔘 Botões da barra: cada usuário escolhe quais botões aparecem em
 // cada agendamento. Vale nos dois modos e fica salvo neste navegador e no perfil (agenda-preferencias.js),
@@ -25,8 +26,8 @@ function chaveBotoesLinha(){
 }
 
 
-// salvo: { ocultos: [...], mostrados: [...] }; antes desta versão era só a
-// lista dos ocultos (sem "mostrados": os ocultos por padrão ficam ocultos)
+// salvo: { ocultos: [...], mostrados: [...], jeito }; antes era só a lista dos
+// ocultos (sem "mostrados": os ocultos por padrão ficam ocultos; sem jeito: o padrão)
 function carregarBotoesLinha(){
 
     const dados = lerLocalJSON(chaveBotoesLinha(), []);
@@ -47,6 +48,10 @@ function carregarBotoesLinha(){
                     : salvo.ocultos.includes(botao.id)
             )
             .map(botao => botao.id);
+
+    const jeito = JEITOS_BOTOES_LINHA.find(opcao => opcao.id === dados?.jeito);
+
+    jeitoBotoesLinha = (jeito || JEITOS_BOTOES_LINHA[0]).id;
 }
 
 
@@ -57,7 +62,8 @@ function salvarBotoesLinha(){
         mostrados:
             BOTOES_LINHA
                 .filter(botao => botao.ocultoPadrao && botaoLigado(botao.id))
-                .map(botao => botao.id)
+                .map(botao => botao.id),
+        jeito: jeitoBotoesLinha
     });
 }
 
@@ -76,15 +82,33 @@ function ligarBotaoLinha(id, ligado){
 }
 
 
+function mudarJeitoBotoesLinha(id){
+
+    jeitoBotoesLinha = id;
+
+    salvarBotoesLinha();
+
+    renderizarAgenda();
+
+    desenharPainelBotoes();
+}
+
+
 // A coluna dos botões não tem alça: com larguras fixas, a largura dela sai
 // do que está na linha agora, pra caber quando o usuário liga mais botões.
 function larguraColunaBotoes(tabela){
 
     const celula = tabela.querySelector("td.ag-lado");
 
-    const botoes = celula ? celula.querySelectorAll(".ag-botoes button") : [];
+    // os botões (ou o ☰) que ocupam lugar: empilhados, o mais à direita pode não ser o último
+    const caixas =
+        celula
+            ? [...celula.querySelectorAll("button")]
+                .map(botao => botao.getBoundingClientRect())
+                .filter(caixa => caixa.width > 0)
+            : [];
 
-    if(!botoes.length) return LARGURA_PADRAO_COLUNA;
+    if(!caixas.length) return LARGURA_PADRAO_COLUNA;
 
     const estilo = getComputedStyle(celula);
 
@@ -92,9 +116,9 @@ function larguraColunaBotoes(tabela){
         ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
             .reduce((soma, medida) => soma + parseFloat(estilo[medida]), 0);
 
-    const inicio = botoes[0].getBoundingClientRect().left;
+    const inicio = Math.min(...caixas.map(caixa => caixa.left));
 
-    const fim = botoes[botoes.length - 1].getBoundingClientRect().right;
+    const fim = Math.max(...caixas.map(caixa => caixa.right));
 
     return Math.ceil(fim - inicio + sobra);
 }
@@ -109,7 +133,35 @@ function atualizarBotaoBotoesLinha(){
 }
 
 
+// o jeito dos botões na linha: um de JEITOS_BOTOES_LINHA
+function desenharJeitoBotoesLinha(){
+
+    $("jeitoBotoesLinha").replaceChildren(...JEITOS_BOTOES_LINHA.map(jeito => {
+
+        const rotulo = criar("label", "data-opcao");
+
+        const escolha = criar("input");
+
+        escolha.type = "radio";
+
+        escolha.name = "jeitoBotoesLinha";
+
+        escolha.value = jeito.id;
+
+        escolha.checked = jeito.id === jeitoBotoesLinha;
+
+        escolha.addEventListener("change", () => mudarJeitoBotoesLinha(jeito.id));
+
+        rotulo.append(escolha, criar("span", "", jeito.rotulo));
+
+        return rotulo;
+    }));
+}
+
+
 function desenharPainelBotoes(){
+
+    desenharJeitoBotoesLinha();
 
     const lista = $("listaBotoesLinha");
 

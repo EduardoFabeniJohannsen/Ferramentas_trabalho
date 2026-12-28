@@ -2,7 +2,8 @@
 // AGENDA - UTILITÁRIOS
 // ======================================
 // tituloDoDia() e partesFrete() (frete dividido: o cliente paga o frete menos a parte por nossa
-// conta). A cor de cada dia (corDoDia) fica em `agendamento-comum.js`.
+// conta), e posicionarJuntoAoBotao() (o menu que abre de um botão da linha: o ✉️ e o ☰). A cor de
+// cada dia (corDoDia) fica em `agendamento-comum.js`.
 //
 // tituloDoDia() e partesFrete() (frete dividido entre o cliente e nossa conta). rotuloTipo(), corDoDia() e cidadeDoEndereco() ficam em js/agendamento-comum.js (as Análises e a Minhas entregas também usam).
 
@@ -50,4 +51,41 @@ function partesFrete(item){
 function freteDivididoValido(partes){
 
     return !!partes && partes.nossa > 0 && partes.cliente > 0;
+}
+
+
+// o menu que abre de um botão (position: fixed): embaixo dele, alinhado pela
+// direita; sem espaço embaixo, em cima; sem espaço nos dois, ao lado (à
+// esquerda, ou à direita), sem cobrir o botão. Nunca sai da tela.
+function posicionarJuntoAoBotao(menu, botao){
+
+    const caixa = botao.getBoundingClientRect();
+
+    const margem = 8;
+
+    const largura = menu.offsetWidth;
+
+    const altura = menu.offsetHeight;
+
+    const embaixo = caixa.bottom + 4 + altura <= window.innerHeight - margem;
+
+    const emCima = caixa.top - 4 - altura >= margem;
+
+    let esquerda = Math.min(caixa.right - largura, window.innerWidth - largura - margem);
+
+    let topo = embaixo ? caixa.bottom + 4 : caixa.top - 4 - altura;
+
+    if(!embaixo && !emCima){
+
+        esquerda =
+            caixa.left - 4 - largura >= margem
+                ? caixa.left - 4 - largura
+                : Math.min(caixa.right + 4, window.innerWidth - largura - margem);
+
+        topo = Math.min(caixa.top, window.innerHeight - altura - margem);
+    }
+
+    menu.style.left = `${Math.max(margem, esquerda)}px`;
+
+    menu.style.top = `${Math.max(margem, topo)}px`;
 }

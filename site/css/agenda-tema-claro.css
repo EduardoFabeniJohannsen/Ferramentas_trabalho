@@ -143,7 +143,8 @@ body.tema-claro .painel-botoes{
 body.tema-claro .data-opcao:hover{
     background:var(--claro-botao);
 }
-body.tema-claro .data-todas{
+body.tema-claro .data-todas,
+body.tema-claro .jeito-botoes{
     border-bottom-color:var(--claro-linha);
 }
 body.tema-claro .ag-tabela thead th.ag-cab-coluna:hover{

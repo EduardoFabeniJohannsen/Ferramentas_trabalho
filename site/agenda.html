@@ -331,12 +331,15 @@ CONTAINER
                             id="btnBotoes"
                             class="btn-secundario"
                             data-clique="alternarPainelBotoes"
-                            title="Escolher quais botões aparecem em cada agendamento"
+                            title="Escolher quais botões aparecem em cada agendamento e o jeito deles na linha"
                         >
                             🔘 Botões ▾
                         </button>
 
                         <div class="painel-botoes" id="painelBotoes">
+
+                            <!-- empilhados, numa fileira ou num botão só ☰ (agenda-botoes-jeito.js) -->
+                            <div class="jeito-botoes" id="jeitoBotoesLinha"></div>
 
                             <div class="lista-datas" id="listaBotoesLinha"></div>
 
@@ -1778,6 +1781,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/agenda/tabela/agenda-colunas.js" defer></script>
 <script src="js/agenda/tabela/agenda-colunas-visiveis.js" defer></script>
 <script src="js/agenda/tabela/agenda-botoes-linha.js" defer></script>
+<script src="js/agenda/tabela/agenda-botoes-jeito.js" defer></script>
 <script src="js/agenda/tabela/agenda-larguras.js" defer></script>
 <script src="js/agenda/agenda-tema.js" defer></script>
 <script src="js/agenda/mensagens/agenda-zap.js" defer></script>

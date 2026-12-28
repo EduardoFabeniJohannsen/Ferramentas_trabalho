@@ -320,5 +320,8 @@ document.addEventListener("keydown", (evento) => {
         if(itemFotosAgenda) fecharFotosAgenda();
 
         fecharMenuEmails();
+
+        // a telinha do ☰ da linha (agenda-botoes-jeito.js)
+        fecharAcoesLinha();
     }
 });

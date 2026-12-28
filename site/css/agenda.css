@@ -178,6 +178,12 @@
 .painel-colunas .lista-datas{
     max-height:min(70vh, 520px);
 }
+/* 🔘 Botões: o jeito dos botões na linha, em cima da lista deles */
+.jeito-botoes{
+    padding-bottom:4px;
+    margin-bottom:4px;
+    border-bottom:1px solid #334155;
+}
 /* dentro do ⚙️ Filtros, as listas abrem no meio do painel, sem flutuar */
 .painel-filtros .painel-datas,
 .painel-filtros .painel-status,

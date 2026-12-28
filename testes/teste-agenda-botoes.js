@@ -1,9 +1,11 @@
 // Agenda: os botões da linha. O 🔘 Botões (ligar e desligar cada um, salvo por usuário e valendo
 // nos dois modos, a coluna que cresce com eles, o último que não desliga, a escolha antiga e o
-// salvo quebrado), o ✅ Marcar como concluído da expedição (pergunta antes; sai da expedição sem
-// ser excluído e continua no transportador; a falha ao salvar avisa) e o 📆 Duplicar (abre um
-// agendamento novo com a data em branco; card e pedido de compra não vão). Banco simulado: nada
-// aqui toca o Supabase de produção.
+// salvo quebrado), o jeito deles na linha (empilhados em duas fileiras, o padrão, alinhados de uma
+// linha para a outra; numa fileira só; ou num botão só ☰, com a telinha que abre com os nomes, fecha
+// ao usar um botão, com Esc e clicando fora, fica aberta com o ✉️ e segura a recarga ao vivo), o ✅
+// Marcar como concluído da expedição (pergunta antes; sai da expedição sem ser excluído e continua
+// no transportador; a falha ao salvar avisa) e o 📆 Duplicar (abre um agendamento novo com a data em
+// branco; card e pedido de compra não vão). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, captura } = require("./apoio-agenda.js");
 const { TABELAS, JANELA, atalhos } = require("./apoio-agenda-tabela.js");
 
@@ -66,9 +68,10 @@ abrirPagina("agenda.html", TABELAS, async ({ pagina, confere, erros }) => {
     await pagina.mouse.down();
     await pagina.mouse.move(cx.x + 40, cx.y + 5, { steps: 4 });
     await pagina.mouse.up();
+    // empilhados, o mais à direita pode não ser o último
     const cabe = () => pagina.$eval("tr.ag-item td.ag-lado", td => {
-        const b = [...td.querySelectorAll("button")];
-        return b[b.length - 1].getBoundingClientRect().right <= td.getBoundingClientRect().right + 1;
+        const direita = Math.max(...[...td.querySelectorAll("button")].map(b => b.getBoundingClientRect().right));
+        return direita <= td.getBoundingClientRect().right + 1;
     });
     confere("largura fixa: 3 botões cabem", await cabe());
     const lado3 = await pagina.$eval("tr.ag-item td.ag-lado", e => e.getBoundingClientRect().width);
@@ -181,5 +184,97 @@ abrirPagina("agenda.html", TABELAS, async ({ pagina, confere, erros }) => {
     await pagina.locator("tr.ag-item", { hasText: "WTE14" }).locator(".btn-duplicar").click();
     confere("duplicar funciona em qualquer agendamento", (await pagina.inputValue("#agCliente")) === "Cliente Dois");
     await pagina.evaluate(() => { encerrarModalAgenda(); removerRascunho("novo"); localStorage.clear(); });
+
+    // ---------- o jeito dos botões na linha (🔘 Botões) ----------
+    await abrir();
+    await pagina.waitForTimeout(100);
+    await modo("expedicao");
+    // as fileiras (pelo topo de cada botão) e se o 1º de cada coluna está em cima do da fileira de baixo
+    const arrumacao = () => pagina.$eval("tr.ag-item .ag-botoes", b => {
+        const caixas = [...b.children].map(c => c.getBoundingClientRect());
+        const topos = [...new Set(caixas.map(c => Math.round(c.top)))];
+        const colunas = caixas.filter(c => Math.round(c.top) === topos[0]).length;
+        const alinhados = caixas.slice(colunas).every((c, i) => Math.abs(c.left - caixas[i].left) < 1 && Math.abs(c.width - caixas[i].width) < 1);
+        return { jeito: b.dataset.jeito, quantos: caixas.length, fileiras: topos.length, colunas, alinhados };
+    });
+    let arr = await arrumacao();
+    confere("de início, empilhados: 12 botões em duas fileiras de 6, alinhados", arr.jeito === "empilhados" && arr.quantos === 12 && arr.fileiras === 2 && arr.colunas === 6 && arr.alinhados, arr);
+    await abreOpcao("#btnBotoes");
+    const jeitoMarcado = () => pagina.$eval("#jeitoBotoesLinha input:checked", e => e.value);
+    confere("o 🔘 Botões mostra os 3 jeitos, com o empilhados marcado", (await pagina.$$eval("#jeitoBotoesLinha input[type=radio]", l => l.length)) === 3 && (await jeitoMarcado()) === "empilhados");
+    await pagina.screenshot({ path: captura("10-empilhados.png") });
+    for(const nome of ["Copiar faturamento", "Copiar pedido de card", "Criar coleta", "Criar transferência", "Criar troca técnica", "Emails (", "Fotos da entrega", "Duplicar"]){
+        await caixaBotao(nome).uncheck();
+    }
+    arr = await arrumacao();
+    confere("empilhados com até 4 botões: numa fileira só", arr.quantos === 4 && arr.fileiras === 1, arr);
+    await caixaBotao("Copiar faturamento").check();
+    arr = await arrumacao();
+    confere("empilhados com 5: 4 em cima e 1 embaixo, alinhado", arr.quantos === 5 && arr.fileiras === 2 && arr.colunas === 4 && arr.alinhados, arr);
+    await pagina.evaluate(() => { localStorage.clear(); carregarBotoesLinha(); renderizarAgenda(); desenharPainelBotoes(); });
+
+    await pagina.check("#jeitoBotoesLinha input[value=fileira]");
+    arr = await arrumacao();
+    confere("numa fileira só: os 12 lado a lado", arr.jeito === "fileira" && arr.quantos === 12 && arr.fileiras === 1, arr);
+
+    await pagina.check("#jeitoBotoesLinha input[value=menu]");
+    await pagina.mouse.click(5, 5);
+    const telinha = ".ag-botoes.aberto";
+    const um = linhaDe("Cliente Um");
+    confere("num botão só: a linha mostra só o ☰", (await um.locator(".btn-acoes-linha").isVisible()) && !(await um.locator(".ag-botoes").isVisible()) && (await pagina.locator(".btn-acoes-linha").count()) === (await pagina.locator("tr.ag-item").count()));
+    await um.locator(".btn-acoes-linha").click();
+    const aberta = await pagina.evaluate(() => {
+        const t = document.querySelector(".ag-botoes.aberto");
+        const abrir = acoesLinhaAberta?.abrir;
+        const ct = t.getBoundingClientRect(), ca = abrir.getBoundingClientRect();
+        return {
+            texto: t.innerText, naPagina: t.parentElement === document.body, expandido: abrir.getAttribute("aria-expanded"),
+            // embaixo, em cima ou ao lado do ☰, sem cobrir ele
+            junto: ct.top >= ca.bottom - 1 || ct.bottom <= ca.top + 1 || ct.right <= ca.left + 1 || ct.left >= ca.right - 1,
+            naTela: ct.left >= 0 && ct.right <= innerWidth && ct.top >= 0 && ct.bottom <= innerHeight,
+            foco: t.contains(document.activeElement), ocupada: agendaOcupada()
+        };
+    });
+    confere("☰ abre a telinha com o nome de cada botão", ["Marcar como concluído", "Copiar agendamento", "Copiar faturamento", "Emails", "Fotos da entrega", "Editar"].every(nome => aberta.texto.includes(nome)) && !aberta.texto.includes("Excluir"), aberta.texto);
+    confere("a telinha abre junto do ☰, na tela, com o foco nela", aberta.naPagina && aberta.expandido === "true" && aberta.junto && aberta.naTela && aberta.foco, aberta);
+    confere("com a telinha aberta, a recarga ao vivo espera", aberta.ocupada);
+    await pagina.screenshot({ path: captura("11-menu-aberto.png") });
+    await pagina.keyboard.press("Escape");
+    const fechou = () => pagina.evaluate(() => ({
+        aberta: !!document.querySelector(".ag-botoes.aberto"),
+        nasLinhas: document.querySelectorAll("tr.ag-item td.ag-lado .ag-botoes").length === document.querySelectorAll("tr.ag-item").length
+    }));
+    let estado = await fechou();
+    confere("Esc fecha a telinha, que volta para a linha (e o foco para o ☰)", !estado.aberta && estado.nasLinhas && (await pagina.evaluate(() => document.activeElement?.classList.contains("btn-acoes-linha"))), estado);
+    await um.locator(".btn-acoes-linha").click();
+    await um.locator(".btn-acoes-linha").click();
+    confere("o mesmo ☰ de novo fecha", !(await fechou()).aberta);
+    await um.locator(".btn-acoes-linha").click();
+    await pagina.mouse.click(5, 5);
+    confere("clicar fora fecha", !(await fechou()).aberta);
+    await um.locator(".btn-acoes-linha").click();
+    await pagina.locator(telinha).locator(".btn-email").click();
+    confere("o ✉️ da telinha abre o menu dos emails e ela fica aberta", (await pagina.isVisible("#menuEmails.aberto")) && (await pagina.isVisible(telinha)));
+    await pagina.screenshot({ path: captura("12-menu-emails.png") });
+    await pagina.keyboard.press("Escape");
+    confere("Esc fecha os dois", !(await pagina.isVisible("#menuEmails.aberto")) && !(await fechou()).aberta);
+    await um.locator(".btn-acoes-linha").click();
+    await pagina.locator(telinha).locator("button[title='Editar']").click();
+    await pagina.waitForSelector(".modal-overlay.aberto");
+    estado = await fechou();
+    confere("usar um botão da telinha faz o que ele faz e fecha ela", !estado.aberta && estado.nasLinhas && (await pagina.inputValue("#agCliente")) === "Cliente Um", estado);
+    await pagina.evaluate(() => fecharModalAgenda());
+    await pagina.waitForTimeout(100);
+
+    await abrir();
+    await pagina.waitForTimeout(100);
+    await modo("expedicao");
+    const salvoJeito = await pagina.evaluate(() => JSON.parse(localStorage.getItem("agendaBotoes:u1")).jeito);
+    confere("o jeito continua ao recarregar", salvoJeito === "menu" && (await linhaDe("Cliente Um").locator(".btn-acoes-linha").isVisible()), salvoJeito);
+    await pagina.evaluate(() => localStorage.setItem("agendaBotoes:u1", JSON.stringify({ ocultos: [], mostrados: [], jeito: "outro" })));
+    await abrir();
+    await pagina.waitForTimeout(100);
+    confere("jeito que não existe: volta ao empilhados", (await arrumacao()).jeito === "empilhados");
+    await pagina.evaluate(() => { localStorage.clear(); });
 
 }, JANELA);

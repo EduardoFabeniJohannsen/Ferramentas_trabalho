@@ -170,9 +170,15 @@
         padding-top:8px;
         border-top:1px dashed #475569;
     }
-    /* todos numa linha, do mesmo tamanho */
+    /* todos numa linha, do mesmo tamanho (empilhados também: no cartão cabem) */
     #listaAgenda .ag-botoes{
         gap:6px;
+    }
+    #listaAgenda .ag-botoes[data-jeito="empilhados"]{
+        display:flex;
+    }
+    #listaAgenda .btn-acoes-linha{
+        padding:8px 18px;
     }
     #listaAgenda .ag-botoes button{
         flex:1 1 0;

@@ -4,8 +4,9 @@
 // Cabeçalho da tabela e a linha de cada agendamento, com os botões (✅ concluir, só na expedição; 📋
 // Zap, 🧾 faturamento, 💳 pedido de card, ↩️ coleta (ou a volta da oficina), 🏗️ transferência entre obras (da entrega ou da transferência),
 // 🔁 troca técnica (da máquina que ficou no cliente), ✉️ emails (um botão só: o menu de agenda-emails.js com os que valem para o tipo), 📷 fotos da entrega, 📆 duplicar, 🔍
-// estoque, editar, excluir). Feito sem internet e ainda não subiu: a marca ⏳ (marcarLinhaOffline,
-// agenda-offline-tela.js).
+// estoque, editar, excluir), arrumados como o usuário escolheu no 🔘 Botões: empilhados, numa fileira
+// ou no ☰ que abre os outros (arrumarBotoesLinha, agenda-botoes-linha.js). Feito sem internet e
+// ainda não subiu: a marca ⏳ (marcarLinhaOffline, agenda-offline-tela.js).
 
 // linha de títulos das colunas (aparece uma vez, no topo da lista)
 function criarCabecalhoAgenda(){
@@ -76,7 +77,7 @@ function criarItemAgenda(item){
             );
         }
 
-        botoes.appendChild(botaoConcluir);
+        porBotaoLinha(botoes, "concluir", botaoConcluir);
     }
 
     const botaoZap = criar("button", "btn-zap", "📋");
@@ -90,7 +91,7 @@ function criarItemAgenda(item){
         () => copiarAgendamentoZap(item)
     );
 
-    if(botaoLigado("zap")) botoes.appendChild(botaoZap);
+    porBotaoLinha(botoes, "zap", botaoZap);
 
     // faturamento (forma, prazo e e-mails): só entrega, entrega/coleta e troca de
     // contrato têm. Nos outros tipos fica invisível, pra manter os botões alinhados.
@@ -114,7 +115,7 @@ function criarItemAgenda(item){
         botaoFaturamento.tabIndex = -1;
     }
 
-    if(botaoLigado("faturamento")) botoes.appendChild(botaoFaturamento);
+    porBotaoLinha(botoes, "faturamento", botaoFaturamento);
 
     // 💳 pedido de card (agenda-card.js): só com frete por nossa conta ou
     // dividido; por conta do cliente fica invisível, para alinhar
@@ -135,7 +136,7 @@ function criarItemAgenda(item){
         botaoCard.tabIndex = -1;
     }
 
-    if(botaoLigado("card")) botoes.appendChild(botaoCard);
+    porBotaoLinha(botoes, "card", botaoCard);
 
     // entrega, troca técnica, entrega/coleta, troca de contrato e transferência entre obras (da máquina que ficou no cliente):
     // cria uma coleta a partir dela; a ida da manutenção terceirizada, a volta da
@@ -159,6 +160,8 @@ function criarItemAgenda(item){
         // agenda-manutencao.js
         botaoColeta.title = "Criar a volta da oficina (para a W Rental)";
 
+        botaoColeta.dataset.nome = "Criar a volta da oficina";
+
         botaoColeta.addEventListener("click", () => criarVoltaDaOficina(item));
 
     }else{
@@ -168,7 +171,7 @@ function criarItemAgenda(item){
         botaoColeta.tabIndex = -1;
     }
 
-    if(botaoLigado("coleta")) botoes.appendChild(botaoColeta);
+    porBotaoLinha(botoes, "coleta", botaoColeta);
 
     // 🏗️ entrega e transferência entre obras: cria uma transferência da obra onde a
     // máquina está para outra (agenda-transferencia-obras.js). Nos outros tipos
@@ -190,7 +193,7 @@ function criarItemAgenda(item){
         botaoTransferencia.tabIndex = -1;
     }
 
-    if(botaoLigado("transferencia")) botoes.appendChild(botaoTransferencia);
+    porBotaoLinha(botoes, "transferencia", botaoTransferencia);
 
     // 🔁 a máquina que ficou no cliente deu defeito: cria a troca técnica dela
     // (agenda-troca-tecnica.js). Nos outros tipos fica invisível, para alinhar
@@ -211,7 +214,7 @@ function criarItemAgenda(item){
         botaoTroca.tabIndex = -1;
     }
 
-    if(botaoLigado("troca")) botoes.appendChild(botaoTroca);
+    porBotaoLinha(botoes, "troca", botaoTroca);
 
     // ✉️: um botão só para os emails (agenda-emails.js): abre o menu com os que
     // valem para o tipo (renovação, confirmação de entrega, agendamento e
@@ -237,7 +240,7 @@ function criarItemAgenda(item){
         botaoEmail.tabIndex = -1;
     }
 
-    if(botaoLigado("renovacao")) botoes.appendChild(botaoEmail);
+    porBotaoLinha(botoes, "renovacao", botaoEmail);
 
     // 📷 fotos da entrega (agenda-fotos.js), com o número delas no canto; o
     // agendamento que ainda não subiu (feito sem internet) não tem id: invisível, para alinhar
@@ -256,7 +259,7 @@ function criarItemAgenda(item){
         botaoFotos.tabIndex = -1;
     }
 
-    if(botaoLigado("fotos")) botoes.appendChild(botaoFotos);
+    porBotaoLinha(botoes, "fotos", botaoFotos);
 
     // mesma demanda em outro dia (agenda-coleta.js)
     const botaoDuplicar = criar("button", "btn-duplicar", "📆");
@@ -270,7 +273,7 @@ function criarItemAgenda(item){
         () => duplicarAgendamento(item)
     );
 
-    if(botaoLigado("duplicar")) botoes.appendChild(botaoDuplicar);
+    porBotaoLinha(botoes, "duplicar", botaoDuplicar);
 
     const botaoEstoque = criar("button", "btn-estoque", "🔍");
 
@@ -283,7 +286,7 @@ function criarItemAgenda(item){
         () => abrirEstoqueAgenda(item)
     );
 
-    if(botaoLigado("estoque")) botoes.appendChild(botaoEstoque);
+    porBotaoLinha(botoes, "estoque", botaoEstoque);
 
     const botaoEditar = criar("button", "", "✏️");
 
@@ -296,7 +299,7 @@ function criarItemAgenda(item){
         () => abrirModalAgenda(item.id)
     );
 
-    if(botaoLigado("editar")) botoes.appendChild(botaoEditar);
+    porBotaoLinha(botoes, "editar", botaoEditar);
 
     const botaoExcluir = criar("button", "btn-secundario btn-excluir-ag", "🗑️");
 
@@ -309,9 +312,9 @@ function criarItemAgenda(item){
         () => excluirAgendamento(item.id)
     );
 
-    if(botaoLigado("excluir")) botoes.appendChild(botaoExcluir);
+    porBotaoLinha(botoes, "excluir", botaoExcluir);
 
-    lado.appendChild(botoes);
+    lado.append(...arrumarBotoesLinha(botoes));
 
     linha.appendChild(lado);
 

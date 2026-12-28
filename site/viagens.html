@@ -71,10 +71,17 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
                 <option value="">Todos os motoristas</option>
             </select>
 
-            <label class="viagens-so-sem-canhoto">
-                <input type="checkbox" id="viagensSoSemCanhoto" data-mudanca="desenharViagens">
-                Só sem canhoto
-            </label>
+            <!-- quais viagens mostrar: sem canhoto, sem card, com card ou de quem é o frete
+                 (FILTROS_MOSTRAR_VIAGENS, viagens-calculo.js) -->
+            <select id="viagensMostrar" data-mudanca="desenharViagens" aria-label="Quais viagens mostrar">
+                <option value="">Todas as viagens</option>
+                <option value="sem-canhoto">⚠️ Sem canhoto</option>
+                <option value="sem-card">💳 Sem card</option>
+                <option value="com-card">💳 Com card</option>
+                <option value="wrental">Frete por conta da W Rental</option>
+                <option value="dividido">Frete dividido</option>
+                <option value="cliente">Frete por conta do cliente</option>
+            </select>
 
             <button type="button" id="btnAtualizarViagens" data-clique="carregarViagens" data-arg="true">↻ Atualizar</button>
 

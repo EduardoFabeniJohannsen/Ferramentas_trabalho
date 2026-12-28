@@ -1,8 +1,10 @@
 // Login da transportadora: a página "Viagens" (viagens.html). As viagens do mês pela função
 // viagens_transportadora (o período do mês, ◀ e ▶), o resumo (viagens, o frete por conta da W Rental
 // e do cliente, o total e as sem canhoto; a cancelada não conta), cada viagem (o frete e quem paga, o
-// ⚠️ Sem canhoto, o motorista ou "ainda sem motorista", contato com Ligar e WhatsApp), os motoristas
-// dela e quem tem login, os filtros (motorista, só sem canhoto), texto de fora nunca vira HTML, as
+// ⚠️ Sem canhoto, o 💳 card com o frete da W Rental ou dividido, o motorista ou "ainda sem motorista",
+// contato com Ligar e WhatsApp), os motoristas dela e quem tem login, os filtros (motorista e o
+// Mostrar: sem canhoto, sem card, com card, de quem é o frete; antes do SQL do card, nada de card),
+// texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
 // não tem o 📝), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
@@ -17,18 +19,18 @@ const VIAGENS = [
     // já feita, por conta da W Rental, sem o canhoto: ⚠️
     { id: 1, data: dia(-1), horario: "08:00", tipo: "Entrega", status: "Concluído", plataforma: "WAE18R001", cliente: "Construtora Alfa", motorista: "João Silva",
         destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC", contato: "Carlos (47) 99999-1234", obs_entrega: "Portão 3\nfalar com a segurança",
-        frete: 650, frete_conta: "nossa", nf_remessa: "12345", referencia: "OC 77" },
+        frete: 650, frete_conta: "nossa", card: "C-1001", nf_remessa: "12345", referencia: "OC 77" },
     // cancelada: fica na lista, sem contar e sem fotos
-    { id: 4, data: dia(-1), horario: "10:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon", motorista: "João Silva", frete: 300, frete_conta: "nossa" },
+    { id: 4, data: dia(-1), horario: "10:00", tipo: "Entrega", status: "Cancelado", plataforma: "WAD16011", cliente: "Epsilon", motorista: "João Silva", frete: 300, frete_conta: "nossa", card: null },
     // hoje, por conta do cliente, com o canhoto; o cliente e o link vêm de fora
     { id: 2, data: dia(0), horario: "CONFIRMAR", tipo: "Entrega", status: "Confirmado", plataforma: "WTE14L039", cliente: "<img src=x onerror=window.__xss=1>Gama",
-        motorista: "Pedro Souza", destino_nome: "Obra Gama", link_destino: "javascript:window.__xss=1", frete: 400, frete_conta: "cliente" },
+        motorista: "Pedro Souza", destino_nome: "Obra Gama", link_destino: "javascript:window.__xss=1", frete: 400, frete_conta: "cliente", card: null },
     // depois, dividido, ainda sem motorista
     { id: 3, data: dia(2), horario: "07:30", tipo: "Coleta", status: "A confirmar", plataforma: "WTE8C15", cliente: "Diagonal", motorista: "",
-        origem_nome: "Diagonal Tecidos", origem_endereco: "Rua C, 10 - Centro, Gaspar - SC", frete: 900, frete_conta: "dividido", frete_nossa: 600 },
+        origem_nome: "Diagonal Tecidos", origem_endereco: "Rua C, 10 - Centro, Gaspar - SC", frete: 900, frete_conta: "dividido", frete_nossa: 600, card: null },
     // sem o valor do frete
     { id: 5, data: dia(2), horario: "13:00", tipo: "Transferência", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", motorista: "João Silva",
-        origem_nome: "Obra 1", destino_nome: "Obra 2", contato_origem: "Paulo 47 99111-2222", contato: "Rita", frete: null }
+        origem_nome: "Obra 1", destino_nome: "Obra 2", contato_origem: "Paulo 47 99111-2222", contato: "Rita", frete: null, card: null }
 ];
 
 const RESPOSTA = {
@@ -90,7 +92,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
 
     confere("o resumo: a cancelada não conta, a W Rental e o cliente separados", JSON.stringify(await resumo()) === JSON.stringify([
         ["Viagens (+ 1 cancelada)", "4"], ["Por conta da W Rental", "R$ 1.250,00"], ["Por conta do cliente", "R$ 700,00"],
-        ["Total dos fretes", "R$ 1.950,00"], ["⚠️ Sem canhoto", "1"]
+        ["Total dos fretes", "R$ 1.950,00"], ["⚠️ Sem canhoto", "1"], ["💳 Sem card", "2"]
     ]), await resumo());
     confere("avisa a viagem sem o valor do frete", (await pagina.innerText("#resumoViagens .nota-resumo-viagens")).startsWith("1 viagem(ns) sem o valor do frete"));
 
@@ -111,6 +113,10 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         (await cartao(1).locator('a[href="https://wa.me/5547999991234"]').count()) === 1);
     confere("o 📍 Mapa busca o endereço", (await cartao(1).locator(".link-mapa-viagem").getAttribute("href")).startsWith("https://www.google.com/maps/search/?api=1&query=Rua"));
     confere("sem motorista: diz que ainda não tem", (await cartao(3).innerText()).includes("ainda sem motorista"));
+    const cards = await pagina.$$eval(".viagem", cartoes => cartoes.map(c => [c.dataset.id, c.querySelector(".linha-card-viagem, .sem-card-viagem")?.innerText || ""]));
+    confere("💳 o card só com o frete da W Rental ou dividido: o número, ou ainda sem card (o do cliente e a cancelada não têm)", JSON.stringify(cards) === JSON.stringify([
+        ["1", "💳 Card: C-1001"], ["4", ""], ["2", ""], ["3", "💳 Card: ainda sem card"], ["5", "💳 Card: ainda sem card"]
+    ]) && JSON.stringify(await pagina.$$eval(".viagem.sem-card", l => l.map(c => c.dataset.id))) === '["3","5"]', cards);
     confere("cancelada: apagada", await cartao(4).evaluate(c => c.classList.contains("cancelada")));
     confere("texto de fora nunca vira HTML", await pagina.evaluate(() => !window.__xss && !document.querySelector(".viagem img")) &&
         (await cartao(2).innerText()).includes("<img src=x onerror=window.__xss=1>Gama"));
@@ -127,9 +133,25 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     await pagina.selectOption("#viagensMotorista", "__sem__");
     confere("(Sem motorista): as que ainda não têm", JSON.stringify(await ids()) === '["3"]', await ids());
     await pagina.selectOption("#viagensMotorista", "");
-    await pagina.check("#viagensSoSemCanhoto");
-    confere("só sem canhoto", JSON.stringify(await ids()) === '["1"]', await ids());
-    await pagina.uncheck("#viagensSoSemCanhoto");
+    const mostrar = await pagina.$$eval("#viagensMostrar option", l => l.map(o => o.value));
+    confere("cada opção do Mostrar tem o seu filtro", await pagina.evaluate((valores) => valores.every(valor => !valor || typeof FILTROS_MOSTRAR_VIAGENS[valor] === "function") &&
+        Object.keys(FILTROS_MOSTRAR_VIAGENS).every(chave => valores.includes(chave)), mostrar), mostrar);
+    const mostrando = {};
+    for(const valor of mostrar.filter(Boolean)){
+        await pagina.selectOption("#viagensMostrar", valor);
+        mostrando[valor] = (await ids()).join(",");
+    }
+    confere("Mostrar: sem canhoto, sem card, com card e de quem é o frete (a cancelada fica na lista do frete, não no card)", JSON.stringify(mostrando) === JSON.stringify({
+        "sem-canhoto": "1", "sem-card": "3,5", "com-card": "1", "wrental": "1,4,5", "dividido": "3", "cliente": "2"
+    }), mostrando);
+    await pagina.selectOption("#viagensMostrar", "sem-card");
+    confere("o resumo segue o Mostrar", (await resumo())[0][1] === "2" && (await resumo())[5][1] === "2", await resumo());
+    await pagina.selectOption("#viagensMostrar", "");
+    const antesDoSql = await pagina.evaluate(() => {
+        const viagem = { id: 9, tipo: "Entrega", frete: 100, frete_conta: "nossa" };
+        return { semCard: semCardViagem(viagem), resumo: resumoViagens([viagem], new Map(), "2026-01-01").comCardNoBanco };
+    });
+    confere("antes do SQL do card (a viagem vem sem a chave card): não conta como sem card e o resumo não mostra", !antesDoSql.semCard && !antesDoSql.resumo, antesDoSql);
 
     // ---------- 📥 Excel (a planilha simulada guarda as linhas e o nome do arquivo) ----------
     await pagina.evaluate(() => {
@@ -146,6 +168,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("📥 Excel: uma linha por viagem e a do total", excel.linhas?.length === 6 && excel.linhas[5]["Dia"] === "Total", excel.linhas?.length);
     confere("📥 Excel: o frete e quem paga", linhaExcel("WTE8C15")["Frete (R$)"] === 900 && linhaExcel("WTE8C15")["Por conta de"] === "Dividido" &&
         linhaExcel("WTE8C15")["W Rental (R$)"] === 600 && linhaExcel("WTE8C15")["Cliente (R$)"] === 300, linhaExcel("WTE8C15"));
+    confere("📥 Excel: o card das viagens da W Rental", linhaExcel("WAE18R001")["Card"] === "C-1001" && linhaExcel("WTE14L039")["Card"] === "" && linhaExcel("WTE8C15")["Card"] === "",
+        [linhaExcel("WAE18R001")["Card"], linhaExcel("WTE14L039")["Card"]]);
     confere("📥 Excel: o canhoto que falta", linhaExcel("WAE18R001")["Canhoto"] === "Falta" && linhaExcel("WTE14L039")["Canhoto"] === "Ok" && linhaExcel("WTE8C15")["Canhoto"] === "");
     confere("📥 Excel: a cancelada fica, sem frete", linhaExcel("WAD16011")["Status"] === "Cancelado" && linhaExcel("WAD16011")["Frete (R$)"] === null, linhaExcel("WAD16011"));
     const total = excel.linhas[5];

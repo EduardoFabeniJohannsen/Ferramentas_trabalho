@@ -3,8 +3,8 @@
 // ======================================
 // Lê as viagens da transportadora do login no mês escolhido pela função viagens_transportadora (a
 // transportadora não lê a tabela agendamentos: a função devolve só as viagens dela, de todos os
-// motoristas, com o frete e quem paga, sem proposta, card, e-mails, pagamento, vendedor nem a
-// observação da expedição) e os motoristas dela, com quem já tem login. Junto, a lista das fotos das
+// motoristas, com o frete e quem paga, o card só quando a W Rental paga o frete, sem proposta,
+// e-mails, pagamento, vendedor nem a observação da expedição) e os motoristas dela, com quem já tem login. Junto, a lista das fotos das
 // viagens (só a lista: as imagens baixam quando abre as de uma viagem, viagens-fotos.js). O admin
 // escolhe de qual transportadora ver (guardada no aparelho). A recarga sozinha é a da
 // recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de

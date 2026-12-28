@@ -2,10 +2,11 @@
 // VIAGENS DA TRANSPORTADORA - TELA
 // ======================================
 // Desenha as viagens do mês por dia: o resumo em cima (quantas viagens, o frete por conta da W
-// Rental, o por conta do cliente e quantas estão sem o canhoto), os motoristas dela (quem já tem
-// login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem canhoto, o frete e quem
-// paga, máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega com
-// o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
+// Rental, o por conta do cliente, quantas estão sem o canhoto e quantas sem o card), os motoristas
+// dela (quem já tem login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem
+// canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
+// sem card"), máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega
+// com o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
 // Cancelada fica apagada e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem
 // transportadora ligada e nenhuma viagem. Nada entra como HTML.
 
@@ -119,6 +120,8 @@ function cartaoViagem(viagem, hoje){
 
     cartao.classList.toggle("sem-canhoto", semCanhoto);
 
+    cartao.classList.toggle("sem-card", semCardViagem(viagem));
+
     // horário, tipo, status e o frete
     const topo = criar("div", "topo-viagem");
 
@@ -133,6 +136,16 @@ function cartaoViagem(viagem, hoje){
     topo.appendChild(criar("span", "frete-viagem", textoFreteViagem(viagem)));
 
     cartao.appendChild(topo);
+
+    // o card, só com o frete da W Rental (ou dividido) e o SQL do card rodado
+    if(cardNaViagem(viagem) && precisaCardViagem(viagem)){
+
+        cartao.appendChild(
+            cardDaViagem(viagem)
+                ? linhaViagem("💳 Card", cardDaViagem(viagem), "linha-card-viagem")
+                : linhaViagem("💳 Card", "ainda sem card", "sem-card-viagem")
+        );
+    }
 
     if(viagem.plataforma) cartao.appendChild(linhaViagem("🚜 Equipamento", viagem.plataforma, "linha-equipamento-viagem"));
 
@@ -251,6 +264,11 @@ function desenharResumoViagens(viagens, hoje){
         itemResumoViagens("Total dos fretes", reaisViagem(resumo.total)),
         itemResumoViagens("⚠️ Sem canhoto", String(resumo.semCanhoto), resumo.semCanhoto ? "resumo-alerta" : "")
     );
+
+    if(resumo.comCardNoBanco){
+
+        caixa.appendChild(itemResumoViagens("💳 Sem card", String(resumo.semCard), resumo.semCard ? "resumo-alerta" : ""));
+    }
 
     if(resumo.semValor){
 
@@ -373,12 +391,12 @@ function desenharViagens(){
     const filtradas =
         viagensFiltradas(todas, {
             motorista: $("viagensMotorista").value,
-            soSemCanhoto: $("viagensSoSemCanhoto").checked,
+            mostrar: $("viagensMostrar").value,
             fotos: fotosViagens,
             hoje
         });
 
-    // o resumo segue os filtros (o motorista escolhido, só as sem canhoto)
+    // o resumo segue os filtros (o motorista escolhido e o Mostrar)
     desenharResumoViagens(filtradas, hoje);
 
     desenharMotoristasViagens();

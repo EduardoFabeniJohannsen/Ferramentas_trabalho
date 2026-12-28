@@ -4,8 +4,13 @@
 // Só contas, sem tela, para a página da transportadora (viagens.html): o frete de cada viagem e
 // quem paga (a parte da W Rental e a do cliente, a mesma conta da Análise de fretes:
 // nossoCustoDoFrete, agendamento-comum.js), as viagens que precisam do canhoto assinado (as que
-// levam máquina para o cliente, já feitas, e ainda sem o 📝), os filtros de motorista e de só sem
-// canhoto, o resumo do período e o mês (o primeiro e o último dia, o anterior e o próximo).
+// levam máquina para o cliente, já feitas, e ainda sem o 📝), as que precisam do 💳 card (frete por
+// conta da W Rental ou dividido, a mesma regra do Só sem card da agenda) e ainda estão sem, os
+// filtros de motorista e do Mostrar (sem canhoto, sem card, com card, de quem é o frete), o resumo
+// do período e o mês (o primeiro e o último dia, o anterior e o próximo).
+//
+// O card só vem do banco nas viagens em que a W Rental paga o frete; antes do SQL do card
+// (v16.179.0), a viagem vem sem a chave card e nada de card aparece (nem conta como sem card).
 
 
 // o filtro "(Sem motorista)" da lista de motoristas
@@ -98,18 +103,57 @@ function semCanhotoViagem(viagem, fotos, hoje){
 }
 
 
+// o banco já manda o card (o SQL do card rodou)
+function cardNaViagem(viagem){
+
+    return !!viagem && "card" in viagem;
+}
+
+
+function cardDaViagem(viagem){
+
+    return String(viagem?.card || "").trim();
+}
+
+
+// a W Rental paga o frete (ou parte dele): a transportadora cobra com o card
+function precisaCardViagem(viagem){
+
+    return !viagemCancelada(viagem) && freteDaViagem(viagem).conta !== "cliente";
+}
+
+
+function semCardViagem(viagem){
+
+    return cardNaViagem(viagem) && precisaCardViagem(viagem) && !cardDaViagem(viagem);
+}
+
+
 function motoristaDaViagem(viagem){
 
     return String(viagem.motorista || "").trim();
 }
 
 
-// os filtros do alto: { motorista ("" = todos; SEM_MOTORISTA_VIAGENS), soSemCanhoto, fotos (Map), hoje }
-function viagensFiltradas(viagens, { motorista, soSemCanhoto, fotos, hoje }){
+// o Mostrar do alto: o value de cada opção do #viagensMostrar ("" = todas)
+const FILTROS_MOSTRAR_VIAGENS = {
+    "sem-canhoto": (viagem, { fotos, hoje }) => semCanhotoViagem(viagem, fotos.get(Number(viagem.id)), hoje),
+    "sem-card": (viagem) => semCardViagem(viagem),
+    "com-card": (viagem) => precisaCardViagem(viagem) && !!cardDaViagem(viagem),
+    "wrental": (viagem) => freteDaViagem(viagem).conta === "nossa",
+    "dividido": (viagem) => freteDaViagem(viagem).conta === "dividido",
+    "cliente": (viagem) => freteDaViagem(viagem).conta === "cliente"
+};
+
+
+// os filtros do alto: { motorista ("" = todos; SEM_MOTORISTA_VIAGENS), mostrar (FILTROS_MOSTRAR_VIAGENS), fotos (Map), hoje }
+function viagensFiltradas(viagens, { motorista, mostrar, fotos, hoje }){
+
+    const filtro = FILTROS_MOSTRAR_VIAGENS[mostrar];
 
     return viagens.filter(viagem =>
         (!motorista || (motorista === SEM_MOTORISTA_VIAGENS ? !motoristaDaViagem(viagem) : motoristaDaViagem(viagem) === motorista)) &&
-        (!soSemCanhoto || semCanhotoViagem(viagem, fotos.get(Number(viagem.id)), hoje))
+        (!filtro || filtro(viagem, { fotos, hoje }))
     );
 }
 
@@ -136,7 +180,10 @@ function resumoViagens(viagens, fotos, hoje){
         wrental: 0,
         cliente: 0,
         semValor: 0,
-        semCanhoto: 0
+        semCanhoto: 0,
+        semCard: 0,
+        // o banco já manda o card: o resumo mostra as sem card
+        comCardNoBanco: viagens.some(cardNaViagem)
     };
 
     valendo.forEach(viagem => {
@@ -153,6 +200,8 @@ function resumoViagens(viagens, fotos, hoje){
         }
 
         if(semCanhotoViagem(viagem, fotos.get(Number(viagem.id)), hoje)) resumo.semCanhoto++;
+
+        if(semCardViagem(viagem)) resumo.semCard++;
     });
 
     resumo.total = resumo.wrental + resumo.cliente;

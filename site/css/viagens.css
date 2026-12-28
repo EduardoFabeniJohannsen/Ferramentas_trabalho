@@ -88,20 +88,6 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     cursor:default;
 }
 
-.viagens-so-sem-canhoto{
-    display:flex;
-    align-items:center;
-    gap:6px;
-    font-size:14px;
-    color:#cbd5e1;
-    cursor:pointer;
-}
-
-.viagens-so-sem-canhoto input{
-    width:auto;
-    margin:0;
-}
-
 .viagens-atualizado{
     font-size:13px;
     color:#94a3b8;
@@ -329,6 +315,12 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     font-weight:600;
 }
 
+/* o número do 💳 card em destaque; sem card, em amarelo como o "ainda sem motorista" */
+.linha-card-viagem > span:last-child{
+    font-weight:700;
+}
+
+.sem-card-viagem > span:last-child,
 .sem-motorista-viagem > span:last-child{
     color:#fbbf24;
     font-style:italic;

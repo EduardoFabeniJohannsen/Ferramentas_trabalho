@@ -415,11 +415,14 @@ async function mostrarFotosConfirmacao(item){
     caixa.replaceChildren(
         ...(fotos.length
             ? [
-                avisoFotos("Fotos do sistema: 📋 Copiar uma de cada vez e colar no Outlook, embaixo do texto."),
+                avisoFotos("Fotos do sistema: marque ✉️ No email nas que vão junto no 📋 Copiar email (do canhoto, só a parte dele). O 📋 Copiar de cada uma é para colar à parte."),
                 galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto), momentos: momentosDoAgendamento(item) })
             ]
             : [avisoFotos("Nenhuma foto no sistema para este agendamento (o 📷 da linha põe as que chegaram pelo WhatsApp).")])
     );
+
+    // o ✉️ No email em cada uma e as que já vêm marcadas (agenda-email-fotos.js)
+    prepararFotosEmail(item, fotos, caixa.querySelector(".galeria-fotos"));
 }
 
 

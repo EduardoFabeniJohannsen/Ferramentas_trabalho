@@ -511,6 +511,32 @@ body.assinatura-aberta{
     padding-top:10px;
     border-top:1px solid #334155;
 }
+/* o ✉️ No email de cada foto da confirmação e as marcadas na prévia (agenda-email-fotos.js) */
+.marcar-foto-email{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:13px;
+    font-weight:bold;
+    color:#93c5fd;
+    cursor:pointer;
+}
+.marcar-foto-email input{
+    width:18px;
+    height:18px;
+    margin:0;
+    cursor:pointer;
+}
+.fotos-previa-email img{
+    display:block;
+    max-width:100%;
+    height:auto;
+    margin-top:14px;
+}
+.foto-previa-falhou{
+    margin:10px 0 0;
+    color:#b45309;
+}
 
 /* ===== Fundo claro (só a agenda tem) ===== */
 body.tema-claro .titulo-grupo-fotos{
@@ -546,6 +572,9 @@ body.tema-claro .botoes-foto .btn-foto:not(.btn-copiar-foto){
 }
 body.tema-claro .fotos-confirmacao{
     border-top-color:#cbd5e1;
+}
+body.tema-claro .marcar-foto-email{
+    color:#1d4ed8;
 }
 body.tema-claro .nf-escolhida{
     border-color:#cbd5e1;

@@ -467,6 +467,8 @@ function cartaoFoto(foto, opcoes){
 
     const cartao = criar("figure", "foto-entrega");
 
+    cartao.dataset.id = foto.id;
+
     const link = criar("a", "abrir-foto");
 
     link.target = "_blank";

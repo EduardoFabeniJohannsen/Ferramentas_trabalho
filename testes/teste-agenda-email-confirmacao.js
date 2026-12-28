@@ -336,7 +336,7 @@ let navegador = null;
     // ---------- a janela: confirmação de coleta ----------
     await abrirConfirmacao("Construtora Beta", "coleta");
     jan = await janela();
-    confere("coleta: a mesma janela, com o título e as máquinas da coleta, sem a NF", jan.titulo.includes("confirmação de coleta") && jan.rotulo === "Equipamentos coletados" && jan.maquinas === "WAE1501" && !jan.comNf && !jan.dica.includes("NF de remessa") && jan.dica.includes("fotos da coleta"), jan);
+    confere("coleta: a mesma janela, com o título e as máquinas da coleta, sem a NF", jan.titulo.includes("confirmação de coleta") && jan.rotulo === "Equipamentos coletados" && jan.maquinas === "WAE1501" && !jan.comNf && !jan.dica.includes("NF de remessa") && jan.dica.includes("as fotos marcadas com ✉️ já vão junto"), jan);
     confere("coleta: prévia e assunto do modelo", jan.previa.includes("NOMECONTATO, tudo bem?") && jan.previa.includes("Segue abaixo foto de confirmação de coleta do equipamento WAE1501") && !jan.previa.includes("nota de remessa") && jan.assunto === "CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ( WAE1501 ) -> NÚMERO - CONSTRUTORA BETA", jan);
     confere("coleta sem a ficha de locação: o marcador, o alerta e a dica", jan.alertas.includes("Sem o número da ficha de locação: o contrato sai como NÚMEROCONTRATO.") && jan.dica.includes("troque NÚMEROCONTRATO e NÚMERO (código do cliente) no assunto"), [jan.alertas, jan.dica]);
     await pagina.fill("#confirmacaoContato", "Fagner");
@@ -359,7 +359,7 @@ let navegador = null;
     confere("troca técnica: a janela da troca, com a máquina nova, a que volta e a NF; a ficha dela no assunto", trocaJanela.titulo === "🔄 Email de confirmação de troca" &&
         trocaJanela.maquinas === "WTE12C001" && trocaJanela.recolha === "WTE12C002" && trocaJanela.comRecolha && trocaJanela.comNf &&
         trocaJanela.assunto.startsWith("Confirmação de troca -> 8001 ( WTE12C001 )") && trocaJanela.previa.includes("E a coleta do equipamento WTE12C002") &&
-        trocaJanela.dica.includes("cole as fotos da troca") && trocaJanela.dica.includes("anexe a NF de remessa"), trocaJanela);
+        trocaJanela.dica.includes("as fotos marcadas com ✉️ já vão junto") && trocaJanela.dica.includes("anexe a NF de remessa"), trocaJanela);
     await pagina.screenshot({ path: path.join(saida, "agenda-email-confirmacao-troca.png") });
     await pagina.fill("#confirmacaoRecolha", "");
     confere("troca sem a máquina que volta: avisa e o email sai sem a coleta", (await pagina.innerText("#alertasConfirmacao")).includes("Informe o equipamento coletado") &&

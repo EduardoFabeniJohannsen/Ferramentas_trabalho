@@ -15,7 +15,7 @@
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.183.0";
+const VERSAO_SISTEMA = "16.184.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -363,7 +363,8 @@ const copiar = async (texto, mensagem) => {
 
 // Copia com formatação (negrito, cores): colando no Outlook/Gmail sai
 // formatado; num bloco de notas ou no Zap sai o texto simples. Navegador
-// sem suporte a HTML no clipboard: copia só o texto.
+// sem suporte a HTML no clipboard: copia só o texto. O html pode ser uma
+// promessa (as fotos do email que ainda preparam): o navegador guarda o clique.
 const copiarFormatado = async (html, texto, mensagem) => {
 
     try {
@@ -375,7 +376,7 @@ const copiarFormatado = async (html, texto, mensagem) => {
 
         await navigator.clipboard.write([
             new ClipboardItem({
-                "text/html": new Blob([html], { type: "text/html" }),
+                "text/html": Promise.resolve(html).then(conteudo => new Blob([conteudo], { type: "text/html" })),
                 "text/plain": new Blob([texto], { type: "text/plain" })
             })
         ]);

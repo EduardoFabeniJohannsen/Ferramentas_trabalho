@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA, DE COLETA E DE TROCA: A JANELA
 // ======================================
-// Uma janela só para as confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis; na troca técnica, as duas: a entregue e a que voltou) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega e na troca, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega e na troca, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis; na troca técnica, as duas: a entregue e a que voltou) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega e na troca, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega e na troca, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js) e o ✉️ No email: as marcadas vão na prévia e no 📋 Copiar email, embaixo do texto (agenda-email-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
@@ -58,15 +58,19 @@ function abrirConfirmacaoAgenda(item, tipo){
     // o NÚMEROCONTRATO só fica sem a ficha de locação
     const trocar = `${contratoDaConfirmacao ? "" : "NÚMEROCONTRATO e "}NÚMERO (código do cliente) no assunto`;
 
+    // as fotos marcadas (✉️ No email) já vão no 📋 Copiar email (agenda-email-fotos.js)
     $("dicaConfirmacao").innerText = comNf
-        ? `No Outlook: cole o email acima da assinatura, cole ${textos.fotos} embaixo do texto, troque ${trocar} e anexe a NF de remessa.`
-        : `No Outlook: cole o email acima da assinatura, cole ${textos.fotos} embaixo do texto e troque ${trocar}.`;
+        ? `No Outlook: cole o email acima da assinatura (as fotos marcadas com ✉️ já vão junto), troque ${trocar} e anexe a NF de remessa.`
+        : `No Outlook: cole o email acima da assinatura (as fotos marcadas com ✉️ já vão junto) e troque ${trocar}.`;
 
     $("modalConfirmacao").classList.add("aberto");
 
     desenharConfirmacao();
 
-    // as fotos do sistema, com o 📋 Copiar de cada uma (agenda-fotos.js)
+    // as fotos do sistema, com o 📋 Copiar e o ✉️ No email de cada uma (agenda-fotos.js e
+    // agenda-email-fotos.js)
+    limparFotosEmail();
+
     mostrarFotosConfirmacao(item);
 }
 
@@ -204,6 +208,9 @@ function desenharConfirmacao(){
 
     // o HTML é montado aqui mesmo, com tudo o que veio de fora escapado
     $("previaConfirmacao").innerHTML = htmlConfirmacao(campos);
+
+    // e, embaixo, as fotos marcadas (agenda-email-fotos.js)
+    previaFotosEmail($("previaConfirmacao"));
 }
 
 
@@ -223,13 +230,23 @@ function copiarEmailConfirmacao(){
 
     const marcadores = marcadoresConfirmacao(campos);
 
-    const trocar = marcadores.length ? `troque ${marcadores.join(" e ")}, ` : "";
+    const trocar = marcadores.length ? `troque ${marcadores.join(" e ")}` : "";
 
-    const anexo = comNfRemessa(campos.tipo) ? " e anexe a NF de remessa" : "";
+    const anexo = comNfRemessa(campos.tipo) ? "anexe a NF de remessa" : "";
 
-    copiarFormatado(
-        htmlConfirmacao(campos),
-        textoConfirmacao(campos),
-        `Email copiado: ${trocar}cole ${CONFIRMACOES[campos.tipo].fotos}${anexo} no Outlook`
-    );
+    const marcadas = fotosMarcadasEmail().length;
+
+    // as fotos marcadas vão junto, embaixo do texto (agenda-email-fotos.js); sem nenhuma, cola à parte
+    const mensagem = marcadas
+        ? `Email copiado com ${marcadas === 1 ? "1 foto" : `${marcadas} fotos`}: ${[trocar, anexo].filter(Boolean).join(" e ") || "é só colar"} no Outlook`
+        : `Email copiado: ${trocar ? trocar + ", " : ""}cole ${CONFIRMACOES[campos.tipo].fotos}${anexo ? " e " + anexo : ""} no Outlook`;
+
+    const comFotos = htmlComFotosEmail(htmlConfirmacao(campos));
+
+    copiarFormatado(comFotos.then(pronto => pronto.html), textoConfirmacao(campos), mensagem);
+
+    comFotos.then(pronto => {
+
+        if(pronto.falharam) mostrarToast(`⚠️ ${pronto.falharam === 1 ? "Uma foto não abriu e ficou" : `${pronto.falharam} fotos não abriram e ficaram`} de fora: use o 📋 Copiar dela`, true);
+    });
 }

@@ -172,6 +172,12 @@ const AREAS_CONFIGURACOES = [
         { constante: "QUALIDADE_CANHOTO", valor: 0.85, unidade: "fração", nome: "Qualidade do canhoto (JPEG)",
           explica: "Mais alta que a das fotos: o texto do canhoto precisa ficar legível." },
 
+        { constante: "LARGURA_FOTO_EMAIL", valor: 640, unidade: "px", nome: "Largura da foto no email de confirmação",
+          explica: "As fotos marcadas com ✉️ No email vão junto no 📋 Copiar email da confirmação de entrega, de coleta e de troca, no máximo com essa largura (vão com a resolução delas: quem recebe abre maior). O canhoto, deitado, ocupa essa largura: menor, a letra dele fica difícil de ler." },
+
+        { constante: "ALTURA_FOTO_EMAIL", valor: 480, unidade: "px", nome: "Altura da foto no email de confirmação",
+          explica: "A foto em pé fica no máximo com essa altura no email, para duas ou três fotos não deixarem o email comprido demais." },
+
         { constante: "LIMITE_PDF_BYTES", valor: 5242880, unidade: "bytes", nome: "Tamanho máximo do PDF",
           explica: "O PDF sobe como está: a NF de remessa, o pedido de compra e os documentos da transportadora.",
           banco: "o limite de cada bucket (fotos-entregas, pedidos-compra e docs-transportadoras)" },

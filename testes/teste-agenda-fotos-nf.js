@@ -175,7 +175,8 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     });
     confere("o carimbo fica gravado embaixo da foto (faixa escura; o resto como estava)", pixels[0] > 240 && pixels[1] < 140, pixels);
 
-    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"] input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
+    const [escolha] = await Promise.all([motorista.waitForEvent("filechooser"), motorista.click('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]')]);
+    await escolha.setFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
     await esperar(motorista, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));
     confere("a foto do motorista sobe (com o GPS: o aviso não fala do local)", (await motorista.innerText("#toast")) === "Foto enviada", await motorista.innerText("#toast"));
 

@@ -109,6 +109,40 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border:1px solid #7f1d1d;
 }
 
+/* 📍 ligar a localização (motorista-localizacao.js): em cima da lista, com o botão grande */
+.aviso-localizacao{
+    margin:0 0 14px;
+    padding:12px 14px;
+    border:1px solid #a16207;
+    border-radius:10px;
+    background:#1c1917;
+    color:#fde68a;
+    font-size:15px;
+    line-height:1.4;
+}
+.aviso-localizacao p{
+    margin:0;
+}
+.aviso-localizacao .como-liberar-localizacao{
+    margin:8px 0 0;
+    padding-left:18px;
+    font-size:14px;
+    color:#e2e8f0;
+}
+.aviso-localizacao .como-liberar-localizacao li + li{
+    margin-top:6px;
+}
+.aviso-localizacao .btn-ligar-localizacao{
+    width:100%;
+    margin:10px 0 0;
+    padding:12px;
+    border-radius:10px;
+    background:#ca8a04;
+    color:#111827;
+    font-size:16px;
+    font-weight:700;
+}
+
 
 /* um dia */
 

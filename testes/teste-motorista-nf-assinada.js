@@ -339,7 +339,12 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         await pagina.evaluate((de) => window.__enviados.length === de + 1, antesDaContagem));
 
     // o envio das fotos: a contagem no lugar do "Enviando...", trocando só o texto (as fotos não piscam)
-    await pagina.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"] input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
+    const tirar = async (seletor) => {
+        const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click(seletor)]);
+        await escolha.setFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
+    };
+    const antesDasFotos = await pagina.evaluate(() => window.__enviados.length);
+    await tirar('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]');
     const contagemFoto = await contou((texto) => {
         const linha = document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos');
         if(linha?.innerText !== texto || !linha.classList.contains("contagem-gps")) return false;
@@ -347,8 +352,15 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         return window.__linhaEnvio === linha;
     }, segundos => `⏳ Pegando a localização... ${segundos} s (se não achar, a foto vai sem o local)`);
     confere("a foto mostra a contagem do GPS em destaque, sem redesenhar o bloco (10 s, 9 s...)", contagemFoto.every(Boolean), contagemFoto);
+    // enquanto a 1ª espera o GPS, o motorista já tira a próxima: ela entra na fila
+    await tirar('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="descarga"]');
+    const naFila = await pagina.evaluate(() => ({ fila: filaFotosMotorista.length, desligados: document.querySelectorAll(".fotos-motorista .desligado").length,
+        linha: document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos')?.className }));
+    confere("esperando o GPS, o motorista tira outra foto: entra na fila e a contagem segue em destaque", naFila.fila === 1 && naFila.desligados === 0 && naFila.linha.includes("contagem-gps"), naFila);
     confere("acabou a contagem: a foto vai sem o local e o aviso diz", await esperar(pagina, () => (document.getElementById("toast")?.innerText || "").includes("sem o local: GPS não respondeu")),
         await pagina.innerText("#toast"));
+    confere("e a da fila sobe depois, na vez dela", await esperar(pagina, (de) => window.__enviados.length === de + 2 && !filaFotosMotorista.length && !document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos'), antesDasFotos, 9000),
+        await pagina.evaluate(() => window.__enviados.map(e => e.caminho)));
     await pagina.evaluate(() => { window.setTimeout = window.__setTimeoutDeVerdade; });
     confere("a posição recente vale de novo, sem esperar o GPS", await pagina.evaluate(async () => {
         ultimaLocalizacao = { latitude: -26.9, longitude: -48.6, precisao: 8, em: Date.now() };

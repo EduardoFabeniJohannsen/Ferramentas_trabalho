@@ -160,6 +160,38 @@ button.btn-foto-motorista{
     opacity:.5;
     cursor:default;
 }
+/* o 📷 abre a câmera e o 🖼️ grudado no canto dele, a galeria (motorista-fotos-envio.js) */
+.par-foto-motorista{
+    display:inline-flex;
+}
+.par-foto-motorista .btn-foto-motorista{
+    border-radius:8px 0 0 8px;
+}
+.btn-galeria-motorista{
+    width:auto;
+    margin:0;
+    padding:10px 12px;
+    border:none;
+    border-left:1px solid rgba(255,255,255,.35);
+    border-radius:0 8px 8px 0;
+    background:#075985;
+    color:#fff;
+    font-size:14px;
+    cursor:pointer;
+}
+.btn-galeria-motorista.galeria-canhoto{
+    background:#5b21b6;
+}
+/* os campos de arquivo da câmera e da galeria: fixos na página e invisíveis (o toque é nos botões) */
+.campo-foto-motorista{
+    position:fixed;
+    top:0;
+    left:0;
+    width:1px;
+    height:1px;
+    opacity:0;
+    pointer-events:none;
+}
 .fotos-motorista .lista-fotos{
     grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));
 }

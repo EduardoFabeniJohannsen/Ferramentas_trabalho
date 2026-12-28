@@ -7,6 +7,9 @@
 
     desenharMotorista();
 
+    // o 📍 Ligar a localização, se ainda não tem a permissão (motorista-localizacao.js)
+    prepararLocalizacaoMotorista();
+
     adminNaPaginaMotorista = await ehAdmin();
 
     if(adminNaPaginaMotorista) await prepararVerComoMotorista();

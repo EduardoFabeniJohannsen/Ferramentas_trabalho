@@ -83,6 +83,9 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
             <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="anteriores" aria-pressed="false">🕘 Anteriores</button>
         </div>
 
+        <!-- 📍 ligar a localização, para o local sair nas fotos (motorista-localizacao.js) -->
+        <div id="avisoLocalizacao" class="aviso-localizacao" role="status" hidden></div>
+
         <!-- as entregas (motorista-tela.js) -->
         <div id="listaMotorista" class="lista-motorista"></div>
 
@@ -237,7 +240,9 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
 <script src="js/motorista/motorista-dados.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
 <script src="js/motorista/motorista-carimbo.js" defer></script>
+<script src="js/motorista/motorista-localizacao.js" defer></script>
 <script src="js/motorista/motorista-fotos.js" defer></script>
+<script src="js/motorista/motorista-fotos-envio.js" defer></script>
 <script src="js/motorista/motorista-canhoto.js" defer></script>
 <script src="js/motorista/motorista-nf-canhoto.js" defer></script>
 <script src="js/motorista/motorista-assinatura.js" defer></script>

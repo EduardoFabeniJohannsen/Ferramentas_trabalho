@@ -287,15 +287,29 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
         JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([[...daEntrega, "📝 Foto do canhoto ✅", assinar], [], comCanhoto]), blocos);
     confere("a coleta não tem canhoto assinado: só os 📷 (carregando no cliente e descarregando na W Rental)",
         JSON.stringify(blocos[4]) === JSON.stringify(["📷 Carregando no cliente", "📷 Descarregando na W Rental"]), blocos[4]);
-    confere("abre a câmera ou a galeria (sem forçar a câmera)", await motorista.evaluate(() => {
-        const campo = document.querySelector(".fotos-motorista .foto-maquina input");
-        return campo.type === "file" && campo.accept === "image/*" && campo.multiple && !campo.hasAttribute("capture");
-    }));
+    // o 📷 abre a câmera direto (uma foto) e o 🖼️ do lado, a galeria (várias); cancelar não envia nada
+    const abreCom = async (seletor) => {
+        const [escolha] = await Promise.all([motorista.waitForEvent("filechooser"), motorista.click(seletor)]);
+        const campo = await escolha.element().evaluate(c => ({ accept: c.accept, capture: c.getAttribute("capture"), fixo: c.parentElement === document.body }));
+        await escolha.setFiles([]);
+        return { ...campo, varias: escolha.isMultiple() };
+    };
+    const camera = await abreCom('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]');
+    const galeria = await abreCom('.fotos-motorista[data-agendamento="3"] .galeria-maquina[data-marca="carga"]');
+    confere("o 📷 abre a câmera direto e o 🖼️ do lado, a galeria (várias de uma vez)",
+        camera.accept === "image/*" && camera.capture === "environment" && !camera.varias && camera.fixo &&
+        galeria.accept === "image/*" && galeria.capture === null && galeria.varias && galeria.fixo, { camera, galeria });
+    confere("um 🖼️ ao lado de cada botão de foto", (await motorista.locator(".fotos-motorista .btn-galeria-motorista").count()) === (await motorista.locator(".fotos-motorista .btn-foto-motorista:not(.foto-assinar)").count()));
+    confere("cancelar a câmera não envia nada", (await motorista.evaluate(() => window.__enviados.length)) === 0);
     confere("as fotos da entrega em miniatura", await esperar(motorista, miniaturasProntas, '.fotos-motorista[data-agendamento="1"]'));
     confere("🗑️ só na que ele mandou", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .btn-apagar-foto').count()) === 1 &&
         (await motorista.locator('.fotos-motorista[data-agendamento="1"] .btn-copiar-foto').count()) === 0);
 
-    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"] input', arquivo("foto.png"));
+    const tirar = async (seletor, arquivos) => {
+        const [escolha] = await Promise.all([motorista.waitForEvent("filechooser"), motorista.click(seletor)]);
+        await escolha.setFiles(arquivos);
+    };
+    await tirar('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]', arquivo("foto.png"));
     await esperar(motorista, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));
     const enviadoMotorista = await motorista.evaluate(() => ({ arquivo: window.__enviados[0], linha: window.__gravados.filter(g => g.tabela === "fotos_entregas").pop() }));
     confere("envia a foto da entrega 3 (JPEG, pasta 3, com o momento no nome)", /^3\/maquina-carga-\d+-[a-z0-9]+\.jpg$/.test(enviadoMotorista.arquivo.caminho) && enviadoMotorista.arquivo.tipo === "image/jpeg" &&
@@ -317,7 +331,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
         window.__storageDeVerdade = supabaseClient.storage.from;
         supabaseClient.storage.from = () => ({ upload: async () => ({ data: null, error: { message: "Failed to fetch" } }), remove: async () => ({ error: null }) });
     });
-    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-canhoto input', arquivo("canhoto.png"));
+    await tirar('.fotos-motorista[data-agendamento="3"] .foto-canhoto', arquivo("canhoto.png"));
     await esperar(motorista, () => document.getElementById("toast").innerText.includes("Sem internet"));
     confere("sem internet: avisa que a foto não foi", (await motorista.innerText("#toast")).includes("Sem internet"), await motorista.innerText("#toast"));
     confere("e não grava linha nenhuma", (await motorista.evaluate(() => window.__gravados.filter(g => g.tabela === "fotos_entregas").length)) === 1);

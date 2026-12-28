@@ -94,14 +94,14 @@ confere("cada decisão: constante em maiúsculas, nome, porquê (com ponto final
 confere("as frações ficam entre 0 e 1 e os % entre 0 e 100",
     ITENS.every(item => item.unidade === "fração" ? item.valor < 1 : item.unidade === "%" ? item.valor <= 100 : true));
 
-// a que o admin muda (editavel): só a que vale no banco, porque a página lê o cadastro ao carregar
-// e não veria a mudança; o valor do cadastro (o de quando ninguém mudou) fica entre o mínimo e o máximo
+// a que o admin muda (editavel): o valor do cadastro (o de quando ninguém mudou) fica entre o mínimo
+// e o máximo. Onde vale (no banco, ou na página pelo valor de agora): em "quem usa", embaixo
 const editaveisMal = ITENS.filter(item => "editavel" in item).filter(item => {
     const { minimo, maximo, aoDiminuir } = item.editavel || {};
-    return !item.banco || Array.isArray(item.valor) || !Number.isInteger(minimo) || !Number.isInteger(maximo) ||
+    return Array.isArray(item.valor) || !Number.isInteger(minimo) || !Number.isInteger(maximo) ||
         minimo < 1 || minimo > item.valor || item.valor > maximo || (aoDiminuir !== undefined && !/\.$/.test(aoDiminuir));
 }).map(item => item.constante);
-confere("a que o admin muda (editavel) vale no banco e tem o mínimo e o máximo inteiros, com o valor do cadastro entre eles (e a pergunta de antes de diminuir, com ponto final)",
+confere("a que o admin muda (editavel) tem o mínimo e o máximo inteiros, com o valor do cadastro entre eles (e a pergunta de antes de diminuir, com ponto final)",
     editaveisMal.length === 0, editaveisMal);
 
 const guardaFotos = ITENS.find(item => item.constante === "MESES_FOTOS_MAQUINA");
@@ -151,12 +151,28 @@ const paginas = fs.readdirSync(raiz).filter(nome => nome.endsWith(".html"))
     .map(nome => ({ nome, texto: fs.readFileSync(path.join(raiz, nome), "utf8") }));
 
 const lidas = scripts.flatMap(({ nome, texto }) =>
-    [...texto.matchAll(/\b(?:configuracao|textoConfiguracao)\("([^"]*)"\)/g)].map(achou => [achou[1], nome]));
+    [...texto.matchAll(/\b(?:configuracao|textoConfiguracao|valorAtualConfiguracao|textoAtualConfiguracao)\("([^"]*)"\)/g)].map(achou => [achou[1], nome]));
 const marcadas = paginas.flatMap(({ nome, texto }) =>
     [...texto.matchAll(/\bdata-configuracao="([^"]*)"/g)].map(achou => [achou[1], nome]));
 
 const naoExistem = [...lidas, ...marcadas].filter(([constante]) => !NOMES.has(constante));
-confere("todo configuracao(\"…\"), textoConfiguracao(\"…\") e data-configuracao cita uma decisão do cadastro", naoExistem.length === 0, naoExistem);
+confere("todo configuracao(\"…\"), textoConfiguracao(\"…\"), valorAtualConfiguracao(\"…\") e data-configuracao cita uma decisão do cadastro", naoExistem.length === 0, naoExistem);
+
+// a que o admin muda vale no banco (o banco lê da tabela) ou a página lê o valor de agora
+// (valorAtualConfiguracao, que vem da tabela): lida pelo configuracao("X"), a página ficaria com o
+// do cadastro e não veria a mudança
+const doCadastro = scripts.flatMap(({ nome, texto }) =>
+    [...texto.matchAll(/\b(?:configuracao|textoConfiguracao)\("([^"]*)"\)/g)].map(achou => [achou[1], nome]));
+const atuais = scripts.flatMap(({ nome, texto }) =>
+    [...texto.matchAll(/\b(?:valorAtualConfiguracao|textoAtualConfiguracao)\("([^"]*)"\)/g)].map(achou => [achou[1], nome]));
+const editaveisSemValorDeAgora = ITENS.filter(item => item.editavel).flatMap(item => [
+    ...(!item.banco && !atuais.some(([constante]) => constante === item.constante) ? [`${item.constante}: nem vale no banco nem a página lê o valor de agora`] : []),
+    ...doCadastro.filter(([constante]) => constante === item.constante).map(([constante, nome]) => `${nome}: lê a ${constante} do cadastro (use valorAtualConfiguracao)`)
+]);
+confere("a que o admin muda vale no banco ou a página lê o valor de agora (valorAtualConfiguracao), nunca o do cadastro",
+    editaveisSemValorDeAgora.length === 0, editaveisSemValorDeAgora);
+confere("as recargas sozinhas o admin muda, e a página lê o valor de agora",
+    ["RECARGA_MOTORISTA_MINUTOS", "RECARGA_AGENDA_MINUTOS"].every(constante => ITENS.find(item => item.constante === constante)?.editavel && atuais.some(([c]) => c === constante)));
 
 // const X = configuracao("X"): o nome da constante é o do cadastro (procurar um acha o outro)
 const declaradas = scripts.flatMap(({ nome, texto }) =>

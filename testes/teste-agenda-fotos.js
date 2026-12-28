@@ -98,6 +98,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
             entrega: rotulos(TIPO_ENTREGA, "", "Obra Alfa"),
             coleta: rotulos(TIPO_COLETA, "Obra Gama", ""),
             troca: rotulos(TIPO_TROCA_TECNICA, "", "Obra Alfa"),
+            entregaColeta: rotulos(TIPO_ENTREGA_COLETA, "", "Obra Alfa"),
             obras: rotulos(TIPO_TRANSFERENCIA_OBRAS, "Obra Alfa", "Obra Beta"),
             unidades: rotulos(TIPO_TRANSFERENCIA_UNIDADES, "Itajaí", "Joinville"),
             manutencao: rotulos(TIPO_MANUTENCAO_TERCEIRIZADA, "WR", "Oficina Delta"),
@@ -109,9 +110,12 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
         JSON.stringify(momentos.entrega) === JSON.stringify(["carga: Carregando na W Rental", "descarga: Descarregando no cliente"]), momentos.entrega);
     confere("coleta: carregando no cliente e descarregando na W Rental",
         JSON.stringify(momentos.coleta) === JSON.stringify(["carga: Carregando no cliente", "descarga: Descarregando na W Rental"]), momentos.coleta);
-    confere("troca técnica: também as da máquina que volta (4 momentos)", JSON.stringify(momentos.troca) === JSON.stringify([
-        "carga: Carregando na W Rental", "descarga: Descarregando no cliente",
-        "carga-volta: Carregando no cliente (a que volta)", "descarga-volta: Descarregando na W Rental (a que volta)"]), momentos.troca);
+    confere("troca técnica: 4 momentos, da máquina nova e da antiga", JSON.stringify(momentos.troca) === JSON.stringify([
+        "carga: Carregando a máquina nova na W Rental", "descarga: Descarregando a máquina nova no cliente",
+        "carga-volta: Carregando a máquina antiga no cliente", "descarga-volta: Descarregando a máquina antiga na W Rental"]), momentos.troca);
+    confere("entrega/coleta: os mesmos 4, da máquina que vai e da que volta", JSON.stringify(momentos.entregaColeta) === JSON.stringify([
+        "carga: Carregando a máquina que vai na W Rental", "descarga: Descarregando a máquina que vai no cliente",
+        "carga-volta: Carregando a máquina que volta no cliente", "descarga-volta: Descarregando a máquina que volta na W Rental"]), momentos.entregaColeta);
     confere("transferência entre obras: o local de coleta e o de entrega",
         JSON.stringify(momentos.obras) === JSON.stringify(["carga: Carregando no local de coleta", "descarga: Descarregando no local de entrega"]), momentos.obras);
     confere("transferência entre unidades: a unidade de saída e a de chegada",

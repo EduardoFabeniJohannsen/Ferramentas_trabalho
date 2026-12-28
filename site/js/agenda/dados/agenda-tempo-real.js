@@ -2,7 +2,7 @@
 // AGENDA - ATUALIZAÇÃO EM TEMPO REAL
 // ======================================
 // A recarga ao vivo da agenda (recargaAgenda: a peça da recarga-viva.js, com o aviso de quem
-// gravou, a volta do canal, a volta para a aba e a cada 5 min) traz só os agendamentos que mudaram
+// gravou, a volta do canal, a volta para a aba e de tempo em tempo com a pessoa mexendo) traz só os agendamentos que mudaram
 // (agenda-sincronizar.js) sem mexer na rolagem, e espera a pessoa terminar se tiver formulário ou
 // janela aberta, coluna sendo arrastada ou status sendo trocado. Quem grava aqui avisa os outros
 // navegadores (avisarMudancaNaAgenda). Carregar antes de agenda-init.js.

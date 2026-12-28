@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS - OS MOMENTOS DA MÁQUINA
 // ======================================
-// O motorista tira duas fotos da máquina em cada viagem: ao carregar no caminhão e depois de descarregar. Na entrega, carregando na W Rental e descarregando no cliente; na coleta, carregando no cliente e descarregando na W Rental; na troca técnica e na entrega/coleta, também as da máquina que volta (carregando no cliente e descarregando na W Rental). O lugar de cada lado sai do agendamento: a W Rental pelo nome ou pelo lado do pátio do tipo, a oficina na manutenção, o local de coleta e o de entrega na transferência entre obras e na troca de contrato, as unidades na transferência entre unidades. O momento vai no nome do arquivo (1/maquina-carga-...jpg), sem coluna nova no banco; a foto de antes, sem momento, fica em "Fotos da máquina". A galeria (fotos-entregas.js) mostra um bloco por momento, na agenda, na Minhas entregas e na Viagens.
+// O motorista tira duas fotos da máquina em cada viagem: ao carregar no caminhão e depois de descarregar. Na entrega, carregando na W Rental e descarregando no cliente; na coleta, carregando no cliente e descarregando na W Rental; na troca técnica, as quatro da máquina nova e da antiga (carregando a máquina nova na W Rental, descarregando a máquina nova no cliente, carregando a máquina antiga no cliente e descarregando a máquina antiga na W Rental); na entrega/coleta, as mesmas quatro, da máquina que vai e da que volta. O lugar de cada lado sai do agendamento: a W Rental pelo nome ou pelo lado do pátio do tipo, a oficina na manutenção, o local de coleta e o de entrega na transferência entre obras e na troca de contrato, as unidades na transferência entre unidades. O momento vai no nome do arquivo (1/maquina-carga-...jpg), sem coluna nova no banco; a foto de antes, sem momento, fica em "Fotos da máquina". A galeria (fotos-entregas.js) mostra um bloco por momento, na agenda, na Minhas entregas e na Viagens.
 
 
 // na ordem da viagem: a marca no nome do arquivo, o lado onde acontece e se é da máquina que volta
@@ -11,6 +11,17 @@ const MOMENTOS_FOTO_MAQUINA = [
     { marca: "carga-volta", lado: "destino", acao: "Carregando", volta: true },
     { marca: "descarga-volta", lado: "origem", acao: "Descarregando", volta: true }
 ];
+
+
+// as duas máquinas de quem leva uma e traz outra (comRecolha), no nome do momento; null = uma só
+function maquinasDaFoto(tipo){
+
+    if(!TIPOS_COM_RECOLHA.includes(tipo)) return null;
+
+    return tipo === TIPO_TROCA_TECNICA
+        ? { vai: "a máquina nova", volta: "a máquina antiga" }
+        : { vai: "a máquina que vai", volta: "a máquina que volta" };
+}
 
 
 // "na W Rental", "no cliente"...: onde fica o lado ("origem" ou "destino") do agendamento, pelo
@@ -31,16 +42,19 @@ function lugarDaFoto(tipo, lado, nome){
 }
 
 
-// os momentos de um agendamento, na ordem da viagem: [{ marca, rotulo }] ("Carregando na W Rental")
+// os momentos de um agendamento, na ordem da viagem: [{ marca, rotulo }] ("Carregando na W Rental";
+// na troca técnica, "Carregando a máquina nova na W Rental")
 function momentosFotoMaquina(tipo, nomeOrigem, nomeDestino){
 
     const nomes = { origem: nomeOrigem, destino: nomeDestino };
 
+    const maquinas = maquinasDaFoto(tipo);
+
     return MOMENTOS_FOTO_MAQUINA
-        .filter(momento => !momento.volta || TIPOS_COM_RECOLHA.includes(tipo))
+        .filter(momento => !momento.volta || maquinas)
         .map(momento => ({
             marca: momento.marca,
-            rotulo: `${momento.acao} ${lugarDaFoto(tipo, momento.lado, nomes[momento.lado])}${momento.volta ? " (a que volta)" : ""}`
+            rotulo: [momento.acao, maquinas?.[momento.volta ? "volta" : "vai"], lugarDaFoto(tipo, momento.lado, nomes[momento.lado])].filter(Boolean).join(" ")
         }));
 }
 

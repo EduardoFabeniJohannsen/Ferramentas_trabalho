@@ -258,6 +258,10 @@ const confere = (nome, ok, extra) => {
         const troca = await cartao(2);
         confere("troca: CONFIRMAR vira A confirmar", troca.texto.startsWith("A confirmar | Troca técnica | A confirmar"), troca.texto);
         confere("troca: a máquina que volta", troca.texto.includes("🔁 Traz de volta: WTE12C001 (do mesmo local, para a W Rental)"), troca.texto);
+        const fotosTroca = await pagina.$$eval('.entrega-motorista[data-id="2"] .foto-maquina', l => l.map(b => b.textContent.trim()));
+        confere("troca: as 4 fotos da máquina, da nova e da antiga, na ordem da viagem", JSON.stringify(fotosTroca) === JSON.stringify([
+            "📷 Carregando a máquina nova na W Rental", "📷 Descarregando a máquina nova no cliente",
+            "📷 Carregando a máquina antiga no cliente", "📷 Descarregando a máquina antiga na W Rental"]), fotosTroca);
         confere("troca: link estranho não vira link (vai a busca do endereço)", troca.links[0][1] === "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Rua B, 200, Centro, Brusque/SC"), troca.links[0]);
         confere("troca: dois telefones, cada um com o número no botão", JSON.stringify(troca.links.slice(1).map(l => l[1])) === JSON.stringify(["tel:+554733331234", "https://wa.me/554733331234", "tel:+5547988880000", "https://wa.me/5547988880000"]) && troca.links[1][0] === "📞 Ligar 47 3333-1234", troca.links);
         confere("texto de fora não vira HTML", troca.texto.includes("<img src=x onerror=window.__xss=1>Gama") && !(await pagina.evaluate(() => window.__xss)));
@@ -326,6 +330,10 @@ const confere = (nome, ok, extra) => {
         confere("aba escondida: o aviso da agenda espera a volta", (await quantasCargas()) === 5, await quantasCargas());
         await aba(true);
         confere("e recarrega ao voltar", await esperar(pagina, () => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length === 6), await quantasCargas());
+        // (a recarga de tempo em tempo em si: teste-recarga-viva.js)
+        const recargaSozinha = await pagina.evaluate(() => ({ ms: recargaMotorista.intervaloMs(), soMexendo: recargaMotorista.soMexendo }));
+        confere("e busca de novo de minuto em minuto, mesmo sem ele mexer (o celular no painel do caminhão)",
+            recargaSozinha.ms === 60000 && recargaSozinha.soMexendo === false, recargaSozinha);
 
         // o sinal caiu e voltou: tenta de novo sozinho (banco.js) e a lista vem, sem aviso
         await pagina.evaluate(() => { window.__antes = window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length; window.__modoRpc = "falha-uma-vez"; $("toast").innerText = ""; });

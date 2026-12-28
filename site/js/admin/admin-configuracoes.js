@@ -4,7 +4,7 @@
 // A aba ⚙️ Configurações: as decisões do sistema (o cadastro do configuracoes.js), por área, cada uma
 // com o nome, o valor, o porquê e o nome da constante, em cinza (é por ele que se pede a mudança). As
 // que também valem no banco levam 🗄️ e onde ficam (mudar uma delas precisa de SQL). As marcadas com
-// `editavel` (a guarda das 📷 fotos da máquina) o admin muda ali mesmo, no ✏️ Mudar: o número entre o
+// `editavel` (a guarda das 📷 fotos da máquina e a recarga sozinha da Minhas entregas e da Agenda) o admin muda ali mesmo, no ✏️ Mudar: o número entre o
 // mínimo e o máximo, com Enter ou Salvar (Esc cancela); diminuir pergunta antes, dizendo o que se
 // perde. O valor novo vai para a tabela configuracoes_mudadas, que o banco lê
 // (configuracoes-mudadas.js), e a linha diz quem mudou, quando e o valor de quando ninguém mudou;

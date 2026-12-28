@@ -129,7 +129,8 @@ const lerConfiguracoes = (raiz) => {
     ));
 };
 
-// os arquivos que leem cada decisão: configuracao("X") ou textoConfiguracao("X") nos scripts e
+// os arquivos que leem cada decisão: configuracao("X"), textoConfiguracao("X") ou
+// valorAtualConfiguracao("X") (a que o admin muda) nos scripts e
 // data-configuracao="X" nas páginas
 const textoConfiguracoes = (raiz, scripts) => {
     const paginas = fs.readdirSync(raiz).filter(nome => nome.endsWith(".html"))

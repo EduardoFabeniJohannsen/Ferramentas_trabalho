@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - DADOS
 // ======================================
-// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). A recarga sozinha é a da recarga-viva.js (recargaMotorista): quando a agenda avisa que mudou, quando o canal volta depois de cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de 30 s) e a cada 5 min. A leitura tem tempo limite e tenta de novo na falha passageira (consultarBanco, banco.js). Falhou com uma lista na tela: ela fica e aparece o aviso.
+// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). A recarga sozinha é a da recarga-viva.js (recargaMotorista): quando a agenda avisa que mudou, quando o canal volta depois de cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de 30 s) e de tempo em tempo com a tela ligada, mesmo sem ele mexer (RECARGA_MOTORISTA_MINUTOS, mais curto que o das outras páginas; o admin muda). A leitura tem tempo limite e tenta de novo na falha passageira (consultarBanco, banco.js). Falhou com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
@@ -210,5 +210,8 @@ function trocarVerComoMotorista(){
 const recargaMotorista =
     criarRecargaViva({
         recarregar: () => carregarEntregasMotorista(),
-        ultimaCarga: () => ultimaCargaMotorista
+        ultimaCarga: () => ultimaCargaMotorista,
+        // de minuto em minuto, mesmo sem ele mexer (o celular no painel do caminhão)
+        minutos: () => valorAtualConfiguracao("RECARGA_MOTORISTA_MINUTOS"),
+        soMexendo: false
     });

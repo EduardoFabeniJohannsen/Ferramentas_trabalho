@@ -10,10 +10,11 @@
 // Admin mostra todas na aba ⚙️ Configurações e o `npm run mapa` lista no ARQUIVOS.md, com os
 // arquivos que usam cada uma. Em toda página menos o login, logo depois do arquivo-faltando.js.
 //
-// A do banco marcada com `editavel` ({ minimo, maximo, aoDiminuir }) o admin muda ali mesmo, sem
-// SQL: o valor de agora fica na tabela configuracoes_mudadas, que o banco lê, e aqui fica o de
-// quando ninguém mudou (configuracoes-mudadas.js). aoDiminuir é a pergunta antes de diminuir (o que
-// se perde).
+// A marcada com `editavel` ({ minimo, maximo, aoDiminuir }) o admin muda ali mesmo, sem mexer no
+// código: o valor de agora fica na tabela configuracoes_mudadas, que o banco lê (a do banco) ou a
+// página lê ao abrir (valorAtualConfiguracao, como as recargas sozinhas), e aqui fica o de quando
+// ninguém mudou (configuracoes-mudadas.js). aoDiminuir é a pergunta antes de diminuir (o que se
+// perde ou o que custa).
 //
 // O que entra: o número que alguém pode querer mudar por causa do uso ou do negócio. Fica de fora a
 // mecânica (esperas curtas, juntar avisos seguidos, novas tentativas internas) e o desenho
@@ -78,8 +79,17 @@ const AREAS_CONFIGURACOES = [
         { constante: "INTERVALO_VOLTA_ABA_MS", valor: 30000, unidade: "ms", nome: "Recarga ao voltar para a aba",
           explica: "Na Agenda, na Minhas entregas, na Viagens e nos Leads, voltar para a aba recarrega se a última carga foi há mais que isso." },
 
-        { constante: "RECARGA_SEGURANCA_MS", valor: 300000, unidade: "ms", nome: "Recarga de segurança",
-          explica: "A Agenda, a Minhas entregas, a Viagens e a Gerar propostas recarregam sozinhas nesse intervalo: um aviso perdido (sem internet) não deixa a tela parada." },
+        { constante: "RECARGA_MOTORISTA_MINUTOS", valor: 1, unidade: "minutos", nome: "Recarga da Minhas entregas (motorista)",
+          explica: "Com a tela ligada, o celular do motorista busca as entregas de novo nesse intervalo, mesmo sem ele mexer (o celular no painel do caminhão): no celular, o aviso ao vivo da agenda cai quando o sinal falha, e a mudança de horário ou o cancelamento tem que chegar. A leitura é pequena (só as entregas dele). Com a tela apagada ou em outro app, não busca; ao voltar, busca na hora.",
+          editavel: { minimo: 1, maximo: 30 } },
+
+        { constante: "RECARGA_AGENDA_MINUTOS", valor: 5, unidade: "minutos", nome: "Recarga da Agenda e da Viagens",
+          explica: "O que alguém salva chega na hora pelo aviso ao vivo da agenda; esta recarga é só a garantia de um aviso perdido (sem internet). Busca nesse intervalo só enquanto a pessoa mexe na página: parada (como no Online agora) ou em outra aba, não busca, e ao voltar busca o que ficou para trás. Assim a aba esquecida aberta o dia todo não gasta leituras do banco.",
+          editavel: { minimo: 1, maximo: 60,
+              aoDiminuir: "Cada Agenda e Viagens aberta passa a buscar no banco com mais frequência: são mais leituras no plano grátis do Supabase." } },
+
+        { constante: "RECARGA_SEGURANCA_MS", valor: 300000, unidade: "ms", nome: "Recarga da Gerar propostas",
+          explica: "A Gerar propostas recarrega sozinha nesse intervalo, mesmo com a aba escondida (o aviso de proposta nova aparece ao voltar): um aviso perdido (sem internet) não deixa a fila parada." },
 
         { constante: "INTERVALO_VERIFICAR_VERSAO_MS", valor: 120000, unidade: "ms", nome: "Procura de versão nova",
           explica: "De quanto em quanto cada aba aberta confere se saiu versão nova do site (e se atualiza sozinha)." },
@@ -191,7 +201,7 @@ const AREAS_CONFIGURACOES = [
           banco: "a função registrar_dispositivo" },
 
         { constante: "LIMITE_PARADO_MS", valor: 120000, unidade: "ms", nome: "Parado",
-          explica: "Sem mexer na página por esse tempo, a pessoa aparece parada no Online agora e o tempo de uso para de contar." },
+          explica: "Sem mexer na página por esse tempo, a pessoa aparece parada no Online agora, o tempo de uso para de contar e a Agenda e a Viagens param a recarga sozinha até ela voltar." },
 
         { constante: "INTERVALO_CONFERIR_PRESENCA_MS", valor: 20000, unidade: "ms", nome: "Presença no Online agora",
           explica: "De quanto em quanto cada página confere o estado da pessoa (mexendo, parada ou em outra aba) para o Online agora." },

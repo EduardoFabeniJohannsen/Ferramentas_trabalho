@@ -7,7 +7,9 @@
 // quando. Sem linha na tabela, vale o do cadastro. A página lê uma vez (lerConfiguracoesMudadas) e
 // os textos marcados com data-configuracao passam a dizer o valor de agora
 // (mostrarValoresAtuaisConfiguracao). Sem o SQL da tabela, fica o valor do cadastro, sem aviso, e
-// salvar avisa que falta o SQL. No Admin e na agenda (o aviso da guarda na janela do 📷).
+// salvar avisa que falta o SQL (também quando a regra da tabela ainda não aceita a decisão). No
+// Admin, na agenda (o aviso da guarda na janela do 📷) e nas páginas que se atualizam sozinhas (o
+// intervalo da recarga-viva.js: Agenda, Minhas entregas e Viagens).
 
 
 const TABELA_CONFIGURACOES_MUDADAS = "configuracoes_mudadas";
@@ -145,6 +147,9 @@ async function salvarConfiguracaoMudada(constante, valor){
         }
 
         if(erro?.code === "42501") return "Só o admin muda as configurações: o valor não mudou.";
+
+        // a regra da tabela ainda não aceita esta decisão (a que passou a mudar pelo Admin)
+        if(erro?.code === "23514") return `Falta rodar no Supabase o SQL que deixa o admin mudar a ${constante} (fica fora do repositório): o valor não mudou.`;
 
         return `Não deu para salvar (${erroDeRede(erro) ? "sem internet?" : erro?.message || erro}): o valor não mudou.`;
     }

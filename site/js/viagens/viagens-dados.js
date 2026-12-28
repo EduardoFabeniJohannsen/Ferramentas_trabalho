@@ -9,7 +9,7 @@
 // escolhe de qual transportadora ver (guardada no aparelho). A recarga sozinha é a da
 // recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de
 // cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de
-// 30 s) e a cada 5 min. A recarga do mesmo mês traz só as viagens novas e as que mudaram (a lista
+// 30 s) e de tempo em tempo com a pessoa mexendo (RECARGA_AGENDA_MINUTOS, que o admin muda). A recarga do mesmo mês traz só as viagens novas e as que mudaram (a lista
 // das fotos vem inteira). A leitura tem tempo limite e tenta de novo na falha passageira
 // (consultarBanco, banco.js). Falhou com uma lista na tela: ela fica e aparece o aviso.
 

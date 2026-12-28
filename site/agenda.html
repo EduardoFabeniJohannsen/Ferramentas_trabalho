@@ -1565,8 +1565,8 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 
 </div>
 
-<!-- 📦 / 📸 emails de confirmação de entrega e de coleta (agenda-email-confirmacao.js):
-     as máquinas (e, na entrega, a NF de remessa), para colar no Outlook com as fotos -->
+<!-- 📦 / 📸 / 🔄 emails de confirmação de entrega, de coleta e de troca (agenda-email-confirmacao.js):
+     as máquinas (e, na entrega e na troca, a NF de remessa), para colar no Outlook com as fotos -->
 <div id="modalConfirmacao" class="modal-overlay">
 
     <div class="modal-agenda modal-renovacao">
@@ -1597,16 +1597,21 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
                     <input type="text" id="confirmacaoMaquinas" autocomplete="off" data-entrada="desenharConfirmacao">
                 </label>
 
+                <!-- só na troca: a máquina que voltou ("E a coleta do equipamento") -->
+                <label class="renovacao-largo" id="blocoConfirmacaoRecolha" style="display:none">Equipamentos coletados
+                    <input type="text" id="confirmacaoRecolha" autocomplete="off" data-entrada="desenharConfirmacao">
+                </label>
+
                 <label>Nome do contato
                     <input type="text" id="confirmacaoContato" autocomplete="off" placeholder="em branco: NOMECONTATO" data-entrada="desenharConfirmacao">
                 </label>
 
-                <!-- só na entrega -->
+                <!-- só na entrega e na troca -->
                 <label id="blocoConfirmacaoNf">Nº da NF de remessa
                     <input type="text" id="confirmacaoNf" autocomplete="off" placeholder="em branco: NÚMERONF" data-entrada="desenharConfirmacao">
                 </label>
 
-                <!-- só na entrega: a cobrança começa em outro dia que não o da entrega; liga sozinho
+                <!-- só na entrega e na troca: a cobrança começa em outro dia que não o da entrega; liga sozinho
                      quando o agendamento tem o Início da cobrança (agenda-email-confirmacao.js) -->
                 <button type="button" id="btnDivergencia" class="btn-divergencia" aria-pressed="false" data-clique="alternarDivergenciaConfirmacao">⚠️ Sinalizar divergência</button>
 

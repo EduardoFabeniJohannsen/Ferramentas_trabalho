@@ -213,7 +213,8 @@ function linhaAdm(item){
 
     tarefasDoItemAdm(item).forEach(tarefa => tarefas.appendChild(botaoTarefaAdm(item, tarefa)));
 
-    const qual = coletaAdm(item) ? "coleta" : "entrega";
+    // a troca técnica tem um email só, o da troca (a entrega e a coleta: agenda-emails.js)
+    const qual = coletaAdm(item) ? "coleta" : TIPOS_CONFIRMAM_TROCA.includes(item.tipo) ? "troca" : "entrega";
 
     const email = criar("button", "adm-email", "✉️");
 
@@ -221,7 +222,7 @@ function linhaAdm(item){
 
     email.title = qual === "coleta"
         ? "Abrir o email de confirmação de coleta"
-        : "Abrir o email de confirmação de entrega (já com o nº da NF de remessa, se marcou com ele)";
+        : `Abrir o email de confirmação de ${qual} (já com o nº da NF de remessa, se marcou com ele)`;
 
     email.setAttribute("aria-label", `Email de confirmação de ${qual}`);
 

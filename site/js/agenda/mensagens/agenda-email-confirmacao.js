@@ -1,12 +1,12 @@
 // ======================================
-// AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: A JANELA
+// AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA, DE COLETA E DE TROCA: A JANELA
 // ======================================
-// Uma janela só para as duas confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis; na troca técnica, as duas: a entregue e a que voltou) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega e na troca, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega e na troca, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook, com as fotos embaixo); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
 
 
 let itemConfirmacao = null;
 
-// "entrega" ou "coleta"
+// "entrega", "coleta" ou "troca" (CONFIRMACOES)
 let tipoConfirmacao = "entrega";
 
 // o cliente do assunto (na coleta da troca de contrato, o de antes)
@@ -18,7 +18,9 @@ let contratoDaConfirmacao = "";
 
 function abrirConfirmacaoAgenda(item, tipo){
 
-    tipoConfirmacao = tipo === "coleta" ? "coleta" : "entrega";
+    tipoConfirmacao = CONFIRMACOES[tipo] ? tipo : "entrega";
+
+    const comNf = comNfRemessa(tipoConfirmacao);
 
     itemConfirmacao = item;
 
@@ -38,22 +40,27 @@ function abrirConfirmacaoAgenda(item, tipo){
 
     $("confirmacaoMaquinas").value = maquinasConfirmacao(item, tipoConfirmacao);
 
+    // na troca, também a que voltou ("E a coleta do equipamento")
+    $("confirmacaoRecolha").value = tipoConfirmacao === "troca" ? maquinasConfirmacao(item, "coleta") : "";
+
+    $("blocoConfirmacaoRecolha").style.display = tipoConfirmacao === "troca" ? "" : "none";
+
     $("confirmacaoContato").value = "";
 
     // a NF de remessa do agendamento, a mesma do 🗂️ Administrativo (agenda-nf-cobranca.js)
-    $("confirmacaoNf").value = tipoConfirmacao === "entrega" ? nfRemessaDe(item) : "";
+    $("confirmacaoNf").value = comNf ? nfRemessaDe(item) : "";
 
-    // a NF de remessa é só da entrega
-    $("blocoConfirmacaoNf").style.display = tipoConfirmacao === "entrega" ? "" : "none";
+    // a NF de remessa é só da entrega e da troca
+    $("blocoConfirmacaoNf").style.display = comNf ? "" : "none";
 
     prepararDivergenciaConfirmacao(item);
 
     // o NÚMEROCONTRATO só fica sem a ficha de locação
     const trocar = `${contratoDaConfirmacao ? "" : "NÚMEROCONTRATO e "}NÚMERO (código do cliente) no assunto`;
 
-    $("dicaConfirmacao").innerText = tipoConfirmacao === "entrega"
-        ? `No Outlook: cole o email acima da assinatura, cole as fotos da entrega embaixo do texto, troque ${trocar} e anexe a NF de remessa.`
-        : `No Outlook: cole o email acima da assinatura, cole as fotos da coleta embaixo do texto e troque ${trocar}.`;
+    $("dicaConfirmacao").innerText = comNf
+        ? `No Outlook: cole o email acima da assinatura, cole ${textos.fotos} embaixo do texto, troque ${trocar} e anexe a NF de remessa.`
+        : `No Outlook: cole o email acima da assinatura, cole ${textos.fotos} embaixo do texto e troque ${trocar}.`;
 
     $("modalConfirmacao").classList.add("aberto");
 
@@ -65,7 +72,7 @@ function abrirConfirmacaoAgenda(item, tipo){
 
 
 // ======================================
-// ⚠️ SINALIZAR DIVERGÊNCIA (SÓ NA ENTREGA)
+// ⚠️ SINALIZAR DIVERGÊNCIA (NA ENTREGA E NA TROCA)
 // ======================================
 // A cobrança começa em outro dia que não o da entrega (pediu para sexta, foi
 // entregue na quinta de manhã: a quinta não é cobrada). Ligada, o email diz o
@@ -75,7 +82,7 @@ function abrirConfirmacaoAgenda(item, tipo){
 
 function prepararDivergenciaConfirmacao(item){
 
-    const entrega = tipoConfirmacao === "entrega";
+    const entrega = comNfRemessa(tipoConfirmacao);
 
     $("btnDivergencia").style.display = entrega ? "" : "none";
 
@@ -100,7 +107,7 @@ function marcarDivergenciaConfirmacao(ligada){
 
 function divergenciaLigada(){
 
-    return tipoConfirmacao === "entrega" && $("btnDivergencia").getAttribute("aria-pressed") === "true";
+    return comNfRemessa(tipoConfirmacao) && $("btnDivergencia").getAttribute("aria-pressed") === "true";
 }
 
 
@@ -130,6 +137,7 @@ function camposConfirmacaoDaJanela(){
         cliente: clienteDaConfirmacao,
         contrato: contratoDaConfirmacao,
         equipamentos: $("confirmacaoMaquinas").value,
+        recolha: $("confirmacaoRecolha").value,
         contato: $("confirmacaoContato").value,
         nf: $("confirmacaoNf").value,
         divergencia: divergenciaLigada()
@@ -143,9 +151,9 @@ function camposConfirmacaoDaJanela(){
 // o que vale a pena conferir antes de copiar
 function alertasConfirmacao(){
 
-    const entrega = tipoConfirmacao === "entrega";
+    const coleta = tipoConfirmacao === "coleta";
 
-    if(!$("confirmacaoMaquinas").value.trim()) return [`Informe o equipamento ${entrega ? "entregue" : "coletado"}.`];
+    if(!$("confirmacaoMaquinas").value.trim()) return [`Informe o equipamento ${coleta ? "coletado" : "entregue"}.`];
 
     const item = itemConfirmacao || {};
 
@@ -153,8 +161,10 @@ function alertasConfirmacao(){
 
     if(item.data && item.data > isoDoDiaRenovacao(new Date())){
 
-        return [`A ${entrega ? "entrega" : "coleta"} é só em ${dataBR(item.data)}.`];
+        return [`A ${CONFIRMACOES[tipoConfirmacao].nome} é só em ${dataBR(item.data)}.`];
     }
+
+    if(tipoConfirmacao === "troca" && !$("confirmacaoRecolha").value.trim()) return ["Informe o equipamento coletado (sem ele, o email fica sem a coleta)."];
 
     if(divergenciaLigada()){
 
@@ -215,7 +225,7 @@ function copiarEmailConfirmacao(){
 
     const trocar = marcadores.length ? `troque ${marcadores.join(" e ")}, ` : "";
 
-    const anexo = campos.tipo === "entrega" ? " e anexe a NF de remessa" : "";
+    const anexo = comNfRemessa(campos.tipo) ? " e anexe a NF de remessa" : "";
 
     copiarFormatado(
         htmlConfirmacao(campos),

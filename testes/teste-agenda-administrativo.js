@@ -1,6 +1,6 @@
 // Agenda: o 🗂️ Administrativo (agenda-administrativo*.js): o que o administrativo já fez em cada
 // entrega (NF de remessa, checklist e confirmação de entrega) e em cada coleta (só a confirmação
-// de coleta, com o ✉️ dela), na coluna tarefas_adm. Pendentes
+// de coleta, com o ✉️ dela; o da troca técnica abre a confirmação de troca), na coluna tarefas_adm. Pendentes
 // (até o próximo dia útil) e Todas, por dia; o checklist espera enquanto o contrato não migrou
 // (ficha AGUARDANDO CSC) e o clique pede a ficha; a NF pede o número, que vai no email de
 // confirmação; desmarcar pergunta; ✅ Tudo feito marca o dia; o formulário não manda a coluna;
@@ -162,6 +162,12 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     await pagina.click("#listaAdm .adm-item[data-id='5'] .adm-email");
     const daColeta = await pagina.evaluate(() => [tipoConfirmacao, document.getElementById("blocoConfirmacaoNf").style.display]);
     confere("o ✉️ da coleta abre o email de confirmação de coleta (sem a NF)", JSON.stringify(daColeta) === '["coleta","none"]', daColeta);
+    await pagina.evaluate(() => fecharConfirmacaoAgenda());
+    const tituloTroca = await pagina.getAttribute("#listaAdm .adm-item[data-id='2'] .adm-email", "title");
+    await pagina.click("#listaAdm .adm-item[data-id='2'] .adm-email");
+    const daTroca = await pagina.evaluate(() => [tipoConfirmacao, document.getElementById("confirmacaoRecolha").value, document.getElementById("confirmacaoNf").value]);
+    confere("o ✉️ da troca técnica abre o email de confirmação de troca (com a máquina que volta e a NF)", JSON.stringify(daTroca) === '["troca","WTE12R061","4521"]' &&
+        tituloTroca.startsWith("Abrir o email de confirmação de troca"), [daTroca, tituloTroca]);
     await pagina.evaluate(() => fecharConfirmacaoAgenda());
 
     // ---------- a agenda muda (outra pessoa marcou): a janela acompanha ----------

@@ -89,6 +89,10 @@ const TIPO_MANUTENCAO_TERCEIRIZADA = "Manutenção terceirizada";
 //     (agenda-administrativo-dados.js)
 //   confirmaColeta: a máquina sai de um cliente (na troca de contrato, o de antes,
 //     que encerrou o contrato): o ✉️ tem o 📸 Confirmação de coleta (agenda-emails.js)
+//   confirmaTroca: leva uma máquina e traz a outra do mesmo cliente, no mesmo
+//     contrato: no ✉️, um email só, o 🔄 Confirmação de troca, com a entrega e a
+//     coleta, no lugar do 📦 e do 📸 (agenda-emails.js); o 🗂️ Administrativo cobra
+//     a confirmação dela como a da entrega (confirmaEntrega)
 //   admColeta: a máquina volta do cliente: o 🗂️ Administrativo cobra só a 📸
 //     confirmação de coleta (agenda-administrativo-dados.js)
 //   nfRemessa / nfRetorno: a máquina vai para o cliente com NF de remessa / volta
@@ -136,7 +140,7 @@ const TIPOS_INFO = [
         movimentos: [["plataforma", "transferencia"]] },
 
     { tipo: TIPO_TROCA_TECNICA, tituloZap: "Troca", patio: "origem", comRecolha: true, expedicao: true, geraColeta: true,
-        confirmaEntrega: true, confirmaColeta: true, nfRemessa: true, nfRetorno: true, reservaMaquina: true, saiDemanda: true, ordem: 2,
+        confirmaEntrega: true, confirmaTroca: true, nfRemessa: true, nfRetorno: true, reservaMaquina: true, saiDemanda: true, ordem: 2,
         movimentos: [["plataforma", "saida"], ["plataforma_recolha", "retorno"]] },
 
     { tipo: TIPO_ENTREGA_COLETA, patio: "origem", comRecolha: true, expedicao: true, contratoNovo: true, duasReferencias: true,
@@ -205,6 +209,8 @@ const TIPOS_GERAM_TROCA_TECNICA = TIPOS_GERAM_COLETA;
 const TIPOS_CONFIRMAM_ENTREGA = tiposCom("confirmaEntrega");
 
 const TIPOS_CONFIRMAM_COLETA = tiposCom("confirmaColeta");
+
+const TIPOS_CONFIRMAM_TROCA = tiposCom("confirmaTroca");
 
 const TIPOS_ADM_COLETA = tiposCom("admColeta");
 

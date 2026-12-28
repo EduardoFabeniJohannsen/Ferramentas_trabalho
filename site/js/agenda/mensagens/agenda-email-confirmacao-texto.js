@@ -1,17 +1,32 @@
 // ======================================
-// AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA E DE COLETA: OS TEXTOS
+// AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA, DE COLETA E DE TROCA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito); na troca de contrato, o cliente do assunto é o de antes, que encerrou o contrato. O número do contrato do assunto é o da ficha de locação: na entrega, a do agendamento; na coleta, a do contrato que termina (na entrega/coleta e na troca de contrato, a do agendamento que deixou a máquina no cliente). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
+// Só textos, sem tela, para as confirmações do menu ✉️ (agenda-email-confirmacao.js). Entrega: Bom dia/Boa tarde com o nome do contato, as máquinas entregues (em negrito) e a NF de remessa ("Referente a nota de remessa ... abaixo"); com a ⚠️ divergência, o dia e a hora da entrega e o dia em que a cobrança inicia. Coleta: a foto de confirmação da coleta e as máquinas que voltaram (em negrito); na troca de contrato, o cliente do assunto é o de antes, que encerrou o contrato. Troca (a troca técnica, um email só): o da entrega, com a NF de remessa, e embaixo "E a coleta do equipamento" com a máquina que voltou (em negrito); o assunto começa em "Confirmação de troca". O número do contrato do assunto é o da ficha de locação: na entrega, a do agendamento; na coleta, a do contrato que termina (na entrega/coleta e na troca de contrato, a do agendamento que deixou a máquina no cliente). O nome e o número da NF que não forem escritos na janela saem como marcador para trocar no Outlook (NOMECONTATO, NÚMERONF). Assunto no padrão dos modelos do Outlook (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11). As fotos são coladas no Outlook, embaixo do texto.
 
 
 // o número da NF de remessa, quando não foi escrito na janela
 const MARCADOR_NF_ENTREGA = "NÚMERONF";
 
-// o que muda entre as duas: o título da janela, o rótulo das máquinas e o começo do assunto
+// o que muda entre elas: o título da janela, o rótulo das máquinas e o começo do assunto
 const CONFIRMACOES = {
-    entrega: { titulo: "📦 Email de confirmação de entrega", maquinas: "Equipamentos entregues", assunto: "Confirmação de Entrega", fotos: "as fotos da entrega" },
-    coleta: { titulo: "📸 Email de confirmação de coleta", maquinas: "Equipamentos coletados", assunto: "CONFIRMAÇÃO DE COLETA", fotos: "as fotos da coleta" }
+    entrega: { titulo: "📦 Email de confirmação de entrega", maquinas: "Equipamentos entregues", assunto: "Confirmação de Entrega", fotos: "as fotos da entrega", nome: "entrega" },
+    coleta: { titulo: "📸 Email de confirmação de coleta", maquinas: "Equipamentos coletados", assunto: "CONFIRMAÇÃO DE COLETA", fotos: "as fotos da coleta", nome: "coleta" },
+    troca: { titulo: "🔄 Email de confirmação de troca", maquinas: "Equipamentos entregues", assunto: "Confirmação de troca", fotos: "as fotos da troca", nome: "troca" }
 };
+
+
+// a entrega e a troca levam a máquina ao cliente: a NF de remessa e a ⚠️ divergência
+function comNfRemessa(tipo){
+
+    return tipo !== "coleta";
+}
+
+
+// quantas máquinas: "WTE14L039 / 2x WTE12" = 3
+function quantasMaquinas(equipamentos){
+
+    return separarPlataformas(equipamentos).reduce((total, parte) => total + parte.quantidade, 0);
+}
 
 
 // as máquinas de cada confirmação. Entrega: a plataforma (na troca técnica e na
@@ -55,17 +70,20 @@ function clienteConfirmacao(item, tipo){
 }
 
 
-// tudo o que o email usa. dados: { tipo ("entrega" ou "coleta"), cliente, contrato,
-// equipamentos ("WAE16L022 / WAE16L023"), contato, nf (só a entrega),
-// divergencia (só a entrega: { entrega, horario, cobranca } ou null), agora (Date) }
+// tudo o que o email usa. dados: { tipo ("entrega", "coleta" ou "troca"), cliente, contrato,
+// equipamentos ("WAE16L022 / WAE16L023"), recolha (só a troca: as que voltaram), contato,
+// nf (a entrega e a troca), divergencia (a entrega e a troca: { entrega, horario, cobranca }
+// ou null), agora (Date) }
 function camposConfirmacao(dados){
+
+    const tipo = CONFIRMACOES[dados.tipo] ? dados.tipo : "entrega";
 
     const equipamentos = String(dados.equipamentos || "").trim();
 
-    const quantos = separarPlataformas(equipamentos).reduce((total, parte) => total + parte.quantidade, 0);
+    const recolha = tipo === "troca" ? String(dados.recolha || "").trim() : "";
 
     // a divergência só sai com os dois dias
-    const divergencia = dados.tipo !== "coleta" && dados.divergencia?.entrega && dados.divergencia?.cobranca ? dados.divergencia : null;
+    const divergencia = comNfRemessa(tipo) && dados.divergencia?.entrega && dados.divergencia?.cobranca ? dados.divergencia : null;
 
     return {
         divergencia: divergencia && {
@@ -73,11 +91,13 @@ function camposConfirmacao(dados){
             horario: String(divergencia.horario || "").trim(),
             cobranca: diaMesRenovacao(divergencia.cobranca)
         },
-        tipo: dados.tipo === "coleta" ? "coleta" : "entrega",
+        tipo,
         saudacao: dados.agora.getHours() < 12 ? "Bom dia" : "Boa tarde",
         contato: String(dados.contato || "").trim() || MARCADORES_RENOVACAO.contato,
-        varios: quantos > 1,
+        varios: quantasMaquinas(equipamentos) > 1,
         equipamentos,
+        variosRecolha: quantasMaquinas(recolha) > 1,
+        recolha,
         nf: String(dados.nf || "").trim() || MARCADOR_NF_ENTREGA,
         contrato: contratoOuMarcador(dados.contrato),
         cliente: String(dados.cliente || "").trim().toUpperCase()
@@ -90,13 +110,14 @@ function marcadoresConfirmacao(campos){
 
     return [
         campos.contato === MARCADORES_RENOVACAO.contato ? MARCADORES_RENOVACAO.contato : "",
-        campos.tipo === "entrega" && campos.nf === MARCADOR_NF_ENTREGA ? MARCADOR_NF_ENTREGA : ""
+        comNfRemessa(campos.tipo) && campos.nf === MARCADOR_NF_ENTREGA ? MARCADOR_NF_ENTREGA : ""
     ].filter(Boolean);
 }
 
 
 // Confirmação de Entrega -> NÚMEROCONTRATO ( WAE16L022 ) -> NÚMERO - CLIENTE
 // CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ( WAE1501 ) -> NÚMERO - CLIENTE
+// Confirmação de troca -> NÚMEROCONTRATO ( WTE12C001 ) -> NÚMERO - CLIENTE (a máquina entregue)
 function assuntoConfirmacao(campos){
 
     const m = MARCADORES_RENOVACAO;
@@ -126,8 +147,19 @@ function linhasConfirmacao(campos){
             campos.equipamentos
         ],
         [`Referente a nota de remessa ${campos.nf} abaixo`, ""],
+        ...linhasColetaTroca(campos),
         ...linhasDivergencia(campos)
     ];
+}
+
+
+// na troca, embaixo da NF: "E a coleta do equipamento WTE12C002" (a máquina que voltou, em
+// negrito); sem ela, nada
+function linhasColetaTroca(campos){
+
+    if(campos.tipo !== "troca" || !campos.recolha) return [];
+
+    return [[campos.variosRecolha ? "E a coleta dos equipamentos " : "E a coleta do equipamento ", campos.recolha]];
 }
 
 

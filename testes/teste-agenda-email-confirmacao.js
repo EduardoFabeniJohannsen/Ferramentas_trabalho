@@ -1,8 +1,9 @@
 // Agenda: o ✉️ da linha (um botão só, com o menu dos emails que valem para o tipo) e os emails de
 // confirmação de entrega e de coleta. Os textos dos modelos reais (entrega: WAE16L022, NF de
 // remessa 000019125; coleta: WAE1501) saem iguais; mais de uma máquina vai no plural; o nome do
-// contato e a NF em branco saem como marcador (NOMECONTATO, NÚMERONF). A coleta da troca técnica
-// e da entrega/coleta é a máquina que voltou. A troca de contrato tem as duas: a entrega no
+// contato e a NF em branco saem como marcador (NOMECONTATO, NÚMERONF). A coleta da entrega/coleta é
+// a máquina que voltou. A troca técnica tem um email só, a 🔄 Confirmação de troca: o da entrega
+// (a máquina nova, com a NF) e "E a coleta do equipamento" com a que voltou. A troca de contrato tem as duas: a entrega no
 // cliente novo e a coleta no cliente de antes (o da entrega anterior da máquina; sem ela, o local
 // de coleta). O número do contrato do assunto é a ficha de locação: a do agendamento ou, na coleta
 // da entrega/coleta e da troca de contrato, a de quem deixou a máquina (sem ela, o marcador e o
@@ -195,6 +196,31 @@ let navegador = null;
     confere("coleta: sem NF (só o contato vira marcador)", exemplo.marcadoresColeta.join() === "NOMECONTATO", exemplo.marcadoresColeta);
     confere("as máquinas: troca técnica entrega a nova e coleta a que volta; coleta e troca de contrato: a plataforma", JSON.stringify(exemplo.maquinas) === JSON.stringify(["WTE12C001", "WTE12C002", "WAE1501 / WAE1502", "WAE20R018"]), exemplo.maquinas);
 
+    // a troca técnica: o da entrega e, embaixo, a coleta da que voltou
+    const troca = await pagina.evaluate(() => {
+        const dados = { tipo: "troca", cliente: "Delta Troca", contrato: "8001", equipamentos: "WTE12C001", recolha: "WTE12C002", contato: "Iago", nf: "000019130", agora: new Date(2026, 10, 27, 15, 0) };
+        const campos = camposConfirmacao(dados);
+        return {
+            assunto: assuntoConfirmacao(campos), texto: textoConfirmacao(campos), html: htmlConfirmacao(campos),
+            varias: textoConfirmacao(camposConfirmacao({ ...dados, recolha: "WTE12C002 / WTE12C003" })).split("\n").pop(),
+            semRecolha: textoConfirmacao(camposConfirmacao({ ...dados, recolha: " " })),
+            marcadores: marcadoresConfirmacao(camposConfirmacao({ ...dados, nf: "" }))
+        };
+    });
+    const esperadoTroca = [
+        "Boa tarde Iago, tudo bem?",
+        "",
+        "Segue abaixo confirmação de entrega do equipamento solicitado WTE12C001",
+        "Referente a nota de remessa 000019130 abaixo",
+        "E a coleta do equipamento WTE12C002"
+    ].join("\n");
+    confere("troca: o da entrega e, embaixo, a coleta da máquina que voltou", troca.texto === esperadoTroca, troca.texto);
+    confere("troca: o assunto começa em Confirmação de troca (a máquina entregue)", troca.assunto === "Confirmação de troca -> 8001 ( WTE12C001 ) -> NÚMERO - DELTA TROCA", troca.assunto);
+    confere("troca: as duas máquinas em negrito, as mesmas linhas no HTML", troca.html.includes("solicitado <b>WTE12C001</b>") && troca.html.includes("coleta do equipamento <b>WTE12C002</b>") &&
+        (await linhasDoHtml(troca.html)) === esperadoTroca, troca.html);
+    confere("troca: mais de uma que voltou no plural; sem ela, sem a linha; a NF em branco vira marcador", troca.varias === "E a coleta dos equipamentos WTE12C002 / WTE12C003" &&
+        !troca.semRecolha.includes("coleta") && troca.marcadores.join() === "NÚMERONF", [troca.varias, troca.semRecolha, troca.marcadores]);
+
     // ---------- o botão e o menu ----------
     const linha = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente });
     const botao = (cliente) => linha(cliente).locator(".btn-email");
@@ -216,7 +242,7 @@ let navegador = null;
     }
     confere("entrega: renovação e confirmação de entrega", menus["Weg Tintas"] === "renovacao,confirmacao-entrega", menus);
     confere("entrega/coleta: renovação, confirmação de entrega e de coleta", menus["Epsilon Mista"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
-    confere("troca técnica: confirmação de entrega e de coleta", menus["Delta Troca"] === "confirmacao-entrega,confirmacao-coleta", menus);
+    confere("troca técnica: só a confirmação de troca (a entrega e a coleta num email)", menus["Delta Troca"] === "confirmacao-troca", menus);
     confere("coleta: agendamento e confirmação da coleta", menus["Construtora Beta"] === "agendamento-coleta,confirmacao-coleta", menus);
     confere("troca de contrato: renovação, confirmação de entrega e de coleta", menus["Nova Beta"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
     confere("clique fora fecha o menu", !(await menuAberto()));
@@ -324,16 +350,27 @@ let navegador = null;
     confere("coleta sem máquina: pede o equipamento coletado", (await pagina.innerText("#alertasConfirmacao")).includes("Informe o equipamento coletado"));
     await pagina.keyboard.press("Escape");
 
-    // troca técnica: a entrega é a máquina nova, a coleta é a que volta (a janela da
-    // entrega aberta antes não deixa a NF escondida)
-    await abrirConfirmacao("Delta Troca", "coleta");
-    const trocaColeta = await janela();
+    // troca técnica: um email só, a entrega da máquina nova (com a NF) e a coleta da que volta (a
+    // janela da coleta aberta antes não deixa a NF nem a máquina que volta escondidas)
+    await abrirConfirmacao("Construtora Beta", "coleta");
     await pagina.keyboard.press("Escape");
-    await abrirConfirmacao("Delta Troca", "entrega");
-    const trocaEntrega = await janela();
+    await abrirConfirmacao("Delta Troca", "troca");
+    const trocaJanela = { ...(await janela()), recolha: await pagina.inputValue("#confirmacaoRecolha"), comRecolha: await pagina.isVisible("#blocoConfirmacaoRecolha") };
+    confere("troca técnica: a janela da troca, com a máquina nova, a que volta e a NF; a ficha dela no assunto", trocaJanela.titulo === "🔄 Email de confirmação de troca" &&
+        trocaJanela.maquinas === "WTE12C001" && trocaJanela.recolha === "WTE12C002" && trocaJanela.comRecolha && trocaJanela.comNf &&
+        trocaJanela.assunto.startsWith("Confirmação de troca -> 8001 ( WTE12C001 )") && trocaJanela.previa.includes("E a coleta do equipamento WTE12C002") &&
+        trocaJanela.dica.includes("cole as fotos da troca") && trocaJanela.dica.includes("anexe a NF de remessa"), trocaJanela);
+    await pagina.screenshot({ path: path.join(saida, "agenda-email-confirmacao-troca.png") });
+    await pagina.fill("#confirmacaoRecolha", "");
+    confere("troca sem a máquina que volta: avisa e o email sai sem a coleta", (await pagina.innerText("#alertasConfirmacao")).includes("Informe o equipamento coletado") &&
+        !(await pagina.innerText("#previaConfirmacao")).includes("E a coleta"));
+    await pagina.click("#btnCopiarEmailConfirmacao");
+    await pagina.waitForTimeout(100);
+    confere("troca: copia lembrando das fotos da troca e da NF", (await pagina.innerText("#toast")).includes("cole as fotos da troca e anexe a NF de remessa no Outlook"), await pagina.innerText("#toast"));
     await pagina.keyboard.press("Escape");
-    confere("troca técnica: entrega a WTE12C001 (com a NF), coleta a WTE12C002", trocaEntrega.maquinas === "WTE12C001" && trocaEntrega.comNf && trocaColeta.maquinas === "WTE12C002" && !trocaColeta.comNf, [trocaEntrega.maquinas, trocaColeta.maquinas]);
-    confere("troca técnica: o mesmo contrato (a ficha dela) nas duas", trocaEntrega.assunto.startsWith("Confirmação de Entrega -> 8001 (") && trocaColeta.assunto.startsWith("CONFIRMAÇÃO DE COLETA -> 8001 ("), [trocaEntrega.assunto, trocaColeta.assunto]);
+    await abrirConfirmacao("Weg Tintas", "entrega");
+    confere("na entrega, sem o campo da máquina que volta", !(await pagina.isVisible("#blocoConfirmacaoRecolha")));
+    await pagina.keyboard.press("Escape");
     await abrirConfirmacao("Epsilon Mista", "coleta");
     confere("entrega/coleta: a coleta é a máquina que volta", (await pagina.inputValue("#confirmacaoMaquinas")) === "WAE18R002", await pagina.inputValue("#confirmacaoMaquinas"));
     confere("entrega/coleta: a coleta é de outro contrato (não vai a ficha do novo; sem a entrega dela na agenda, o marcador)", (await pagina.innerText("#assuntoConfirmacao")).startsWith("CONFIRMAÇÃO DE COLETA -> NÚMEROCONTRATO ("), await pagina.innerText("#assuntoConfirmacao"));

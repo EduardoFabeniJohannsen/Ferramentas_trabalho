@@ -151,20 +151,57 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await pagina.evaluate(() => { window.lerFotosEntregas = window.__lerFotosDeVerdade; fecharFotosAgenda(); });
 
     // ---------- a foto reduzida antes de subir ----------
+    // [tipo, largura, altura, qualidade pedida ao JPEG]; o tamanho e a qualidade vêm do cadastro
     const tamanhos = await pagina.evaluate(async () => {
-        const medir = async (largura, altura) => {
+        const toBlobDeVerdade = HTMLCanvasElement.prototype.toBlob;
+        let qualidade = null;
+        HTMLCanvasElement.prototype.toBlob = function(volta, tipo, pedida){ if(tipo === "image/jpeg") qualidade = pedida; return toBlobDeVerdade.call(this, volta, tipo, pedida); };
+        const medir = async (largura, altura, papel) => {
             const canvas = document.createElement("canvas");
             canvas.width = largura;
             canvas.height = altura;
             canvas.getContext("2d").fillRect(0, 0, 10, 10);
-            const original = await new Promise(ok => canvas.toBlob(ok, "image/png"));
-            const reduzida = await reduzirFoto(original);
+            const original = await new Promise(ok => toBlobDeVerdade.call(canvas, ok, "image/png"));
+            const reduzida = await reduzirFoto(original, undefined, papel);
             const imagem = await createImageBitmap(reduzida);
-            return [reduzida.type, imagem.width, imagem.height];
+            return [reduzida.type, imagem.width, imagem.height, qualidade];
         };
-        return [await medir(3200, 2400), await medir(1200, 3000), await medir(800, 600)];
+        const medidas = {
+            maquina: [await medir(3200, 2400), await medir(1200, 3000), await medir(800, 600)],
+            papel: await medir(3200, 2400, true),
+            cadastro: ["LADO_MAIOR_FOTO_MAQUINA", "QUALIDADE_FOTO_MAQUINA", "LADO_MAIOR_FOTO_PAPEL", "QUALIDADE_FOTO_PAPEL"].map(configuracao)
+        };
+        HTMLCanvasElement.prototype.toBlob = toBlobDeVerdade;
+        return medidas;
     });
-    confere("lado maior de 1600 px, em JPEG; a pequena não aumenta", JSON.stringify(tamanhos) === JSON.stringify([["image/jpeg", 1600, 1200], ["image/jpeg", 640, 1600], ["image/jpeg", 800, 600]]), tamanhos);
+    const [ladoMaquina, qualidadeMaquina, ladoPapel, qualidadePapel] = tamanhos.cadastro;
+    confere("a foto da máquina: em JPEG, com o lado maior e a qualidade do cadastro; a pequena não aumenta",
+        JSON.stringify(tamanhos.maquina) === JSON.stringify([
+            ["image/jpeg", ladoMaquina, ladoMaquina * 2400 / 3200, qualidadeMaquina],
+            ["image/jpeg", Math.round(1200 * ladoMaquina / 3000), ladoMaquina, qualidadeMaquina],
+            ["image/jpeg", 800, 600, qualidadeMaquina]
+        ]), tamanhos);
+    confere("a de papel (canhoto e NF): maior e com mais qualidade que a da máquina, para a letra continuar legível",
+        ladoPapel > ladoMaquina && qualidadePapel > qualidadeMaquina &&
+        JSON.stringify(tamanhos.papel) === JSON.stringify(["image/jpeg", ladoPapel, ladoPapel * 2400 / 3200, qualidadePapel]), tamanhos);
+
+    // o envio escolhe pelo tipo (o envio para antes de subir: nada é gravado)
+    const papelDoTipo = await pagina.evaluate(async () => {
+        const reduzirDeVerdade = window.reduzirFoto;
+        const storageDeVerdade = supabaseClient.storage.from;
+        const pedidos = [];
+        window.reduzirFoto = (arquivo, desenhar, papel) => { pedidos.push(papel === true); return reduzirDeVerdade(arquivo, desenhar, papel); };
+        supabaseClient.storage.from = () => ({ upload: async () => ({ data: null, error: { message: "parou antes de subir" } }), remove: async () => ({ error: null }) });
+        const canvas = document.createElement("canvas");
+        canvas.width = 40;
+        canvas.height = 30;
+        const png = await new Promise(ok => canvas.toBlob(ok, "image/png"));
+        for(const tipo of ["maquina", "canhoto", "nf"]) await enviarFotoEntrega(1, tipo, png).catch(() => {});
+        window.reduzirFoto = reduzirDeVerdade;
+        supabaseClient.storage.from = storageDeVerdade;
+        return pedidos;
+    });
+    confere("o envio usa a de papel no canhoto e na NF fotografados, e a da máquina na foto da máquina", JSON.stringify(papelDoTipo) === JSON.stringify([false, true, true]), papelDoTipo);
 
     // ---------- Minhas entregas (motorista.html, na mesma sessão) ----------
     const motorista = await contexto.newPage();

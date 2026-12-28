@@ -167,7 +167,7 @@ let navegador = null;
 
         achou = await pesquisar(pagina, "foto qualidade");
         confere("pesquisa com duas palavras, fora de ordem: precisa das duas",
-            igual(achou.linhas.map(l => l.constante), ["QUALIDADE_FOTO", "QUALIDADE_CANHOTO"]), achou.linhas.map(l => l.constante));
+            igual(achou.linhas.map(l => l.constante), ["QUALIDADE_FOTO_MAQUINA", "QUALIDADE_FOTO_PAPEL", "QUALIDADE_CANHOTO"]), achou.linhas.map(l => l.constante));
 
         achou = await pesquisar(pagina, "dias_passados_agenda");
         confere("pesquisa pela constante", igual(achou.linhas.map(l => l.constante), ["DIAS_PASSADOS_AGENDA"]), achou.linhas.map(l => l.constante));

@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS (COMUM)
 // ======================================
-// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar na tela. Reduz a foto no aparelho antes de subir (lado maior de 1600 px, JPEG; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
+// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar na tela. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
 //
 // A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
 // só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
@@ -13,16 +13,21 @@ const BUCKET_FOTOS = "fotos-entregas";
 
 const TABELA_FOTOS = "fotos_entregas";
 
-// na ordem em que aparecem; escritorio: só o 📷 da agenda põe (o motorista só abre)
+// na ordem em que aparecem; escritorio: só o 📷 da agenda põe (o motorista só abre); papel: a foto
+// sai maior, para a letra continuar legível
 const TIPOS_FOTO = {
     maquina: { icone: "📷", rotulo: "Fotos da máquina" },
-    canhoto: { icone: "📝", rotulo: "Canhoto assinado" },
-    nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true }
+    canhoto: { icone: "📝", rotulo: "Canhoto assinado", papel: true },
+    nf: { icone: "📄", rotulo: "NF de remessa", escritorio: true, papel: true }
 };
 
-const LADO_MAIOR_FOTO = configuracao("LADO_MAIOR_FOTO");
+const LADO_MAIOR_FOTO_MAQUINA = configuracao("LADO_MAIOR_FOTO_MAQUINA");
 
-const QUALIDADE_FOTO = configuracao("QUALIDADE_FOTO");
+const QUALIDADE_FOTO_MAQUINA = configuracao("QUALIDADE_FOTO_MAQUINA");
+
+const LADO_MAIOR_FOTO_PAPEL = configuracao("LADO_MAIOR_FOTO_PAPEL");
+
+const QUALIDADE_FOTO_PAPEL = configuracao("QUALIDADE_FOTO_PAPEL");
 
 const AVISO_SEM_SQL_FOTOS = "As fotos ainda não estão liberadas no Supabase (falta rodar o SQL das fotos).";
 
@@ -176,7 +181,7 @@ async function enviarFotoEntrega(agendamentoId, tipo, arquivo, opcoes = {}){
 
     if(pdf && arquivo.size > LIMITE_PDF_BYTES) throw new Error(`o PDF passa de ${textoConfiguracao("LIMITE_PDF_BYTES")}`);
 
-    const foto = pdf || opcoes.pronta ? arquivo : await reduzirFoto(arquivo, opcoes.desenhar);
+    const foto = pdf || opcoes.pronta ? arquivo : await reduzirFoto(arquivo, opcoes.desenhar, TIPOS_FOTO[tipo]?.papel === true);
 
     const sorteio = Math.random().toString(36).slice(2, 8);
 
@@ -285,8 +290,11 @@ function blobDoCanvas(canvas, tipo, qualidade){
 }
 
 
-// lado maior de LADO_MAIOR_FOTO px (a menor não aumenta), em JPEG; desenhar(canvas) vai por cima
-async function reduzirFoto(arquivo, desenhar){
+// em JPEG, com o lado maior e a qualidade da foto da máquina ou, com papel, da de papel (a foto
+// menor não aumenta); desenhar(canvas) vai por cima
+async function reduzirFoto(arquivo, desenhar, papel = false){
+
+    const ladoMaior = papel ? LADO_MAIOR_FOTO_PAPEL : LADO_MAIOR_FOTO_MAQUINA;
 
     const url = URL.createObjectURL(arquivo);
 
@@ -294,7 +302,7 @@ async function reduzirFoto(arquivo, desenhar){
 
         const imagem = await carregarImagem(url);
 
-        const escala = Math.min(1, LADO_MAIOR_FOTO / Math.max(imagem.naturalWidth, imagem.naturalHeight));
+        const escala = Math.min(1, ladoMaior / Math.max(imagem.naturalWidth, imagem.naturalHeight));
 
         const largura = Math.max(1, Math.round(imagem.naturalWidth * escala));
 
@@ -304,7 +312,7 @@ async function reduzirFoto(arquivo, desenhar){
 
         if(desenhar) desenhar(canvas);
 
-        return await blobDoCanvas(canvas, "image/jpeg", QUALIDADE_FOTO);
+        return await blobDoCanvas(canvas, "image/jpeg", papel ? QUALIDADE_FOTO_PAPEL : QUALIDADE_FOTO_MAQUINA);
 
     }finally{
 

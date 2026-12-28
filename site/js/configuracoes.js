@@ -129,17 +129,23 @@ const AREAS_CONFIGURACOES = [
 
     { area: "Fotos e arquivos", itens: [
 
-        { constante: "LADO_MAIOR_FOTO", valor: 1600, unidade: "px", nome: "Tamanho da foto",
-          explica: "A foto que sobe (📷 da agenda e Minhas entregas) fica com o lado maior nesse tamanho, e o canhoto continua legível." },
+        { constante: "LADO_MAIOR_FOTO_MAQUINA", valor: 1280, unidade: "px", nome: "Tamanho da foto da máquina",
+          explica: "A 📷 foto da máquina (da agenda e da Minhas entregas) sobe com o lado maior nesse tamanho: os riscos, o desgaste e os adesivos continuam à vista. São várias por agendamento: maior, o arquivo pesa mais e enche o armazenamento." },
 
-        { constante: "QUALIDADE_FOTO", valor: 0.75, unidade: "fração", nome: "Qualidade da foto (JPEG)",
-          explica: "Menos deixa o arquivo mais leve e a foto pior." },
+        { constante: "QUALIDADE_FOTO_MAQUINA", valor: 0.7, unidade: "fração", nome: "Qualidade da foto da máquina (JPEG)",
+          explica: "Menos deixa o arquivo mais leve e a foto pior. Um pouco abaixo da do papel, sem diferença que se veja na máquina." },
+
+        { constante: "LADO_MAIOR_FOTO_PAPEL", valor: 1600, unidade: "px", nome: "Tamanho da foto de papel",
+          explica: "O 📝 canhoto e a 📄 NF fotografados sobem com o lado maior nesse tamanho, maior que o da máquina, para a letra pequena continuar legível. O papel, quase todo branco, pesa pouco." },
+
+        { constante: "QUALIDADE_FOTO_PAPEL", valor: 0.75, unidade: "fração", nome: "Qualidade da foto de papel (JPEG)",
+          explica: "Um pouco acima da da máquina: a letra do canhoto e da NF precisa ficar nítida." },
 
         { constante: "LARGURA_CANHOTO", valor: 1200, unidade: "px", nome: "Largura do canhoto assinado",
           explica: "O canhoto que o cliente assina na tela da Minhas entregas sai com essa largura." },
 
         { constante: "QUALIDADE_CANHOTO", valor: 0.85, unidade: "fração", nome: "Qualidade do canhoto (JPEG)",
-          explica: "Mais alta que a da foto: o texto do canhoto precisa ficar legível." },
+          explica: "Mais alta que a das fotos: o texto do canhoto precisa ficar legível." },
 
         { constante: "LIMITE_PDF_BYTES", valor: 5242880, unidade: "bytes", nome: "Tamanho máximo do PDF",
           explica: "O PDF sobe como está: a NF de remessa, o pedido de compra e os documentos da transportadora.",

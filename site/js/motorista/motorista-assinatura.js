@@ -125,6 +125,17 @@ function avisoAssinatura(texto, erro = false){
     aviso.innerText = texto;
 
     aviso.classList.toggle("erro", erro);
+
+    aviso.classList.remove("contagem-gps");
+}
+
+
+// a contagem até desistir do GPS, em destaque (a linha de baixo já diz que sem ela o canhoto sai sem o local)
+function contagemGpsAssinatura(segundos){
+
+    avisoAssinatura(`⏳ Pegando a localização... ${segundos} s`);
+
+    $("avisoAssinatura").classList.add("contagem-gps");
 }
 
 
@@ -423,9 +434,8 @@ async function salvarAssinatura(){
 
         const nfs = await nfsAssinatura;
 
-        if(!localizacaoRecente()) avisoAssinatura("Pegando a localização (no máximo uns segundos)...");
-
-        const local = await localizacaoAgora();
+        // sem a localização pronta: a contagem até desistir dela
+        const local = await localizacaoAgora(contagemGpsAssinatura);
 
         const dados = dadosDoCanhoto();
 

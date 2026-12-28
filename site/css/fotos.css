@@ -375,6 +375,13 @@ body.assinatura-aberta{
 .aviso-assinatura.erro{
     color:#fbbf24;
 }
+/* a contagem até desistir do GPS (o Salvar da assinatura e o envio das fotos), em destaque */
+.aviso-assinatura.contagem-gps,
+.envio-fotos.contagem-gps{
+    font-size:16px;
+    font-weight:bold;
+    color:#facc15;
+}
 /* a localização do carimbo: procurando (cinza) ou pronta (verde) */
 .local-assinatura{
     margin:0 0 8px;
@@ -485,6 +492,9 @@ body.tema-claro .legenda-foto,
 body.tema-claro .fotos-dica,
 body.tema-claro .envio-fotos{
     color:#52617a;
+}
+body.tema-claro .envio-fotos.contagem-gps{
+    color:#b45309;
 }
 body.tema-claro .fotos-aviso{
     color:#b45309;

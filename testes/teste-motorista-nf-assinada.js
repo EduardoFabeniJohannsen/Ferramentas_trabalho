@@ -5,10 +5,14 @@
 // o nome e o CPF, a máscara e a conferência do CPF, a imagem que sobe (a página da NF com o carimbo
 // embaixo, sem cobrir nada) e, sem a NF (não abriu, foto, PDF sem o canhoto), o canhoto feito pelo
 // site. A localização: o GPS liga quando o painel abre e o painel diz se está pronta; sem permissão
-// ou sem resposta, o Salvar não espera mais que ESPERA_GPS_MS. Banco simulado: nada aqui toca o
-// Supabase de produção (e os dados da NF são de mentira).
+// ou sem resposta, o Salvar não espera mais que ESPERA_GPS_MS, com a contagem dos segundos na tela
+// (e o envio das fotos também). Banco simulado: nada aqui toca o Supabase de produção (e os dados
+// da NF são de mentira).
 const fs = require("fs");
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
+
+// uma foto qualquer (PNG 4 x 3)
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAGElEQVR4nGM4YSN3IkXuRI/ciS1yDDg5AEESEGkPOdNJAAAAAElFTkSuQmCC", "base64");
 
 // ---------- a NF de mentira (A4, 595 x 842 pontos; y de baixo para cima) ----------
 function pdfDanfe(){
@@ -269,6 +273,41 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         return { local, ms: Date.now() - inicio, espera: textoConfiguracao("ESPERA_GPS_MS") };
     });
     confere(`GPS que não responde: segue sem o local depois da espera (${mudo.espera})`, mudo.local.erro === "GPS não respondeu" && mudo.ms < 1000, mudo);
+
+    // a contagem na tela enquanto espera o GPS mudo (a espera encurtada para 2,2 s: dá para ver o 10 e o 9)
+    await pagina.evaluate(() => {
+        window.__setTimeoutDeVerdade = window.setTimeout;
+        window.setTimeout = (funcao, ms, ...resto) => window.__setTimeoutDeVerdade(funcao, ms === ESPERA_GPS_MS ? 2200 : ms, ...resto);
+    });
+    const contou = (achar, texto) => Promise.all([10, 9].map(segundos => esperar(pagina, achar, texto(segundos), 3000)));
+    await pagina.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    await pagina.waitForSelector("#painelAssinatura:not([hidden])");
+    await pagina.fill("#nomeAssinatura", "Ciclano");
+    await assinar();
+    const antesDaContagem = await pagina.evaluate(() => window.__enviados.length);
+    await pagina.click("#btnSalvarAssinatura");
+    const contagem = await contou((texto) => document.getElementById("avisoAssinatura").innerText === texto &&
+        document.getElementById("avisoAssinatura").classList.contains("contagem-gps"),
+        segundos => `⏳ Pegando a localização... ${segundos} s`);
+    await pagina.evaluate(() => document.getElementById("toast")?.classList.remove("show"));
+    await pagina.waitForTimeout(350);
+    await pagina.screenshot({ path: captura("motorista-gps-contagem.png") });
+    confere("o Salvar mostra a contagem até desistir do GPS (10 s, 9 s...), em destaque", contagem.every(Boolean), contagem);
+    confere("acabou a contagem: o canhoto sobe sem o local", await esperar(pagina, () => document.getElementById("painelAssinatura").hidden) &&
+        await pagina.evaluate((de) => window.__enviados.length === de + 1, antesDaContagem));
+
+    // o envio das fotos: a contagem no lugar do "Enviando...", trocando só o texto (as fotos não piscam)
+    await pagina.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
+    const contagemFoto = await contou((texto) => {
+        const linha = document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos');
+        if(linha?.innerText !== texto || !linha.classList.contains("contagem-gps")) return false;
+        window.__linhaEnvio = window.__linhaEnvio || linha;
+        return window.__linhaEnvio === linha;
+    }, segundos => `⏳ Pegando a localização... ${segundos} s (se não achar, a foto vai sem o local)`);
+    confere("a foto mostra a contagem do GPS em destaque, sem redesenhar o bloco (10 s, 9 s...)", contagemFoto.every(Boolean), contagemFoto);
+    confere("acabou a contagem: a foto vai sem o local e o aviso diz", await esperar(pagina, () => (document.getElementById("toast")?.innerText || "").includes("sem o local: GPS não respondeu")),
+        await pagina.innerText("#toast"));
+    await pagina.evaluate(() => { window.setTimeout = window.__setTimeoutDeVerdade; });
     confere("a posição recente vale de novo, sem esperar o GPS", await pagina.evaluate(async () => {
         ultimaLocalizacao = { latitude: -26.9, longitude: -48.6, precisao: 8, em: Date.now() };
         const local = await localizacaoAgora();

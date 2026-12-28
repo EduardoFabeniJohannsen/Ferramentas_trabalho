@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - CARIMBO DAS FOTOS
 // ======================================
-// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local (as coordenadas do GPS do celular, com a precisão), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. O GPS fica ligado enquanto o painel da assinatura está aberto (a localização fica pronta enquanto o cliente assina) e um pouco depois de cada foto; o envio e o Salvar esperam por ele no máximo ESPERA_GPS_MS e seguem sem: sem GPS, sem permissão ou sem resposta, o carimbo diz isso.
+// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local (as coordenadas do GPS do celular, com a precisão), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. O GPS fica ligado enquanto o painel da assinatura está aberto (a localização fica pronta enquanto o cliente assina) e um pouco depois de cada foto; o envio e o Salvar esperam por ele no máximo ESPERA_GPS_MS, com a contagem dos segundos na tela, e seguem sem: sem GPS, sem permissão ou sem resposta, o carimbo diz isso.
 //
 // O GPS só funciona em https (o site publicado). A data da câmera vem do EXIF do JPEG
 // (DateTimeOriginal); a foto reduzida perde o EXIF, por isso o carimbo fica na imagem. A posição
@@ -114,8 +114,9 @@ function localizacaoRecente(){
 
 
 // { latitude, longitude, precisao } ou { erro: "texto para o carimbo" }: a posição recente na hora
-// ou a que chegar em até ESPERA_GPS_MS; nunca falha nem passa disso
-function localizacaoAgora(){
+// ou a que chegar em até ESPERA_GPS_MS; nunca falha nem passa disso. aoContar(segundos): enquanto
+// espera, quantos segundos faltam (na hora e a cada segundo), para a tela mostrar a contagem
+function localizacaoAgora(aoContar = null){
 
     const recente = localizacaoRecente();
 
@@ -132,9 +133,15 @@ function localizacaoAgora(){
 
     return new Promise(ok => {
 
+        const fim = Date.now() + ESPERA_GPS_MS;
+
+        const contar = () => aoContar?.(Math.max(1, Math.ceil((fim - Date.now()) / 1000)));
+
         const terminar = (resultado) => {
 
             clearTimeout(desiste);
+
+            clearInterval(relogio);
 
             ouvintesLocalizacao.delete(ouvir);
 
@@ -151,6 +158,10 @@ function localizacaoAgora(){
         };
 
         const desiste = setTimeout(() => terminar({ erro: erroLocalizacao || "GPS não respondeu" }), ESPERA_GPS_MS);
+
+        const relogio = aoContar ? setInterval(contar, 1000) : null;
+
+        contar();
 
         ouvintesLocalizacao.add(ouvir);
     });

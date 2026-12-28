@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina e 📝 Canhoto assinado abrem a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria), e, nos tipos com NF de remessa, o ✍️ Assinar na tela (motorista-assinatura.js). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// No cartão de cada entrega (menos a cancelada): 📷 Fotos da máquina e 📝 Canhoto assinado abrem a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria), e, nos tipos com NF de remessa, o ✍️ Assinar na tela (motorista-assinatura.js). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez, com a contagem dos segundos que ele ainda pode levar). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // id do agendamento -> [fotos] das entregas da lista
@@ -147,6 +147,27 @@ function redesenharFotosMotorista(id){
 }
 
 
+// a contagem até desistir do GPS, em destaque no lugar do "Enviando...": troca só o texto (muda a
+// cada segundo, e redesenhar o bloco inteiro faria as fotos piscarem)
+function contagemGpsFotosMotorista(id, segundos){
+
+    const texto = `⏳ Pegando a localização... ${segundos} s (se não achar, a foto vai sem o local)`;
+
+    enviosFotosMotorista.set(id, texto);
+
+    const seletor = `.fotos-motorista[data-agendamento="${id}"] .envio-fotos`;
+
+    if(!document.querySelector(seletor)) redesenharFotosMotorista(id);
+
+    document.querySelectorAll(seletor).forEach(linha => {
+
+        linha.innerText = texto;
+
+        linha.classList.add("contagem-gps");
+    });
+}
+
+
 async function enviarFotosMotorista(id, tipo, arquivos){
 
     if(!arquivos.length) return;
@@ -161,7 +182,7 @@ async function enviarFotosMotorista(id, tipo, arquivos){
 
         redesenharFotosMotorista(id);
 
-        local = await localizacaoAgora();
+        local = await localizacaoAgora(segundos => contagemGpsFotosMotorista(id, segundos));
 
         for(const [posicao, arquivo] of arquivos.entries()){
 

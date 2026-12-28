@@ -72,7 +72,8 @@ confere("Propostas Zap: só o teste dela e o teste-paginas", JSON.stringify(prop
 confere("teste geral (cita todas as páginas) não entra por citar o .html", !propostasZap.includes("teste-versao.js") && !propostasZap.includes("teste-erros.js"), propostasZap);
 const cssCopiadas = escolhe("site/css/propostas-copiadas.css");
 confere("assunto no nome: só o mais específico (propostas-copiadas, não propostas)", tem(cssCopiadas, "teste-propostas-copiadas.js") && !cssCopiadas.includes("teste-propostas.js"), cssCopiadas);
-confere("link do menu (href=\"admin.html\") não é página que o teste abre", !erros.includes("teste-analise-fretes.js") && tem(erros, "teste-leads.js", "teste-uso.js"), erros);
+// (o teste-leads-acesso abre o Admin de verdade: abrir("chefe", "admin.html"))
+confere("link do menu (href=\"admin.html\") não é página que o teste abre", !erros.includes("teste-analise-fretes.js") && tem(erros, "teste-leads-acesso.js", "teste-uso.js"), erros);
 
 // ---------- os testes que saíram do teste-paginas ----------
 confere("login: teste-login, sem o teste-acessos", tem(escolhe("site/js/login/login-captcha.js"), "teste-login.js") && !escolhe("site/js/login/login-captcha.js").includes("teste-acessos.js"));

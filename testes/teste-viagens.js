@@ -4,7 +4,9 @@
 // ⚠️ Sem canhoto, o 💳 card com o frete da W Rental ou dividido, o motorista ou "ainda sem motorista",
 // contato com Ligar e WhatsApp), os motoristas dela e quem tem login, o ⚙️ Filtros (as caixinhas do
 // motorista, de quem é o frete, do card e do canhoto, quantas tem cada opção, o que está filtrando e o
-// Limpar; antes do SQL do card, nada de card), texto de fora nunca vira HTML, as
+// Limpar; antes do SQL do card, nada de card), o 👷 Motorista de hoje em diante numa lista para passar
+// o serviço (pergunta, chama a passar_servico_motorista e recarrega; sem o SQL, avisa e volta ao de
+// antes; o motorista fora do cadastro dela), texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
 // não tem o 📝), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
@@ -112,7 +114,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("📞 Ligar e 💬 WhatsApp do contato", (await cartao(1).locator('a[href="tel:+5547999991234"]').count()) === 1 &&
         (await cartao(1).locator('a[href="https://wa.me/5547999991234"]').count()) === 1);
     confere("o 📍 Mapa busca o endereço", (await cartao(1).locator(".link-mapa-viagem").getAttribute("href")).startsWith("https://www.google.com/maps/search/?api=1&query=Rua"));
-    confere("sem motorista: diz que ainda não tem", (await cartao(3).innerText()).includes("ainda sem motorista"));
+    const passada = await pagina.evaluate(() => linhaMotoristaViagem({ id: 9, data: "2020-01-02", status: "Confirmado", motorista: "" }, dataISO(0)).innerText);
+    confere("a que já passou, sem motorista: diz que ainda não tem", passada.includes("ainda sem motorista"), passada);
     const cards = await pagina.$$eval(".viagem", cartoes => cartoes.map(c => [c.dataset.id, c.querySelector(".linha-card-viagem, .sem-card-viagem")?.innerText || ""]));
     confere("💳 o card só com o frete da W Rental ou dividido: o número, ou ainda sem card (o do cliente e a cancelada não têm)", JSON.stringify(cards) === JSON.stringify([
         ["1", "💳 Card: C-1001"], ["4", ""], ["2", ""], ["3", "💳 Card: ainda sem card"], ["5", "💳 Card: ainda sem card"]
@@ -201,6 +204,45 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     });
     confere("desmarcar guarda os marcados, tudo marcado volta a não filtrar, o motorista marcado fica na lista, e antes do SQL do card o grupo do card some e não esconde nada",
         JSON.stringify(regras) === JSON.stringify({ semA: ["b", "c"], deVolta: null, marcado: ["Zeca"], antesDoSql: 1, grupos: ["motorista", "conta", "canhoto"] }), regras);
+
+    // ---------- passar o serviço: a lista do 👷 Motorista (viagens-passar.js e passar-servico.js) ----------
+    const passados = () => pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "passar_servico_motorista").map(([, args]) => args));
+    const listaMotorista = (id) => cartao(id).locator(".select-motorista-viagem");
+    const comLista = await pagina.$$eval(".viagem", l => l.filter(c => c.querySelector(".select-motorista-viagem")).map(c => c.dataset.id));
+    confere("de hoje em diante (sem a cancelada e a de ontem), o motorista é uma lista", JSON.stringify(comLista) === '["2","3","5"]', comLista);
+    const lista3 = await listaMotorista(3).evaluate(s => ({ valor: s.value, opcoes: [...s.options].map(o => o.textContent), destaque: s.closest(".linha-viagem").classList.contains("sem-motorista-viagem") }));
+    confere("a lista: (sem motorista) e os motoristas dela; a sem motorista fica em destaque", JSON.stringify(lista3) === JSON.stringify({
+        valor: "", opcoes: ["(sem motorista)", "João Silva", "Pedro Souza"], destaque: true
+    }), lista3);
+    confere("a com motorista mostra o dela", (await listaMotorista(5).inputValue()) === "7", await listaMotorista(5).inputValue());
+    let cargasAntes = (await pedidos()).length;
+    await listaMotorista(3).selectOption("8");
+    await esperar(pagina, (n) => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").length > n, cargasAntes);
+    confere("escolher o motorista: pergunta, passa o serviço e recarrega", dialogos.includes("Passar este serviço para Pedro Souza?") &&
+        JSON.stringify(await passados()) === JSON.stringify([{ p_agendamento_id: 3, p_motorista_id: 8 }]) && (await pagina.innerText("#toast")).includes("Serviço passado para Pedro Souza"), await passados());
+    cargasAntes = (await pedidos()).length;
+    await listaMotorista(5).selectOption("");
+    await esperar(pagina, (n) => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").length > n, cargasAntes);
+    confere("(sem motorista): deixa só com a transportadora", dialogos.includes("Deixar este serviço sem motorista?") &&
+        JSON.stringify((await passados())[1]) === JSON.stringify({ p_agendamento_id: 5, p_motorista_id: null }), await passados());
+    await pagina.evaluate(() => {
+        window.__rpcAntesDoSql = supabaseClient.rpc;
+        supabaseClient.rpc = async (nome, args) => nome === "passar_servico_motorista"
+            ? { data: null, error: { code: "PGRST202", message: "Could not find the function public.passar_servico_motorista" } }
+            : window.__rpcAntesDoSql(nome, args);
+    });
+    await listaMotorista(2).selectOption("7");
+    await esperar(pagina, () => document.getElementById("toast").innerText.includes("Falta rodar"));
+    confere("sem o SQL: avisa o que falta e a lista volta ao de antes", (await pagina.innerText("#toast")).includes("Falta rodar no Supabase o SQL de passar o serviço") &&
+        (await listaMotorista(2).inputValue()) === "8" && !(await listaMotorista(2).isDisabled()), await pagina.innerText("#toast"));
+    await pagina.evaluate(() => { supabaseClient.rpc = window.__rpcAntesDoSql; });
+    // (a falha vai para o console de propósito: não conta como erro da página)
+    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[passar serviço]")));
+    const fora = await pagina.evaluate(() => {
+        const lista = linhaMotoristaViagem({ id: 9, data: dataISO(0), status: "Confirmado", motorista: "Zé de Fora" }, dataISO(0)).querySelector("select");
+        return { valor: lista.value, desligada: lista.selectedOptions[0].disabled, texto: lista.selectedOptions[0].textContent };
+    });
+    confere("motorista fora do cadastro dela: aparece, sem dar para escolher de novo", fora.valor === "fora" && fora.desligada && fora.texto === "Zé de Fora", fora);
     const antesDoSql = await pagina.evaluate(() => {
         const viagem = { id: 9, tipo: "Entrega", frete: 100, frete_conta: "nossa" };
         return { semCard: semCardViagem(viagem), resumo: resumoViagens([viagem], new Map(), "2026-01-01").comCardNoBanco };

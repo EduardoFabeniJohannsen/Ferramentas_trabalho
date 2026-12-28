@@ -7,6 +7,7 @@
 // canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
 // sem card"), máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega
 // com o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
+// O motorista das viagens de hoje em diante é uma lista, para passar o serviço (viagens-passar.js).
 // Cancelada fica apagada e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem
 // transportadora ligada e nenhuma viagem. Nada entra como HTML.
 
@@ -160,11 +161,8 @@ function cartaoViagem(viagem, hoje){
 
     if(viagem.cliente) cartao.appendChild(linhaViagem("🏢 Cliente", viagem.cliente));
 
-    cartao.appendChild(
-        motoristaDaViagem(viagem)
-            ? linhaViagem("👷 Motorista", motoristaDaViagem(viagem))
-            : linhaViagem("👷 Motorista", "ainda sem motorista", "sem-motorista-viagem")
-    );
+    // o motorista; de hoje em diante, a lista para passar o serviço (viagens-passar.js)
+    cartao.appendChild(linhaMotoristaViagem(viagem, hoje));
 
     const locais = criar("div", "locais-viagem");
 

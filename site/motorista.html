@@ -80,10 +80,13 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
 
         </div>
 
-        <!-- o que a lista mostra: as pendências de hoje (sempre ao abrir) ou os fretes que já passaram (motorista-tela.js) -->
+        <!-- o que a lista mostra: as pendências de hoje (sempre ao abrir), os próximos dias ou os fretes que já
+             passaram (motorista-tela.js); e os da transportadora sem motorista, só quando tem (motorista-passar.js) -->
         <div class="filtro-motorista" role="group" aria-label="Quais fretes mostrar">
-            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="hoje" aria-pressed="true">📋 Hoje</button>
-            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="anteriores" aria-pressed="false">🕘 Anteriores</button>
+            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="hoje" aria-pressed="true"><span class="icone-vista">📋</span> Hoje</button>
+            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="proximos" aria-pressed="false"><span class="icone-vista">📅</span> Próximos</button>
+            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="anteriores" aria-pressed="false"><span class="icone-vista">🕘</span> Anteriores</button>
+            <button type="button" class="vista-motorista vista-sem-motorista" id="vistaSemMotorista" data-clique="verEntregasMotorista" data-arg="sem-motorista" aria-pressed="false" hidden>📥 Sem motorista</button>
         </div>
 
         <!-- 📍 ligar a localização, para o local sair nas fotos (motorista-localizacao.js) -->
@@ -239,12 +242,14 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
 <script src="js/fotos-entregas.js" defer></script>
 <script src="js/fotos-momentos.js" defer></script>
 <script src="js/entregas-texto.js" defer></script>
+<script src="js/passar-servico.js" defer></script>
 <script src="js/configuracoes-mudadas.js" defer></script>
 <script src="js/recarga-viva.js" defer></script>
 <script src="js/cpf.js" defer></script>
 <script src="js/leitor-pdf.js" defer></script>
 <script src="js/motorista/motorista-dados.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
+<script src="js/motorista/motorista-passar.js" defer></script>
 <script src="js/motorista/motorista-carimbo.js" defer></script>
 <script src="js/motorista/motorista-localizacao.js" defer></script>
 <script src="js/motorista/motorista-avisos.js" defer></script>

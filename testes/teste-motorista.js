@@ -221,8 +221,8 @@ const confere = (nome, ok, extra) => {
         confere("sem o Ver como (não é admin)", !(await pagina.isVisible("#motoristaVerComo")));
         confere("mostra a hora da atualização", /^Atualizado às \d{2}:\d{2}$/.test(await pagina.innerText("#motoristaAtualizado")), await pagina.innerText("#motoristaAtualizado"));
 
-        const vistas = () => pagina.$$eval(".vista-motorista", l => l.map(b => [b.innerText.trim(), b.getAttribute("aria-pressed")]));
-        confere("abre no 📋 Hoje, com o 🕘 Anteriores ao lado", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "true"], ["🕘 Anteriores", "false"]]), await vistas());
+        const vistas = () => pagina.$$eval(".vista-motorista:not([hidden])", l => l.map(b => [b.textContent.replace(/\s+/g, " ").trim(), b.getAttribute("aria-pressed")]));
+        confere("abre no 📋 Hoje, com o 📅 Próximos e o 🕘 Anteriores ao lado", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "true"], ["📅 Próximos", "false"], ["🕘 Anteriores", "false"]]), await vistas());
         const titulosDias = () => pagina.$$eval(".lista-motorista > .dia-motorista .titulo-dia-motorista", l => l.map(t => t.firstChild.textContent));
         confere("só o dia de hoje", JSON.stringify(await titulosDias()) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`]), await titulosDias());
         const idsNaTela = () => pagina.$$eval(".entrega-motorista", l => l.map(c => c.dataset.id));
@@ -366,7 +366,7 @@ const confere = (nome, ok, extra) => {
 
         // ---------- 🕘 Anteriores ----------
         await pagina.click('.vista-motorista[data-arg="anteriores"]');
-        confere("🕘 Anteriores: o botão acende", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "false"], ["🕘 Anteriores", "true"]]), await vistas());
+        confere("🕘 Anteriores: o botão acende", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "false"], ["📅 Próximos", "false"], ["🕘 Anteriores", "true"]]), await vistas());
         confere("🕘 Anteriores: as concluídas de hoje e os dias que passaram, o mais recente primeiro",
             JSON.stringify(await titulosDias()) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`, `${ddmm(dia(-2))} · ${semana(dia(-2))}`]) &&
             JSON.stringify(await idsNaTela()) === '["8","6"]', [await titulosDias(), await idsNaTela()]);

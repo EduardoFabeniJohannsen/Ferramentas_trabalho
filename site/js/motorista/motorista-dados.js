@@ -10,7 +10,8 @@ const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
 const CHAVE_VER_COMO_MOTORISTA = "motoristaVerComo";
 
 
-// { motorista: { id, nome, transportadora } | null, entregas: [...] } da última carga boa
+// { motorista: { id, nome, transportadora } | null, entregas, colegas: [{ id, nome }], sem_motorista } da
+// última carga boa
 let dadosMotorista = null;
 
 // "" | "carregando" | "erro" | "sem-sql"
@@ -89,9 +90,13 @@ async function carregarEntregasMotorista(){
                 // antes e as fotos entram no cartão quando chegam
                 atualizarFotosMotorista(entregas);
 
+                // colegas e sem_motorista: para passar o serviço (motorista-passar.js); antes
+                // do SQL de passar o serviço, não vêm
                 dadosMotorista = {
                     motorista: data?.motorista || null,
-                    entregas
+                    entregas,
+                    colegas: Array.isArray(data?.colegas) ? data.colegas : [],
+                    sem_motorista: Array.isArray(data?.sem_motorista) ? data.sem_motorista : []
                 };
             }
 

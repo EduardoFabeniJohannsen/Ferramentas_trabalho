@@ -432,6 +432,28 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     font-style:italic;
 }
 
+/* o motorista das viagens de hoje em diante: a lista para passar o serviço (viagens-passar.js) */
+.linha-passar-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+
+.select-motorista-viagem{
+    width:auto;
+    min-width:180px;
+    max-width:100%;
+    margin:0;
+    padding:6px 8px;
+    font-size:15px;
+}
+
+.sem-motorista-viagem .select-motorista-viagem{
+    border-color:#f59e0b;
+    color:#fbbf24;
+}
+
 .linha-observacao-viagem{
     padding:6px 8px;
     border-radius:6px;

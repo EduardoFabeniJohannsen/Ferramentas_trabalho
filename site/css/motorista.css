@@ -68,18 +68,25 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     color:#94a3b8;
 }
 
-/* 📋 Hoje / 🕘 Anteriores: dois botões grandes, o escolhido aceso */
+/* 📋 Hoje / 📅 Próximos / 🕘 Anteriores: três botões grandes, o escolhido aceso; o 📥 Sem motorista
+   embaixo, na linha toda (motorista-passar.js) */
 .filtro-motorista{
     display:grid;
-    grid-template-columns:1fr 1fr;
+    grid-template-columns:repeat(3, 1fr);
     gap:8px;
     margin:0 0 14px;
 }
 
+/* o ícone em cima e o nome embaixo: os três cabem lado a lado no celular */
 .filtro-motorista .vista-motorista{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
     width:100%;
     margin:0;
-    padding:12px 8px;
+    padding:10px 4px;
     border:2px solid #334155;
     border-radius:10px;
     background:#0f172a;
@@ -93,6 +100,86 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border-color:#3b82f6;
     background:#1d4ed8;
     color:#fff;
+}
+
+.icone-vista{
+    font-size:20px;
+    line-height:1;
+}
+
+.filtro-motorista .vista-sem-motorista{
+    display:block;
+    grid-column:1 / -1;
+    border-color:#f59e0b;
+    color:#fbbf24;
+}
+
+.filtro-motorista .vista-sem-motorista[hidden]{
+    display:none;
+}
+
+.filtro-motorista .vista-sem-motorista[aria-pressed="true"]{
+    border-color:#f59e0b;
+    background:#b45309;
+    color:#fff;
+}
+
+/* 🔁 Passar para outro motorista e ✋ Pegar para mim (motorista-passar.js) */
+.botoes-passar-motorista{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:10px;
+}
+
+.botoes-passar-motorista button,
+.escolha-colega button{
+    width:auto;
+    margin:0;
+    padding:12px 14px;
+    border:none;
+    border-radius:10px;
+    background:#334155;
+    color:#fff;
+    font-size:16px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.botoes-passar-motorista .btn-pegar-motorista{
+    background:#15803d;
+}
+
+.escolha-colega{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:10px;
+    padding:10px;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.titulo-escolha-colega{
+    margin:0;
+    font-weight:700;
+    color:#cbd5e1;
+}
+
+.escolha-colega .btn-colega{
+    width:100%;
+    background:#1d4ed8;
+    text-align:left;
+}
+
+.escolha-colega .btn-cancelar-colega{
+    background:transparent;
+    border:1px solid #475569;
+    color:#cbd5e1;
+}
+
+.entrega-motorista.servico-sem-motorista{
+    border-left-color:#f59e0b;
 }
 
 .aviso-motorista{

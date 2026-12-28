@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. O 📅 Próximos mostra os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista). Nas de hoje em diante, o 🔁 Passar para outro motorista; ele e o 📥 Sem motorista ficam no motorista-passar.js. Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -16,8 +16,11 @@ const CLASSES_STATUS_MOTORISTA = {
 // o status que não muda nada para o motorista não vira selo (o normal é estar confirmado)
 const STATUS_SEM_SELO_MOTORISTA = ["Confirmado", "Em rota"];
 
-// a lista: "hoje" (as pendências de hoje, sempre a que aparece ao abrir) ou "anteriores"
+// a lista: "hoje" (as pendências de hoje, sempre a que aparece ao abrir), "proximos" (os dias que
+// vêm), "anteriores" ou "sem-motorista" (os da transportadora sem motorista, motorista-passar.js)
 let vistaMotorista = "hoje";
+
+const VISTAS_MOTORISTA = ["hoje", "proximos", "anteriores", "sem-motorista"];
 
 
 function avisoMotorista(texto, classe = ""){
@@ -258,11 +261,17 @@ function cartaoEntregaMotorista(entrega, hoje){
     // 📷 máquina e 📝 canhoto (motorista-fotos.js)
     cartao.appendChild(blocoFotosMotorista(entrega));
 
+    // 🔁 Passar para outro motorista, de hoje em diante (motorista-passar.js)
+    const passar = podePassarServico(entrega, hoje) && botoesPassarMotorista(entrega, cartao, false);
+
+    if(passar) cartao.appendChild(passar);
+
     return cartao;
 }
 
 
-function secaoDiaMotorista(dia, entregas, hoje){
+// desenharCartao: o cartão de cada uma (o dos sem motorista é outro, motorista-passar.js)
+function secaoDiaMotorista(dia, entregas, hoje, desenharCartao = cartaoEntregaMotorista){
 
     const secao = criar("section", "dia-motorista");
 
@@ -277,7 +286,7 @@ function secaoDiaMotorista(dia, entregas, hoje){
     secao.appendChild(titulo);
 
     entregas.forEach(entrega => secao.appendChild(
-        statusMotorista(entrega) === "Cancelado" ? cartaoCanceladoMotorista(entrega) : cartaoEntregaMotorista(entrega, hoje)
+        statusMotorista(entrega) === "Cancelado" ? cartaoCanceladoMotorista(entrega) : desenharCartao(entrega, hoje)
     ));
 
     return secao;
@@ -292,30 +301,51 @@ function listaHojeMotorista(entregas, hoje){
 }
 
 
-// por dia, o mais recente primeiro
-function listaAnterioresMotorista(entregas, hoje){
+// uma seção por dia: o mais recente primeiro (maisRecente) ou o mais perto primeiro; vazio: o aviso
+function listaPorDiaMotorista(entregas, hoje, { maisRecente = false, vazio, desenharCartao } = {}){
 
     const porDia = new Map();
 
-    ordenarMotorista(entregasAnterioresMotorista(entregas, hoje), hoje).forEach(entrega => {
+    ordenarMotorista(entregas, hoje).forEach(entrega => {
 
         const dia = diaDaEntregaMotorista(entrega);
 
         porDia.set(dia, [...(porDia.get(dia) || []), entrega]);
     });
 
-    const dias = [...porDia.keys()].sort().reverse();
+    const dias = [...porDia.keys()].sort();
 
-    if(!dias.length) return [avisoMotorista(`Nenhum frete seu nos últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}.`)];
+    if(maisRecente) dias.reverse();
 
-    return dias.map(dia => secaoDiaMotorista(dia, porDia.get(dia), hoje));
+    if(!dias.length) return [avisoMotorista(vazio)];
+
+    return dias.map(dia => secaoDiaMotorista(dia, porDia.get(dia), hoje, desenharCartao));
 }
 
 
-// os botões 📋 Hoje e 🕘 Anteriores (a escolha vale até fechar a página: ao abrir, é o Hoje)
+function listaAnterioresMotorista(entregas, hoje){
+
+    return listaPorDiaMotorista(entregasAnterioresMotorista(entregas, hoje), hoje, {
+        maisRecente: true,
+        vazio: `Nenhum frete seu nos últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}.`
+    });
+}
+
+
+// o 📅 Próximos: os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista)
+function listaProximosMotorista(entregas, hoje){
+
+    return listaPorDiaMotorista(entregas.filter(entrega => diaDaEntregaMotorista(entrega) > hoje), hoje, {
+        vazio: "Nenhum frete seu nos próximos dias."
+    });
+}
+
+
+// os botões 📋 Hoje, 📅 Próximos, 🕘 Anteriores e 📥 Sem motorista (a escolha vale até fechar a
+// página: ao abrir, é o Hoje)
 function verEntregasMotorista(vista){
 
-    vistaMotorista = vista === "anteriores" ? "anteriores" : "hoje";
+    vistaMotorista = VISTAS_MOTORISTA.includes(vista) ? vista : "hoje";
 
     desenharMotorista();
 }
@@ -336,6 +366,9 @@ function desenharMotorista(){
     const lista = $("listaMotorista");
 
     $("motoristaQuem").innerText = textoQuemMotorista();
+
+    // o 📥 Sem motorista só com algum serviço sem motorista; sem nenhum, volta ao Hoje (motorista-passar.js)
+    atualizarBotaoSemMotorista();
 
     document.querySelectorAll(".vista-motorista").forEach(botao => botao.setAttribute("aria-pressed", String(botao.dataset.arg === vistaMotorista)));
 
@@ -378,7 +411,11 @@ function desenharMotorista(){
         return;
     }
 
-    const desenhar = vistaMotorista === "anteriores" ? listaAnterioresMotorista : listaHojeMotorista;
+    const desenhar = {
+        proximos: listaProximosMotorista,
+        anteriores: listaAnterioresMotorista,
+        "sem-motorista": listaSemMotoristaMotorista
+    }[vistaMotorista] || listaHojeMotorista;
 
     lista.replaceChildren(...desenhar(dadosMotorista.entregas, dataISO(0)));
 }

@@ -1,10 +1,10 @@
 // ======================================
 // ADMIN - GRUPOS (COLABORADOR E TERCEIRO)
 // ======================================
-// A coluna Grupo da tabela de usuários (perfis.grupo): 🏢 Colaborador W Rental ou 🤝 Terceiro
+// O Grupo no cartão de cada usuário (perfis.grupo): 🏢 Colaborador W Rental ou 🤝 Terceiro
 // (transportadora e motorista). O terceiro só tem as páginas de terceiro (Viagens e Minhas entregas,
-// RECURSOS_TERCEIRO, do paginas.js): as caixinhas das outras páginas e das filiais ficam travadas,
-// e o banco recusa o resto mesmo marcado (tem_acesso). Passar para terceiro pergunta antes e tira as
+// RECURSOS_TERCEIRO, do paginas.js): o cartão dele só mostra essas, e o banco recusa o resto mesmo
+// marcado (tem_acesso). Passar para terceiro pergunta antes e tira as
 // outras páginas e as filiais. O filtro do alto mostra todos, só os colaboradores ou só os
 // terceiros. Sem a coluna no banco (o SQL dos terceiros não rodou), o grupo fica desligado com o
 // aviso. Carregar depois de admin-dados.js e antes de admin-tela.js.
@@ -22,13 +22,6 @@ function ehTerceiroAdmin(perfil){
 }
 
 
-// a caixinha da página não vale para o terceiro (só as páginas de terceiro)
-function acessoTravadoAdmin(perfil, chave){
-
-    return ehTerceiroAdmin(perfil) && !RECURSOS_TERCEIRO.includes(chave);
-}
-
-
 // o filtro do alto: "" (todos), "colaborador" ou "terceiro"
 function perfilNoFiltroGrupo(perfil){
 
@@ -38,9 +31,8 @@ function perfilNoFiltroGrupo(perfil){
 }
 
 
-function criarCelulaGrupoAdmin(perfil){
-
-    const td = criar("td", "col-grupo");
+// a lista do grupo (no cartão do usuário)
+function criarEscolhaGrupoAdmin(perfil){
 
     const select = document.createElement("select");
 
@@ -70,9 +62,7 @@ function criarCelulaGrupoAdmin(perfil){
         select.addEventListener("change", () => mudarGrupoAdmin(perfil, select));
     }
 
-    td.appendChild(select);
-
-    return td;
+    return select;
 }
 
 
@@ -129,6 +119,6 @@ async function mudarGrupoAdmin(perfil, select){
         return;
     }
 
-    // as caixinhas travam ou destravam
+    // o cartão mostra só as páginas de terceiro, ou todas de novo
     desenharPerfis();
 }

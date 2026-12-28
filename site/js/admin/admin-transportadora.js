@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - LOGIN DE TRANSPORTADORA
 // ======================================
-// A coluna Transportadora da tabela de usuários: qual transportadora cadastrada (página
+// A Transportadora no cartão de cada usuário (ao lado das Viagens): qual transportadora cadastrada (página
 // Transportadoras) é este login (perfis.transportadora_id). Com o acesso "Viagens (transportadora)",
 // ele vê em viagens.html as viagens dela (de todos os motoristas, com o frete e as fotos), pela
 // função viagens_transportadora. Sem a coluna no banco (o SQL dos terceiros não rodou), a lista fica
@@ -65,9 +65,10 @@ function opcoesTransportadoraAdmin(select, atual){
 }
 
 
-function criarCelulaTransportadoraAdmin(perfil){
+// "Transportadora" e a lista, ao lado das Viagens no cartão do usuário
+function criarEscolhaTransportadoraAdmin(perfil){
 
-    const td = criar("td", "col-transportadora");
+    const escolha = criar("label", "escolha-admin escolha-transportadora-admin", "Transportadora");
 
     const select = document.createElement("select");
 
@@ -81,9 +82,9 @@ function criarCelulaTransportadoraAdmin(perfil){
 
         opcoesTransportadoraAdmin(select, null);
 
-        td.appendChild(select);
+        escolha.appendChild(select);
 
-        return td;
+        return escolha;
     }
 
     select.title = "Qual transportadora é este login (ele vê em Viagens todas as viagens dela)";
@@ -116,7 +117,7 @@ function criarCelulaTransportadoraAdmin(perfil){
         }
     });
 
-    td.appendChild(select);
+    escolha.appendChild(select);
 
-    return td;
+    return escolha;
 }

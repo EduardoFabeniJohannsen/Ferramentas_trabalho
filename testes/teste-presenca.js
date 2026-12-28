@@ -268,10 +268,10 @@ function nomeArquivoAtual(){ return location.pathname.split("/").pop() || "index
     await admin.waitForTimeout(300);
     confere("Atualizar mantém o painel", !!(await linhaDe("admin@exemplo.com")));
 
-    // ---------- a tabela de acessos segue igual ----------
-    confere("tabela de usuários continua", (await admin.locator("#corpoAdmin tr").count()) === 3);
+    // ---------- os usuários e acessos seguem iguais ----------
+    confere("os usuários continuam", (await admin.locator("#corpoAdmin .cartao-usuario-admin").count()) === 3);
     confere("Admin e Propostas Zap aparecem com nome", await admin.evaluate(() => nomePaginaOnline("admin") === "Admin" && nomePaginaOnline("propostas-copiadas") === "Propostas Zap"));
-    confere("Admin tem a coluna Propostas Zap (para liberar o acesso)", (await admin.innerText("#cabecalhoAdmin")).includes("Propostas Zap"));
+    confere("Admin tem o botão Propostas Zap (para liberar o acesso)", await admin.locator('#corpoAdmin input[title="Propostas Zap"]').count() > 0);
 
     // ---------- reconexão ----------
     ws.clients.forEach(c => c.terminate());

@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - LOGIN DE MOTORISTA
 // ======================================
-// Coluna "Motorista" da tabela de usuários: qual motorista cadastrado (página Transportadoras) é este login (perfis.motorista_id). Com o acesso "Minhas entregas (motorista)", ele vê em motorista.html só os agendamentos com o nome dele, pela função entregas_motorista. Sem a coluna no banco (SQL não aplicado), a lista fica desligada com o aviso. Carregar depois de admin-dados.js e antes de admin-tela.js.
+// O Motorista no cartão de cada usuário (ao lado da Minhas entregas): qual motorista cadastrado (página Transportadoras) é este login (perfis.motorista_id). Com o acesso "Minhas entregas (motorista)", ele vê em motorista.html só os agendamentos com o nome dele, pela função entregas_motorista. Sem a coluna no banco (SQL não aplicado), a lista fica desligada com o aviso. Carregar depois de admin-dados.js e antes de admin-tela.js.
 
 
 async function carregarMotoristasAdmin(){
@@ -83,11 +83,10 @@ function opcoesMotoristaAdmin(select, atual){
 }
 
 
-function criarCelulaMotoristaAdmin(perfil){
+// "Motorista" e a lista, ao lado da Minhas entregas no cartão do usuário
+function criarEscolhaMotoristaAdmin(perfil){
 
-    const td = document.createElement("td");
-
-    td.className = "col-motorista";
+    const escolha = criar("label", "escolha-admin escolha-motorista-admin", "Motorista");
 
     const select = document.createElement("select");
 
@@ -101,9 +100,9 @@ function criarCelulaMotoristaAdmin(perfil){
 
         opcoesMotoristaAdmin(select, null);
 
-        td.appendChild(select);
+        escolha.appendChild(select);
 
-        return td;
+        return escolha;
     }
 
     select.title = "Qual motorista é este login (ele vê em Minhas entregas só as entregas dele)";
@@ -136,7 +135,7 @@ function criarCelulaMotoristaAdmin(perfil){
         }
     });
 
-    td.appendChild(select);
+    escolha.appendChild(select);
 
-    return td;
+    return escolha;
 }

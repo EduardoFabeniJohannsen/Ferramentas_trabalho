@@ -1,4 +1,4 @@
-// Login de motorista: a página "Minhas entregas" (motorista.html) e a coluna Motorista do
+// Login de motorista: a página "Minhas entregas" (motorista.html) e o Motorista no cartão do
 // Admin. A página: entregas por dia (hoje e amanhã com o nome, os 7 dias anteriores
 // fechados), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
 // carregamento, saída e entrega com o mapa, contato com Ligar e WhatsApp, observação),
@@ -390,18 +390,21 @@ const confere = (nome, ok, extra) => {
         await contexto.close();
     }
 
-    // ---------- Admin: a coluna Motorista ----------
+    // ---------- Admin: o Motorista no cartão do usuário ----------
     {
         const { contexto, pagina, erros } = await abrir("admin.html", { admin: true });
         await esperar(pagina, () => document.querySelectorAll("#corpoAdmin select.select-motorista-admin optgroup").length > 0);
 
         confere("Admin: abre sem erro", erros.length === 0, erros);
 
-        const titulos = await pagina.$$eval("#cabecalhoAdmin th", l => l.map(t => t.innerText));
-        const indice = titulos.indexOf("Motorista");
-        confere("Admin: a caixinha Minhas entregas e a coluna Motorista logo depois", indice > 0 && titulos[indice - 1] === "Minhas entregas (motorista)", titulos);
+        const par = await pagina.evaluate(() => {
+            const caixa = document.querySelector('#corpoAdmin .cartao-usuario-admin input[title="Minhas entregas (motorista)"]');
+            const junto = caixa?.closest(".par-terceiro-admin");
+            return { nome: caixa?.closest(".chip-admin").innerText.trim(), escolha: junto?.querySelector(".escolha-admin")?.innerText.split("\n")[0].trim(), lista: !!junto?.querySelector("select.select-motorista-admin") };
+        });
+        confere("Admin: o botão Minhas entregas e o Motorista logo depois", par.nome === "Minhas entregas" && par.escolha === "Motorista" && par.lista, par);
 
-        const linha = (email) => pagina.locator("#corpoAdmin tr", { hasText: email }).locator("select.select-motorista-admin");
+        const linha = (email) => pagina.locator("#corpoAdmin .cartao-usuario-admin", { hasText: email }).locator("select.select-motorista-admin");
         const grupos = await linha("joao@").evaluate(s => [...s.querySelectorAll("optgroup")].map(g => `${g.label}: ${[...g.querySelectorAll("option")].map(o => o.innerText).join(", ")}`));
         confere("Admin: os motoristas separados por transportadora", JSON.stringify(grupos) === JSON.stringify(["Beta Cargas: Pedro Souza", "Transportes Alfa: João Silva"]), grupos);
         confere("Admin: sem motorista, fica o —", (await linha("joao@").inputValue()) === "");
@@ -431,10 +434,10 @@ const confere = (nome, ok, extra) => {
 
     {
         const { contexto, pagina, erros } = await abrir("admin.html", { admin: true, semColuna: true });
-        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin tr").length === 2);
+        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin .cartao-usuario-admin").length === 2);
         const selects = await pagina.$$eval("#corpoAdmin select.select-motorista-admin", l => l.map(s => s.disabled));
-        confere("Admin sem o SQL: os usuários aparecem e a coluna Motorista fica desligada", erros.length === 0 && selects.length === 2 && selects.every(Boolean), { erros, selects });
-        const caixa = pagina.locator("#corpoAdmin tr", { hasText: "ana@" }).locator('input[title="Leads"]');
+        confere("Admin sem o SQL: os usuários aparecem e o Motorista fica desligado", erros.length === 0 && selects.length === 2 && selects.every(Boolean), { erros, selects });
+        const caixa = pagina.locator("#corpoAdmin .cartao-usuario-admin", { hasText: "ana@" }).locator('input[title="Leads"]');
         await caixa.check();
         await esperar(pagina, () => (window.__updates || []).length === 1);
         const enviado = await pagina.evaluate(() => window.__updates[0]);

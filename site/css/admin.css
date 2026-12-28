@@ -155,53 +155,175 @@
 .tabela-admin td.col-usuario{
     font-weight:bold;
 }
-.tabela-admin .inicio-grupo{
-    border-left:2px solid #334155;
-}
 .tabela-admin input[type="checkbox"]{
     width:auto;
     margin:0;
     padding:0;
     cursor:pointer;
 }
-/* colunas Motorista (admin-motoristas.js), Transportadora (admin-transportadora.js) e Grupo
-   (admin-grupos.js) */
-.tabela-admin .select-motorista-admin,
-.tabela-admin .select-transportadora-admin,
-.tabela-admin .select-grupo-admin{
-    width:auto;
-    min-width:150px;
-    max-width:220px;
-    margin:0;
-    padding:4px 6px;
-    font-size:13px;
+/* os usuários e acessos (admin-tela.js): um cartão por login, à esquerda quem é (o usuário, o grupo
+   e o Ativo) e à direita os acessos em botões que quebram a linha */
+.lista-usuarios-admin{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
 }
-.tabela-admin tr.inativo td{
-    opacity:.5;
+.cartao-usuario-admin{
+    display:grid;
+    grid-template-columns:230px 1fr;
+    gap:10px 18px;
+    padding:12px 14px;
+    border:1px solid #334155;
+    border-left:3px solid #3b82f6;
+    border-radius:8px;
+    background:#0f172a;
 }
-/* terceiro: a página que não vale para ele fica travada e apagada */
-.tabela-admin tr.terceiro td.col-usuario{
-    border-left:3px solid #fbb315;
+/* o terceiro (transportadora, motorista): a borda amarela */
+.cartao-usuario-admin.terceiro{
+    border-left-color:#fbb315;
 }
-.tabela-admin td.travada{
-    background:rgba(148,163,184,.08);
+.cartao-usuario-admin.inativo{
+    opacity:.55;
 }
-.tabela-admin td.travada input[type="checkbox"]{
-    cursor:not-allowed;
-    opacity:.35;
+.quem-usuario-admin{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    gap:8px;
+    min-width:0;
+}
+.quem-usuario-admin .col-usuario{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    max-width:100%;
+    font-weight:bold;
+}
+.nome-usuario-admin{
+    overflow-wrap:anywhere;
 }
 /* o 🔑 que troca a senha, ao lado do usuário (admin-logins.js) */
-.tabela-admin .btn-senha-admin{
-    margin:0 0 0 8px;
+.btn-senha-admin{
+    flex:none;
+    margin:0;
     padding:2px 6px;
     font-size:12px;
     line-height:1.2;
     background:transparent;
     border:1px solid #334155;
 }
-.tabela-admin .btn-senha-admin:hover,
-.tabela-admin .btn-senha-admin:focus-visible{
+.btn-senha-admin:hover,
+.btn-senha-admin:focus-visible{
     border-color:#94a3b8;
+}
+/* o Grupo (admin-grupos.js), a Transportadora (admin-transportadora.js) e o Motorista
+   (admin-motoristas.js) */
+.select-grupo-admin,
+.select-motorista-admin,
+.select-transportadora-admin{
+    width:auto;
+    max-width:220px;
+    margin:0;
+    padding:4px 6px;
+    font-size:13px;
+}
+.acessos-usuario-admin{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    min-width:0;
+}
+.linha-acessos-admin{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+}
+.rotulo-acessos-admin{
+    flex:none;
+    width:66px;
+    padding-top:5px;
+    color:#94a3b8;
+    font-size:11px;
+    font-weight:bold;
+    text-transform:uppercase;
+    letter-spacing:.04em;
+}
+.chips-admin{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+/* um acesso: a caixinha e o nome num botão, aceso quando marcado */
+.chip-admin{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:4px 10px;
+    border:1px solid #334155;
+    border-radius:999px;
+    color:#94a3b8;
+    font-size:13px;
+    white-space:nowrap;
+    cursor:pointer;
+    user-select:none;
+}
+.chip-admin:hover{
+    border-color:#64748b;
+}
+.chip-admin input[type="checkbox"]{
+    width:auto;
+    margin:0;
+    padding:0;
+    cursor:pointer;
+    accent-color:#3b82f6;
+}
+.chip-admin:has(input:checked){
+    background:rgba(59,130,246,.18);
+    border-color:#3b82f6;
+    color:#e2e8f0;
+}
+.chip-admin:has(input:disabled){
+    cursor:wait;
+}
+/* a página de terceiro com quem é o login ao lado */
+.par-terceiro-admin{
+    display:inline-flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+    margin-right:10px;
+}
+.escolha-admin{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin:0;
+    color:#94a3b8;
+    font-size:12px;
+}
+.nota-terceiro-admin{
+    margin:0;
+    color:#94a3b8;
+    font-size:12px;
+}
+@media (max-width:700px){
+    .cartao-usuario-admin{
+        grid-template-columns:1fr;
+    }
+    .quem-usuario-admin{
+        flex-direction:row;
+        flex-wrap:wrap;
+        align-items:center;
+    }
+    .linha-acessos-admin{
+        flex-direction:column;
+        gap:4px;
+    }
+    .rotulo-acessos-admin{
+        width:auto;
+        padding-top:0;
+    }
 }
 .novo-usuario{
     display:flex;

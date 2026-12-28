@@ -95,10 +95,10 @@ CONTAINER
             <h2>Usuários e acessos</h2>
 
             <p class="dica-admin">
-                Marque as páginas e filiais de cada usuário. A alteração é salva sozinha
-                e vale no próximo carregamento da página dele. Admin sempre tem acesso a tudo.
-                O 🤝 Terceiro (transportadora, motorista) só tem as páginas de terceiro:
-                as outras caixinhas ficam travadas, e o banco recusa mesmo marcadas.
+                Toque nas páginas e filiais de cada usuário para liberar (acesas) ou tirar.
+                A alteração é salva sozinha e vale no próximo carregamento da página dele.
+                Admin sempre tem acesso a tudo. O 🤝 Terceiro (transportadora, motorista) só tem
+                as páginas de terceiro.
             </p>
 
             <!-- o novo login: colaborador (criar-usuario) ou terceiro já pronto, num passo
@@ -183,17 +183,8 @@ CONTAINER
 
             </div>
 
-            <div class="area-admin">
-
-                <table class="tabela-admin">
-
-                    <thead id="cabecalhoAdmin"></thead>
-
-                    <tbody id="corpoAdmin"></tbody>
-
-                </table>
-
-            </div>
+            <!-- um cartão por login, com os acessos em botões que quebram a linha (admin-tela.js) -->
+            <div class="lista-usuarios-admin" id="corpoAdmin"></div>
 
         </div>
 

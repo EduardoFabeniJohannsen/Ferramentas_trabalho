@@ -1,11 +1,12 @@
 // ======================================
 // ADMIN - TELA
 // ======================================
-// Tabela de usuários com o grupo (admin-grupos.js), uma caixinha por acesso e por filial, e logo
-// depois de cada página de terceiro a coluna de quem é o login: Transportadora
-// (admin-transportadora.js) e Motorista (admin-motoristas.js). O usuário simples aparece sem o
-// domínio (login-usuario.js), com o 🔑 que troca a senha (admin-logins.js). No terceiro, as
-// caixinhas das páginas internas e das filiais ficam travadas.
+// Os usuários e acessos, um cartão por login: à esquerda o usuário (o simples sem o domínio,
+// login-usuario.js, com o 🔑 que troca a senha, admin-logins.js), o grupo (admin-grupos.js) e o
+// Ativo; à direita os acessos, em botões de ligar e desligar que quebram a linha em vez de alargar a
+// tela: as páginas internas, as filiais do estoque e as páginas de terceiro, cada uma com quem é o
+// login ao lado (a Transportadora, admin-transportadora.js, e o Motorista, admin-motoristas.js). O
+// cartão do terceiro só tem as páginas de terceiro (as outras não valem para ele).
 
 // liga ou desliga um item de uma lista, sem repetir
 function alternarItemLista(lista, item, ligado){
@@ -16,35 +17,19 @@ function alternarItemLista(lista, item, ligado){
 }
 
 
-// célula com uma caixinha; aoMudar(marcada) devolve true se salvou
-// (se falhar, a caixinha volta pro que estava). travada: não vale para o
-// grupo do login (terceiro), fica desmarcada e desligada
-function criarCaixaAdmin(marcada, rotulo, aoMudar, classe, travada = false){
+// um acesso de ligar e desligar: a caixinha e o nome num botão, aceso quando marcado. aoMudar(marcada)
+// devolve true se salvou (se falhar, a caixinha volta pro que estava)
+function criarChipAdmin(marcada, rotulo, aoMudar, titulo = rotulo){
 
-    const td = document.createElement("td");
-
-    if(classe) td.className = classe;
+    const chip = criar("label", "chip-admin");
 
     const caixa = document.createElement("input");
 
     caixa.type = "checkbox";
 
-    caixa.checked = marcada && !travada;
+    caixa.checked = marcada;
 
-    caixa.title = rotulo;
-
-    if(travada){
-
-        caixa.disabled = true;
-
-        caixa.title = `${rotulo}: não vale para terceiro (só as páginas de terceiro)`;
-
-        td.classList.add("travada");
-
-        td.appendChild(caixa);
-
-        return td;
-    }
+    caixa.title = titulo;
 
     caixa.addEventListener(
         "change",
@@ -60,31 +45,29 @@ function criarCaixaAdmin(marcada, rotulo, aoMudar, classe, travada = false){
         }
     );
 
-    td.appendChild(caixa);
+    chip.append(caixa, criar("span", "", rotulo));
 
-    return td;
+    return chip;
 }
 
 
-// a coluna de quem é o login, ao lado da página de terceiro (ACESSOS_ADMIN.coluna)
-const TITULOS_COLUNA_ADMIN = { motorista: "Motorista", transportadora: "Transportadora" };
-
-const CELULAS_COLUNA_ADMIN = {
-    motorista: perfil => criarCelulaMotoristaAdmin(perfil),
-    transportadora: perfil => criarCelulaTransportadoraAdmin(perfil)
+// quem é o login, ao lado da página de terceiro (ACESSOS_ADMIN.coluna)
+const ESCOLHAS_COLUNA_ADMIN = {
+    motorista: perfil => criarEscolhaMotoristaAdmin(perfil),
+    transportadora: perfil => criarEscolhaTransportadoraAdmin(perfil)
 };
 
 
 // o usuário (o simples sem o domínio), com o 🔑 que troca a senha
-function criarCelulaUsuarioAdmin(perfil){
+function criarNomeUsuarioAdmin(perfil){
 
-    const td = criar("td", "col-usuario");
+    const quem = criar("div", "col-usuario");
 
     const nome = criar("span", "nome-usuario-admin", usuarioDoLogin(perfil.email) || perfil.id);
 
     if(ehLoginSimples(perfil.email)) nome.title = "Usuário simples (entra sem e-mail)";
 
-    td.appendChild(nome);
+    quem.appendChild(nome);
 
     const senha = criar("button", "btn-senha-admin", "🔑");
 
@@ -96,57 +79,148 @@ function criarCelulaUsuarioAdmin(perfil){
 
     senha.addEventListener("click", () => trocarSenhaAdmin(perfil));
 
-    td.appendChild(senha);
+    quem.appendChild(senha);
 
-    return td;
+    return quem;
 }
 
 
-function desenharCabecalhoAdmin(){
+// o botão de uma página (nome: o que aparece; o title é sempre o nome inteiro)
+function criarChipAcessoAdmin(perfil, acesso, nome = acesso.rotulo){
 
-    const cabecalho = $("cabecalhoAdmin");
+    return criarChipAdmin(
+        perfil.acessos.includes(acesso.chave),
+        nome,
+        async (marcada) => {
 
-    cabecalho.innerHTML = "";
+            const salvou =
+                await salvarPerfilAdmin(perfil, { acessos: alternarItemLista(perfil.acessos, acesso.chave, marcada) });
 
-    const linha = document.createElement("tr");
+            if(!salvou) return false;
 
-    const titulos = [
-        { texto: "Usuário", classe: "col-usuario" },
-        { texto: "Grupo", classe: "" },
-        { texto: "Ativo", classe: "" },
-        // depois de cada página de terceiro, a coluna de quem é o login
-        ...ACESSOS_ADMIN.flatMap(acesso => [
-            { texto: acesso.rotulo, classe: "" },
-            ...(acesso.coluna ? [{ texto: TITULOS_COLUNA_ADMIN[acesso.coluna], classe: "" }] : [])
-        ]),
-        ...FILIAIS_ADMIN.map((filial, indice) => ({
-            texto: `Estoque ${filial.rotulo}`,
-            classe: indice === 0 ? "inicio-grupo" : ""
-        }))
-    ];
+            // confere o que o banco gravou de verdade (uma regra no Supabase pode descartar um
+            // acesso que não conhece)
+            if(perfil.acessos.includes(acesso.chave) !== marcada){
 
-    titulos.forEach(titulo => {
+                console.error("[admin] O banco não gravou o acesso:", acesso.chave, perfil.acessos);
 
-        const th = document.createElement("th");
+                mostrarToast(`O banco não aceitou "${acesso.rotulo}" (ver regras da tabela perfis no Supabase)`, true);
 
-        th.innerText = titulo.texto;
+                return false;
+            }
 
-        if(titulo.classe) th.className = titulo.classe;
+            return true;
+        },
+        acesso.rotulo
+    );
+}
 
-        linha.appendChild(th);
-    });
 
-    cabecalho.appendChild(linha);
+function criarChipFilialAdmin(perfil, filial){
+
+    return criarChipAdmin(
+        perfil.filiais.includes(filial.chave),
+        filial.rotulo,
+        (marcada) => salvarPerfilAdmin(perfil, { filiais: alternarItemLista(perfil.filiais, filial.chave, marcada) }),
+        `Estoque ${filial.rotulo}`
+    );
+}
+
+
+// uma linha de acessos: o nome dela e os botões
+function linhaAcessosAdmin(rotulo, itens){
+
+    const linha = criar("div", "linha-acessos-admin");
+
+    const botoes = criar("div", "chips-admin");
+
+    botoes.append(...itens);
+
+    linha.append(criar("span", "rotulo-acessos-admin", rotulo), botoes);
+
+    return linha;
+}
+
+
+// as páginas de terceiro, cada uma com quem é o login ao lado ("Viagens" e a transportadora; o
+// "(transportadora)" do nome fica só no title)
+function chipsTerceiroAdmin(perfil){
+
+    return ACESSOS_ADMIN
+        .filter(acesso => RECURSOS_TERCEIRO.includes(acesso.chave))
+        .map(acesso => {
+
+            const par = criar("span", "par-terceiro-admin");
+
+            par.appendChild(criarChipAcessoAdmin(perfil, acesso, acesso.rotulo.replace(/\s*\(.*\)$/, "")));
+
+            if(acesso.coluna) par.appendChild(ESCOLHAS_COLUNA_ADMIN[acesso.coluna](perfil));
+
+            return par;
+        });
+}
+
+
+// os acessos do cartão: as páginas internas e as filiais (o terceiro não tem) e as de terceiro
+function criarAcessosAdmin(perfil){
+
+    const acessos = criar("div", "acessos-usuario-admin");
+
+    if(ehTerceiroAdmin(perfil)){
+
+        acessos.append(
+            linhaAcessosAdmin("Terceiro", chipsTerceiroAdmin(perfil)),
+            criar("p", "nota-terceiro-admin", "🔒 As páginas internas e as filiais do estoque não valem para terceiro.")
+        );
+
+        return acessos;
+    }
+
+    acessos.append(
+        linhaAcessosAdmin("Páginas", ACESSOS_ADMIN.filter(acesso => !RECURSOS_TERCEIRO.includes(acesso.chave)).map(acesso => criarChipAcessoAdmin(perfil, acesso))),
+        linhaAcessosAdmin("Estoque", FILIAIS_ADMIN.map(filial => criarChipFilialAdmin(perfil, filial))),
+        linhaAcessosAdmin("Terceiro", chipsTerceiroAdmin(perfil))
+    );
+
+    return acessos;
+}
+
+
+function criarCartaoUsuarioAdmin(perfil){
+
+    const cartao = criar("div", "cartao-usuario-admin");
+
+    cartao.classList.toggle("inativo", !perfil.ativo);
+
+    cartao.classList.toggle("terceiro", ehTerceiroAdmin(perfil));
+
+    const quem = criar("div", "quem-usuario-admin");
+
+    quem.append(
+        criarNomeUsuarioAdmin(perfil),
+        criarEscolhaGrupoAdmin(perfil),
+        criarChipAdmin(
+            perfil.ativo,
+            "Ativo",
+            async (marcada) => {
+
+                const salvou = await salvarPerfilAdmin(perfil, { ativo: marcada });
+
+                if(salvou) cartao.classList.toggle("inativo", !perfil.ativo);
+
+                return salvou;
+            },
+            "Usuário ativo"
+        )
+    );
+
+    cartao.append(quem, criarAcessosAdmin(perfil));
+
+    return cartao;
 }
 
 
 function desenharPerfis(){
-
-    desenharCabecalhoAdmin();
-
-    const corpo = $("corpoAdmin");
-
-    corpo.innerHTML = "";
 
     const filtro =
         $("filtroUsuarios").value.trim().toLowerCase();
@@ -157,109 +231,7 @@ function desenharPerfis(){
             (!filtro || String(perfil.email || "").toLowerCase().includes(filtro))
         );
 
-    visiveis.forEach(perfil => {
-
-        const tr = document.createElement("tr");
-
-        tr.classList.toggle("inativo", !perfil.ativo);
-
-        tr.classList.toggle("terceiro", ehTerceiroAdmin(perfil));
-
-        tr.appendChild(criarCelulaUsuarioAdmin(perfil));
-
-        tr.appendChild(criarCelulaGrupoAdmin(perfil));
-
-        tr.appendChild(
-            criarCaixaAdmin(
-                perfil.ativo,
-                "Usuário ativo",
-                async (marcada) => {
-
-                    const salvou =
-                        await salvarPerfilAdmin(perfil, { ativo: marcada });
-
-                    if(salvou) tr.classList.toggle("inativo", !perfil.ativo);
-
-                    return salvou;
-                }
-            )
-        );
-
-        ACESSOS_ADMIN.forEach(acesso => {
-
-            tr.appendChild(
-                criarCaixaAdmin(
-                    perfil.acessos.includes(acesso.chave),
-                    acesso.rotulo,
-                    async (marcada) => {
-
-                        const salvou =
-                            await salvarPerfilAdmin(
-                                perfil,
-                                {
-                                    acessos: alternarItemLista(
-                                        perfil.acessos,
-                                        acesso.chave,
-                                        marcada
-                                    )
-                                }
-                            );
-
-                        if(!salvou) return false;
-
-                        // confere o que o banco gravou de verdade (uma regra
-                        // no Supabase pode descartar um acesso que não conhece)
-                        if(perfil.acessos.includes(acesso.chave) !== marcada){
-
-                            console.error(
-                                "[admin] O banco não gravou o acesso:",
-                                acesso.chave,
-                                perfil.acessos
-                            );
-
-                            mostrarToast(
-                                `O banco não aceitou "${acesso.rotulo}" (ver regras da tabela perfis no Supabase)`,
-                                true
-                            );
-
-                            return false;
-                        }
-
-                        return true;
-                    },
-                    "",
-                    acessoTravadoAdmin(perfil, acesso.chave)
-                )
-            );
-
-            if(acesso.coluna) tr.appendChild(CELULAS_COLUNA_ADMIN[acesso.coluna](perfil));
-        });
-
-        FILIAIS_ADMIN.forEach((filial, indice) => {
-
-            tr.appendChild(
-                criarCaixaAdmin(
-                    perfil.filiais.includes(filial.chave),
-                    `Estoque ${filial.rotulo}`,
-                    (marcada) =>
-                        salvarPerfilAdmin(
-                            perfil,
-                            {
-                                filiais: alternarItemLista(
-                                    perfil.filiais,
-                                    filial.chave,
-                                    marcada
-                                )
-                            }
-                        ),
-                    indice === 0 ? "inicio-grupo" : "",
-                    ehTerceiroAdmin(perfil)
-                )
-            );
-        });
-
-        corpo.appendChild(tr);
-    });
+    $("corpoAdmin").replaceChildren(...visiveis.map(criarCartaoUsuarioAdmin));
 
     $("contagemUsuarios").innerText =
         `${visiveis.length} usuário(s)`;

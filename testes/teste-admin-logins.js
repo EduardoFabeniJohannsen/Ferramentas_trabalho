@@ -1,10 +1,12 @@
-// Admin: os logins de terceiro (admin.html). A coluna Grupo (🏢 Colaborador / 🤝 Terceiro: passar
-// para terceiro pergunta e tira as páginas internas e as filiais), as caixinhas travadas do
-// terceiro, o filtro dos grupos, a coluna Transportadora (qual transportadora é o login), o usuário
-// simples sem o domínio, o "Novo usuário" de terceiro num passo (o usuário sugerido pelo nome, o 🎲
+// Admin: os usuários e os logins de terceiro (admin.html). O cartão de cada login (à esquerda o
+// usuário, o grupo e o Ativo; à direita as páginas, o estoque e as de terceiro, em botões que
+// quebram a linha: cabe na tela, no computador e no celular), o Grupo (🏢 Colaborador / 🤝
+// Terceiro: passar para terceiro pergunta e tira as páginas internas e as filiais), o cartão do
+// terceiro só com as páginas de terceiro, o filtro dos grupos, a Transportadora ao lado das Viagens
+// (qual transportadora é o login), o usuário simples sem o domínio, o "Novo usuário" de terceiro num passo (o usuário sugerido pelo nome, o 🎲
 // da senha, a função gerenciar-logins e o acesso para mandar com o 📋), o 🔑 que troca a senha e os
 // avisos (função não publicada, usuário que já existe, sem o SQL dos terceiros). Liga a:
-// admin-grupos.js, admin-transportadora.js, admin-logins.js, login-usuario.js.
+// admin-tela.js, admin-grupos.js, admin-transportadora.js, admin-logins.js, login-usuario.js.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const { acompanharRede } = require("./rede-parada.js");
@@ -164,25 +166,45 @@ const confere = (nome, ok, extra) => {
 
     {
         const { contexto, pagina, erros, dialogos } = await abrir();
-        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin tr").length === 3);
+        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin .cartao-usuario-admin").length === 3);
 
-        // a linha pelo usuário exato (o nome das transportadoras está nas opções de toda linha)
-        const linha = (usuario) => pagina.locator("#corpoAdmin tr", { has: pagina.locator(".nome-usuario-admin", { hasText: new RegExp(`^${usuario.replace(/\./g, "\\.")}$`) }) });
+        // o cartão pelo usuário exato (o nome das transportadoras está nas opções de todo cartão)
+        const linha = (usuario) => pagina.locator("#corpoAdmin .cartao-usuario-admin", { has: pagina.locator(".nome-usuario-admin", { hasText: new RegExp(`^${usuario.replace(/\./g, "\\.")}$`) }) });
         const caixa = (texto, rotulo) => linha(texto).locator(`input[title^="${rotulo}"]`);
         const toast = () => pagina.innerText("#toast");
 
         confere("Admin: abre sem erro", erros.length === 0, erros);
 
-        // ---------- a tabela ----------
+        // ---------- os cartões ----------
         const usuarios = await pagina.$$eval("#corpoAdmin .nome-usuario-admin", l => l.map(u => u.textContent));
         confere("o usuário simples aparece sem o domínio (o e-mail, inteiro)", JSON.stringify(usuarios) === JSON.stringify(["ana@wrental.com", "dionizio", "joao.silva"]), usuarios);
-        const titulos = await pagina.$$eval("#cabecalhoAdmin th", l => l.map(t => t.innerText));
-        confere("as colunas Grupo e Transportadora (logo depois de Viagens)", titulos[1] === "Grupo" && titulos[titulos.indexOf("Viagens (transportadora)") + 1] === "Transportadora", titulos);
+        const cartao = await pagina.evaluate(() => {
+            const primeiro = document.querySelector("#corpoAdmin .cartao-usuario-admin");
+            const viagens = primeiro.querySelector('input[title="Viagens (transportadora)"]');
+            return {
+                quem: !!primeiro.querySelector(".quem-usuario-admin select.select-grupo-admin") && !!primeiro.querySelector('.quem-usuario-admin input[title="Usuário ativo"]'),
+                linhas: [...primeiro.querySelectorAll(".rotulo-acessos-admin")].map(rotulo => rotulo.textContent),
+                nomeViagens: viagens.closest(".chip-admin").innerText.trim(),
+                aoLado: viagens.closest(".par-terceiro-admin").querySelector("select")?.className
+            };
+        });
+        confere("o cartão: o usuário, o grupo e o Ativo à esquerda; as páginas, o estoque e as de terceiro, com a transportadora logo depois de Viagens",
+            cartao.quem && JSON.stringify(cartao.linhas) === '["Páginas","Estoque","Terceiro"]' && cartao.nomeViagens === "Viagens" && cartao.aoLado === "select-transportadora-admin", cartao);
+        confere("os cartões cabem na largura da tela (sem rolar para o lado)", await pagina.evaluate(() =>
+            document.getElementById("corpoAdmin").scrollWidth <= document.getElementById("corpoAdmin").clientWidth && document.documentElement.scrollWidth <= innerWidth));
+        await pagina.locator("#corpoAdmin").screenshot({ path: path.join(saida, "admin-usuarios.png") });
+        // no celular: um cartão embaixo do outro, os botões quebrando a linha
+        await pagina.setViewportSize({ width: 390, height: 844 });
+        confere("no celular também cabem (sem rolar para o lado)", await esperar(pagina, () =>
+            document.getElementById("corpoAdmin").scrollWidth <= document.getElementById("corpoAdmin").clientWidth && document.documentElement.scrollWidth <= innerWidth));
+        await pagina.locator("#corpoAdmin .cartao-usuario-admin").first().screenshot({ path: path.join(saida, "admin-usuarios-celular.png") });
+        await pagina.setViewportSize({ width: 1400, height: 900 });
         const grupos = await pagina.$$eval("#corpoAdmin select.select-grupo-admin", l => l.map(s => s.value));
         confere("o grupo de cada login", JSON.stringify(grupos) === '["colaborador","terceiro","terceiro"]', grupos);
-        confere("terceiro: a agenda marcada por engano fica travada e desmarcada", (await caixa("dionizio", "Agenda").isDisabled()) && !(await caixa("dionizio", "Agenda").isChecked()));
+        confere("terceiro: o cartão só tem as páginas de terceiro (a agenda marcada por engano nem aparece)", (await caixa("dionizio", "Agenda").count()) === 0 &&
+            (await linha("dionizio").locator(".nota-terceiro-admin").innerText()).includes("não valem para terceiro"));
         confere("terceiro: a página dele continua marcada e livre", !(await caixa("dionizio", "Viagens").isDisabled()) && (await caixa("dionizio", "Viagens").isChecked()));
-        confere("terceiro: as filiais travadas", await caixa("dionizio", "Estoque Itajaí").isDisabled());
+        confere("terceiro: sem as filiais", (await caixa("dionizio", "Estoque Itajaí").count()) === 0);
         confere("colaborador: nada travado", !(await caixa("ana@wrental.com", "Agenda").isDisabled()) && (await caixa("ana@wrental.com", "Agenda").isChecked()) && (await caixa("ana@wrental.com", "Estoque Itajaí").isChecked()));
         confere("a transportadora do login", (await linha("dionizio").locator("select.select-transportadora-admin").inputValue()) === "1" &&
             (await linha("ana@wrental.com").locator("select.select-transportadora-admin").inputValue()) === "");
@@ -192,7 +214,7 @@ const confere = (nome, ok, extra) => {
         confere("filtro: só os terceiros", JSON.stringify(await pagina.$$eval("#corpoAdmin .nome-usuario-admin", l => l.map(u => u.textContent))) === '["dionizio","joao.silva"]' &&
             (await pagina.innerText("#contagemUsuarios")) === "2 usuário(s)");
         await pagina.selectOption("#filtroGrupoUsuarios", "colaborador");
-        confere("filtro: só os colaboradores", (await pagina.locator("#corpoAdmin tr").count()) === 1);
+        confere("filtro: só os colaboradores", (await pagina.locator("#corpoAdmin .cartao-usuario-admin").count()) === 1);
         await pagina.selectOption("#filtroGrupoUsuarios", "");
 
         // ---------- a transportadora do login ----------
@@ -208,12 +230,12 @@ const confere = (nome, ok, extra) => {
         confere("virar terceiro pergunta antes, dizendo o que perde", dialogos.some(([tipo, texto]) => tipo === "confirm" && texto.includes("perde as páginas Propostas, Agenda e as filiais do estoque")), dialogos);
         confere("virar terceiro tira as páginas internas e as filiais", JSON.stringify(await pagina.evaluate(() => window.__updates[1])) === '{"grupo":"terceiro","acessos":[],"filiais":[]}',
             await pagina.evaluate(() => window.__updates[1]));
-        await esperar(pagina, () => document.querySelector('#corpoAdmin tr.terceiro input[title^="Agenda"]') !== null && document.querySelectorAll("#corpoAdmin tr.terceiro").length === 3);
-        confere("as caixinhas dele travam", await caixa("ana@wrental.com", "Agenda").isDisabled());
+        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin .cartao-usuario-admin.terceiro").length === 3);
+        confere("o cartão dele fica só com as páginas de terceiro", (await caixa("ana@wrental.com", "Agenda").count()) === 0);
         await linha("ana@wrental.com").locator("select.select-grupo-admin").selectOption("colaborador");
         await esperar(pagina, () => (window.__updates || []).length === 3);
-        confere("voltar a colaborador só troca o grupo (as páginas, marque de novo)", JSON.stringify(await pagina.evaluate(() => window.__updates[2])) === '{"grupo":"colaborador"}' &&
-            !(await caixa("ana@wrental.com", "Agenda").isDisabled()));
+        confere("voltar a colaborador só troca o grupo (as páginas voltam desmarcadas: marque de novo)", JSON.stringify(await pagina.evaluate(() => window.__updates[2])) === '{"grupo":"colaborador"}' &&
+            (await caixa("ana@wrental.com", "Agenda").count()) === 1 && !(await caixa("ana@wrental.com", "Agenda").isChecked()));
 
         // ---------- novo login de transportadora ----------
         await pagina.selectOption("#novoTipo", "transportadora");
@@ -246,8 +268,8 @@ const confere = (nome, ok, extra) => {
         const acesso = await pagina.innerText("#textoAcessoLogin");
         confere("mostra o acesso para mandar: endereço, usuário e senha", acesso === `Acesso ao sistema da W Rental\nEndereço: http://admin.test/login.html\nUsuário: dionizio\nSenha: ${senha}`, acesso);
         confere("o título diz quem", (await pagina.innerText("#tituloAcessoLogin")) === "🚚 Transportadora Transportes Dionizio: login criado");
-        confere("os campos limpam e o login novo aparece na tabela", (await pagina.inputValue("#novoEmail")) === "" && (await pagina.inputValue("#novaSenha")) === "" &&
-            await esperar(pagina, () => document.querySelectorAll("#corpoAdmin tr").length === 4));
+        confere("os campos limpam e o login novo aparece na lista", (await pagina.inputValue("#novoEmail")) === "" && (await pagina.inputValue("#novaSenha")) === "" &&
+            await esperar(pagina, () => document.querySelectorAll("#corpoAdmin .cartao-usuario-admin").length === 4));
 
         await pagina.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (texto) => { window.__copiado = texto; } } }));
         await pagina.click('[data-clique="copiarAcessoLogin"]');
@@ -293,7 +315,7 @@ const confere = (nome, ok, extra) => {
     // ---------- sem o SQL dos terceiros ----------
     {
         const { contexto, pagina, erros } = await abrir({ semSql: true });
-        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin tr").length === 3);
+        await esperar(pagina, () => document.querySelectorAll("#corpoAdmin .cartao-usuario-admin").length === 3);
         const desligados = await pagina.$$eval("#corpoAdmin select.select-grupo-admin, #corpoAdmin select.select-transportadora-admin", l => l.map(s => s.disabled));
         confere("sem o SQL: os usuários aparecem e o Grupo e a Transportadora ficam desligados", erros.length === 0 && desligados.length === 6 && desligados.every(Boolean), { erros, desligados });
         const titulo = await pagina.locator("#corpoAdmin select.select-grupo-admin").first().getAttribute("title");

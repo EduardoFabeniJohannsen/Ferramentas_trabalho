@@ -46,7 +46,7 @@ abrirLeads(async ({ confere, abrir, calma, esperarPronta, card }) => {
 
     // ---------- admin ----------
     const painel = await abrir("chefe", "admin.html");
-    confere("Admin tem a coluna Leads", (await painel.innerText("#cabecalhoAdmin")).includes("Leads"));
+    confere("Admin tem o botão Leads (para liberar o acesso)", await painel.locator('#corpoAdmin input[title="Leads"]').count() > 0);
     await painel.close();
 
 });

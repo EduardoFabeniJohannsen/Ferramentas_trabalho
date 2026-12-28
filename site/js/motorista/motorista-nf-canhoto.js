@@ -1,10 +1,10 @@
 // ======================================
 // MINHAS ENTREGAS - A NF NA ASSINATURA
 // ======================================
-// A NF de remessa que o escritório pôs, no ✍️ Assinar na tela: baixa, desenha a 1ª página (PDF, pelo pdf.js; foto, como está) na largura do canhoto (LARGURA_CANHOTO) e mostra no painel, para o cliente conferir, já com a assinatura, a data e o nome no canhoto enquanto ele assina (os quadros em amarelo antes de assinar; tocar na NF abre o PDF inteiro). No PDF, acha os quadros do canhoto: a DATA DE RECEBIMENTO e a IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR (pelo texto do PDF; a borda de cada quadro, pelas linhas da página desenhada). É neles que a assinatura é carimbada (motorista-canhoto.js). Foto da NF, PDF escaneado ou sem esses textos: sem quadros, e o canhoto sai feito pelo site. Sem internet, a NF não abre e o canhoto também sai feito pelo site.
+// A NF de remessa que o escritório pôs, no ✍️ Assinar na tela: baixa, desenha a 1ª página (PDF, pelo pdf.js; foto, como está) na largura do canhoto (LARGURA_CANHOTO) e mostra no painel, para o cliente conferir, já com a assinatura, a data e o nome no canhoto enquanto ele assina (os quadros em amarelo antes de assinar; tocar na NF abre o PDF inteiro). No PDF, acha os quadros do canhoto: a DATA DE RECEBIMENTO e a IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR (pelo texto do PDF; a borda de cada quadro, pelas linhas da página desenhada), e o pedaço do quadro da assinatura ao lado do título, onde ela cabe maior. É neles que a assinatura é carimbada (motorista-canhoto.js). Foto da NF, PDF escaneado ou sem esses textos: sem quadros, e o canhoto sai feito pelo site. Sem internet, a NF não abre e o canhoto também sai feito pelo site.
 //
 // Cada NF preparada: { nota (a linha da foto), numero, pagina (o canvas da 1ª página), quadros
-// ({ data, assinatura }, cada um { x, y, largura, altura } na página, ou null) }.
+// ({ data, assinatura, aoLado }, cada um { x, y, largura, altura } na página, ou null) }.
 
 
 // a linha que separa os quadros: um ponto mais escuro que isso (0 a 255) é tinta
@@ -219,10 +219,13 @@ function tintaDaPagina(pagina, de, ate){
 }
 
 
-// a 1ª linha (de cima para baixo ou da esquerda para a direita) com tinta em quase todo o caminho
+// a 1ª linha, de "de" para "ate" (para baixo, para a direita ou, com ate < de, ao contrário), com
+// tinta em quase todo o caminho
 function acharLinhaNf(tinta, de, ate, caminho){
 
-    for(let posicao = Math.round(de); posicao <= ate; posicao++){
+    const passo = ate >= de ? 1 : -1;
+
+    for(let posicao = Math.round(de); passo > 0 ? posicao <= ate : posicao >= ate; posicao += passo){
 
         const pontos = caminho(posicao);
 
@@ -244,7 +247,9 @@ function pontosNf(de, ate, fixo, deitado){
 }
 
 
-// os quadros da data e da assinatura (dentro das bordas, embaixo do título de cada um), ou null
+// os quadros da data e da assinatura (dentro das bordas, embaixo do título de cada um) e, no da
+// assinatura, o pedaço ao lado do título (aoLado: da borda de cima à de baixo, onde a assinatura
+// cabe maior), ou null
 function quadrosDoCanhoto(pagina, textos){
 
     const linhas = linhasDeTextoNf(textos);
@@ -258,7 +263,12 @@ function quadrosDoCanhoto(pagina, textos){
 
     const topo = Math.max(data.y, assinatura.y) + data.altura * 0.4;
 
-    const tinta = tintaDaPagina(pagina, topo, topo + data.altura * 12);
+    const tinta = tintaDaPagina(pagina, topo - data.altura * 8, topo + data.altura * 12);
+
+    // em cima: a borda de cima do quadro da assinatura, sobre o título (acima dos acentos); sem
+    // borda, um pouco acima do título
+    const cima = acharLinhaNf(tinta, assinatura.y - assinatura.altura * 1.1, assinatura.y - assinatura.altura * 6,
+        y => pontosNf(assinatura.x, assinatura.fim, y, true)) ?? assinatura.y - assinatura.altura * 1.5;
 
     // embaixo: a borda de baixo do quadro da data; sem borda, uns três títulos de altura
     const fundo = acharLinhaNf(tinta, topo + 4, topo + data.altura * 10, y => pontosNf(data.x + 2, assinatura.x - 4, y, true)) ?? topo + data.altura * 3.5;
@@ -274,7 +284,13 @@ function quadrosDoCanhoto(pagina, textos){
 
     const quadro = (x1, x2) => ({ x: x1 + folga, y: topo + folga * 0.5, largura: x2 - x1 - folga * 2, altura: fundo - topo - folga });
 
-    return { data: quadro(data.x - folga * 0.5, divisa), assinatura: quadro(assinatura.x - folga * 0.5, direita) };
+    const fimTitulo = assinatura.fim + folga * 2;
+
+    return {
+        data: quadro(data.x - folga * 0.5, divisa),
+        assinatura: quadro(assinatura.x - folga * 0.5, direita),
+        aoLado: { x: fimTitulo, y: cima + folga, largura: Math.max(0, direita - folga - fimTitulo), altura: fundo - cima - folga * 1.5 }
+    };
 }
 
 
@@ -341,6 +357,11 @@ function desenharPreviasNf(){
 
         contexto.fillStyle = "rgba(250, 204, 21, 0.35)";
 
-        Object.values(nf.quadros).forEach(q => contexto.fillRect(q.x, q.y, q.largura, q.altura));
+        const { data, assinatura, aoLado } = nf.quadros;
+
+        [data, assinatura].forEach(q => contexto.fillRect(q.x, q.y, q.largura, q.altura));
+
+        // ao lado do título, só o que fica acima do quadro da assinatura (o resto já está pintado)
+        if(aoLado) contexto.fillRect(aoLado.x, aoLado.y, aoLado.largura, assinatura.y - aoLado.y);
     });
 }

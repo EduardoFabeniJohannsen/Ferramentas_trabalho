@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - O CANHOTO ASSINADO (as imagens que sobem)
 // ======================================
-// As imagens do ✍️ Assinar na tela, com a assinatura em azul de caneta (só o pedaço assinado do quadro). Com a NF em PDF e os quadros do canhoto achados (motorista-nf-canhoto.js): a 1ª página da NF, como o canhoto de papel, com a data e a hora no quadro da DATA DE RECEBIMENTO e a assinatura, o nome e o CPF no da IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR, uma imagem por NF. Sem isso (NF em foto, PDF escaneado, NF que não abriu, sem internet): o canhoto feito pelo site (o recebimento dos equipamentos da NF de remessa, sempre com o número dela, a máquina, o cliente e o local, quem recebeu e a assinatura). Embaixo de todas, o carimbo do dia, da hora e do local (motorista-carimbo.js).
+// As imagens do ✍️ Assinar na tela, com a assinatura em azul de caneta (só o pedaço assinado do quadro). Com a NF em PDF e os quadros do canhoto achados (motorista-nf-canhoto.js): a 1ª página da NF, como o canhoto de papel, com a data e a hora no quadro da DATA DE RECEBIMENTO e, no da IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR, o nome em cima e o CPF embaixo, à esquerda, e a assinatura logo à direita, ao lado do título, da borda de cima à de baixo do quadro (onde cabe maior), uma imagem por NF. Sem isso (NF em foto, PDF escaneado, NF que não abriu, sem internet): o canhoto feito pelo site (o recebimento dos equipamentos da NF de remessa, sempre com o número dela, a máquina, o cliente e o local, quem recebeu e a assinatura). Embaixo de todas, o carimbo do dia, da hora e do local (motorista-carimbo.js).
 //
 // dados (o dadosDoCanhoto do motorista-assinatura.js): { quando (Date), nome, cpf, assinatura
 // (o canvas recortado e azul, ou null) }.
@@ -76,7 +76,7 @@ function recorteAssinatura(quadro){
 // NA NF (O CANHOTO DE PAPEL)
 // ======================================
 
-// a data e a hora no quadro da data; a assinatura (à esquerda), o nome e o CPF no outro
+// a data e a hora no quadro da data; no outro, o nome e o CPF (à esquerda) e a assinatura logo à direita
 function carimbarCanhotoNf(contexto, quadros, { quando, nome, cpf, assinatura }){
 
     const { data, assinatura: quadro } = quadros;
@@ -99,35 +99,57 @@ function carimbarCanhotoNf(contexto, quadros, { quando, nome, cpf, assinatura })
 
     contexto.fillText(hora, data.x, data.y + data.altura * 0.76, data.largura);
 
-    let x = quadro.x;
+    // embaixo do título, à esquerda: o nome em cima e o CPF embaixo (no máximo 45% do quadro)
+    const letra = Math.max(8, quadro.altura * 0.34);
 
-    if(assinatura){
-
-        const escala = Math.min(quadro.altura / assinatura.height, quadro.largura * 0.55 / assinatura.width);
-
-        const [largura, altura] = [assinatura.width * escala, assinatura.height * escala];
-
-        contexto.drawImage(assinatura, quadro.x, quadro.y + (quadro.altura - altura) / 2, largura, altura);
-
-        x += largura + quadro.altura * 0.3;
-    }
-
-    const espaco = quadro.x + quadro.largura - x;
-
-    const letra = Math.max(8, Math.min(quadro.altura * 0.3, espaco / 9));
+    const maximo = quadro.largura * 0.45;
 
     contexto.font = `600 ${letra}px Arial, sans-serif`;
 
-    contexto.fillText(nome, x, quadro.y + quadro.altura * (cpf ? 0.32 : 0.5), espaco);
+    let fimTexto = Math.min(contexto.measureText(nome).width, maximo);
+
+    contexto.fillText(nome, quadro.x, quadro.y + quadro.altura * (cpf ? 0.3 : 0.5), maximo);
 
     if(cpf){
 
         contexto.font = `400 ${letra * 0.9}px Arial, sans-serif`;
 
-        contexto.fillText(`CPF ${cpf}`, x, quadro.y + quadro.altura * 0.74, espaco);
+        fimTexto = Math.max(fimTexto, Math.min(contexto.measureText(`CPF ${cpf}`).width, maximo));
+
+        contexto.fillText(`CPF ${cpf}`, quadro.x, quadro.y + quadro.altura * 0.76, maximo);
     }
 
+    if(assinatura) desenharAssinaturaNf(contexto, assinatura, lugarDaAssinaturaNf(quadros, quadro.x + fimTexto + quadro.altura * 0.4));
+
     contexto.restore();
+}
+
+
+// onde a assinatura vai: logo à direita do nome e do CPF, ao lado do título (da borda de cima à de
+// baixo); sem lugar ao lado do título (o quadro estreito), embaixo dele, à direita do texto
+function lugarDaAssinaturaNf({ assinatura: quadro, aoLado }, depoisDoTexto){
+
+    const direita = quadro.x + quadro.largura;
+
+    if(aoLado){
+
+        const x = Math.max(depoisDoTexto, aoLado.x);
+
+        if(direita - x >= aoLado.altura * 2) return { x, y: aoLado.y, largura: direita - x, altura: aoLado.altura };
+    }
+
+    return { x: depoisDoTexto, y: quadro.y, largura: Math.max(1, direita - depoisDoTexto), altura: quadro.altura };
+}
+
+
+// a assinatura do maior tamanho que cabe no lugar, encostada à esquerda e no meio da altura
+function desenharAssinaturaNf(contexto, assinatura, lugar){
+
+    const escala = Math.min(lugar.altura / assinatura.height, lugar.largura / assinatura.width);
+
+    const [largura, altura] = [assinatura.width * escala, assinatura.height * escala];
+
+    contexto.drawImage(assinatura, lugar.x, lugar.y + (lugar.altura - altura) / 2, largura, altura);
 }
 
 

@@ -128,6 +128,11 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         q.y > (842 - 785) * escala && q.y + q.altura <= (842 - 762) * escala && q.altura >= 15 * escala;
     confere("acha o quadro da DATA DE RECEBIMENTO (pelo texto e pelas linhas da página)", dentro(nf.quadros?.data, 20, 130, 95), nf.quadros?.data);
     confere("acha o quadro da IDENTIFICAÇÃO E ASSINATURA DO RECEBEDOR, até a borda do número da NF", dentro(nf.quadros?.assinatura, 130, 475, 320), nf.quadros?.assinatura);
+    // ao lado do título (que acaba perto de 250): da borda de cima (792) à de baixo (762)
+    const aoLado = nf.quadros?.aoLado;
+    confere("e o pedaço ao lado do título, da borda de cima à de baixo (onde a assinatura cabe maior)", !!aoLado && aoLado.x > 230 * escala && aoLado.x < 290 * escala &&
+        aoLado.y >= (842 - 792) * escala && aoLado.y < (842 - 788) * escala && aoLado.y + aoLado.altura <= (842 - 762) * escala &&
+        aoLado.x + aoLado.largura <= 475 * escala && aoLado.altura > nf.quadros.assinatura.altura * 1.2, aoLado);
 
     // a cor no meio de um quadro da prévia
     const corNoQuadro = (nome) => pagina.evaluate((qual) => {
@@ -174,6 +179,34 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     // ---------- a prévia: a assinatura no canhoto ----------
     const [azulData, azulAssinatura] = [await azulNoQuadro("data"), await azulNoQuadro("assinatura")];
     confere("assinou: a data no quadro da data e a assinatura, o nome e o CPF no outro, em azul de caneta", azulData > 30 && azulAssinatura > 150, [azulData, azulAssinatura]);
+    // onde cai a tinta azul no quadro da assinatura: quantos pontos, a altura e o topo de cada pedaço
+    const azul = await pagina.evaluate(() => {
+        const { assinatura: q, aoLado } = nfsProntasAssinatura[0].quadros;
+        const previa = document.querySelector("#previaNfAssinatura .previa-nf");
+        const regiao = (x1, x2, y1, y2) => {
+            const largura = Math.round(x2 - x1);
+            const { data } = previa.getContext("2d").getImageData(Math.round(x1), Math.round(y1), largura, Math.round(y2 - y1));
+            let [quantos, topo, fundo] = [0, Infinity, -Infinity];
+            for(let i = 0; i < data.length; i += 4){
+                if(!(data[i + 2] > 100 && data[i + 2] > data[i] + 50)) continue;
+                const y = Math.floor(i / 4 / largura);
+                quantos++;
+                topo = Math.min(topo, y);
+                fundo = Math.max(fundo, y);
+            }
+            return { quantos, altura: quantos ? fundo - topo + 1 : 0, topo: Math.round(y1) + topo };
+        };
+        return {
+            texto: regiao(q.x, aoLado.x, q.y, q.y + q.altura),
+            sobreTitulo: regiao(q.x, aoLado.x, aoLado.y, q.y),
+            assinatura: regiao(aoLado.x, q.x + q.largura, aoLado.y, aoLado.y + aoLado.altura),
+            alturaDeBaixo: q.altura, topoDeBaixo: q.y
+        };
+    });
+    confere("o nome (em cima) e o CPF (embaixo) à esquerda, embaixo do título, sem cobrir o título", azul.texto.quantos > 150 && azul.texto.altura > azul.alturaDeBaixo * 0.5 &&
+        azul.sobreTitulo.quantos === 0, azul);
+    confere("a assinatura logo à direita, ao lado do título, mais alta que a faixa embaixo dele", azul.assinatura.quantos > 150 && azul.assinatura.topo < azul.topoDeBaixo &&
+        azul.assinatura.altura > azul.alturaDeBaixo, azul);
     confere("a assinatura vai recortada (só o pedaço assinado do quadro)", await pagina.evaluate(() => {
         const quadro = document.getElementById("quadroAssinatura");
         return !!assinaturaRecortada && assinaturaRecortada.width < quadro.width && assinaturaRecortada.height < quadro.height;

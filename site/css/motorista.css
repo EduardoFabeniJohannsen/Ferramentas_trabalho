@@ -68,6 +68,33 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     color:#94a3b8;
 }
 
+/* 📋 Hoje / 🕘 Anteriores: dois botões grandes, o escolhido aceso */
+.filtro-motorista{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+    margin:0 0 14px;
+}
+
+.filtro-motorista .vista-motorista{
+    width:100%;
+    margin:0;
+    padding:12px 8px;
+    border:2px solid #334155;
+    border-radius:10px;
+    background:#0f172a;
+    color:#cbd5e1;
+    font-size:17px;
+    font-weight:700;
+    cursor:pointer;
+}
+
+.filtro-motorista .vista-motorista[aria-pressed="true"]{
+    border-color:#3b82f6;
+    background:#1d4ed8;
+    color:#fff;
+}
+
 .aviso-motorista{
     padding:14px;
     border-radius:10px;
@@ -125,13 +152,27 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     line-height:1.4;
 }
 
+/* a cancelada numa linha só */
 .entrega-motorista.cancelada{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px 8px;
+    padding:8px 12px;
     border-left-color:#ef4444;
-    opacity:.55;
+    opacity:.7;
 }
 
-.entrega-motorista.cancelada .horario-motorista{
+.selo-cancelado-motorista{
+    font-weight:700;
+    color:#fca5a5;
+}
+
+.resumo-cancelado-motorista{
+    font-size:14px;
+    color:#cbd5e1;
     text-decoration:line-through;
+    overflow-wrap:anywhere;
 }
 
 .topo-entrega-motorista{
@@ -195,6 +236,11 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     grid-template-columns:1fr 1fr;
     gap:8px;
     margin:8px 0;
+}
+
+/* só o local do cliente (a W Rental não aparece): na largura toda */
+.locais-motorista.um-local{
+    grid-template-columns:1fr;
 }
 
 .local-motorista{

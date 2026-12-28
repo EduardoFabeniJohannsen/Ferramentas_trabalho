@@ -77,10 +77,18 @@ function textoContaViagem(viagem){
 }
 
 
-// leva a máquina para o cliente (tem NF de remessa) e já aconteceu: o canhoto assinado volta
+// o canhoto assinado só existe onde vai a NF de remessa (a máquina vai para o cliente): a coleta
+// não tem, e o 📝 Canhoto assinado nem aparece nela (viagens-fotos.js)
+function temCanhotoViagem(viagem){
+
+    return !!viagem && TIPOS_NF_REMESSA.includes(viagem.tipo);
+}
+
+
+// tem canhoto e já aconteceu: o canhoto assinado volta
 function precisaCanhotoViagem(viagem, hoje){
 
-    return TIPOS_NF_REMESSA.includes(viagem.tipo) && !viagemCancelada(viagem) && String(viagem.data || "") <= hoje;
+    return temCanhotoViagem(viagem) && !viagemCancelada(viagem) && String(viagem.data || "") <= hoje;
 }
 
 

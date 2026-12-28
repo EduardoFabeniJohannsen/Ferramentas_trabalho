@@ -3,7 +3,8 @@
 // e do cliente, o total e as sem canhoto; a cancelada não conta), cada viagem (o frete e quem paga, o
 // ⚠️ Sem canhoto, o motorista ou "ainda sem motorista", contato com Ligar e WhatsApp), os motoristas
 // dela e quem tem login, os filtros (motorista, só sem canhoto), texto de fora nunca vira HTML, as
-// fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela), o 📥 Excel,
+// fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
+// não tem o 📝), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
 // "Ver como" do admin e o celular. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -173,6 +174,10 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("apagar pergunta antes e tira o arquivo", dialogos.some(d => d.startsWith("Apagar esta foto?")) &&
         JSON.stringify(await pagina.evaluate(() => window.__removidos)) === '["2/maquina-1.jpg"]');
     confere("a contagem muda", (await cartao(2).locator(".contagem-fotos-viagem").textContent()) === "📝 1");
+
+    await cartao(3).locator(".btn-ver-fotos-viagem").click();
+    const botoesColeta = (await cartao(3).locator(".btn-foto-viagem").allTextContents()).map(texto => texto.trim());
+    confere("a coleta não tem canhoto assinado: aberta, só o 📷", JSON.stringify(botoesColeta) === JSON.stringify(["📷 Fotos da máquina"]), botoesColeta);
 
     // ---------- o mês e a recarga ----------
     let antes = (await pedidos()).length;

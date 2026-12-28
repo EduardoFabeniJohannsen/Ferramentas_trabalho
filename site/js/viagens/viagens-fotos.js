@@ -5,7 +5,7 @@
 // de remessa) e o 📷 Ver fotos, que abre a galeria só daquela viagem: as imagens só baixam ao abrir,
 // porque o mês inteiro de uma vez gastaria o tráfego do plano grátis do Supabase. Aberta, a
 // transportadora põe 📷 Fotos da máquina e 📝 Canhoto assinado (as que o motorista mandou pelo
-// WhatsApp, por exemplo), vê, baixa e apaga só as que ela mesma enviou (o banco também só deixa
+// WhatsApp, por exemplo; o canhoto só nos tipos com NF de remessa, a coleta não tem), vê, baixa e apaga só as que ela mesma enviou (o banco também só deixa
 // apagar quem enviou). Avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As
 // fotos em si: fotos-entregas.js.
 
@@ -86,8 +86,13 @@ function preencherFotosViagem(bloco, id){
 
         const botoes = criar("div", "botoes-fotos-viagem");
 
-        // a NF é o escritório que põe (no 📷 da agenda)
-        Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => { if(!info.escritorio) botoes.appendChild(botaoEnviarFotoViagem(id, tipo, info)); });
+        // a NF é o escritório que põe (no 📷 da agenda); o canhoto, só nos tipos que têm (a coleta não)
+        const comCanhoto = temCanhotoViagem((dadosViagens?.viagens || []).find(viagem => Number(viagem.id) === id));
+
+        Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
+
+            if(!info.escritorio && (tipo !== "canhoto" || comCanhoto)) botoes.appendChild(botaoEnviarFotoViagem(id, tipo, info));
+        });
 
         partes.push(botoes);
 

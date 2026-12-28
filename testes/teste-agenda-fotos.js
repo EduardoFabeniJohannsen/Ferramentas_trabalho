@@ -235,10 +235,10 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     const blocos = Object.fromEntries(await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())])));
     // (o ✍️ Assinar na tela das entregas: teste-agenda-fotos-nf.js)
     const assinar = "✍️ Assinar na tela";
-    const comCanhoto = ["📷 Fotos da máquina", "📝 Canhoto assinado", assinar];
+    const comCanhoto = ["📷 Foto da máquina", "📝 Foto do canhoto", assinar];
     confere("Minhas entregas: 📷 máquina, 📝 canhoto e ✍️ na entrega, nada na cancelada",
         JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([comCanhoto, [], comCanhoto]), blocos);
-    confere("a coleta não tem canhoto assinado: só o 📷", JSON.stringify(blocos[4]) === JSON.stringify(["📷 Fotos da máquina"]), blocos[4]);
+    confere("a coleta não tem canhoto assinado: só o 📷", JSON.stringify(blocos[4]) === JSON.stringify(["📷 Foto da máquina"]), blocos[4]);
     confere("abre a câmera ou a galeria (sem forçar a câmera)", await motorista.evaluate(() => {
         const campo = document.querySelector(".fotos-motorista .foto-maquina input");
         return campo.type === "file" && campo.accept === "image/*" && campo.multiple && !campo.hasAttribute("capture");

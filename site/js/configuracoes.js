@@ -129,8 +129,8 @@ const AREAS_CONFIGURACOES = [
 
     { area: "Minhas entregas e Viagens", itens: [
 
-        { constante: "DIAS_ANTERIORES_MOTORISTA", valor: 7, unidade: "dias", nome: "Dias anteriores que a função das entregas do motorista devolve",
-          explica: "A função entregas_motorista devolve as entregas de até tantos dias atrás, mas a Minhas entregas mostra só as de hoje que não foram concluídas: o canhoto que faltou de outro dia, o escritório põe no 📷 da agenda e a transportadora, na Viagens.",
+        { constante: "DIAS_ANTERIORES_MOTORISTA", valor: 7, unidade: "dias", nome: "Dias anteriores na Minhas entregas",
+          explica: "A Minhas entregas abre nas pendências de hoje; o 🕘 Anteriores mostra os fretes de até tantos dias atrás (o que a função entregas_motorista devolve), para o motorista conferir e pôr o canhoto que faltou. O que for mais antigo, o escritório põe no 📷 da agenda e a transportadora, na Viagens.",
           banco: "a função entregas_motorista" },
 
         { constante: "DIAS_PERIODO_MAXIMO_VIAGENS", valor: 400, unidade: "dias", nome: "Período máximo da Viagens",

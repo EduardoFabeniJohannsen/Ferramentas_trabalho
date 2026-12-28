@@ -77,7 +77,13 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
 
         </div>
 
-        <!-- as entregas por dia (motorista-tela.js) -->
+        <!-- o que a lista mostra: as pendências de hoje (sempre ao abrir) ou os fretes que já passaram (motorista-tela.js) -->
+        <div class="filtro-motorista" role="group" aria-label="Quais fretes mostrar">
+            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="hoje" aria-pressed="true">📋 Hoje</button>
+            <button type="button" class="vista-motorista" data-clique="verEntregasMotorista" data-arg="anteriores" aria-pressed="false">🕘 Anteriores</button>
+        </div>
+
+        <!-- as entregas (motorista-tela.js) -->
         <div id="listaMotorista" class="lista-motorista"></div>
 
     </div>

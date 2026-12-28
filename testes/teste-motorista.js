@@ -1,7 +1,10 @@
 // Login de motorista: a página "Minhas entregas" (motorista.html) e o Motorista no cartão do
-// Admin. A página: só as entregas de hoje (a concluída e as de outro dia ficam de fora; a que
-// carrega hoje para entregar amanhã entra, com o dia da entrega), o que aparece em cada uma (horário, tipo, status, máquina e a que volta,
-// carregamento, saída e entrega com o mapa, contato com Ligar e WhatsApp, observação),
+// Admin. A página: abre no 📋 Hoje, as pendências de hoje na ordem do horário (a concluída e as
+// de outro dia ficam de fora; a que carrega hoje para entregar amanhã entra, com o dia da entrega;
+// a cancelada numa linha, no fim), o 🕘 Anteriores (os dias que passaram e as concluídas de hoje,
+// o mais recente primeiro), o que aparece em cada uma (horário, tipo, o status só quando muda
+// algo para o motorista, máquina e a que volta, carregamento, onde buscar e para onde levar com o
+// mapa, sem o lado da W Rental, contato com Ligar e WhatsApp, observação),
 // texto de fora nunca vira HTML, link estranho não vira link, os avisos (sem motorista
 // ligado, sem SQL, sem internet, e o sinal que cai e volta: tenta de novo sozinho), recarga pelo
 // aviso da agenda e ao voltar para a aba
@@ -218,13 +221,17 @@ const confere = (nome, ok, extra) => {
         confere("sem o Ver como (não é admin)", !(await pagina.isVisible("#motoristaVerComo")));
         confere("mostra a hora da atualização", /^Atualizado às \d{2}:\d{2}$/.test(await pagina.innerText("#motoristaAtualizado")), await pagina.innerText("#motoristaAtualizado"));
 
-        const titulos = await pagina.$$eval(".lista-motorista > .dia-motorista .titulo-dia-motorista", l => l.map(t => t.firstChild.textContent));
-        confere("só o dia de hoje", JSON.stringify(titulos) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`]), titulos);
-        const ids = await pagina.$$eval(".entrega-motorista", l => l.map(c => c.dataset.id));
-        confere("as de hoje e a que carrega hoje para entregar amanhã; a concluída, a de anteontem e as de amanhã em diante ficam de fora",
-            JSON.stringify(ids) === '["1","2","3","4","5","7"]', ids);
-        confere("quantos agendamentos no dia", (await pagina.innerText(".dia-hoje .quantos-motorista")) === "6 agendamentos");
-        confere("sem os dias anteriores", (await pagina.$$("details.anteriores-motorista")).length === 0);
+        const vistas = () => pagina.$$eval(".vista-motorista", l => l.map(b => [b.innerText.trim(), b.getAttribute("aria-pressed")]));
+        confere("abre no 📋 Hoje, com o 🕘 Anteriores ao lado", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "true"], ["🕘 Anteriores", "false"]]), await vistas());
+        const titulosDias = () => pagina.$$eval(".lista-motorista > .dia-motorista .titulo-dia-motorista", l => l.map(t => t.firstChild.textContent));
+        confere("só o dia de hoje", JSON.stringify(await titulosDias()) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`]), await titulosDias());
+        const idsNaTela = () => pagina.$$eval(".entrega-motorista", l => l.map(c => c.dataset.id));
+        const ids = await idsNaTela();
+        confere("as pendências de hoje e a que carrega hoje para entregar amanhã; a concluída, a de anteontem e as de amanhã em diante ficam de fora",
+            JSON.stringify([...ids].sort()) === '["1","2","3","4","5","7"]', ids);
+        confere("na ordem do horário (a que carrega hoje, pelo do carregamento); sem horário no fim e a cancelada por último",
+            JSON.stringify(ids) === '["3","1","4","7","2","5"]', ids);
+        confere("quantos fretes no dia (a cancelada não conta)", (await pagina.innerText(".dia-hoje .quantos-motorista")) === "5 fretes", await pagina.innerText(".dia-hoje .quantos-motorista"));
 
         const cartao = (id) => pagina.evaluate((id) => {
             const c = document.querySelector(`.entrega-motorista[data-id="${id}"]`);
@@ -238,9 +245,10 @@ const confere = (nome, ok, extra) => {
         }, id);
 
         const entrega = await cartao(1);
-        confere("entrega: horário, tipo e status", /^08:00 \| Entrega \| Confirmado/.test(entrega.texto) && entrega.status.includes("status-confirmado"), entrega.texto);
+        confere("entrega: horário e tipo (o Confirmado não vira selo: é o normal)", /^08:00 \| Entrega \| 🚜/.test(entrega.texto) && !entrega.status, entrega.texto);
         confere("entrega: as máquinas e o cliente", entrega.texto.includes("🚜 Equipamento: WTE14L039 + WTE14L060") && entrega.texto.includes("🏢 Cliente: Balneario Shopping"), entrega.texto);
-        confere("entrega: saída vazia é a W Rental (sem mapa)", entrega.texto.includes("Saída | W Rental | Entrega | Balneário Shopping"), entrega.texto);
+        confere("entrega: só para onde levar (a W Rental, de onde sai, não aparece)", entrega.texto.includes("🏢 Cliente: Balneario Shopping | Levar para | Balneário Shopping | Av. Santa Catarina") &&
+            !entrega.texto.includes("W Rental") && !entrega.texto.includes("Buscar em"), entrega.texto);
         confere("entrega: o mapa é o link do agendamento (abre em outra aba)", JSON.stringify(entrega.links[0]) === JSON.stringify(["📍 Abrir no mapa", "https://maps.app.goo.gl/abc123", "_blank"]), entrega.links);
         confere("entrega: o telefone do contato vira Ligar e WhatsApp", JSON.stringify(entrega.links.slice(1)) === JSON.stringify([["📞 Ligar", "tel:+5547999991234", ""], ["💬 WhatsApp", "https://wa.me/5547999991234", "_blank"]]), entrega.links);
         confere("entrega: a observação de entrega", entrega.texto.includes("📝 Observação: Portão 3, falar com a segurança"), entrega.texto);
@@ -253,23 +261,33 @@ const confere = (nome, ok, extra) => {
         confere("texto de fora não vira HTML", troca.texto.includes("<img src=x onerror=window.__xss=1>Gama") && !(await pagina.evaluate(() => window.__xss)));
 
         const coleta = await cartao(3);
-        confere("coleta: sai do cliente, chegada vazia é a W Rental", coleta.texto.includes("Saída | Diagonal Tecidos | Rua C, 10 - Centro, Gaspar - SC | 📍 Abrir no mapa | Entrega | W Rental"), coleta.texto);
-        confere("coleta: Em rota", coleta.status.includes("status-em-rota"));
+        confere("coleta: só onde buscar (a W Rental, para onde volta, não aparece)", coleta.texto.includes("Buscar em | Diagonal Tecidos | Rua C, 10 - Centro, Gaspar - SC | 📍 Abrir no mapa") &&
+            !coleta.texto.includes("W Rental") && !coleta.texto.includes("Levar para"), coleta.texto);
+        confere("coleta: o Em rota não vira selo", !coleta.status, coleta.texto);
 
         const transferencia = await cartao(4);
         confere("transferência entre obras: o nome do tipo e um contato em cada local", transferencia.texto.includes("Transferência entre obras") && transferencia.texto.includes("Contato na coleta: Paulo 47 99111-2222") && transferencia.texto.includes("Contato na entrega: Rita"), transferencia.texto);
         const trocaContrato = await pagina.evaluate(() => contatosMotorista({ tipo: "Troca de contrato", contato_origem: "Ana 47 3333-1234", contato: "Bia" }));
         confere("troca de contrato: um contato em cada local, como a transferência", JSON.stringify(trocaContrato) === JSON.stringify([{ rotulo: "Contato na coleta", texto: "Ana 47 3333-1234" }, { rotulo: "Contato na entrega", texto: "Bia" }]), trocaContrato);
+        confere("transferência entre obras: os dois locais (onde buscar e para onde levar)", transferencia.texto.includes("Buscar em | Obra 1 | Rua 1, 100, Blumenau - SC") && transferencia.texto.includes("Levar para | Obra 2 | Rua 2, 200, Blumenau - SC"), transferencia.texto);
         confere("transferência: só o contato com telefone ganha os botões", JSON.stringify(transferencia.links.filter(l => l[1].startsWith("tel:")).map(l => l[1])) === '["tel:+5547991112222"]', transferencia.links);
 
         const cancelada = await cartao(5);
-        confere("cancelado fica apagado (para ele saber) e IMEDIATO vira Imediato", cancelada.classes.includes("cancelada") && cancelada.texto.startsWith("Imediato | Entrega | Cancelado"), cancelada);
+        confere("cancelado numa linha só (para ele saber), sem local, contato nem fotos; IMEDIATO vira Imediato", cancelada.classes.includes("cancelada") &&
+            cancelada.texto === "❌ Cancelado | Imediato · Entrega · WAD16011 · Epsilon" && !cancelada.links.length, cancelada);
 
         const carrega = await cartao(7);
-        confere("carrega hoje, entrega amanhã: o dia da entrega logo embaixo do topo e o carregamento",
-            carrega.texto.startsWith(`07:00 | Entrega | Confirmado | 📅 Entrega: Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))}`) &&
-            carrega.texto.includes(`📦 Carrega na W Rental: ${ddmm(dia(0))} · ${semana(dia(0))} · 16:00`), carrega.texto);
+        confere("carrega hoje, entrega amanhã: o topo é o horário do carregamento, e embaixo o que fazer hoje e o dia e a hora da entrega",
+            carrega.texto.startsWith(`16:00 | Entrega | 📦 Hoje: carregar na W Rental | 📅 Entrega: Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))} · 07:00 | 🚜 Equipamento: WAD16012`) &&
+            !carrega.texto.includes("Carrega na W Rental:"), carrega.texto);
+        const botoesDoCarrega = await pagina.$$eval('.entrega-motorista[data-id="7"] .btn-foto-motorista', l => l.map(b => b.textContent.trim()));
+        confere("carrega hoje, entrega amanhã: o canhoto é no dia da entrega (hoje, só o 📷)", JSON.stringify(botoesDoCarrega) === JSON.stringify(["📷 Foto da máquina"]), botoesDoCarrega);
         confere("a de hoje não repete o dia", !entrega.texto.includes("📅 Entrega"), entrega.texto);
+        const linhaCarregamento = await pagina.evaluate((dias) => [
+            { id: 1, data: dias[0], tipo: "Entrega", data_carregamento: dias[0], horario_carregamento: "07:00" },
+            { id: 2, data: dias[0], tipo: "Entrega", data_carregamento: dias[1], horario_carregamento: "16:00" }
+        ].map(e => !!cartaoEntregaMotorista(e, dias[0]).querySelector(".linha-carregamento")), [dia(0), dia(-1)]);
+        confere("o carregamento de hoje para a entrega de hoje aparece; o de ontem (já feito) não", JSON.stringify(linhaCarregamento) === "[true,false]", linhaCarregamento);
 
         // nada de valores na lista (a função nem manda; a página também não procura)
         const tudo = await textoLista(pagina);
@@ -325,12 +343,34 @@ const confere = (nome, ok, extra) => {
         await pagina.waitForTimeout(200);
         const celular = await pagina.evaluate(() => ({
             rola: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-            locais: getComputedStyle(document.querySelector(".locais-motorista")).gridTemplateColumns.split(" ").length,
+            locais: getComputedStyle(document.querySelector('.entrega-motorista[data-id="4"] .locais-motorista')).gridTemplateColumns.split(" ").length,
             botao: document.querySelector(".link-mapa").getBoundingClientRect().height
         }));
         confere("celular: nada rola para o lado, um local embaixo do outro", !celular.rola && celular.locais === 1, celular);
         confere("celular: botões com altura para o dedo", celular.botao >= 32, celular);
+        // (sem o aviso do teste de sem internet por cima)
+        const semToast = async () => { await pagina.evaluate(() => document.getElementById("toast")?.classList.remove("show")); await pagina.waitForTimeout(350); };
+        await semToast();
         await pagina.screenshot({ path: path.join(saida, "motorista-celular.png"), fullPage: true });
+
+        // ---------- 🕘 Anteriores ----------
+        await pagina.click('.vista-motorista[data-arg="anteriores"]');
+        confere("🕘 Anteriores: o botão acende", JSON.stringify(await vistas()) === JSON.stringify([["📋 Hoje", "false"], ["🕘 Anteriores", "true"]]), await vistas());
+        confere("🕘 Anteriores: as concluídas de hoje e os dias que passaram, o mais recente primeiro",
+            JSON.stringify(await titulosDias()) === JSON.stringify([`Hoje · ${ddmm(dia(0))} · ${semana(dia(0))}`, `${ddmm(dia(-2))} · ${semana(dia(-2))}`]) &&
+            JSON.stringify(await idsNaTela()) === '["8","6"]', [await titulosDias(), await idsNaTela()]);
+        const antiga = await cartao(6);
+        confere("🕘 Anteriores: o Concluído aparece e dá para pôr foto (o canhoto que faltou)", /^09:00 \| Coleta \| Concluído/.test(antiga.texto) && antiga.status.includes("status-concluido") &&
+            (await pagina.locator('.entrega-motorista[data-id="6"] .foto-maquina').count()) === 1, antiga.texto);
+        await semToast();
+        await pagina.screenshot({ path: path.join(saida, "motorista-anteriores.png"), fullPage: true });
+        await pagina.click("#btnAtualizarMotorista");
+        await esperar(pagina, () => !cargaMotoristaAndando);
+        confere("🕘 Anteriores: continua escolhido depois do ↻ Atualizar", JSON.stringify(await idsNaTela()) === '["8","6"]', await idsNaTela());
+        confere("🕘 Anteriores: sem nenhum, avisa até quantos dias mostra", await pagina.evaluate(() =>
+            listaAnterioresMotorista([], dataISO(0))[0].textContent === `Nenhum frete seu nos últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}.`));
+        await pagina.click('.vista-motorista[data-arg="hoje"]');
+        confere("📋 Hoje: volta para as pendências", JSON.stringify(await idsNaTela()) === JSON.stringify(ids) && (await vistas())[0][1] === "true", await idsNaTela());
 
         await contexto.close();
     }
@@ -347,6 +387,8 @@ const confere = (nome, ok, extra) => {
         const { contexto, pagina } = await abrir("motorista.html", { resposta: "vazio" });
         await esperar(pagina, () => !document.querySelector("#listaMotorista").innerText.includes("Carregando"));
         confere("sem entrega hoje (só as de antes): avisa", (await textoLista(pagina)) === "Nenhuma entrega sua para hoje.", await textoLista(pagina));
+        await pagina.click('.vista-motorista[data-arg="anteriores"]');
+        confere("e as de antes estão no 🕘 Anteriores", JSON.stringify(await pagina.$$eval(".entrega-motorista", l => l.map(c => c.dataset.id))) === '["6"]');
         await contexto.close();
     }
 

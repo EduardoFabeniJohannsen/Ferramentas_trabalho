@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista de hoje (a concluída sai; a cancelada fica, apagada, para ele saber), mais as que ele carrega hoje na W Rental para entregar outro dia (o cartão diz o dia da entrega). Os outros dias não aparecem. Em cada uma: horário, tipo e status, máquina (e a que volta, na troca e na entrega/coleta), carregamento em outro dia, cliente, saída e entrega com o botão do mapa, contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Cancelado fica apagado e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -12,6 +12,12 @@ const CLASSES_STATUS_MOTORISTA = {
     "Concluído": "status-concluido",
     "Cancelado": "status-cancelado"
 };
+
+// o status que não muda nada para o motorista não vira selo (o normal é estar confirmado)
+const STATUS_SEM_SELO_MOTORISTA = ["Confirmado", "Em rota"];
+
+// a lista: "hoje" (as pendências de hoje, sempre a que aparece ao abrir) ou "anteriores"
+let vistaMotorista = "hoje";
 
 
 function avisoMotorista(texto, classe = ""){
@@ -38,7 +44,7 @@ function linkMotorista(texto, endereco, classe){
 }
 
 
-// "Saída" / "Entrega": nome, endereço e o botão do mapa
+// "Buscar em" / "Levar para": nome, endereço e o botão do mapa
 function blocoLocalMotorista(rotulo, local){
 
     const bloco = criar("div", "local-motorista");
@@ -52,6 +58,18 @@ function blocoLocalMotorista(rotulo, local){
     if(local.mapa) bloco.appendChild(linkMotorista("📍 Abrir no mapa", local.mapa, "link-mapa"));
 
     return bloco;
+}
+
+
+// [rótulo, local] do cartão: a W Rental ele já conhece, então o lado dela só aparece quando o
+// outro também é dela
+function locaisDoCartaoMotorista(entrega){
+
+    const lados = [["Buscar em", localMotorista(entrega, "origem")], ["Levar para", localMotorista(entrega, "destino")]];
+
+    const doCliente = lados.filter(([, local]) => local.nome !== LOCAL_W_RENTAL_MOTORISTA);
+
+    return doCliente.length ? doCliente : lados;
 }
 
 
@@ -101,6 +119,12 @@ function diaDaEntregaMotorista(entrega){
 }
 
 
+function statusMotorista(entrega){
+
+    return String(entrega.status || "").trim();
+}
+
+
 // carrega hoje na W Rental para entregar outro dia (o carregamento só vale nos tipos de expedição)
 function carregaHojeMotorista(entrega, hoje){
 
@@ -108,45 +132,96 @@ function carregaHojeMotorista(entrega, hoje){
 }
 
 
-// o que o motorista vê: as de hoje e as que ele carrega hoje para entregar outro dia; a concluída
-// sai (a cancelada fica, apagada, para ele saber que não vai mais)
+// o 📋 Hoje: as de hoje e as que ele carrega hoje para entregar outro dia; a concluída sai (a
+// cancelada fica, numa linha, para ele saber que não vai mais)
 function entregasDeHojeMotorista(entregas, hoje){
 
     return entregas.filter(entrega =>
-        String(entrega.status || "").trim() !== STATUS_CONCLUIDO &&
+        statusMotorista(entrega) !== STATUS_CONCLUIDO &&
         (diaDaEntregaMotorista(entrega) === hoje || carregaHojeMotorista(entrega, hoje))
     );
 }
 
 
+// o 🕘 Anteriores: as dos dias que já passaram (até onde a função entregas_motorista devolve) e as
+// concluídas de hoje
+function entregasAnterioresMotorista(entregas, hoje){
+
+    return entregas.filter(entrega => {
+
+        const dia = diaDaEntregaMotorista(entrega);
+
+        return dia < hoje || (dia === hoje && statusMotorista(entrega) === STATUS_CONCLUIDO);
+    });
+}
+
+
+// a ordem do dia, a mesma dos pinos do 🗺️ Mapa: pelo horário (a que só carrega hoje, pelo do
+// carregamento), sem horário no fim e a cancelada por último
+function ordenarMotorista(entregas, hoje){
+
+    const chave = (entrega) => {
+
+        const carrega = diaDaEntregaMotorista(entrega) !== hoje && carregaHojeMotorista(entrega, hoje);
+
+        return (statusMotorista(entrega) === "Cancelado" ? "1" : "0") + chaveHorarioMapa(carrega ? entrega.horario_carregamento : entrega.horario);
+    };
+
+    return [...entregas].sort((a, b) => chave(a).localeCompare(chave(b)) || (Number(a.id) || 0) - (Number(b.id) || 0));
+}
+
+
+// a cancelada numa linha só: ele fica sabendo que não vai mais, sem ocupar a tela
+function cartaoCanceladoMotorista(entrega){
+
+    const cartao = criar("article", "entrega-motorista cancelada");
+
+    cartao.dataset.id = entrega.id;
+
+    cartao.appendChild(criar("span", "selo-cancelado-motorista", "❌ Cancelado"));
+
+    const partes = [horarioMotorista(entrega.horario), rotuloTipo(entrega.tipo), entrega.plataforma, entrega.cliente];
+
+    cartao.appendChild(criar("span", "resumo-cancelado-motorista", partes.filter(Boolean).join(" · ")));
+
+    return cartao;
+}
+
+
 function cartaoEntregaMotorista(entrega, hoje){
 
-    const status = String(entrega.status || "").trim();
+    const status = statusMotorista(entrega);
 
     const cartao = criar("article", "entrega-motorista");
 
     cartao.dataset.id = entrega.id;
 
-    cartao.classList.toggle("cancelada", status === "Cancelado");
+    // a de outro dia que ele carrega hoje: o que ele faz hoje é carregar (o horário do topo é o do
+    // carregamento; a entrega vem embaixo, com o dia e a hora)
+    const dia = diaDaEntregaMotorista(entrega);
 
-    // horário, tipo e status
+    const carregaHoje = dia !== hoje && carregaHojeMotorista(entrega, hoje);
+
+    // horário, tipo e o status que importa para ele
     const topo = criar("div", "topo-entrega-motorista");
 
-    topo.appendChild(criar("span", "horario-motorista", horarioMotorista(entrega.horario)));
+    topo.appendChild(criar("span", "horario-motorista", horarioMotorista(carregaHoje ? entrega.horario_carregamento : entrega.horario)));
 
     topo.appendChild(criar("span", "tipo-motorista", rotuloTipo(entrega.tipo)));
 
-    if(status){
+    if(status && !STATUS_SEM_SELO_MOTORISTA.includes(status)){
 
         topo.appendChild(criar("span", `status-motorista ${CLASSES_STATUS_MOTORISTA[status] || ""}`.trim(), status));
     }
 
     cartao.appendChild(topo);
 
-    // carrega hoje, entrega outro dia
-    const dia = diaDaEntregaMotorista(entrega);
+    if(carregaHoje){
 
-    if(dia !== hoje) cartao.appendChild(linhaMotorista("📅 Entrega", tituloDiaMotorista(dia, hoje), "linha-dia-entrega"));
+        cartao.appendChild(criar("p", "linha-motorista linha-carregamento", "📦 Hoje: carregar na W Rental"));
+
+        cartao.appendChild(linhaMotorista("📅 Entrega", `${tituloDiaMotorista(dia, hoje)} · ${horarioMotorista(entrega.horario)}`, "linha-dia-entrega"));
+    }
 
     if(entrega.plataforma) cartao.appendChild(linhaMotorista("🚜 Equipamento", entrega.plataforma, "linha-equipamento"));
 
@@ -156,19 +231,23 @@ function cartaoEntregaMotorista(entrega, hoje){
         cartao.appendChild(linhaMotorista("🔁 Traz de volta", `${entrega.plataforma_recolha} (do mesmo local, para a W Rental)`));
     }
 
+    // o carregamento em outro dia que ainda vai acontecer (o de hoje já está no topo; o que passou, ele já fez)
     const carregamento = textoCarregamentoMotorista(entrega);
 
-    if(carregamento) cartao.appendChild(linhaMotorista("📦 Carrega na W Rental", carregamento, "linha-carregamento"));
+    if(carregamento && !carregaHoje && String(entrega.data_carregamento).slice(0, 10) >= hoje){
+
+        cartao.appendChild(linhaMotorista("📦 Carrega na W Rental", carregamento, "linha-carregamento"));
+    }
 
     if(entrega.cliente) cartao.appendChild(linhaMotorista("🏢 Cliente", entrega.cliente));
 
-    const locais = criar("div", "locais-motorista");
+    const locais = locaisDoCartaoMotorista(entrega);
 
-    locais.appendChild(blocoLocalMotorista("Saída", localMotorista(entrega, "origem")));
+    const blocoLocais = criar("div", `locais-motorista${locais.length === 1 ? " um-local" : ""}`);
 
-    locais.appendChild(blocoLocalMotorista("Entrega", localMotorista(entrega, "destino")));
+    locais.forEach(([rotulo, local]) => blocoLocais.appendChild(blocoLocalMotorista(rotulo, local)));
 
-    cartao.appendChild(locais);
+    cartao.appendChild(blocoLocais);
 
     contatosMotorista(entrega).forEach(contato => cartao.appendChild(blocoContatoMotorista(contato)));
 
@@ -177,7 +256,7 @@ function cartaoEntregaMotorista(entrega, hoje){
     if(observacao) cartao.appendChild(linhaMotorista("📝 Observação", observacao, "linha-observacao"));
 
     // 📷 máquina e 📝 canhoto (motorista-fotos.js)
-    if(status !== "Cancelado") cartao.appendChild(blocoFotosMotorista(entrega));
+    cartao.appendChild(blocoFotosMotorista(entrega));
 
     return cartao;
 }
@@ -189,17 +268,56 @@ function secaoDiaMotorista(dia, entregas, hoje){
 
     secao.classList.toggle("dia-hoje", dia === hoje);
 
-    const quantas = entregas.length === 1 ? "1 agendamento" : `${entregas.length} agendamentos`;
+    const fretes = entregas.filter(entrega => statusMotorista(entrega) !== "Cancelado").length;
 
     const titulo = criar("h3", "titulo-dia-motorista", tituloDiaMotorista(dia, hoje));
 
-    titulo.appendChild(criar("span", "quantos-motorista", quantas));
+    titulo.appendChild(criar("span", "quantos-motorista", fretes === 1 ? "1 frete" : `${fretes} fretes`));
 
     secao.appendChild(titulo);
 
-    entregas.forEach(entrega => secao.appendChild(cartaoEntregaMotorista(entrega, hoje)));
+    entregas.forEach(entrega => secao.appendChild(
+        statusMotorista(entrega) === "Cancelado" ? cartaoCanceladoMotorista(entrega) : cartaoEntregaMotorista(entrega, hoje)
+    ));
 
     return secao;
+}
+
+
+function listaHojeMotorista(entregas, hoje){
+
+    const deHoje = ordenarMotorista(entregasDeHojeMotorista(entregas, hoje), hoje);
+
+    return [deHoje.length ? secaoDiaMotorista(hoje, deHoje, hoje) : avisoMotorista("Nenhuma entrega sua para hoje.")];
+}
+
+
+// por dia, o mais recente primeiro
+function listaAnterioresMotorista(entregas, hoje){
+
+    const porDia = new Map();
+
+    ordenarMotorista(entregasAnterioresMotorista(entregas, hoje), hoje).forEach(entrega => {
+
+        const dia = diaDaEntregaMotorista(entrega);
+
+        porDia.set(dia, [...(porDia.get(dia) || []), entrega]);
+    });
+
+    const dias = [...porDia.keys()].sort().reverse();
+
+    if(!dias.length) return [avisoMotorista(`Nenhum frete seu nos últimos ${textoConfiguracao("DIAS_ANTERIORES_MOTORISTA")}.`)];
+
+    return dias.map(dia => secaoDiaMotorista(dia, porDia.get(dia), hoje));
+}
+
+
+// os botões 📋 Hoje e 🕘 Anteriores (a escolha vale até fechar a página: ao abrir, é o Hoje)
+function verEntregasMotorista(vista){
+
+    vistaMotorista = vista === "anteriores" ? "anteriores" : "hoje";
+
+    desenharMotorista();
 }
 
 
@@ -218,6 +336,8 @@ function desenharMotorista(){
     const lista = $("listaMotorista");
 
     $("motoristaQuem").innerText = textoQuemMotorista();
+
+    document.querySelectorAll(".vista-motorista").forEach(botao => botao.setAttribute("aria-pressed", String(botao.dataset.arg === vistaMotorista)));
 
     $("motoristaAtualizado").innerText =
         situacaoMotorista === "carregando"
@@ -258,9 +378,7 @@ function desenharMotorista(){
         return;
     }
 
-    const hoje = dataISO(0);
+    const desenhar = vistaMotorista === "anteriores" ? listaAnterioresMotorista : listaHojeMotorista;
 
-    const deHoje = entregasDeHojeMotorista(dadosMotorista.entregas, hoje);
-
-    lista.replaceChildren(deHoje.length ? secaoDiaMotorista(hoje, deHoje, hoje) : avisoMotorista("Nenhuma entrega sua para hoje."));
+    lista.replaceChildren(...desenhar(dadosMotorista.entregas, dataISO(0)));
 }

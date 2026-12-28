@@ -91,6 +91,48 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
         (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="canhoto"] .btn-apagar-foto').count()) === 1);
     confere("📋 Copiar e ⬇️ em cada foto", (await pagina.locator("#galeriaFotosAgenda .btn-copiar-foto").count()) === 2 && (await pagina.locator("#galeriaFotosAgenda .btn-baixar-foto").count()) === 2);
 
+    // ---------- os momentos da foto da máquina (fotos-momentos.js) ----------
+    const momentos = await pagina.evaluate(() => {
+        const rotulos = (tipo, origem, destino) => momentosFotoMaquina(tipo, origem, destino).map(m => `${m.marca}: ${m.rotulo}`);
+        return {
+            entrega: rotulos(TIPO_ENTREGA, "", "Obra Alfa"),
+            coleta: rotulos(TIPO_COLETA, "Obra Gama", ""),
+            troca: rotulos(TIPO_TROCA_TECNICA, "", "Obra Alfa"),
+            obras: rotulos(TIPO_TRANSFERENCIA_OBRAS, "Obra Alfa", "Obra Beta"),
+            unidades: rotulos(TIPO_TRANSFERENCIA_UNIDADES, "Itajaí", "Joinville"),
+            manutencao: rotulos(TIPO_MANUTENCAO_TERCEIRIZADA, "WR", "Oficina Delta"),
+            daAgenda: momentosDoAgendamento({ tipo: TIPO_COLETA, origemNome: "Obra Gama", destinoNome: "W Rental" }).map(m => m.rotulo),
+            daMotorista: momentosDoAgendamento({ tipo: TIPO_ENTREGA, origem_nome: "WR", destino_nome: "Obra Alfa" }).map(m => m.rotulo)
+        };
+    });
+    confere("entrega: carregando na W Rental e descarregando no cliente",
+        JSON.stringify(momentos.entrega) === JSON.stringify(["carga: Carregando na W Rental", "descarga: Descarregando no cliente"]), momentos.entrega);
+    confere("coleta: carregando no cliente e descarregando na W Rental",
+        JSON.stringify(momentos.coleta) === JSON.stringify(["carga: Carregando no cliente", "descarga: Descarregando na W Rental"]), momentos.coleta);
+    confere("troca técnica: também as da máquina que volta (4 momentos)", JSON.stringify(momentos.troca) === JSON.stringify([
+        "carga: Carregando na W Rental", "descarga: Descarregando no cliente",
+        "carga-volta: Carregando no cliente (a que volta)", "descarga-volta: Descarregando na W Rental (a que volta)"]), momentos.troca);
+    confere("transferência entre obras: o local de coleta e o de entrega",
+        JSON.stringify(momentos.obras) === JSON.stringify(["carga: Carregando no local de coleta", "descarga: Descarregando no local de entrega"]), momentos.obras);
+    confere("transferência entre unidades: a unidade de saída e a de chegada",
+        JSON.stringify(momentos.unidades) === JSON.stringify(["carga: Carregando na unidade de saída", "descarga: Descarregando na unidade de chegada"]), momentos.unidades);
+    confere("manutenção: a W Rental pelo nome (WR) e a oficina",
+        JSON.stringify(momentos.manutencao) === JSON.stringify(["carga: Carregando na W Rental", "descarga: Descarregando na oficina"]), momentos.manutencao);
+    confere("lê o agendamento da agenda (origemNome) e o da Minhas entregas (origem_nome)",
+        JSON.stringify([momentos.daAgenda, momentos.daMotorista]) === JSON.stringify([["Carregando no cliente", "Descarregando na W Rental"], ["Carregando na W Rental", "Descarregando no cliente"]]), momentos);
+    const marcas = await pagina.evaluate(() => ["1/maquina-1.jpg", "1/maquina-carga-1735000000000-k3j9x2.jpg", "1/maquina-carga-volta-1735000000000-ab12.jpg", "1/canhoto-tela-1735000000000-x.jpg", ""]
+        .map(caminho => marcaDaFoto({ caminho })));
+    confere("a marca sai do nome do arquivo (sem marca: vazio)", JSON.stringify(marcas) === JSON.stringify(["", "carga", "carga-volta", "tela", ""]), marcas);
+    const gruposMomentos = await pagina.evaluate(() => gruposFotosEntrega([
+        { tipo: "maquina", caminho: "1/maquina-descarga-1-a.jpg" },
+        { tipo: "maquina", caminho: "1/maquina-1.jpg" },
+        { tipo: "maquina", caminho: "1/maquina-carga-volta-1-b.jpg" },
+        { tipo: "maquina", caminho: "1/maquina-carga-2-c.jpg" },
+        { tipo: "canhoto", caminho: "1/canhoto-1.jpg" }
+    ], momentosFotoMaquina(TIPO_ENTREGA, "", "Obra Alfa")).map(g => `${g.titulo} (${g.fotos.length})`));
+    confere("a galeria: um bloco por momento, na ordem da viagem; a sem momento e a de momento que o tipo não tem, em Fotos da máquina",
+        JSON.stringify(gruposMomentos) === JSON.stringify(["📷 Carregando na W Rental (1)", "📷 Descarregando no cliente (1)", "📷 Fotos da máquina (2)", "📝 Canhoto assinado (1)"]), gruposMomentos);
+
     // copiar: a área de transferência recebe a foto em PNG (o Outlook cola)
     await pagina.evaluate(() => {
         window.ClipboardItem = class { constructor(itens){ this.itens = itens; } };
@@ -235,10 +277,12 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     const blocos = Object.fromEntries(await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())])));
     // (o ✍️ Assinar na tela das entregas: teste-agenda-fotos-nf.js)
     const assinar = "✍️ Assinar na tela";
-    const comCanhoto = ["📷 Foto da máquina", "📝 Foto do canhoto", assinar];
-    confere("Minhas entregas: 📷 máquina, 📝 canhoto e ✍️ na entrega, nada na cancelada",
-        JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([comCanhoto, [], comCanhoto]), blocos);
-    confere("a coleta não tem canhoto assinado: só o 📷", JSON.stringify(blocos[4]) === JSON.stringify(["📷 Foto da máquina"]), blocos[4]);
+    const daEntrega = ["📷 Carregando na W Rental", "📷 Descarregando no cliente"];
+    const comCanhoto = [...daEntrega, "📝 Foto do canhoto", assinar];
+    confere("Minhas entregas: um 📷 por momento da máquina, 📝 canhoto (com ✅: já tem foto) e ✍️ na entrega, nada na cancelada",
+        JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([[...daEntrega, "📝 Foto do canhoto ✅", assinar], [], comCanhoto]), blocos);
+    confere("a coleta não tem canhoto assinado: só os 📷 (carregando no cliente e descarregando na W Rental)",
+        JSON.stringify(blocos[4]) === JSON.stringify(["📷 Carregando no cliente", "📷 Descarregando na W Rental"]), blocos[4]);
     confere("abre a câmera ou a galeria (sem forçar a câmera)", await motorista.evaluate(() => {
         const campo = document.querySelector(".fotos-motorista .foto-maquina input");
         return campo.type === "file" && campo.accept === "image/*" && campo.multiple && !campo.hasAttribute("capture");
@@ -247,14 +291,20 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     confere("🗑️ só na que ele mandou", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .btn-apagar-foto').count()) === 1 &&
         (await motorista.locator('.fotos-motorista[data-agendamento="1"] .btn-copiar-foto').count()) === 0);
 
-    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina input', arquivo("foto.png"));
+    await motorista.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"] input', arquivo("foto.png"));
     await esperar(motorista, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));
     const enviadoMotorista = await motorista.evaluate(() => ({ arquivo: window.__enviados[0], linha: window.__gravados.filter(g => g.tabela === "fotos_entregas").pop() }));
-    confere("envia a foto da entrega 3 (JPEG, pasta 3)", /^3\/maquina-/.test(enviadoMotorista.arquivo.caminho) && enviadoMotorista.arquivo.tipo === "image/jpeg" &&
+    confere("envia a foto da entrega 3 (JPEG, pasta 3, com o momento no nome)", /^3\/maquina-carga-\d+-[a-z0-9]+\.jpg$/.test(enviadoMotorista.arquivo.caminho) && enviadoMotorista.arquivo.tipo === "image/jpeg" &&
         enviadoMotorista.linha?.dados.agendamento_id === 3 && enviadoMotorista.linha.dados.tipo === "maquina", enviadoMotorista);
     confere("aparece no cartão, com o 🗑️", (await motorista.locator('.fotos-motorista[data-agendamento="3"] .foto-entrega').count()) === 1 &&
         (await motorista.locator('.fotos-motorista[data-agendamento="3"] .btn-apagar-foto').count()) === 1);
     confere("avisa", (await motorista.innerText("#toast")).includes("Foto enviada"), await motorista.innerText("#toast"));
+    const depoisDoEnvio = await motorista.evaluate(() => ({
+        botoes: [...document.querySelectorAll('.fotos-motorista[data-agendamento="3"] .foto-maquina')].map(b => b.textContent.trim()),
+        grupos: [...document.querySelectorAll('.fotos-motorista[data-agendamento="3"] .titulo-grupo-fotos')].map(t => t.textContent)
+    }));
+    confere("o botão do momento ganha o ✅ e a foto vai para o bloco dele",
+        JSON.stringify(depoisDoEnvio) === JSON.stringify({ botoes: ["📷 Carregando na W Rental ✅", "📷 Descarregando no cliente"], grupos: ["📷 Carregando na W Rental (1)"] }), depoisDoEnvio);
     await esperar(motorista, miniaturasProntas, ".fotos-motorista");
     await motorista.screenshot({ path: captura("motorista-fotos.png"), fullPage: true });
 

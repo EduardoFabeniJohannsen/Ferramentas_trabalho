@@ -155,7 +155,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     await cartao(2).locator(".btn-ver-fotos-viagem").click();
     await esperar(pagina, () => document.querySelectorAll('.fotos-viagem[data-agendamento="2"] .foto-entrega').length === 2);
     const botoes = (await cartao(2).locator(".btn-foto-viagem").allTextContents()).map(texto => texto.trim());
-    confere("aberta: põe 📷 e 📝 (a NF é o escritório que põe)", JSON.stringify(botoes) === JSON.stringify(["📷 Fotos da máquina", "📝 Canhoto assinado"]), botoes);
+    confere("aberta: um 📷 por momento da máquina e o 📝 (a NF é o escritório que põe)",
+        JSON.stringify(botoes) === JSON.stringify(["📷 Carregando na W Rental", "📷 Descarregando no cliente", "📝 Canhoto assinado"]), botoes);
     confere("🗑️ só na foto que o login mandou", (await cartao(2).locator('.grupo-fotos[data-tipo="maquina"] .btn-apagar-foto').count()) === 1 &&
         (await cartao(2).locator('.grupo-fotos[data-tipo="canhoto"] .btn-apagar-foto').count()) === 0);
     confere("as outras viagens continuam fechadas", (await pagina.locator(".foto-entrega").count()) === 2);
@@ -169,6 +170,14 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("o ⚠️ Sem canhoto sai e o resumo conta de novo", (await pagina.locator(".viagem.sem-canhoto").count()) === 0 && (await resumo())[4][1] === "0", await resumo());
     confere("a foto aparece aberta, com o 🗑️", (await cartao(1).locator(".foto-entrega").count()) === 1 && (await cartao(1).locator(".btn-apagar-foto").count()) === 1);
 
+    // a da máquina: com o momento no nome do arquivo e no bloco dele
+    await pagina.setInputFiles('.fotos-viagem[data-agendamento="1"] .foto-maquina[data-marca="descarga"] input', arquivo("maquina.png"));
+    await esperar(pagina, () => window.__enviados.length === 2 && !document.querySelector(".envio-fotos"));
+    const maquina = await pagina.evaluate(() => ({ caminho: window.__enviados[1].caminho,
+        grupos: [...document.querySelectorAll('.fotos-viagem[data-agendamento="1"] .titulo-grupo-fotos')].map(t => t.textContent) }));
+    confere("📷 a da máquina sobe com o momento no nome e fica no bloco dele",
+        /^1\/maquina-descarga-\d+-[a-z0-9]+\.jpg$/.test(maquina.caminho) && JSON.stringify(maquina.grupos) === JSON.stringify(["📷 Descarregando no cliente (1)", "📝 Canhoto assinado (1)"]), maquina);
+
     await cartao(2).locator('.grupo-fotos[data-tipo="maquina"] .btn-apagar-foto').click();
     await esperar(pagina, () => window.__removidos.length === 1);
     confere("apagar pergunta antes e tira o arquivo", dialogos.some(d => d.startsWith("Apagar esta foto?")) &&
@@ -177,7 +186,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
 
     await cartao(3).locator(".btn-ver-fotos-viagem").click();
     const botoesColeta = (await cartao(3).locator(".btn-foto-viagem").allTextContents()).map(texto => texto.trim());
-    confere("a coleta não tem canhoto assinado: aberta, só o 📷", JSON.stringify(botoesColeta) === JSON.stringify(["📷 Fotos da máquina"]), botoesColeta);
+    confere("a coleta não tem canhoto assinado: aberta, só os 📷 (carregando no cliente e descarregando na W Rental)",
+        JSON.stringify(botoesColeta) === JSON.stringify(["📷 Carregando no cliente", "📷 Descarregando na W Rental"]), botoesColeta);
 
     // ---------- o mês e a recarga ----------
     let antes = (await pedidos()).length;

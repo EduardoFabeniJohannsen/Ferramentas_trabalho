@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - FOTOS DA ENTREGA (📷)
 // ======================================
-// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas, com o carimbo do dia, da hora e do local, e o canhoto assinado na tela) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em blocos (📷 máquina, 📝 canhoto e 📄 NF de remessa, que só o escritório põe: PDF ou foto, uma de cada vez e com o número dela, sugerido pelo nome do arquivo ou pelo do agendamento, que vai no canhoto assinado na tela; o motorista abre a NF para o cliente conferir antes de assinar), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantos arquivos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). O aviso de quanto tempo as 📷 fotos da máquina ficam diz o prazo de agora (o admin muda na aba ⚙️ Configurações: configuracoes-mudadas.js). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
+// O 📷 da linha abre a janela com as fotos do agendamento: as do motorista (Minhas entregas, com o carimbo do dia, da hora e do local, e o canhoto assinado na tela) e as que o escritório põe aqui (as que chegaram pelo WhatsApp, por exemplo), em blocos (📷 máquina, um por momento: carregando e descarregando, fotos-momentos.js, e as sem momento, como as que se põem aqui; 📝 canhoto e 📄 NF de remessa, que só o escritório põe: PDF ou foto, uma de cada vez e com o número dela, sugerido pelo nome do arquivo ou pelo do agendamento, que vai no canhoto assinado na tela; o motorista abre a NF para o cliente conferir antes de assinar), para ver, copiar para o Outlook, baixar e apagar (só quem enviou e o admin). O número no 📷 diz quantos arquivos o agendamento tem: lidas a cada recarga da agenda, sem a lista esperar por elas (as criadas desde uma semana antes do 1º dia carregado; o número muda no lugar quando chegam; a janela sempre lê de novo as do agendamento). O aviso de quanto tempo as 📷 fotos da máquina ficam diz o prazo de agora (o admin muda na aba ⚙️ Configurações: configuracoes-mudadas.js). A janela do ✉️ (confirmação de entrega e de coleta) mostra as mesmas fotos com o 📋 Copiar. Sem o SQL das fotos, a janela avisa e a agenda segue sem elas. As fotos em si: fotos-entregas.js.
 
 
 // fotos criadas até tantos dias antes do 1º dia da agenda (carregamento na véspera)
@@ -205,7 +205,7 @@ function desenharFotosAgenda(){
 
     caixa.replaceChildren(
         fotos.length
-            ? galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto) })
+            ? galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto), momentos: momentosDoAgendamento(item) })
             : avisoFotos("Nenhuma foto ainda. O motorista põe pela Minhas entregas; aqui dá para pôr as que chegaram pelo WhatsApp e a NF de remessa (o motorista abre para o cliente conferir antes de assinar na tela).")
     );
 }
@@ -416,7 +416,7 @@ async function mostrarFotosConfirmacao(item){
         ...(fotos.length
             ? [
                 avisoFotos("Fotos do sistema: 📋 Copiar uma de cada vez e colar no Outlook, embaixo do texto."),
-                galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto) })
+                galeriaFotosEntrega(fotos, { copiar: true, aoApagar: foto => apagarFotoAgenda(foto), momentos: momentosDoAgendamento(item) })
             ]
             : [avisoFotos("Nenhuma foto no sistema para este agendamento (o 📷 da linha põe as que chegaram pelo WhatsApp).")])
     );

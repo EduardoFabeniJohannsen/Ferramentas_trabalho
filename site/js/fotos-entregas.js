@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS (COMUM)
 // ======================================
-// As fotos de cada agendamento (📷 a máquina no local e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto, com o número dela, que vai no canhoto assinado na tela), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
+// As fotos de cada agendamento (📷 a máquina, ao carregar e depois de descarregar, com o momento no nome do arquivo: fotos-momentos.js; e 📝 o canhoto assinado), postas pelo motorista na Minhas entregas (motorista-fotos.js) ou pelo escritório no 📷 da agenda (agenda-fotos.js), e a 📄 NF de remessa (PDF ou foto, com o número dela, que vai no canhoto assinado na tela), que só o escritório põe e o motorista abre para o cliente conferir antes de assinar. Reduz a foto no aparelho antes de subir, em JPEG (a da máquina menor e mais leve; a de papel, o canhoto e a NF, maior, para a letra continuar legível; quem chama pode desenhar por cima antes, como o carimbo do motorista), guarda o arquivo no bucket privado fotos-entregas (uma pasta por agendamento) e uma linha na tabela fotos_entregas; lê, mostra em miniaturas (toque abre a inteira; o PDF baixa), baixa, copia para colar no Outlook e apaga. Sem o SQL das fotos (ou o da NF), avisa e não quebra.
 //
 // A imagem vem pelo próprio supabase-js (download, vira um endereço blob:), porque a CSP
 // só deixa mostrar imagem do próprio site, data: e blob:. Quem pode o quê é o banco que
@@ -510,27 +510,26 @@ function cartaoFoto(foto, opcoes){
 }
 
 
-// um bloco por tipo (só os que têm foto). opcoes: { copiar: true (📋, para o Outlook),
-// aoApagar(foto) (o 🗑️, nas fotos que o login pode apagar) }
+// um bloco por tipo (só os que têm foto; a máquina, um por momento: gruposFotosEntrega, em
+// fotos-momentos.js). opcoes: { copiar: true (📋, para o Outlook), aoApagar(foto) (o 🗑️, nas
+// fotos que o login pode apagar), momentos (os do agendamento: momentosDoAgendamento) }
 function galeriaFotosEntrega(fotos, opcoes = {}){
 
     const galeria = criar("div", "galeria-fotos");
 
-    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
-
-        const doTipo = fotos.filter(foto => foto.tipo === tipo);
-
-        if(!doTipo.length) return;
+    gruposFotosEntrega(fotos, opcoes.momentos).forEach(({ tipo, marca, titulo, fotos: doGrupo }) => {
 
         const grupo = criar("div", "grupo-fotos");
 
         grupo.dataset.tipo = tipo;
 
-        grupo.appendChild(criar("h4", "titulo-grupo-fotos", `${info.icone} ${info.rotulo} (${doTipo.length})`));
+        if(marca) grupo.dataset.marca = marca;
+
+        grupo.appendChild(criar("h4", "titulo-grupo-fotos", `${titulo} (${doGrupo.length})`));
 
         const lista = criar("div", "lista-fotos");
 
-        doTipo.forEach(foto => lista.appendChild(cartaoFoto(foto, opcoes)));
+        doGrupo.forEach(foto => lista.appendChild(cartaoFoto(foto, opcoes)));
 
         grupo.appendChild(lista);
 

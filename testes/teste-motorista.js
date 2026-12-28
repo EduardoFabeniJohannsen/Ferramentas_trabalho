@@ -238,6 +238,8 @@ const confere = (nome, ok, extra) => {
             if(!c) return null;
             return {
                 texto: c.innerText.replace(/\n+/g, " | "),
+                // sem os botões 📷 dos momentos (📷 Carregando na W Rental...)
+                semFotos: c.innerText.replace(/\n+/g, " | ").replace(/📷 [^|]+/g, ""),
                 classes: c.className,
                 status: c.querySelector(".status-motorista")?.className,
                 links: [...c.querySelectorAll("a")].map(a => [a.innerText, a.getAttribute("href"), a.target || ""])
@@ -248,7 +250,7 @@ const confere = (nome, ok, extra) => {
         confere("entrega: horário e tipo (o Confirmado não vira selo: é o normal)", /^08:00 \| Entrega \| 🚜/.test(entrega.texto) && !entrega.status, entrega.texto);
         confere("entrega: as máquinas e o cliente", entrega.texto.includes("🚜 Equipamento: WTE14L039 + WTE14L060") && entrega.texto.includes("🏢 Cliente: Balneario Shopping"), entrega.texto);
         confere("entrega: só para onde levar (a W Rental, de onde sai, não aparece)", entrega.texto.includes("🏢 Cliente: Balneario Shopping | Levar para | Balneário Shopping | Av. Santa Catarina") &&
-            !entrega.texto.includes("W Rental") && !entrega.texto.includes("Buscar em"), entrega.texto);
+            !entrega.semFotos.includes("W Rental") && !entrega.texto.includes("Buscar em"), entrega.texto);
         confere("entrega: o mapa é o link do agendamento (abre em outra aba)", JSON.stringify(entrega.links[0]) === JSON.stringify(["📍 Abrir no mapa", "https://maps.app.goo.gl/abc123", "_blank"]), entrega.links);
         confere("entrega: o telefone do contato vira Ligar e WhatsApp", JSON.stringify(entrega.links.slice(1)) === JSON.stringify([["📞 Ligar", "tel:+5547999991234", ""], ["💬 WhatsApp", "https://wa.me/5547999991234", "_blank"]]), entrega.links);
         confere("entrega: a observação de entrega", entrega.texto.includes("📝 Observação: Portão 3, falar com a segurança"), entrega.texto);
@@ -262,7 +264,7 @@ const confere = (nome, ok, extra) => {
 
         const coleta = await cartao(3);
         confere("coleta: só onde buscar (a W Rental, para onde volta, não aparece)", coleta.texto.includes("Buscar em | Diagonal Tecidos | Rua C, 10 - Centro, Gaspar - SC | 📍 Abrir no mapa") &&
-            !coleta.texto.includes("W Rental") && !coleta.texto.includes("Levar para"), coleta.texto);
+            !coleta.semFotos.includes("W Rental") && !coleta.texto.includes("Levar para"), coleta.texto);
         confere("coleta: o Em rota não vira selo", !coleta.status, coleta.texto);
 
         const transferencia = await cartao(4);
@@ -281,7 +283,8 @@ const confere = (nome, ok, extra) => {
             carrega.texto.startsWith(`16:00 | Entrega | 📦 Hoje: carregar na W Rental | 📅 Entrega: Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))} · 07:00 | 🚜 Equipamento: WAD16012`) &&
             !carrega.texto.includes("Carrega na W Rental:"), carrega.texto);
         const botoesDoCarrega = await pagina.$$eval('.entrega-motorista[data-id="7"] .btn-foto-motorista', l => l.map(b => b.textContent.trim()));
-        confere("carrega hoje, entrega amanhã: o canhoto é no dia da entrega (hoje, só o 📷)", JSON.stringify(botoesDoCarrega) === JSON.stringify(["📷 Foto da máquina"]), botoesDoCarrega);
+        confere("carrega hoje, entrega amanhã: o descarregar e o canhoto são no dia da entrega (hoje, só o 📷 de carregar)",
+            JSON.stringify(botoesDoCarrega) === JSON.stringify(["📷 Carregando na W Rental"]), botoesDoCarrega);
         confere("a de hoje não repete o dia", !entrega.texto.includes("📅 Entrega"), entrega.texto);
         const linhaCarregamento = await pagina.evaluate((dias) => [
             { id: 1, data: dias[0], tipo: "Entrega", data_carregamento: dias[0], horario_carregamento: "07:00" },
@@ -361,7 +364,8 @@ const confere = (nome, ok, extra) => {
             JSON.stringify(await idsNaTela()) === '["8","6"]', [await titulosDias(), await idsNaTela()]);
         const antiga = await cartao(6);
         confere("🕘 Anteriores: o Concluído aparece e dá para pôr foto (o canhoto que faltou)", /^09:00 \| Coleta \| Concluído/.test(antiga.texto) && antiga.status.includes("status-concluido") &&
-            (await pagina.locator('.entrega-motorista[data-id="6"] .foto-maquina').count()) === 1, antiga.texto);
+            JSON.stringify(await pagina.$$eval('.entrega-motorista[data-id="6"] .foto-maquina', l => l.map(b => b.textContent.trim()))) ===
+            JSON.stringify(["📷 Carregando no cliente", "📷 Descarregando na W Rental"]), antiga.texto);
         await semToast();
         await pagina.screenshot({ path: path.join(saida, "motorista-anteriores.png"), fullPage: true });
         await pagina.click("#btnAtualizarMotorista");

@@ -303,17 +303,16 @@ async function dataTiradaFoto(arquivo){
 // ======================================
 
 // foto na hora: uma linha (quando e onde). Foto antiga da galeria: quando foi tirada e, à parte,
-// quando e de onde foi enviada
-function linhasCarimbo(agora, tirada, local){
+// quando e de onde foi enviada. Com o titulo (o momento: "Carregando na W Rental"), ele vem antes
+function linhasCarimbo(agora, tirada, local, titulo = ""){
 
     const antiga = tirada && Math.abs(agora - tirada) > MINUTOS_FOTO_NA_HORA * 60000;
 
-    if(antiga){
+    const linhas = antiga
+        ? [`Foto de ${dataHoraCarimbo(tirada)}`, `Enviada em ${dataHoraCarimbo(agora)} · local do envio: ${textoLocalizacao(local)}`]
+        : [`${dataHoraCarimbo(tirada || agora)} · Local: ${textoLocalizacao(local)}`];
 
-        return [`Foto de ${dataHoraCarimbo(tirada)}`, `Enviada em ${dataHoraCarimbo(agora)} · local do envio: ${textoLocalizacao(local)}`];
-    }
-
-    return [`${dataHoraCarimbo(tirada || agora)} · Local: ${textoLocalizacao(local)}`];
+    return titulo ? [titulo, ...linhas] : linhas;
 }
 
 
@@ -355,8 +354,9 @@ function desenharCarimbo(canvas, linhas){
 
 
 // o desenhar(canvas) do enviarFotoEntrega: a data da foto (EXIF; sem ele, a do arquivo, se já é
-// antiga) e o local do celular agora (localizacaoAgora, pego uma vez para as fotos da vez)
-async function carimboDaFoto(arquivo, local){
+// antiga) e o local do celular agora (localizacaoAgora, pego uma vez para as fotos da vez); o
+// titulo (o momento da foto, fotos-momentos.js) vai em cima
+async function carimboDaFoto(arquivo, local, titulo = ""){
 
     const agora = new Date();
 
@@ -366,7 +366,7 @@ async function carimboDaFoto(arquivo, local){
 
     if(!tirada && modificada && agora - modificada > MINUTOS_FOTO_NA_HORA * 60000) tirada = new Date(modificada);
 
-    const linhas = linhasCarimbo(agora, tirada, local);
+    const linhas = linhasCarimbo(agora, tirada, local, titulo);
 
     return canvas => desenharCarimbo(canvas, linhas);
 }

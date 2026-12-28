@@ -339,7 +339,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         await pagina.evaluate((de) => window.__enviados.length === de + 1, antesDaContagem));
 
     // o envio das fotos: a contagem no lugar do "Enviando...", trocando só o texto (as fotos não piscam)
-    await pagina.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
+    await pagina.setInputFiles('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"] input', { name: "foto.png", mimeType: "image/png", buffer: PNG });
     const contagemFoto = await contou((texto) => {
         const linha = document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos');
         if(linha?.innerText !== texto || !linha.classList.contains("contagem-gps")) return false;

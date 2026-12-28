@@ -4,8 +4,9 @@
 // No cartão de cada viagem (menos a cancelada): quantas fotos ela tem (📷 máquina, 📝 canhoto e 📄 NF
 // de remessa) e o 📷 Ver fotos, que abre a galeria só daquela viagem: as imagens só baixam ao abrir,
 // porque o mês inteiro de uma vez gastaria o tráfego do plano grátis do Supabase. Aberta, a
-// transportadora põe 📷 Fotos da máquina e 📝 Canhoto assinado (as que o motorista mandou pelo
-// WhatsApp, por exemplo; o canhoto só nos tipos com NF de remessa, a coleta não tem), vê, baixa e apaga só as que ela mesma enviou (o banco também só deixa
+// transportadora põe as da máquina, um 📷 por momento (📷 Carregando na W Rental, 📷 Descarregando no
+// cliente...: fotos-momentos.js), e o 📝 Canhoto assinado (as que o motorista mandou pelo WhatsApp,
+// por exemplo; o canhoto só nos tipos com NF de remessa, a coleta não tem), vê, baixa e apaga só as que ela mesma enviou (o banco também só deixa
 // apagar quem enviou). Avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As
 // fotos em si: fotos-entregas.js.
 
@@ -32,11 +33,14 @@ function contagemFotosViagem(fotos){
 }
 
 
-function botaoEnviarFotoViagem(id, tipo, info){
+// momento: o da máquina ({ marca, rotulo }), que vai no nome do arquivo
+function botaoEnviarFotoViagem(id, tipo, texto, momento = null){
 
     const enviando = enviosFotosViagens.has(id);
 
-    const botao = criar("label", `btn-foto-viagem foto-${tipo}`, `${info.icone} ${info.rotulo}`);
+    const botao = criar("label", `btn-foto-viagem foto-${tipo}`, texto);
+
+    if(momento) botao.dataset.marca = momento.marca;
 
     botao.classList.toggle("desligado", enviando);
 
@@ -52,7 +56,7 @@ function botaoEnviarFotoViagem(id, tipo, info){
 
     campo.disabled = enviando;
 
-    campo.addEventListener("change", () => enviarFotosViagem(id, tipo, [...campo.files]));
+    campo.addEventListener("change", () => enviarFotosViagem(id, tipo, [...campo.files], momento));
 
     botao.appendChild(campo);
 
@@ -87,12 +91,11 @@ function preencherFotosViagem(bloco, id){
         const botoes = criar("div", "botoes-fotos-viagem");
 
         // a NF é o escritório que põe (no 📷 da agenda); o canhoto, só nos tipos que têm (a coleta não)
-        const comCanhoto = temCanhotoViagem((dadosViagens?.viagens || []).find(viagem => Number(viagem.id) === id));
+        const viagem = (dadosViagens?.viagens || []).find(outra => Number(outra.id) === id);
 
-        Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
+        momentosDoAgendamento(viagem).forEach(momento => botoes.appendChild(botaoEnviarFotoViagem(id, "maquina", `${TIPOS_FOTO.maquina.icone} ${momento.rotulo}`, momento)));
 
-            if(!info.escritorio && (tipo !== "canhoto" || comCanhoto)) botoes.appendChild(botaoEnviarFotoViagem(id, tipo, info));
-        });
+        if(temCanhotoViagem(viagem)) botoes.appendChild(botaoEnviarFotoViagem(id, "canhoto", `${TIPOS_FOTO.canhoto.icone} ${TIPOS_FOTO.canhoto.rotulo}`));
 
         partes.push(botoes);
 
@@ -102,7 +105,7 @@ function preencherFotosViagem(bloco, id){
 
         if(semSqlFotosViagens) partes.push(criar("p", "aviso-fotos", AVISO_SEM_SQL_FOTOS));
 
-        if(fotos.length) partes.push(galeriaFotosEntrega(fotos, { aoApagar: foto => apagarFotoViagem(foto) }));
+        if(fotos.length) partes.push(galeriaFotosEntrega(fotos, { aoApagar: foto => apagarFotoViagem(foto), momentos: momentosDoAgendamento(viagem) }));
     }
 
     bloco.replaceChildren(...partes);
@@ -142,7 +145,7 @@ function alternarFotosViagem(id){
 }
 
 
-async function enviarFotosViagem(id, tipo, arquivos){
+async function enviarFotosViagem(id, tipo, arquivos, momento = null){
 
     if(!arquivos.length) return;
 
@@ -156,7 +159,7 @@ async function enviarFotosViagem(id, tipo, arquivos){
 
             redesenharFotosViagem(id);
 
-            const foto = await enviarFotoEntrega(id, tipo, arquivo);
+            const foto = await enviarFotoEntrega(id, tipo, arquivo, { marca: momento?.marca });
 
             fotosViagens.set(id, [...(fotosViagens.get(id) || []), foto]);
 

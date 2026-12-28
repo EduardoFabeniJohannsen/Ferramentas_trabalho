@@ -1,12 +1,12 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada), com os botões ditos pelo que o motorista faz: 📷 Foto da máquina abre a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria) e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Cada foto sai com o carimbo do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez, com a contagem dos segundos que ele ainda pode levar). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// No cartão de cada entrega (menos a cancelada), com os botões ditos pelo que o motorista faz: um 📷 por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só o de carregar), que abre a câmera ou a galeria do celular (sem sinal na obra, tira a foto normal e manda depois pela galeria), e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). O botão que já tem foto ganha o ✅. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js; o GPS é pego uma vez para as fotos da vez, com a contagem dos segundos que ele ainda pode levar). Sobem uma de cada vez, com o "Enviando...", e aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
-// o texto dos botões: o que o motorista faz, com as palavras dele (a agenda e as Viagens usam o
-// nome do TIPOS_FOTO, fotos-entregas.js)
-const BOTOES_FOTO_MOTORISTA = { maquina: "📷 Foto da máquina", canhoto: "📝 Foto do canhoto" };
+// o texto do botão do canhoto: o que o motorista faz, com as palavras dele (a agenda e as Viagens
+// usam o nome do TIPOS_FOTO, fotos-entregas.js); os da máquina dizem o momento (fotos-momentos.js)
+const BOTAO_CANHOTO_MOTORISTA = "📝 Foto do canhoto";
 
 // id do agendamento -> [fotos] das entregas da lista
 let fotosMotorista = new Map();
@@ -60,11 +60,26 @@ function entregaDoMotorista(id){
 }
 
 
-function botaoEnviarFotoMotorista(id, tipo, info){
+// os momentos da máquina com botão: todos da viagem; na que ele só carrega hoje (a entrega é outro
+// dia), só o de carregar
+function momentosBotoesMotorista(entrega){
+
+    const momentos = momentosDoAgendamento(entrega);
+
+    return entrega && diaDaEntregaMotorista(entrega) > dataISO(0) ? momentos.filter(momento => momento.marca === "carga") : momentos;
+}
+
+
+// momento: o da máquina ({ marca, rotulo }); com foto já mandada, o ✅ no fim do texto
+function botaoEnviarFotoMotorista(id, tipo, texto, momento = null){
 
     const enviando = enviosFotosMotorista.has(id);
 
-    const botao = criar("label", `btn-foto-motorista foto-${tipo}`, BOTOES_FOTO_MOTORISTA[tipo] || `${info.icone} ${info.rotulo}`);
+    const temFoto = (fotosMotorista.get(id) || []).some(foto => foto.tipo === tipo && (!momento || marcaDaFoto(foto) === momento.marca));
+
+    const botao = criar("label", `btn-foto-motorista foto-${tipo}`, texto + (temFoto ? " ✅" : ""));
+
+    if(momento) botao.dataset.marca = momento.marca;
 
     botao.classList.toggle("desligado", enviando);
 
@@ -80,7 +95,7 @@ function botaoEnviarFotoMotorista(id, tipo, info){
 
     campo.disabled = enviando;
 
-    campo.addEventListener("change", () => enviarFotosMotorista(id, tipo, [...campo.files]));
+    campo.addEventListener("change", () => enviarFotosMotorista(id, tipo, [...campo.files], momento));
 
     botao.appendChild(campo);
 
@@ -103,10 +118,9 @@ function preencherFotosMotorista(bloco, id){
     const pedeCanhoto = comCanhoto && !assinado;
 
     // a NF é o escritório que põe (no 📷 da agenda)
-    Object.entries(TIPOS_FOTO).forEach(([tipo, info]) => {
+    momentosBotoesMotorista(entrega).forEach(momento => botoes.appendChild(botaoEnviarFotoMotorista(id, "maquina", `📷 ${momento.rotulo}`, momento)));
 
-        if(!info.escritorio && (tipo !== "canhoto" || pedeCanhoto)) botoes.appendChild(botaoEnviarFotoMotorista(id, tipo, info));
-    });
+    if(pedeCanhoto) botoes.appendChild(botaoEnviarFotoMotorista(id, "canhoto", BOTAO_CANHOTO_MOTORISTA));
 
     if(pedeCanhoto){
 
@@ -138,7 +152,7 @@ function preencherFotosMotorista(bloco, id){
 
     const fotos = fotosMotorista.get(id) || [];
 
-    if(fotos.length) partes.push(galeriaFotosEntrega(fotos, { aoApagar: foto => apagarFotoMotorista(foto) }));
+    if(fotos.length) partes.push(galeriaFotosEntrega(fotos, { aoApagar: foto => apagarFotoMotorista(foto), momentos: momentosDoAgendamento(entrega) }));
 
     bloco.replaceChildren(...partes);
 }
@@ -188,7 +202,8 @@ function contagemGpsFotosMotorista(id, segundos){
 }
 
 
-async function enviarFotosMotorista(id, tipo, arquivos){
+// momento: o da máquina ({ marca, rotulo }), que vai no nome do arquivo e no topo do carimbo
+async function enviarFotosMotorista(id, tipo, arquivos, momento = null){
 
     if(!arquivos.length) return;
 
@@ -210,7 +225,7 @@ async function enviarFotosMotorista(id, tipo, arquivos){
 
             redesenharFotosMotorista(id);
 
-            const foto = await enviarFotoEntrega(id, tipo, arquivo, { desenhar: await carimboDaFoto(arquivo, local) });
+            const foto = await enviarFotoEntrega(id, tipo, arquivo, { desenhar: await carimboDaFoto(arquivo, local, momento?.rotulo), marca: momento?.marca });
 
             fotosMotorista.set(id, [...(fotosMotorista.get(id) || []), foto]);
 

@@ -24,7 +24,9 @@
 //     -> teste-conflitos), só o mais específico: propostas-copiadas.css chama o
 //     teste-propostas-copiadas, não o teste-propostas.
 //   - qualquer mudança no site: teste-paginas.
-//   - testes/apoio-x.js (o apoio dos testes de página): os testes que usam ele, inteiros.
+//   - testes/apoio-x.js (o apoio dos testes de página) ou testes/dados-x.js (os dados de
+//     mentira de um assunto, sem navegador, usados pelo teste rápido e pelo de página):
+//     os testes que usam ele (require), inteiros.
 //   - outro arquivo de testes/, package.json, .github/ ou .githooks/: roda tudo.
 //   - helpers.js com só a VERSAO_SISTEMA mudada não conta (toda entrega sobe a
 //     versão; sem isso, toda entrega rodaria tudo).
@@ -225,7 +227,7 @@ function escolhaDosMudados(testes, mudados = arquivosMudados(), opcoes = {}){
             continue;
         }
 
-        if(/^testes\/apoio-[^/]+\.js$/.test(caminho)){
+        if(/^testes\/(apoio|dados)-[^/]+\.js$/.test(caminho)){
 
             testes.filter(teste => textos[teste].includes(`require("./${nome}")`)).forEach(teste => {
                 incluir(teste, `usa o ${caminho}`);

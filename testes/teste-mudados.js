@@ -90,6 +90,11 @@ confere("arquivo de 2 páginas: as duas", JSON.stringify(escolha("site/js/analis
 const testeMudou = escolha("testes/teste-paginas.js", "site/js/weg/weg-titulo.js");
 confere("o teste que mudou roda inteiro; os outros, só as páginas", JSON.stringify(testeMudou.inteiros) === '["teste-paginas.js"]' && testeMudou.testes.includes("teste-weg.js"), testeMudou);
 confere("o apoio mudou: quem usa ele roda inteiro", escolha("testes/apoio-paginas.js").inteiros.includes("teste-erros.js"));
+// os dados de mentira do folder: o teste rápido da leitura (sempre roda) e o da página
+const dadosFolder = escolha("testes/dados-folder.js");
+confere("os dados de mentira mudaram (dados-folder.js): o teste de página que usa eles, inteiro",
+    JSON.stringify(dadosFolder.testes) === '["teste-estoque-folder.js"]' && JSON.stringify(dadosFolder.inteiros) === '["teste-estoque-folder.js"]', dadosFolder);
+confere("teste só com os dados de mentira, sem o apoio, é rápido", !doNavegador.includes("teste-estoque-folder-leitura.js") && doNavegador.includes("teste-estoque-folder.js"));
 confere("--explicar: o motivo de cada teste", escolha("site/js/weg/weg-titulo.js").motivos["teste-paginas.js"].includes("toda mudança no site") && escolha("site/js/weg/weg-titulo.js").motivos["teste-weg.js"].includes("cita weg-titulo.js"));
 confere("rodar tudo diz o motivo", /helpers\.js é usado em \d+ páginas/.test(escolha("site/js/helpers.js").todos || ""), escolha("site/js/helpers.js").todos);
 

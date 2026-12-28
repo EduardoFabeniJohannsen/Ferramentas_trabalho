@@ -7,7 +7,7 @@
 //     testes/capturas/cobertura/<teste>.json (fora do Git, como o tempos.json): as
 //     funções do site que ele executou, por arquivo. Quem grava é o cobertura.js; quem
 //     lê é o mudados.js.
-// Um mapa só vale com o mesmo teste e os mesmos apoios de quando foi gravado, na mesma
+// Um mapa só vale com o mesmo teste e os mesmos apoios (e dados de mentira, dados-x.js) de quando foi gravado, na mesma
 // VERSAO_MAPA e com menos de VALIDADE_MAPA_MS: fora disso, o teste volta às regras de
 // página do mudados.js (e grava um mapa novo na próxima vez que rodar inteiro).
 const fs = require("fs");
@@ -252,14 +252,15 @@ const hashDe = (texto) => crypto.createHash("sha1").update(texto).digest("hex").
 
 const arquivoDoMapa = (teste) => path.join(PASTA_COBERTURA, teste.replace(/\.js$/, ".json"));
 
-// o teste e os apoios que ele usa (require("./apoio-x.js")): mudou um, o mapa não vale
+// o teste e os apoios e dados de mentira que ele usa (require("./apoio-x.js"), require("./dados-x.js")):
+// mudou um, o mapa não vale
 function assinaturaDoTeste(teste){
 
     const ler = (nome) => { try{ return fs.readFileSync(path.join(__dirname, nome), "utf8"); }catch{ return ""; } };
 
     const texto = ler(teste);
 
-    const apoios = [...texto.matchAll(/require\("\.\/(apoio-[\w-]+\.js)"\)/g)].map(achou => achou[1]).sort();
+    const apoios = [...texto.matchAll(/require\("\.\/((?:apoio|dados)-[\w-]+\.js)"\)/g)].map(achou => achou[1]).sort();
 
     return hashDe([texto, ...apoios.map(ler)].join("\n"));
 }

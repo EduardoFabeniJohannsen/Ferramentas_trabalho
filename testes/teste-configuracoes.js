@@ -1,5 +1,6 @@
 // O cadastro das decisões do site (site/js/configuracoes.js), sem navegador: cada decisão bem
-// cadastrada (área, nome, porquê, unidade e valor), o valor por extenso de cada unidade ("10
+// cadastrada (área, nome, porquê, unidade e valor; a que o admin muda, com o mínimo e o máximo), o
+// valor por extenso de cada unidade ("10
 // minutos", "5 MB", "7%"), o nome desconhecido que para na hora, o valor congelado, quem usa lendo
 // pelo próprio nome (e só nome que existe), a decisão que ninguém usa, os textos das páginas que
 // dizem o valor (data-configuracao) e a guarda: número solto no topo de um arquivo do site que não
@@ -93,6 +94,21 @@ confere("cada decisão: constante em maiúsculas, nome, porquê (com ponto final
 confere("as frações ficam entre 0 e 1 e os % entre 0 e 100",
     ITENS.every(item => item.unidade === "fração" ? item.valor < 1 : item.unidade === "%" ? item.valor <= 100 : true));
 
+// a que o admin muda (editavel): só a que vale no banco, porque a página lê o cadastro ao carregar
+// e não veria a mudança; o valor do cadastro (o de quando ninguém mudou) fica entre o mínimo e o máximo
+const editaveisMal = ITENS.filter(item => "editavel" in item).filter(item => {
+    const { minimo, maximo, aoDiminuir } = item.editavel || {};
+    return !item.banco || Array.isArray(item.valor) || !Number.isInteger(minimo) || !Number.isInteger(maximo) ||
+        minimo < 1 || minimo > item.valor || item.valor > maximo || (aoDiminuir !== undefined && !/\.$/.test(aoDiminuir));
+}).map(item => item.constante);
+confere("a que o admin muda (editavel) vale no banco e tem o mínimo e o máximo inteiros, com o valor do cadastro entre eles (e a pergunta de antes de diminuir, com ponto final)",
+    editaveisMal.length === 0, editaveisMal);
+
+const guardaFotos = ITENS.find(item => item.constante === "MESES_FOTOS_MAQUINA");
+confere("a guarda das 📷 fotos da máquina: 12 meses, e o admin muda de 1 a 60, com a pergunta de antes de diminuir dizendo que as fotos não voltam",
+    guardaFotos?.valor === 12 && guardaFotos?.editavel?.minimo === 1 && guardaFotos?.editavel?.maximo === 60 &&
+        /não voltam/.test(guardaFotos?.editavel?.aoDiminuir || ""), guardaFotos?.editavel);
+
 confere("configuracao devolve o valor", rodar('configuracao("DIAS_PASSADOS_AGENDA")') === 30 && rodar('configuracao("TAXA_SEGURO")') === 0.07);
 
 const erroDesconhecida = rodar('(() => { try{ configuracao("DIAS_QUE_NAO_EXISTE"); return ""; }catch(erro){ return erro.message; } })()');
@@ -103,6 +119,7 @@ confere("o valor não muda por fora (a decisão e a lista ficam congeladas)", ro
     const tenta = (mudar) => { try{ mudar(); return false; }catch(erro){ return erro instanceof TypeError; } };
     return tenta(() => { CONFIGURACOES_INFO[0].valor = 1; }) &&
         tenta(() => { configuracao("ESPERAS_TENTAR_DE_NOVO_MS").push(1); }) &&
+        tenta(() => { itemConfiguracao("MESES_FOTOS_MAQUINA").editavel.maximo = 1; }) &&
         tenta(() => { CONFIGURACOES_INFO.push({}); });
 })()`));
 

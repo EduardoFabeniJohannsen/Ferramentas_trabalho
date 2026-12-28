@@ -2,7 +2,11 @@
 // decisões (configuracoes.js) por área, na ordem dele: a decisão com a constante, o valor por
 // extenso e o porquê, com 🗄️ e onde fica a que vale no banco; a contagem; a pesquisa (todas as
 // palavras, em qualquer ordem, sem acento e sem diferença de maiúscula; sem nada achado, avisa); a
-// aba que volta aberta; e no celular cada decisão vira um bloco, sem rolar de lado. Banco
+// aba que volta aberta; o ✏️ Mudar da que o admin muda (a guarda das 📷 fotos da máquina): o número
+// de agora, os limites, o mesmo valor que só fecha, o Enter, o Salvar e o Esc, a pergunta antes de
+// diminuir, quem mudou e quando, a linha que já vem do banco (e a de uma decisão que não muda por
+// aqui, que não vale), os erros ao salvar (sem permissão, sem internet, sem o SQL) e a aba antes do
+// SQL; e no celular cada decisão vira um bloco, sem rolar de lado, também com o ✏️ aberto. Banco
 // simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -25,13 +29,27 @@ const ITENS = JSON.parse(vm.runInContext("JSON.stringify(CONFIGURACOES_INFO.map(
 const AREAS = JSON.parse(vm.runInContext("JSON.stringify(AREAS_CONFIGURACOES.map(a => a.area))", ctx));
 const NO_BANCO = ITENS.filter(item => item.banco);
 
-// as tabelas respondem vazio e as funções, nada (as outras abas avisam que falta o SQL, sem erro)
+// as tabelas respondem vazio e as funções, nada (as outras abas avisam que falta o SQL, sem erro). A
+// configuracoes_mudadas responde as linhas de window.__mudadas (postas antes de a página carregar) e
+// guarda o que o upsert manda em window.__gravadas (com as opções em window.__opcoesUpsert);
+// window.__erroLer e window.__erroSalvar = o erro que a leitura e a gravação dela devolvem
 const clienteFalso = `
+window.__gravadas = [];
 window.supabase = { createClient(){
-    const consulta = () => {
+    const consulta = (tabela) => {
+        let gravando = null;
         const q = new Proxy(function(){}, {
             get(_, nome){
-                if(nome === "then") return (ok) => ok({ data: [], error: null });
+                if(nome === "then"){
+                    if(tabela !== "configuracoes_mudadas") return (ok) => ok({ data: [], error: null });
+                    if(!gravando) return (ok) => ok(window.__erroLer ? { data: null, error: window.__erroLer } : { data: window.__mudadas || [], error: null });
+                    if(window.__erroSalvar) return (ok) => ok({ data: null, error: window.__erroSalvar });
+                    window.__gravadas.push(gravando);
+                    const linha = { ...gravando, mudado_por: "chefe@empresa.com", mudado_em: "2026-12-28T16:05:00Z" };
+                    window.__mudadas = [...(window.__mudadas || []).filter(l => l.constante !== linha.constante), linha];
+                    return (ok) => ok({ data: [linha], error: null });
+                }
+                if(nome === "upsert") return (dados, opcoes) => { gravando = { ...dados }; window.__opcoesUpsert = opcoes; return q; };
                 return () => q;
             }
         });
@@ -74,7 +92,8 @@ let navegador = null;
 
     navegador = await chromium.launch({ channel: "chrome", headless: true });
 
-    const abrir = async (tela = { width: 1400, height: 900 }) => {
+    // estado: { mudadas, erroLer } da configuracoes_mudadas antes de a página carregar
+    const abrir = async (tela = { width: 1400, height: 900 }, estado = {}) => {
         const contexto = await navegador.newContext({ viewport: tela, timezoneId: "America/Sao_Paulo" });
         await contexto.route("**/*", (rota) => {
             const url = new URL(rota.request().url());
@@ -87,6 +106,7 @@ let navegador = null;
             return rota.fulfill({ contentType: tipos[path.extname(arquivo)] || "text/plain", body: fs.readFileSync(arquivo) });
         });
         const pagina = await contexto.newPage();
+        await pagina.addInitScript((inicio) => { window.__mudadas = inicio.mudadas || []; window.__erroLer = inicio.erroLer || null; }, estado);
         const erros = [];
         pagina.on("pageerror", e => erros.push(e.message));
         pagina.on("console", m => { if(m.type() === "error" && !/404|ERR_FAILED/.test(m.text())) erros.push(m.text()); });
@@ -104,7 +124,7 @@ let navegador = null;
             area: linha.closest(".area-configuracoes")?.dataset.area ?? null,
             nome: linha.querySelector(".col-decisao strong")?.innerText ?? null,
             codigo: linha.querySelector(".col-decisao .constante-configuracao")?.innerText ?? null,
-            valor: linha.querySelector(".col-valor")?.innerText ?? null,
+            valor: linha.querySelector(".col-valor .valor-configuracao")?.innerText ?? null,
             porque: linha.querySelector(".col-porque")?.firstChild?.textContent ?? null,
             banco: linha.querySelector(".banco-configuracao")?.innerText ?? null
         })),
@@ -118,6 +138,39 @@ let navegador = null;
     };
 
     const contagemTudo = `${ITENS.length} decisões, ${NO_BANCO.length} delas também no banco (🗄️)`;
+
+    // (a CSP barra o waitForFunction: confere de tempo em tempo)
+    const esperar = async (pagina, teste, arg, tempo = 4000) => {
+        const fim = Date.now() + tempo;
+        while(Date.now() < fim){
+            if(await pagina.evaluate(teste, arg).catch(() => false)) return true;
+            await pagina.waitForTimeout(50);
+        }
+        return false;
+    };
+
+    // a linha da guarda das 📷 fotos da máquina: o valor, o ✏️, o número sendo escrito e a nota
+    const LINHA_FOTOS = 'tr[data-constante="MESES_FOTOS_MAQUINA"]';
+    const NUMERO_FOTOS = `${LINHA_FOTOS} .numero-configuracao`;
+    const linhaFotos = (pagina) => pagina.evaluate((seletor) => {
+        const linha = document.querySelector(seletor);
+        const salvar = linha?.querySelector(".btn-salvar-configuracao");
+        return {
+            valor: linha?.querySelector(".valor-configuracao")?.innerText ?? null,
+            botao: !!linha?.querySelector(".btn-mudar-configuracao"),
+            editor: !!linha?.querySelector(".numero-configuracao"),
+            numero: linha?.querySelector(".numero-configuracao")?.value ?? null,
+            salvar: salvar ? { texto: salvar.innerText, desligado: salvar.disabled } : null,
+            nota: linha?.querySelector(".nota-configuracao")?.innerText ?? null
+        };
+    }, LINHA_FOTOS);
+    const gravadas = (pagina) => pagina.evaluate(() => window.__gravadas);
+    const valorFotos = (pagina, texto) => esperar(pagina, ([seletor, esperado]) => document.querySelector(seletor)?.innerText === esperado, [`${LINHA_FOTOS} .valor-configuracao`, texto]);
+    const escreverFotos = async (pagina, texto, tecla = "Enter") => {
+        await pagina.fill(NUMERO_FOTOS, texto);
+        await pagina.press(NUMERO_FOTOS, tecla);
+    };
+    const AVISO_LIMITES = "Escreva um número inteiro de 1 mês a 60 meses.";
 
     // =====================================================================
     // A LISTA
@@ -189,11 +242,160 @@ let navegador = null;
     }
 
     // =====================================================================
+    // O ✏️ MUDAR (a guarda das 📷 fotos da máquina)
+    // =====================================================================
+    {
+        const { contexto, pagina, erros } = await abrir();
+        const dialogos = [];
+        let resposta = "dismiss";
+        pagina.on("dialog", dialogo => { dialogos.push(dialogo.message()); resposta === "accept" ? dialogo.accept() : dialogo.dismiss(); });
+        await pagina.click("#abasAdmin button[data-arg=configuracoes]");
+
+        const comBotao = await pagina.$$eval("#listaConfiguracoes tr[data-constante]", linhas =>
+            linhas.filter(linha => linha.querySelector(".btn-mudar-configuracao")).map(linha => linha.dataset.constante));
+        confere("o ✏️ Mudar só na que o admin muda (a guarda das 📷 fotos da máquina)",
+            igual(comBotao, ITENS.filter(item => item.editavel).map(item => item.constante)) && comBotao.includes("MESES_FOTOS_MAQUINA"), comBotao);
+        let fotos = await linhaFotos(pagina);
+        confere("ninguém mudou: o valor do cadastro (12 meses), sem nota", fotos.valor === "12 meses" && fotos.nota === null, fotos);
+
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        const editor = await pagina.evaluate((seletor) => {
+            const campo = document.querySelector(seletor);
+            const celula = campo?.closest("td");
+            return {
+                valor: campo?.value, min: campo?.min, max: campo?.max, foco: document.activeElement === campo,
+                unidade: celula?.querySelector(".unidade-configuracao")?.innerText, limites: celula?.querySelector(".limites-configuracao")?.innerText,
+                botoes: [...(celula?.querySelectorAll("button") || [])].map(botao => botao.innerText)
+            };
+        }, NUMERO_FOTOS);
+        confere("✏️ Mudar: o número de agora, já com o cursor, a unidade, o Salvar e o Cancelar e de quanto a quanto pode",
+            editor.valor === "12" && editor.min === "1" && editor.max === "60" && editor.foco && editor.unidade === "meses" &&
+                editor.limites === "De 1 mês a 60 meses." && igual(editor.botoes, ["Salvar", "Cancelar"]), editor);
+
+        // fora dos limites, quebrado ou vazio: avisa e não grava
+        const recusados = [];
+        for(const texto of ["0", "61", "2.5", ""]){
+            await pagina.evaluate(() => { document.querySelector("#toast").innerText = ""; });
+            await escreverFotos(pagina, texto);
+            const aviso = await pagina.innerText("#toast");
+            fotos = await linhaFotos(pagina);
+            if(aviso !== AVISO_LIMITES || !fotos.editor) recusados.push([texto, aviso, fotos.editor]);
+        }
+        confere("0, 61, 2.5 e vazio: avisa de quanto a quanto pode e continua escrevendo, sem gravar",
+            recusados.length === 0 && (await gravadas(pagina)).length === 0, recusados);
+
+        await escreverFotos(pagina, "12");
+        fotos = await linhaFotos(pagina);
+        confere("o mesmo valor (12) só fecha, sem gravar", !fotos.editor && fotos.botao && fotos.valor === "12 meses" && (await gravadas(pagina)).length === 0, fotos);
+
+        // aumentar: grava sem perguntar
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        await pagina.fill(NUMERO_FOTOS, "18");
+        await pagina.click(`${LINHA_FOTOS} .btn-salvar-configuracao`);
+        confere("Salvar com 18: a linha diz 18 meses", await valorFotos(pagina, "18 meses"), await linhaFotos(pagina));
+        confere("grava a decisão e o número (quem e quando, o banco anota), pela constante",
+            igual(await gravadas(pagina), [{ constante: "MESES_FOTOS_MAQUINA", valor: 18 }]) &&
+                (await pagina.evaluate(() => window.__opcoesUpsert?.onConflict)) === "constante", await gravadas(pagina));
+        confere("aumentar não pergunta nada", dialogos.length === 0, dialogos);
+        fotos = await linhaFotos(pagina);
+        confere("a linha diz quem mudou, quando e o valor de quando ninguém mudou",
+            fotos.nota === "✏️ Mudado no Admin por chefe@empresa.com em 28/12/2026 13:05; sem mudar, 12 meses." && fotos.botao && !fotos.editor, fotos);
+        confere("o aviso diz o valor novo", (await pagina.innerText("#toast")) === "Guarda das 📷 fotos da máquina: 18 meses.", await pagina.innerText("#toast"));
+        const achou = await pesquisar(pagina, "18 meses");
+        confere("a pesquisa acha pelo valor de agora", achou.linhas.some(linha => linha.constante === "MESES_FOTOS_MAQUINA"), achou.linhas.map(l => l.constante));
+        await pesquisar(pagina, "");
+        await pagina.screenshot({ path: path.join(saida, "admin-configuracoes-mudada.png"), fullPage: true });
+
+        // diminuir: pergunta antes, dizendo o que se perde
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        await escreverFotos(pagina, "6");
+        fotos = await linhaFotos(pagina);
+        confere("diminuir pergunta antes: de quanto para quanto e que as fotos mais antigas somem e não voltam",
+            dialogos.length === 1 && dialogos[0].startsWith("Guarda das 📷 fotos da máquina: de 18 meses para 6 meses?") &&
+                dialogos[0].includes(ITENS.find(item => item.constante === "MESES_FOTOS_MAQUINA").editavel.aoDiminuir), dialogos);
+        confere("disse não: não grava e continua escrevendo", fotos.editor && fotos.numero === "6" && (await gravadas(pagina)).length === 1, fotos);
+        resposta = "accept";
+        await pagina.press(NUMERO_FOTOS, "Enter");
+        confere("disse sim: grava 6 meses", await valorFotos(pagina, "6 meses") && (await gravadas(pagina))[1]?.valor === 6, await gravadas(pagina));
+
+        // Esc e Cancelar fecham sem gravar
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        await escreverFotos(pagina, "30", "Escape");
+        fotos = await linhaFotos(pagina);
+        const fechouEsc = !fotos.editor && fotos.valor === "6 meses";
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        await pagina.fill(NUMERO_FOTOS, "30");
+        await pagina.click(`${LINHA_FOTOS} .btn-cancelar-configuracao`);
+        fotos = await linhaFotos(pagina);
+        confere("Esc e Cancelar fecham sem gravar", fechouEsc && !fotos.editor && fotos.valor === "6 meses" && (await gravadas(pagina)).length === 2, fotos);
+
+        // os erros ao salvar
+        const salvarComErro = async (erro) => {
+            await pagina.evaluate((e) => { window.__erroSalvar = e; document.querySelector("#toast").innerText = ""; }, erro);
+            await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+            await escreverFotos(pagina, "24");
+            await esperar(pagina, () => document.querySelector("#toast").innerText !== "");
+            return { aviso: await pagina.innerText("#toast"), ...(await linhaFotos(pagina)) };
+        };
+        let comErro = await salvarComErro({ code: "42501", message: "new row violates row-level security policy for table \"configuracoes_mudadas\"" });
+        confere("sem permissão: avisa que só o admin muda e continua escrevendo, com o Salvar de volta",
+            comErro.aviso === "Só o admin muda as configurações: o valor não mudou." && comErro.editor && igual(comErro.salvar, { texto: "Salvar", desligado: false }), comErro);
+        await pagina.click(`${LINHA_FOTOS} .btn-cancelar-configuracao`);
+        comErro = await salvarComErro({ message: "TypeError: Failed to fetch" });
+        confere("sem internet: avisa e continua escrevendo", /sem internet\?/.test(comErro.aviso) && /o valor não mudou/.test(comErro.aviso) && comErro.editor, comErro);
+        await pagina.click(`${LINHA_FOTOS} .btn-cancelar-configuracao`);
+        comErro = await salvarComErro({ code: "PGRST205", message: "Could not find the table 'public.configuracoes_mudadas' in the schema cache" });
+        confere("sem o SQL: avisa, fecha e tira o ✏️ (não adianta tentar de novo)",
+            /SQL da tabela configuracoes_mudadas/.test(comErro.aviso) && !comErro.editor && !comErro.botao, comErro);
+        confere("nada mais foi gravado", (await gravadas(pagina)).length === 2 && comErro.valor === "6 meses", await gravadas(pagina));
+
+        const soNoCodigo = await pagina.evaluate(() => erroValorConfiguracao("DIAS_PASSADOS_AGENDA", 5));
+        confere("a que não tem o ✏️ não grava (muda só no código, pelo nome)", /muda só no código/.test(soNoCodigo) && soNoCodigo.includes("DIAS_PASSADOS_AGENDA"), soNoCodigo);
+
+        confere("✏️ Mudar: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // ---------- a linha que já vem do banco ----------
+    {
+        const { contexto, pagina, erros } = await abrir(undefined, { mudadas: [
+            { constante: "MESES_FOTOS_MAQUINA", valor: 24, mudado_por: "fulana@empresa.com", mudado_em: "2026-11-03T12:30:00Z" },
+            { constante: "DIAS_PASSADOS_AGENDA", valor: 5, mudado_por: "fulana@empresa.com", mudado_em: "2026-11-03T12:30:00Z" }
+        ] });
+        await pagina.click("#abasAdmin button[data-arg=configuracoes]");
+        confere("o valor mudado chega do banco: 24 meses", await valorFotos(pagina, "24 meses"), await linhaFotos(pagina));
+        const fotos = await linhaFotos(pagina);
+        confere("com quem mudou e quando", fotos.nota === "✏️ Mudado no Admin por fulana@empresa.com em 03/11/2026 09:30; sem mudar, 12 meses.", fotos);
+        const dias = (await lista(pagina)).linhas.find(linha => linha.constante === "DIAS_PASSADOS_AGENDA");
+        confere("a linha de uma decisão sem o ✏️ não vale (os dias para trás da agenda seguem 30)", dias?.valor === "30 dias", dias);
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
+        confere("o ✏️ começa do valor de agora (24)", (await linhaFotos(pagina)).numero === "24");
+        confere("a linha do banco: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // ---------- antes do SQL ----------
+    {
+        const { contexto, pagina, erros } = await abrir(undefined, {
+            erroLer: { code: "PGRST205", message: "Could not find the table 'public.configuracoes_mudadas' in the schema cache" }
+        });
+        await pagina.click("#abasAdmin button[data-arg=configuracoes]");
+        confere("sem o SQL: a linha avisa que falta ele", await esperar(pagina, (seletor) => /configuracoes_mudadas/.test(document.querySelector(seletor)?.innerText || ""), `${LINHA_FOTOS} .nota-configuracao`));
+        const fotos = await linhaFotos(pagina);
+        confere("sem o SQL: vale o do cadastro (12 meses), sem o ✏️", fotos.valor === "12 meses" && !fotos.botao, fotos);
+        const tudo = await lista(pagina);
+        confere("sem o SQL: as outras decisões aparecem como sempre", tudo.linhas.length === ITENS.length && tudo.contagem === contagemTudo, tudo.contagem);
+        confere("sem o SQL: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // =====================================================================
     // CELULAR
     // =====================================================================
     {
         const { contexto, pagina, erros } = await abrir({ width: 400, height: 800 });
         await pagina.click("#abasAdmin button[data-arg=configuracoes]");
+        await pagina.click(`${LINHA_FOTOS} .btn-mudar-configuracao`);
         const tela = await pagina.evaluate(() => {
             const largura = document.documentElement.clientWidth;
             const linhas = [...document.querySelectorAll("#listaConfiguracoes tr[data-constante]")];
@@ -205,7 +407,7 @@ let navegador = null;
             };
         });
         confere("no celular: cada decisão vira um bloco, sem a linha dos títulos", tela.blocos && tela.semCabecalho, tela);
-        confere("no celular: as tabelas cabem na tela (sem rolar de lado)", tela.cabe, tela);
+        confere("no celular: as tabelas cabem na tela (sem rolar de lado), também com o ✏️ aberto", tela.cabe, tela);
         await pagina.screenshot({ path: path.join(saida, "admin-configuracoes-celular.png"), fullPage: true });
         confere("celular: sem erros", erros.length === 0, erros);
         await contexto.close();

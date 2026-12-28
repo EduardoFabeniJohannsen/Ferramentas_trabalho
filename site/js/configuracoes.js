@@ -10,6 +10,11 @@
 // Admin mostra todas na aba ⚙️ Configurações e o `npm run mapa` lista no ARQUIVOS.md, com os
 // arquivos que usam cada uma. Em toda página menos o login, logo depois do arquivo-faltando.js.
 //
+// A do banco marcada com `editavel` ({ minimo, maximo, aoDiminuir }) o admin muda ali mesmo, sem
+// SQL: o valor de agora fica na tabela configuracoes_mudadas, que o banco lê, e aqui fica o de
+// quando ninguém mudou (configuracoes-mudadas.js). aoDiminuir é a pergunta antes de diminuir (o que
+// se perde).
+//
 // O que entra: o número que alguém pode querer mudar por causa do uso ou do negócio. Fica de fora a
 // mecânica (esperas curtas, juntar avisos seguidos, novas tentativas internas) e o desenho
 // (larguras, alturas, quantos nomes antes do "e mais"). O teste-configuracoes.js acusa número solto
@@ -35,7 +40,9 @@ const AREAS_CONFIGURACOES = [
 
         { constante: "MESES_FOTOS_MAQUINA", valor: 12, unidade: "meses", nome: "Guarda das 📷 fotos da máquina",
           explica: "Contados do envio de cada foto: a mais antiga que isso é apagada (o arquivo e a linha). O 📝 canhoto e a 📄 NF ficam sempre: são a prova da entrega. Numa locação mais longa que isso, a foto da entrega sai antes da coleta.",
-          banco: "a tarefa limpeza-fotos-maquina (todo dia às 0h20), que chama a função limpar-fotos" },
+          banco: "a tarefa limpeza-fotos-maquina (todo dia às 0h20), que chama a função limpar-fotos",
+          editavel: { minimo: 1, maximo: 60,
+              aoDiminuir: "Na próxima limpeza do banco (todo dia às 0h20), as 📷 fotos da máquina mais antigas que isso são apagadas e não voltam. O 📝 canhoto e a 📄 NF ficam." } },
 
         { constante: "DIAS_ERROS_SITE", valor: 30, unidade: "dias", nome: "Guarda dos ⚠️ Erros",
           explica: "Os erros do navegador de cada pessoa, na aba ⚠️ Erros do Admin. Os mais antigos saem quando chega um novo.",
@@ -328,7 +335,11 @@ const AREAS_CONFIGURACOES = [
 const CONFIGURACOES_INFO = Object.freeze(
     AREAS_CONFIGURACOES.flatMap(({ area, itens }) =>
         itens.map(item =>
-            Object.freeze({ ...item, area, valor: Array.isArray(item.valor) ? Object.freeze([...item.valor]) : item.valor })
+            Object.freeze({
+                ...item, area,
+                valor: Array.isArray(item.valor) ? Object.freeze([...item.valor]) : item.valor,
+                ...(item.editavel ? { editavel: Object.freeze({ ...item.editavel }) } : {})
+            })
         )
     )
 );

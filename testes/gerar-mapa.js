@@ -113,15 +113,19 @@ const TITULO_CONFIGURACOES = "## Configurações (as decisões do site)\n";
 const INTRO_CONFIGURACOES =
     "Sai do `configuracoes.js` pelo `npm run mapa` (não edite à mão): cada decisão com o valor, o nome, " +
     "onde vale no banco (🗄️: mudar precisa de SQL também) e os arquivos que leem ela. Para mudar uma: o " +
-    "valor no `configuracoes.js` (o porquê de cada uma está lá e na aba ⚙️ Configurações do Admin).";
+    "valor no `configuracoes.js` (o porquê de cada uma está lá e na aba ⚙️ Configurações do Admin). A " +
+    "marcada com ✏️ o admin muda na própria aba, sem SQL: o valor de agora fica na tabela " +
+    "`configuracoes_mudadas`, e o do cadastro vale enquanto ninguém mudar.";
 
-// [{ area, constante, nome, banco, texto (o valor por extenso) }], na ordem do cadastro
+// [{ area, constante, nome, banco, texto (o valor por extenso), limites (a que o admin muda: "1 mês a
+// 60 meses") }], na ordem do cadastro
 const lerConfiguracoes = (raiz) => {
     const ctx = {};
     vm.createContext(ctx);
     vm.runInContext(fs.readFileSync(path.join(raiz, "js", "configuracoes.js"), "utf8"), ctx);
     return JSON.parse(vm.runInContext(
-        "JSON.stringify(CONFIGURACOES_INFO.map(item => ({ ...item, texto: textoConfiguracao(item.constante) })))", ctx
+        "JSON.stringify(CONFIGURACOES_INFO.map(item => ({ ...item, texto: textoConfiguracao(item.constante), " +
+        "limites: item.editavel ? [item.editavel.minimo, item.editavel.maximo].map(v => textoValorConfiguracao(v, item.unidade)).join(' a ') : '' })))", ctx
     ));
 };
 
@@ -142,6 +146,7 @@ const textoConfiguracoes = (raiz, scripts) => {
             const onde = usam(item.constante);
             return `- \`${item.constante}\` = ${item.texto}: ${item.nome}` +
                 (item.banco ? `. 🗄️ ${item.banco}` : "") +
+                (item.limites ? `. ✏️ o admin muda na aba ⚙️ Configurações (de ${item.limites})` : "") +
                 (onde.length ? `. Em ${onde.join(", ")}` : "");
         })
     ].join("\n")).join("\n\n");

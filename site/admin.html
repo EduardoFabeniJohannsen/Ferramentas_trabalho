@@ -705,7 +705,7 @@ CONTAINER
 
         </div>
 
-        <!-- as decisões do sistema, só para ver (admin-configuracoes.js; os valores ficam no configuracoes.js) -->
+        <!-- as decisões do sistema (admin-configuracoes.js; os valores ficam no configuracoes.js, e o das que o admin muda, na tabela configuracoes_mudadas) -->
         <div class="secao-configuracoes" id="secaoConfiguracoes" data-aba="configuracoes" hidden>
 
             <h2>⚙️ Configurações</h2>
@@ -713,9 +713,10 @@ CONTAINER
             <p class="dica-admin">
                 As decisões do sistema num lugar só: quanto tempo cada coisa fica guardada, quanto vem do
                 banco de cada vez, de quanto em quanto as páginas se atualizam, validades, tamanhos de foto
-                e de arquivo, limiares de alerta e regras do negócio, cada uma com o porquê. Aqui só mostra:
-                para mudar um valor, peça ao Claude pelo nome em cinza (ex.: DIAS_PASSADOS_AGENDA). As
-                marcadas com 🗄️ também valem no banco, e mudar uma delas precisa de SQL.
+                e de arquivo, limiares de alerta e regras do negócio, cada uma com o porquê. A que tem o
+                ✏️ Mudar você muda aqui mesmo, e vale no banco na hora. Para mudar as outras, peça ao
+                Claude pelo nome em cinza (ex.: DIAS_PASSADOS_AGENDA). As marcadas com 🗄️ também valem
+                no banco, e mudar uma delas sem o ✏️ precisa de SQL.
             </p>
 
             <div class="barra-admin">
@@ -786,6 +787,7 @@ CONTAINER
 <script src="js/admin/admin-armazenamento-grafico.js" defer></script>
 <script src="js/admin/admin-armazenamento-tabelas.js" defer></script>
 <script src="js/admin/admin-armazenamento.js" defer></script>
+<script src="js/configuracoes-mudadas.js" defer></script>
 <script src="js/admin/admin-configuracoes.js" defer></script>
 <script src="js/admin/admin-abas.js" defer></script>
 <script src="js/admin/admin-init.js" defer></script>

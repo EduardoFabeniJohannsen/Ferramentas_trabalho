@@ -16,7 +16,7 @@
     width:30%;
 }
 .tabela-configuracoes th:nth-child(2){
-    width:150px;
+    width:170px;
 }
 .tabela-configuracoes .col-valor{
     font-weight:bold;
@@ -27,6 +27,57 @@
     color:#94a3b8;
     font-size:12px;
     overflow-wrap:anywhere;
+}
+/* a que o admin muda aqui: o ✏️ Mudar e o número sendo escrito */
+.btn-mudar-configuracao{
+    display:block;
+    margin:6px 0 0;
+    padding:5px 9px;
+    font-size:12px;
+    font-weight:normal;
+}
+.editor-configuracao{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    align-items:center;
+    font-weight:normal;
+}
+.campo-configuracao{
+    display:flex;
+    gap:6px;
+    align-items:center;
+}
+.editor-configuracao .numero-configuracao{
+    width:72px;
+    margin:0;
+    padding:6px 8px;
+}
+.editor-configuracao button{
+    margin:0;
+    padding:6px 10px;
+    font-size:13px;
+}
+.btn-salvar-configuracao{
+    background:#16a34a;
+}
+.btn-salvar-configuracao:hover{
+    background:#15803d;
+}
+.btn-cancelar-configuracao{
+    background:#475569;
+}
+.limites-configuracao{
+    flex-basis:100%;
+    color:#94a3b8;
+    font-size:12px;
+}
+/* quem mudou e quando (ou o aviso de que falta o SQL) */
+.nota-configuracao{
+    display:block;
+    margin-top:4px;
+    color:#93c5fd;
+    font-size:13px;
 }
 /* o que também vale no banco: mudar precisa de SQL */
 .banco-configuracao{

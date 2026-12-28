@@ -9,8 +9,13 @@
     // a última aba aberta (admin-abas.js)
     abrirAbaAdminGuardada();
 
-    // as decisões do sistema (não lê o banco: vêm do configuracoes.js)
+    // as decisões do sistema (configuracoes.js) já; o valor das que o admin muda chega do banco
     desenharConfiguracoes();
+
+    carregarConfiguracoesAdmin();
+
+    // no número do ✏️ Mudar: Enter salva e Esc cancela
+    $("listaConfiguracoes").addEventListener("keydown", teclaConfiguracao);
 
     $("filtroUsuarios").addEventListener(
         "input",

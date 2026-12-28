@@ -1,6 +1,7 @@
 // Fotos da entrega (📷 máquina e 📝 canhoto assinado). Na agenda: o 📷 da linha com o número de
 // fotos, a janela (ver, copiar para o Outlook, baixar, pôr mais, apagar só as do login), as fotos na
-// confirmação do ✉️, o aviso sem o SQL e a foto reduzida antes de subir. Na Minhas entregas
+// confirmação do ✉️, o aviso sem o SQL, o aviso da guarda com o prazo que o admin pôs e a foto
+// reduzida antes de subir. Na Minhas entregas
 // (motorista.html, aberta na mesma sessão): os botões em cada entrega (menos a cancelada), as
 // miniaturas, o envio, o aviso sem internet e o 🗑️. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -43,7 +44,14 @@ const esperar = async (pagina, teste, arg, tempo = 4000) => {
 
 const miniaturasProntas = (seletor) => [...document.querySelectorAll(`${seletor} .miniatura-foto`)].every(img => img.src.startsWith("blob:") && img.complete && img.naturalWidth > 0);
 
-abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, contexto, confere, dialogos, linhaDe, quantosGravados, ultimoGravado }) => {
+// o admin pôs 18 meses na guarda das 📷 fotos da máquina (aba ⚙️ Configurações); a linha de uma
+// decisão que não muda pelo Admin não vale
+const mudadas = [
+    { constante: "MESES_FOTOS_MAQUINA", valor: 18, mudado_por: "chefe@t", mudado_em: `${dia(0)}T12:00:00Z` },
+    { constante: "DIAS_PASSADOS_AGENDA", valor: 5, mudado_por: "chefe@t", mudado_em: `${dia(0)}T12:00:00Z` }
+];
+
+abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, configuracoes_mudadas: mudadas, "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, contexto, confere, dialogos, linhaDe, quantosGravados, ultimoGravado }) => {
 
     // ---------- o 📷 da linha ----------
     const botao1 = linhaDe("WAE18R001").locator(".btn-fotos");
@@ -64,9 +72,12 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await botao1.click();
     await pagina.waitForSelector("#modalFotos.aberto");
     confere("abre a janela com o cliente e a máquina", (await pagina.innerText("#resumoFotos")).includes("Construtora Alfa · WAE18R001"), await pagina.innerText("#resumoFotos"));
-    const guarda = await pagina.evaluate(() => ({ texto: document.querySelector("#modalFotos .fotos-guarda")?.innerText || "", tempo: textoConfiguracao("MESES_FOTOS_MAQUINA") }));
-    confere("a janela diz por quanto tempo as fotos da máquina ficam (o tempo do cadastro) e que o canhoto e a NF ficam sempre",
-        guarda.texto.includes(`fotos da máquina ficam guardadas por ${guarda.tempo}`) && guarda.texto.includes("o canhoto e a NF, sempre"), guarda);
+    await esperar(pagina, () => (document.querySelector("#modalFotos .fotos-guarda")?.innerText || "").includes("18 meses"));
+    const guarda = await pagina.evaluate(() => ({ texto: document.querySelector("#modalFotos .fotos-guarda")?.innerText || "", cadastro: textoConfiguracao("MESES_FOTOS_MAQUINA") }));
+    confere("a janela diz por quanto tempo as fotos da máquina ficam (o prazo que o admin pôs, 18 meses, no lugar dos 12 do cadastro) e que o canhoto e a NF ficam sempre",
+        guarda.texto.includes("fotos da máquina ficam guardadas por 18 meses") && guarda.cadastro === "12 meses" && guarda.texto.includes("o canhoto e a NF, sempre"), guarda);
+    confere("a linha de uma decisão que não muda pelo Admin não vale (os dias para trás da agenda seguem os do cadastro)",
+        await pagina.evaluate(() => valorAtualConfiguracao("DIAS_PASSADOS_AGENDA") === configuracao("DIAS_PASSADOS_AGENDA") && mudancaConfiguracao("DIAS_PASSADOS_AGENDA") === null));
     await esperar(pagina, () => document.querySelectorAll("#galeriaFotosAgenda .foto-entrega").length === 2);
     const grupos = await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent));
     confere("um bloco por tipo, máquina primeiro", JSON.stringify(grupos) === JSON.stringify(["📷 Fotos da máquina (1)", "📝 Canhoto assinado (1)"]), grupos);
@@ -124,6 +135,8 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await pagina.waitForSelector("#modalFotos.aberto");
     await pagina.keyboard.press("Escape");
     confere("Esc fecha a janela", !(await pagina.isVisible("#modalFotos.aberto")));
+    confere("o prazo da guarda vem do banco uma vez só (abrir a janela de novo não lê de novo)",
+        await pagina.evaluate(() => window.__consultas.filter(c => c.tabela === "configuracoes_mudadas").length) === 1);
 
     // ---------- na confirmação do ✉️ ----------
     await pagina.evaluate(() => abrirConfirmacaoAgenda(agendamentos.find(a => a.id === 1), "entrega"));

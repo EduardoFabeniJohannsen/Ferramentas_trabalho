@@ -4,7 +4,8 @@
 // a cancelada numa linha, no fim), o 🕘 Anteriores (os dias que passaram e as concluídas de hoje,
 // o mais recente primeiro), o que aparece em cada uma (horário, tipo, o status só quando muda
 // algo para o motorista, máquina e a que volta, carregamento, onde buscar e para onde levar com o
-// mapa, sem o lado da W Rental, contato com Ligar e WhatsApp, observação),
+// mapa, sem o lado da W Rental, contato com Ligar e WhatsApp com a mensagem pronta para o
+// cliente (a saudação da hora, entregar, coletar ou os dois, o local do contato), observação),
 // texto de fora nunca vira HTML, link estranho não vira link, os avisos (sem motorista
 // ligado, sem SQL, sem internet, e o sinal que cai e volta: tenta de novo sozinho), recarga pelo
 // aviso da agenda e ao voltar para a aba
@@ -252,7 +253,29 @@ const confere = (nome, ok, extra) => {
         confere("entrega: só para onde levar (a W Rental, de onde sai, não aparece)", entrega.texto.includes("🏢 Cliente: Balneario Shopping | Levar para | Balneário Shopping | Av. Santa Catarina") &&
             !entrega.semFotos.includes("W Rental") && !entrega.texto.includes("Buscar em"), entrega.texto);
         confere("entrega: o mapa é o link do agendamento (abre em outra aba)", JSON.stringify(entrega.links[0]) === JSON.stringify(["📍 Abrir no mapa", "https://maps.app.goo.gl/abc123", "_blank"]), entrega.links);
-        confere("entrega: o telefone do contato vira Ligar e WhatsApp", JSON.stringify(entrega.links.slice(1)) === JSON.stringify([["📞 Ligar", "tel:+5547999991234", ""], ["💬 WhatsApp", "https://wa.me/5547999991234", "_blank"]]), entrega.links);
+        const semTexto = (links) => links.map(([texto, href, alvo]) => [texto, href.split("?")[0], alvo]);
+        confere("entrega: o telefone do contato vira Ligar e WhatsApp", JSON.stringify(semTexto(entrega.links.slice(1))) === JSON.stringify([["📞 Ligar", "tel:+5547999991234", ""], ["💬 WhatsApp", "https://wa.me/5547999991234", "_blank"]]), entrega.links);
+
+        // a mensagem pronta do 💬 WhatsApp (a 1ª linha é a saudação da hora: conferida à parte)
+        const mensagem = (link) => decodeURIComponent((link?.[1] || "").split("?text=")[1] || "").split("\n");
+        const doZap = (links) => links.find(l => l[0].startsWith("💬"));
+        const zapEntrega = mensagem(doZap(entrega.links));
+        confere("💬 WhatsApp da entrega: já vem com a mensagem (o primeiro nome, a transportadora, as máquinas e o local)",
+            ["Bom dia", "Boa tarde", "Boa noite"].includes(zapEntrega[0]) && JSON.stringify(zapEntrega.slice(1)) === JSON.stringify(["",
+                "Sou o João da empresa Transportes Alfa e estou a serviço da W Rental para entregar os equipamentos WTE14L039 + WTE14L060 no endereço abaixo", "",
+                "Balneário Shopping", "Av. Santa Catarina, 1 - Estados, Balneário Camboriú - SC"]), zapEntrega);
+        const saudacoes = await pagina.evaluate(() => [8, 11, 12, 17, 18, 23].map(hora => saudacaoMotorista(new Date(2026, 11, 29, hora, 59))));
+        confere("a saudação pela hora: Bom dia até o meio-dia, Boa tarde até as 18h, depois Boa noite",
+            JSON.stringify(saudacoes) === JSON.stringify(["Bom dia", "Bom dia", "Boa tarde", "Boa tarde", "Boa noite", "Boa noite"]), saudacoes);
+        const tocado = await pagina.evaluate(() => {
+            document.addEventListener("click", evento => { if(evento.target.closest("a.link-zap")) evento.preventDefault(); }, true);
+            const link = document.querySelector('.entrega-motorista[data-id="1"] a.link-zap');
+            link.href = "https://wa.me/5547999991234?text=velha";
+            link.click();
+            return link.getAttribute("href");
+        });
+        confere("no toque, o link é montado de novo (a saudação da hora em que ele chama)", tocado.startsWith("https://wa.me/5547999991234?text=") && !tocado.endsWith("=velha") &&
+            mensagem(["", tocado])[2].startsWith("Sou o João"), tocado);
         confere("entrega: a observação de entrega", entrega.texto.includes("📝 Observação: Portão 3, falar com a segurança"), entrega.texto);
 
         const troca = await cartao(2);
@@ -263,20 +286,51 @@ const confere = (nome, ok, extra) => {
             "📷 Carregando a máquina nova na W Rental", "📷 Descarregando a máquina nova no cliente",
             "📷 Carregando a máquina antiga no cliente", "📷 Descarregando a máquina antiga na W Rental"]), fotosTroca);
         confere("troca: link estranho não vira link (vai a busca do endereço)", troca.links[0][1] === "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Rua B, 200, Centro, Brusque/SC"), troca.links[0]);
-        confere("troca: dois telefones, cada um com o número no botão", JSON.stringify(troca.links.slice(1).map(l => l[1])) === JSON.stringify(["tel:+554733331234", "https://wa.me/554733331234", "tel:+5547988880000", "https://wa.me/5547988880000"]) && troca.links[1][0] === "📞 Ligar 47 3333-1234", troca.links);
+        confere("troca: dois telefones, cada um com o número no botão", JSON.stringify(troca.links.slice(1).map(l => l[1].split("?")[0])) === JSON.stringify(["tel:+554733331234", "https://wa.me/554733331234", "tel:+5547988880000", "https://wa.me/5547988880000"]) && troca.links[1][0] === "📞 Ligar 47 3333-1234", troca.links);
         confere("texto de fora não vira HTML", troca.texto.includes("<img src=x onerror=window.__xss=1>Gama") && !(await pagina.evaluate(() => window.__xss)));
+        const zapTroca = mensagem(doZap(troca.links));
+        confere("💬 WhatsApp da troca: entregar a nova e coletar a que volta, no local do cliente", JSON.stringify(zapTroca.slice(2)) === JSON.stringify([
+            "Sou o João da empresa Transportes Alfa e estou a serviço da W Rental para entregar o equipamento WAE18R009 e coletar o equipamento WTE12C001 no endereço abaixo", "",
+            "Obra Gama", "Rua B, 200, Centro, Brusque/SC"]), zapTroca);
 
         const coleta = await cartao(3);
         confere("coleta: só onde buscar (a W Rental, para onde volta, não aparece)", coleta.texto.includes("Buscar em | Diagonal Tecidos | Rua C, 10 - Centro, Gaspar - SC | 📍 Abrir no mapa") &&
             !coleta.semFotos.includes("W Rental") && !coleta.texto.includes("Levar para"), coleta.texto);
         confere("coleta: o Em rota não vira selo", !coleta.status, coleta.texto);
+        const zapColeta = await pagina.evaluate(() => mensagemZapMotorista(dadosMotorista.entregas.find(e => e.id === 3), { rotulo: "Contato", texto: "Davi 47 99000-0000" }, new Date(2026, 11, 29, 15)).split("\n"));
+        confere("💬 WhatsApp da coleta: coletar, no local de onde a máquina sai", JSON.stringify(zapColeta) === JSON.stringify(["Boa tarde", "",
+            "Sou o João da empresa Transportes Alfa e estou a serviço da W Rental para coletar o equipamento WTE8C15 no endereço abaixo", "",
+            "Diagonal Tecidos", "Rua C, 10 - Centro, Gaspar - SC"]), zapColeta);
+        const semDados = await pagina.evaluate(() => {
+            const antes = dadosMotorista.motorista;
+            dadosMotorista.motorista = { nome: "PEDRO DE SOUZA", transportadora: "" };
+            const texto = [mensagemZapMotorista({ tipo: "Entrega", plataforma: "" }, { texto: "47 99000-0000" }, new Date(2026, 11, 29, 20))];
+            dadosMotorista.motorista = null;
+            texto.push(mensagemZapMotorista({ tipo: "Entrega", plataforma: "WAD16010" }, { texto: "47 99000-0000" }, new Date(2026, 11, 29, 9)));
+            dadosMotorista.motorista = antes;
+            return texto;
+        });
+        confere("💬 WhatsApp sem o local, a máquina ou a transportadora: a frase sem eles; o nome em maiúsculas vira só a 1ª letra; sem o motorista, \"o motorista\"", JSON.stringify(semDados) === JSON.stringify([
+            "Boa noite\n\nSou o Pedro e estou a serviço da W Rental para entregar o equipamento",
+            "Bom dia\n\nSou o motorista e estou a serviço da W Rental para entregar o equipamento WAD16010"]), semDados);
 
         const transferencia = await cartao(4);
         confere("transferência entre obras: o nome do tipo e um contato em cada local", transferencia.texto.includes("Transferência entre obras") && transferencia.texto.includes("Contato na coleta: Paulo 47 99111-2222") && transferencia.texto.includes("Contato na entrega: Rita"), transferencia.texto);
         const trocaContrato = await pagina.evaluate(() => contatosMotorista({ tipo: "Troca de contrato", contato_origem: "Ana 47 3333-1234", contato: "Bia" }));
-        confere("troca de contrato: um contato em cada local, como a transferência", JSON.stringify(trocaContrato) === JSON.stringify([{ rotulo: "Contato na coleta", texto: "Ana 47 3333-1234" }, { rotulo: "Contato na entrega", texto: "Bia" }]), trocaContrato);
+        confere("troca de contrato: um contato em cada local, como a transferência", JSON.stringify(trocaContrato) === JSON.stringify([{ rotulo: "Contato na coleta", texto: "Ana 47 3333-1234", lado: "origem" }, { rotulo: "Contato na entrega", texto: "Bia", lado: "destino" }]), trocaContrato);
         confere("transferência entre obras: os dois locais (onde buscar e para onde levar)", transferencia.texto.includes("Buscar em | Obra 1 | Rua 1, 100, Blumenau - SC") && transferencia.texto.includes("Levar para | Obra 2 | Rua 2, 200, Blumenau - SC"), transferencia.texto);
         confere("transferência: só o contato com telefone ganha os botões", JSON.stringify(transferencia.links.filter(l => l[1].startsWith("tel:")).map(l => l[1])) === '["tel:+5547991112222"]', transferencia.links);
+        const zapTransferencia = mensagem(doZap(transferencia.links));
+        confere("💬 WhatsApp do contato na coleta da transferência: coletar, no local dele (a obra de onde sai)", JSON.stringify(zapTransferencia.slice(2)) === JSON.stringify([
+            "Sou o João da empresa Transportes Alfa e estou a serviço da W Rental para coletar o equipamento WAD16010 no endereço abaixo", "",
+            "Obra 1", "Rua 1, 100, Blumenau - SC"]), zapTransferencia);
+        const zapDaEntrega = await pagina.evaluate(() => {
+            const transferencia = dadosMotorista.entregas.find(e => e.id === 4);
+            return mensagemZapMotorista(transferencia, contatosMotorista(transferencia)[1], new Date(2026, 11, 29, 10)).split("\n").slice(2);
+        });
+        confere("e o do contato na entrega: entregar, na obra para onde vai", JSON.stringify(zapDaEntrega) === JSON.stringify([
+            "Sou o João da empresa Transportes Alfa e estou a serviço da W Rental para entregar o equipamento WAD16010 no endereço abaixo", "",
+            "Obra 2", "Rua 2, 200, Blumenau - SC"]), zapDaEntrega);
 
         const cancelada = await cartao(5);
         confere("cancelado numa linha só (para ele saber), sem local, contato nem fotos; IMEDIATO vira Imediato", cancelada.classes.includes("cancelada") &&

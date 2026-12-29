@@ -113,14 +113,15 @@ function telefonesMotorista(contato){
 
 
 // os contatos da entrega: [{ rotulo, texto }]. Transferência entre obras e troca
-// de contrato têm um em cada local (agenda-transferencia-obras.js)
+// de contrato têm um em cada local (agenda-transferencia-obras.js), com o lado dele
+// (lado: "origem" ou "destino"; a mensagem do WhatsApp do motorista leva o local dele)
 function contatosMotorista(entrega){
 
     if(temDoisLocaisCliente(entrega)){
 
         return [
-            { rotulo: "Contato na coleta", texto: String(entrega.contato_origem || "").trim() },
-            { rotulo: "Contato na entrega", texto: String(entrega.contato || "").trim() }
+            { rotulo: "Contato na coleta", texto: String(entrega.contato_origem || "").trim(), lado: "origem" },
+            { rotulo: "Contato na entrega", texto: String(entrega.contato || "").trim(), lado: "destino" }
         ].filter(contato => contato.texto);
     }
 

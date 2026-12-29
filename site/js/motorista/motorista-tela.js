@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. O 📅 Próximos mostra os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista). Nas de hoje em diante, o 🔁 Passar para outro motorista; ele e o 📥 Sem motorista ficam no motorista-passar.js. Nas do dia e nas de antes, o ✅ Concluir serviço e o 🚫 Frete frustrado (motorista-concluir.js). Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp, a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. O 📅 Próximos mostra os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista). Nas de hoje em diante, o 🔁 Passar para outro motorista; ele e o 📥 Sem motorista ficam no motorista-passar.js. Nas do dia e nas de antes, o ✅ Concluir serviço e o 🚫 Frete frustrado (motorista-concluir.js). Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp (que já abre com a mensagem para o cliente, motorista-zap.js), a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -88,7 +88,9 @@ function linhaMotorista(rotulo, texto, classe = ""){
 }
 
 
-function blocoContatoMotorista(contato){
+// o 💬 WhatsApp já abre com a mensagem para o cliente (motorista-zap.js), montada de novo no
+// toque (a saudação da hora)
+function blocoContatoMotorista(entrega, contato){
 
     const bloco = criar("div", "contato-motorista");
 
@@ -106,7 +108,11 @@ function blocoContatoMotorista(contato){
 
             botoes.appendChild(linkMotorista(`📞 Ligar${sufixo}`, `tel:${telefone.tel}`, "link-ligar"));
 
-            botoes.appendChild(linkMotorista(`💬 WhatsApp${sufixo}`, `https://wa.me/${telefone.zap}`, "link-zap"));
+            const zap = linkMotorista(`💬 WhatsApp${sufixo}`, linkZapMotorista(entrega, contato, telefone), "link-zap");
+
+            zap.addEventListener("click", () => { zap.href = linkZapMotorista(entrega, contato, telefone); });
+
+            botoes.appendChild(zap);
         });
 
         bloco.appendChild(botoes);
@@ -257,7 +263,7 @@ function cartaoEntregaMotorista(entrega, hoje){
 
     cartao.appendChild(blocoLocais);
 
-    contatosMotorista(entrega).forEach(contato => cartao.appendChild(blocoContatoMotorista(contato)));
+    contatosMotorista(entrega).forEach(contato => cartao.appendChild(blocoContatoMotorista(entrega, contato)));
 
     const observacao = String(entrega.obs_entrega || "").trim();
 

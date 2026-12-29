@@ -253,13 +253,168 @@ html.barra-escondida{
         overflow:hidden;
     }
 
-    html.barra-escondida .topbar > :not(.btn-esconder-barra){
+    html.barra-escondida .topbar > :not(.btn-esconder-barra):not(.sino-notificacoes){
         display:none;
     }
 
     html.barra-escondida .topbar .btn-esconder-barra{
         align-self:stretch;
         padding:6px 0;
+    }
+
+}
+
+
+/* 🔔 Notificações (notificacoes.js): no celular, ao lado do ☰ Menu; no computador, no canto de
+   cima da barra lateral, na linha do « Esconder (com a barra escondida, embaixo do », com a conta
+   na bolinha). Laranja com alguma aberta. O painel abre ao lado da barra (no celular, embaixo). */
+.topbar .sino-notificacoes{
+    position:relative;
+    padding:8px 12px;
+    line-height:1;
+    background:#334155;
+}
+
+.topbar .sino-notificacoes:hover{
+    background:#475569;
+}
+
+.topbar .sino-notificacoes.tem-notificacoes{
+    background:#d97706;
+}
+
+.topbar .sino-notificacoes.tem-notificacoes:hover{
+    background:#b45309;
+}
+
+.contagem-sino:not(:empty){
+    margin-left:6px;
+}
+
+.painel-notificacoes{
+    position:fixed;
+    top:0;
+    bottom:0;
+    left:var(--largura-barra-lateral);
+    width:min(380px, calc(100vw - var(--largura-barra-lateral)));
+    z-index:1001;
+    box-sizing:border-box;
+    padding:14px;
+    overflow-y:auto;
+    background:#0f172a;
+    color:#e2e8f0;
+    border-right:1px solid #334155;
+    box-shadow:8px 0 24px rgba(0, 0, 0, 0.35);
+}
+
+.topo-notificacoes{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:12px;
+}
+
+.topo-notificacoes h2{
+    margin:0;
+    font-size:18px;
+}
+
+.fechar-notificacoes{
+    margin:0;
+    padding:6px 10px;
+    background:#334155;
+    color:white;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.fechar-notificacoes:hover{
+    background:#475569;
+}
+
+.notificacao{
+    margin-bottom:10px;
+    padding:12px;
+    background:#1e293b;
+    border-left:4px solid #d97706;
+    border-radius:8px;
+}
+
+.titulo-notificacao{
+    margin:0 0 6px;
+    font-weight:bold;
+}
+
+.linha-notificacao{
+    margin:0 0 4px;
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.acao-notificacao{
+    margin:8px 0 0;
+    padding:8px 12px;
+    background:#2563eb;
+    color:white;
+    border:none;
+    border-radius:8px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.acao-notificacao:hover{
+    background:#1d4ed8;
+}
+
+.notificacoes-vazio{
+    color:#94a3b8;
+}
+
+@media(max-width:700px){
+
+    .painel-notificacoes{
+        top:var(--altura-topbar, 60px);
+        right:0;
+        bottom:auto;
+        left:0;
+        width:auto;
+        max-height:calc(100vh - var(--altura-topbar, 60px));
+        border-right:none;
+        border-bottom:1px solid #334155;
+        box-shadow:0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+}
+
+@media(min-width:701px){
+
+    .topbar .sino-notificacoes{
+        position:absolute;
+        top:10px;
+        right:10px;
+        padding:6px 10px;
+        font-size:13px;
+    }
+
+    html.barra-escondida .topbar .sino-notificacoes{
+        position:relative;
+        top:auto;
+        right:auto;
+        align-self:stretch;
+        padding:6px 0;
+    }
+
+    html.barra-escondida .contagem-sino:not(:empty){
+        position:absolute;
+        top:-6px;
+        right:-4px;
+        margin:0;
+        padding:1px 5px;
+        border-radius:999px;
+        background:#dc2626;
+        font-size:11px;
     }
 
 }

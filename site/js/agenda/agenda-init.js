@@ -236,8 +236,14 @@
         // A lista vem junto, sem esperar por elas (a busca não depende delas): só a tela espera
         const preferencias = baixarPreferenciasAgenda().then(lerPreferenciasAgenda);
 
-        // com a lista na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
-        recarregarAgenda(false, false, preferencias).then(() => marcarPaginaPronta());
+        // com a lista na tela: o tempo para abrir do Histórico de uso (uso-registro.js) e a
+        // confirmação que o 🔔 de outra página pediu (agenda-email-confirmacao.js)
+        recarregarAgenda(false, false, preferencias).then(() => {
+
+            marcarPaginaPronta();
+
+            abrirConfirmacaoDoEndereco();
+        });
 
         preferencias.then(() => {
 

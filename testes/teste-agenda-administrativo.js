@@ -3,7 +3,8 @@
 // de coleta, com o ✉️ dela; o da troca técnica abre a confirmação de troca), na coluna tarefas_adm. Pendentes
 // (até o próximo dia útil) e Todas, por dia; o checklist espera enquanto o contrato não migrou
 // (ficha AGUARDANDO CSC) e o clique pede a ficha; a NF pede o número, que vai no email de
-// confirmação; desmarcar pergunta; ✅ Tudo feito marca o dia; o formulário não manda a coluna;
+// confirmação; a concluída com a confirmação por marcar fica em destaque (✅ Pronta para confirmar);
+// desmarcar pergunta; ✅ Tudo feito marca o dia; o formulário não manda a coluna;
 // sem o SQL, avisa e não grava; o 📜 Histórico lê a coluna.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -67,6 +68,10 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     confere("o que falta: tracejado", JSON.stringify(await estado(3, "confirmacao")) === JSON.stringify(["📦 Confirmação", "adm-pendente"]), await estado(3, "confirmacao"));
     const detalhes = await pagina.innerText("#listaAdm .adm-item[data-id='1'] .adm-detalhes");
     confere("a entrega mostra máquina, proposta, ficha e status", detalhes === "WAE18R001 · Proposta 712804 · Ficha Aguardando CSC · 08:00 · Concluído", detalhes);
+    const prontas = await pagina.$$eval("#listaAdm .adm-item.pronta", itens => itens.map(item =>
+        [Number(item.dataset.id), item.querySelector(".adm-pronta")?.textContent, item.querySelector(".adm-email").classList.contains("pronta")]));
+    confere("✅ Pronta para confirmar: a concluída com a confirmação por marcar, com o ✉️ em destaque (a de hoje, sem concluir, e a coleta, não)",
+        JSON.stringify(prontas) === '[[1,"✅ Pronta para confirmar",true]]' && (await pagina.locator("#listaAdm .adm-pronta").count()) === 1, prontas);
     await pagina.screenshot({ path: captura("agenda-administrativo.png") });
 
     // ---------- marcar ----------
@@ -132,6 +137,8 @@ abrirPagina("agenda.html", { agendamentos: linhas }, async ({ pagina, confere, d
     // ---------- Todas e a pesquisa ----------
     await pagina.click("[data-clique='mostrarPendentesAdm'][data-arg='todas']");
     confere("Todas: as feitas e as de depois também", JSON.stringify(await ids()) === "[1,5,2,3,4]", await ids());
+    confere("com a confirmação marcada, sai o ✅ Pronta para confirmar (e a troca concluída com tudo feito nunca teve)",
+        (await pagina.locator("#listaAdm .adm-item.pronta, #listaAdm .adm-pronta, #listaAdm .adm-email.pronta").count()) === 0);
     // o banco de mentira responde na hora: o login demora 300 ms, como a gravação de verdade
     await pagina.evaluate(() => {
         const sessao = supabaseClient.auth.getSession;

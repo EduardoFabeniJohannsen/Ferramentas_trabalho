@@ -106,19 +106,9 @@ function criarRecargaViva({ recarregar, ocupada = () => false, ultimaCarga = nul
 
     recarga.iniciar = () => {
 
-        let jaConectou = false;
-
-        canalAgenda()
-            .on("broadcast", { event: EVENTO_AGENDA_MUDOU }, () => recarga.agendar())
-            .subscribe(estado => {
-
-                if(estado !== "SUBSCRIBED") return;
-
-                // reconectou: pode ter perdido avisos enquanto estava fora
-                if(jaConectou) recarga.agendar();
-
-                jaConectou = true;
-            });
+        // o aviso de outra tela e a volta do canal depois de cair (helpers.js; o 🔔 do menu escuta
+        // o mesmo canal)
+        ouvirAgendaMudou(() => recarga.agendar());
 
         document.addEventListener("visibilitychange", () => {
 

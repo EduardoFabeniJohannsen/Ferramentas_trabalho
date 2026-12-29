@@ -161,6 +161,32 @@
     cursor:progress;
 }
 
+/* ===== ✅ Pronta para confirmar: concluído e a confirmação ainda não ===== */
+.adm-item.pronta{
+    border-color:#22c55e;
+    box-shadow:inset 4px 0 0 #22c55e;
+}
+.adm-pronta{
+    padding:2px 8px;
+    border-radius:999px;
+    background:#15803d;
+    color:#fff;
+    font-size:12px;
+    font-weight:bold;
+}
+.adm-tarefas button.adm-email.pronta,
+body.tema-claro .adm-tarefas button.adm-email.pronta{
+    border-color:#22c55e;
+    background:#15803d;
+    color:#fff;
+}
+body.tema-claro .adm-item.pronta{
+    border-color:#22c55e;
+}
+.adm-tarefas button.adm-email.pronta:hover{
+    background:#166534;
+}
+
 /* ===== Fundo claro ===== */
 body.tema-claro .adm-item{
     border-color:var(--claro-linha);

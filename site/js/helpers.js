@@ -3,10 +3,10 @@
 // ======================================
 // Versão do sistema (VERSAO_SISTEMA), $, criar() (cria elemento com classe e texto), semAcento()
 // (tira só o acento), dataBR(), dataHoraBR(), dataISO(), lerLocal() e gravarLocal() (preferências
-// salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou), a fila de
-// propostas para gerar no Zoho (tabela, canal de avisos com ouvirPropostasGerar e
-// contarPropostasParaGerar, para o menu), se a tabela ainda não existe no banco
-// (faltaTabelaNoBanco), formatadores, copiar(), mostrarToast() e quem quer saber de cada gravação
+// salvas no navegador), canal de avisos da agenda (canalAgenda, avisarAgendaMudou e quem escuta,
+// ouvirAgendaMudou), a fila de propostas para gerar no Zoho (tabela, canal de avisos com
+// ouvirPropostasGerar e contarPropostasParaGerar, para o menu), se a tabela ainda não existe no
+// banco (faltaTabelaNoBanco), formatadores, copiar(), mostrarToast() e quem quer saber de cada gravação
 // no navegador (ouvirGravarLocal). Ler do Supabase (tempo limite, nova tentativa e a tabela inteira
 // de 1000 em 1000): banco.js.
 
@@ -15,7 +15,7 @@
 // ======================================
 // Só precisa trocar aqui — aparece sozinho nas duas páginas.
 
-const VERSAO_SISTEMA = "16.186.1";
+const VERSAO_SISTEMA = "16.187.0";
 
 document.querySelectorAll(".versao").forEach(elemento => {
     elemento.innerText = "v" + VERSAO_SISTEMA;
@@ -73,8 +73,39 @@ const canalAgenda = () => {
 };
 
 
+// Quem quer saber de cada aviso da agenda (a recarga das páginas, recarga-viva.js, e o 🔔 do menu,
+// notificacoes.js) se inscreve aqui: o canal só pode ser assinado uma vez por página. funcao() a
+// cada aviso de outra tela e quando o canal volta depois de cair (pode ter perdido avisos); daqui:
+// também a cada aviso que esta página manda (o Supabase não devolve o aviso a quem mandou)
+const ouvintesAgendaMudou = [];
+
+function ouvirAgendaMudou(funcao, { daqui = false } = {}){
+
+    ouvintesAgendaMudou.push({ funcao, daqui });
+
+    if(ouvintesAgendaMudou.length > 1) return;
+
+    const avisarTodos = () => ouvintesAgendaMudou.forEach(ouvinte => ouvinte.funcao());
+
+    let jaConectou = false;
+
+    canalAgenda()
+        .on("broadcast", { event: EVENTO_AGENDA_MUDOU }, avisarTodos)
+        .subscribe(estado => {
+
+            if(estado !== "SUBSCRIBED") return;
+
+            if(jaConectou) avisarTodos();
+
+            jaConectou = true;
+        });
+}
+
+
 // falhar aqui não pode atrapalhar quem salvou: a gravação já deu certo
 const avisarAgendaMudou = async () => {
+
+    ouvintesAgendaMudou.filter(ouvinte => ouvinte.daqui).forEach(ouvinte => ouvinte.funcao());
 
     try{
 

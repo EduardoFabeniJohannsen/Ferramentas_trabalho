@@ -6,7 +6,8 @@
 // ela). As fotos entram numa fila e sobem uma de cada vez, sem segurar os botões: o motorista tira
 // a próxima enquanto a de antes espera o GPS ou sobe, e o cartão diz quantas esperam a vez. Cada
 // vez pega o GPS uma vez (com a contagem dos segundos que ele ainda pode levar) e cada foto sai com
-// o carimbo (motorista-carimbo.js). Carregar antes de motorista-init.js.
+// o carimbo (motorista-carimbo.js). A de carregar, no dia do serviço, põe o serviço Em rota
+// (fotos-momentos.js). Carregar antes de motorista-init.js.
 //
 // Os dois campos de arquivo ficam fixos na página, fora dos cartões: o redesenho da lista (a
 // recarga, o fim do envio de outra foto) não perde a foto que o motorista está tirando.
@@ -185,10 +186,16 @@ async function subirFotosMotorista({ id, tipo, arquivos, momento }){
             enviadas++;
         }
 
+        // a de carregar, no dia do serviço, põe o serviço Em rota (fotos-momentos.js): o selo do
+        // A confirmar sai do cartão
+        const emRota = await ficarEmRotaPelaFoto(entregaDoMotorista(id), momento?.marca);
+
+        if(emRota) desenharMotorista();
+
         // sem o local, o carimbo diz o motivo; o motorista fica sabendo para ligar o GPS
         const semLocal = local?.erro ? ` (sem o local: ${local.erro})` : "";
 
-        mostrarToast((enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada") + semLocal, !!semLocal);
+        mostrarToast((enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada") + (emRota ? " · 🚚 serviço Em rota" : "") + semLocal, !!semLocal);
 
     }catch(erro){
 

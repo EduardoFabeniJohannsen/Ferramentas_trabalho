@@ -19,7 +19,7 @@ const TECNICAS = {
     // mecânica: esperas curtas, juntar avisos seguidos, novas tentativas, de quanto em quanto
     // confere, o tamanho de cada pedaço de uma leitura, a cópia guardada no navegador
     mecanica: [
-        "ATRASO_MINHAS_MS", "ATRASO_RECARGA_GERAR_MS", "ATRASO_RECARGA_VIVA_MS", "ATRASO_SALVAR_OBS_MS",
+        "ATRASO_MINHAS_MS", "ATRASO_NOTIFICACOES_MS", "ATRASO_RECARGA_GERAR_MS", "ATRASO_RECARGA_VIVA_MS", "ATRASO_SALVAR_OBS_MS",
         "BUSCAS_MAPA_JUNTAS", "DIAS_FOTOS_ANTES_AGENDA", "ESPERA_CIDADE_DISPOSITIVO_MS",
         "ESPERA_RESPOSTA_DISPOSITIVO_MS", "ESPERA_SESSAO_MS", "ESPERA_SESSAO_SEM_REDE_MS",
         "ESPERA_SUBIR_PREFERENCIAS_MS", "IDS_POR_LEITURA_AGENDA", "LOTE_DESFAZER_CLIENTES", "MAX_LOCAIS_MAPA",

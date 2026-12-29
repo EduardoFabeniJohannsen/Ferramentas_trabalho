@@ -9,7 +9,7 @@
 // antes; o motorista fora do cadastro dela), o 🚫 frete frustrado que o motorista registrou (o motivo e
 // quando), texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
-// não tem o 📝), o 📥 Excel,
+// não tem o 📝; a de carregar no dia da viagem a põe Em rota), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
 // "Ver como" do admin e o celular. Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -69,7 +69,7 @@ const esperar = async (pagina, teste, arg, tempo = 4000) => {
     return false;
 };
 
-abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entregas: FOTOS }, async ({ pagina, confere, erros, dialogos }) => {
+abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entregas: FOTOS, "rpc:servico_em_rota": { status: "Em rota", mudou: true } }, async ({ pagina, confere, erros, dialogos }) => {
 
     const mes = dia(0).slice(0, 7);
     const pedidos = () => pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "viagens_transportadora").map(([, args]) => args));
@@ -311,6 +311,14 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("apagar pergunta antes e tira o arquivo", dialogos.some(d => d.startsWith("Apagar esta foto?")) &&
         JSON.stringify(await pagina.evaluate(() => window.__removidos)) === '["2/maquina-1.jpg"]');
     confere("a contagem muda", (await cartao(2).locator(".contagem-fotos-viagem").textContent()) === "📝 1");
+
+    // a de carregar, no dia da viagem: fica Em rota (a de descarregar da 1, concluída, não chamou)
+    await pagina.setInputFiles('.fotos-viagem[data-agendamento="2"] .foto-maquina[data-marca="carga"] input', arquivo("carga.png"));
+    await esperar(pagina, () => window.__enviados.length === 3 && !document.querySelector(".envio-fotos"));
+    const emRota = await pagina.evaluate(() => ({ chamadas: window.__rpcs.filter(([nome]) => nome === "servico_em_rota").map(([, args]) => args),
+        status: document.querySelector('.viagem[data-id="2"] .status-viagem')?.textContent, toast: document.getElementById("toast").innerText }));
+    confere("📷 a de carregar no dia da viagem: chama a servico_em_rota e a viagem fica Em rota",
+        JSON.stringify(emRota.chamadas) === '[{"p_agendamento_id":2}]' && emRota.status === "Em rota" && emRota.toast.includes("Foto enviada · 🚚 viagem Em rota"), emRota);
 
     await cartao(3).locator(".btn-ver-fotos-viagem").click();
     const botoesColeta = (await cartao(3).locator(".btn-foto-viagem").allTextContents()).map(texto => texto.trim());

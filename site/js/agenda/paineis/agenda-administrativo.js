@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - ADMINISTRATIVO (botão 🗂️ Administrativo)
 // ======================================
-// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que é o mesmo do campo NF de remessa do agendamento e já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email); na coleta, só a 📸 confirmação de coleta (o ✉️ abre o email dela). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
+// Janela em que o administrativo marca o que já fez em cada entrega: 🧾 NF de remessa (pede o número, opcional, que é o mesmo do campo NF de remessa do agendamento e já vem preenchido no email de confirmação), 📝 checklist (enquanto o contrato não migrou fica ⏳, e o clique pede a ficha) e 📦 confirmação de entrega (o ✉️ ao lado abre o email); na coleta, só a 📸 confirmação de coleta (o ✉️ abre o email dela). O serviço concluído com a confirmação por marcar fica em destaque, com o ✅ Pronta para confirmar (o 🔔 do menu também avisa quando o motorista conclui: notificacoes.js). Pendentes (até o próximo dia útil) ou Todas, por dia, com a pesquisa e o resumo do que falta; ✅ Tudo feito marca o dia inteiro. Clicar numa tarefa feita desmarca (pergunta antes). Grava na coluna tarefas_adm, com quem e quando, só com internet; sem o SQL dela, avisa. Aberta, acompanha a agenda (renderizarAgenda). As contas ficam em agenda-administrativo-dados.js. Carregar depois dele.
 
 // Pendentes (true) ou Todas
 let soPendentesAdm = true;
@@ -205,6 +205,11 @@ function linhaAdm(item){
 
     titulo.append(tipo, criar("strong", "", textoClientesAgendamento(item) || "(sem cliente)"));
 
+    // concluído e a confirmação ainda não: o selo, a linha e o ✉️ em destaque
+    const pronta = prontaParaConfirmarAdm(item);
+
+    if(pronta) titulo.appendChild(criar("span", "adm-pronta", "✅ Pronta para confirmar"));
+
     const info = criar("div", "adm-info");
 
     info.append(titulo, criar("div", "adm-detalhes", detalhesAdm(item)));
@@ -216,7 +221,7 @@ function linhaAdm(item){
     // a troca técnica tem um email só, o da troca (a entrega e a coleta: agenda-emails.js)
     const qual = coletaAdm(item) ? "coleta" : TIPOS_CONFIRMAM_TROCA.includes(item.tipo) ? "troca" : "entrega";
 
-    const email = criar("button", "adm-email", "✉️");
+    const email = criar("button", `adm-email${pronta ? " pronta" : ""}`, "✉️");
 
     email.type = "button";
 
@@ -230,7 +235,7 @@ function linhaAdm(item){
 
     tarefas.appendChild(email);
 
-    const linha = criar("div", "adm-item");
+    const linha = criar("div", `adm-item${pronta ? " pronta" : ""}`);
 
     linha.dataset.id = item.id;
 

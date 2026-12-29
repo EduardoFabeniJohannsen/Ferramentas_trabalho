@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - EMAILS DE CONFIRMAÇÃO DE ENTREGA, DE COLETA E DE TROCA: A JANELA
 // ======================================
-// Uma janela só para as confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis; na troca técnica, as duas: a entregue e a que voltou) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega e na troca, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega e na troca, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js) e o ✉️ No email: as marcadas vão na prévia e no 📋 Copiar email, embaixo do texto (agenda-email-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js.
+// Uma janela só para as confirmações do menu ✉️ (agenda-emails.js): abre já preenchida com as máquinas (as entregues ou as coletadas, editáveis; na troca técnica, as duas: a entregue e a que voltou) e o cliente (na coleta da troca de contrato, o de antes, que encerrou o contrato); o número do contrato do assunto é o da ficha de locação (sem ela, sai o marcador NÚMEROCONTRATO e a janela avisa); o nome do contato e, na entrega e na troca, o número da NF de remessa são escritos na janela (em branco saem os marcadores NOMECONTATO e NÚMERONF; a NF já vem com a do agendamento, a mesma do 🗂️ Administrativo). Na entrega e na troca, o ⚠️ Sinalizar divergência põe no email o dia e a hora da entrega e o dia em que a cobrança inicia (liga sozinho quando o agendamento tem o Início da cobrança). Mostra a prévia e copia o assunto e o email (formatado, para colar no Outlook); as fotos do sistema aparecem embaixo, cada uma com o 📋 Copiar (agenda-fotos.js) e o ✉️ No email: as marcadas vão na prévia e no 📋 Copiar email, embaixo do texto (agenda-email-fotos.js). Os textos ficam em agenda-email-confirmacao-texto.js. Também abre pelo ✉️ Abrir confirmação do 🔔 (notificacoes.js): nesta página, direto; nas outras, pelo endereço agenda.html?confirmar=id&qual=entrega, depois que a agenda carrega.
 
 
 let itemConfirmacao = null;
@@ -14,6 +14,36 @@ let clienteDaConfirmacao = "";
 
 // o número do contrato do assunto (a ficha de locação; "" = sai o marcador)
 let contratoDaConfirmacao = "";
+
+
+// o ✉️ Abrir confirmação do 🔔 (notificacoes.js): qual, "entrega", "coleta" ou "troca"
+function abrirConfirmacaoPorId(id, qual){
+
+    const item = agendamentos.find(outro => Number(outro.id) === Number(id));
+
+    if(!item){
+
+        mostrarToast("Este agendamento não está nos dias que a agenda carregou", true);
+
+        return;
+    }
+
+    abrirConfirmacaoAgenda(item, qual);
+}
+
+
+// veio do 🔔 de outra página (agenda.html?confirmar=id&qual=entrega): com a agenda carregada, abre e
+// limpa o endereço (um F5 não abre de novo)
+function abrirConfirmacaoDoEndereco(){
+
+    const parametros = new URLSearchParams(window.location.search);
+
+    if(!parametros.has("confirmar")) return;
+
+    history.replaceState(null, "", window.location.pathname);
+
+    abrirConfirmacaoPorId(parametros.get("confirmar"), parametros.get("qual"));
+}
 
 
 function abrirConfirmacaoAgenda(item, tipo){

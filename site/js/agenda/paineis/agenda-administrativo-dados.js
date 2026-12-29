@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - ADMINISTRATIVO: AS CONTAS
 // ======================================
-// Só contas, sem tela, para o 🗂️ Administrativo (agenda-administrativo.js): as tarefas do administrativo em cada entrega (🧾 NF de remessa, 📝 checklist e 📦 confirmação de entrega) e em cada coleta (só a 📸 confirmação de coleta), quais agendamentos entram (os tipos que têm alguma tarefa, do cadastro, com data e sem os cancelados), o estado de cada tarefa (o checklist espera enquanto o contrato não migrou: ficha AGUARDANDO CSC), os pendentes até o próximo dia útil, a pesquisa, os dias, o resumo do que falta e o texto do 📜 Histórico.
+// Só contas, sem tela, para o 🗂️ Administrativo (agenda-administrativo.js): as tarefas do administrativo em cada entrega (🧾 NF de remessa, 📝 checklist e 📦 confirmação de entrega) e em cada coleta (só a 📸 confirmação de coleta), quais agendamentos entram (os tipos que têm alguma tarefa, do cadastro, com data e sem os cancelados), o estado de cada tarefa (o checklist espera enquanto o contrato não migrou: ficha AGUARDANDO CSC), a pronta para confirmar (o serviço concluído e a confirmação ainda não), os pendentes até o próximo dia útil, a pesquisa, os dias, o resumo do que falta e o texto do 📜 Histórico.
 //
 // Coluna tarefas_adm (jsonb, SQL fora do repositório), só com as feitas:
 // { nf: { em, por, numero }, checklist: { em, por }, confirmacao: { em, por },
@@ -10,12 +10,13 @@
 // Carregar depois de agenda-ficha-locacao.js e agenda-demanda-calculo.js (isoDoDia).
 
 // a ordem é a dos botões de cada agendamento. tipos: os que têm a tarefa (do
-// cadastro, agendamento-comum.js: confirmaEntrega e admColeta)
+// cadastro, agendamento-comum.js: confirmaEntrega e admColeta); confirma: a do
+// email de confirmação (o ✉️ ao lado), que fica pronta quando o serviço é concluído
 const TAREFAS_ADM = [
     { id: "nf", icone: "🧾", rotulo: "NF de remessa", botao: "NF de remessa", tipos: TIPOS_CONFIRMAM_ENTREGA },
     { id: "checklist", icone: "📝", rotulo: "Checklist", botao: "Checklist", tipos: TIPOS_CONFIRMAM_ENTREGA },
-    { id: "confirmacao", icone: "📦", rotulo: "Confirmação de entrega", botao: "Confirmação", tipos: TIPOS_CONFIRMAM_ENTREGA },
-    { id: "confirmacaoColeta", icone: "📸", rotulo: "Confirmação de coleta", botao: "Confirmação", tipos: TIPOS_ADM_COLETA }
+    { id: "confirmacao", icone: "📦", rotulo: "Confirmação de entrega", botao: "Confirmação", tipos: TIPOS_CONFIRMAM_ENTREGA, confirma: true },
+    { id: "confirmacaoColeta", icone: "📸", rotulo: "Confirmação de coleta", botao: "Confirmação", tipos: TIPOS_ADM_COLETA, confirma: true }
 ];
 
 
@@ -78,6 +79,15 @@ function estadoTarefaAdm(item, id){
 function pendenteAdm(item){
 
     return tarefasDoItemAdm(item).some(tarefa => estadoTarefaAdm(item, tarefa.id) !== "feita");
+}
+
+
+// ✅ Pronta para confirmar: o serviço foi concluído (pelo motorista, na Minhas entregas, ou na agenda)
+// e a confirmação dele ainda não foi marcada
+function prontaParaConfirmarAdm(item){
+
+    return item?.status === STATUS_CONCLUIDO &&
+        tarefasDoItemAdm(item).some(tarefa => tarefa.confirma && estadoTarefaAdm(item, tarefa.id) === "pendente");
 }
 
 

@@ -69,8 +69,9 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
         return campo.accept === "application/pdf,image/*" && !campo.multiple;
     }));
     await esperar(pagina, () => !!document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"]'));
-    confere("a NF tem o bloco dela, por último", JSON.stringify(await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent))) ===
-        JSON.stringify(["📷 Fotos da máquina (1)", "📄 NF de remessa (1)"]));
+    const blocos = await pagina.$$eval("#galeriaFotosAgenda .secao-fotos:not([hidden])", s => s.map(x => `${x.dataset.tipo}:${x.querySelector(".conta-secao-fotos").textContent}`));
+    confere("a NF tem o bloco dela, o primeiro, com o botão de pôr e quantas tem", JSON.stringify(blocos) === JSON.stringify(["nf:1", "canhoto:", "maquina:1"]) &&
+        (await pagina.locator('#galeriaFotosAgenda .secao-fotos[data-tipo="nf"] input[data-tipo="nf"]').count()) === 1, blocos);
     confere("o PDF: quadro que baixa (sem miniatura), sem o 📋 Copiar, com o ⬇️", await pagina.evaluate(() => {
         const cartao = document.querySelector('#galeriaFotosAgenda .grupo-fotos[data-tipo="nf"] .foto-entrega');
         const link = cartao.querySelector(".abrir-foto");

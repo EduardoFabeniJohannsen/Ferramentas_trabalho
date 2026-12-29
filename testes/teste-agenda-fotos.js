@@ -1,5 +1,7 @@
 // Fotos da entrega (📷 máquina e 📝 canhoto assinado). Na agenda: o 📷 da linha com o número de
-// fotos, a janela (ver, copiar para o Outlook, baixar, pôr mais, apagar só as do login), as fotos na
+// fotos, a janela (um bloco por tipo, cada um com o botão de pôr e, vazio, o que fazer: a NF e o canhoto
+// lado a lado e a máquina embaixo, por momento; no celular, um embaixo do outro; ver, copiar para o
+// Outlook, baixar, pôr mais, apagar só as do login), as fotos na
 // confirmação do ✉️, o aviso sem o SQL, o aviso da guarda com o prazo que o admin pôs e a foto
 // reduzida antes de subir. Na Minhas entregas
 // (motorista.html, aberta na mesma sessão): os botões em cada entrega (nenhum na cancelada; o 📝
@@ -81,8 +83,31 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     confere("a linha de uma decisão que não muda pelo Admin não vale (os dias para trás da agenda seguem os do cadastro)",
         await pagina.evaluate(() => valorAtualConfiguracao("DIAS_PASSADOS_AGENDA") === configuracao("DIAS_PASSADOS_AGENDA") && mudancaConfiguracao("DIAS_PASSADOS_AGENDA") === null));
     await esperar(pagina, () => document.querySelectorAll("#galeriaFotosAgenda .foto-entrega").length === 2);
-    const grupos = await pagina.$$eval("#galeriaFotosAgenda .titulo-grupo-fotos", t => t.map(x => x.textContent));
-    confere("um bloco por tipo, máquina primeiro", JSON.stringify(grupos) === JSON.stringify(["📷 Fotos da máquina (1)", "📝 Canhoto assinado (1)"]), grupos);
+    // os blocos que aparecem: [título, quantos, o que fazer quando vazio, tem o botão de pôr]
+    const lerSecoes = () => pagina.evaluate(() => [...document.querySelectorAll("#galeriaFotosAgenda .secao-fotos")].filter(secao => !secao.hidden).map(secao => [
+        secao.querySelector(".titulo-secao-fotos").firstChild.textContent.trim(),
+        secao.querySelector(".conta-secao-fotos").textContent,
+        secao.querySelector(".vazio-secao-fotos").hidden ? "" : secao.querySelector(".vazio-secao-fotos").textContent.split(".")[0],
+        !!secao.querySelector(".btn-foto-agenda input[type=file]")
+    ]));
+    const secoes = await lerSecoes();
+    confere("um bloco por tipo, sempre na mesma ordem (NF, canhoto, máquina), cada um com o seu botão de pôr e o número de arquivos; a NF vazia diz o que fazer",
+        JSON.stringify(secoes) === JSON.stringify([
+            ["📄 NF de remessa", "", "Nenhuma ainda", true],
+            ["📝 Canhoto assinado", "1", "", true],
+            ["📷 Fotos da máquina", "1", "", true]
+        ]), secoes);
+    const momentosJanela = await pagina.$$eval('#galeriaFotosAgenda .secao-fotos[data-tipo="maquina"] .titulo-grupo-fotos', t => t.map(x => x.textContent));
+    const faltam = await pagina.$$eval('#galeriaFotosAgenda .secao-fotos[data-tipo="maquina"] .momento-sem-foto', g => g.map(x => x.innerText.replace(/\s+/g, " ")));
+    confere("a máquina: um bloco por momento da viagem (o que ainda não tem foto diz nenhuma ainda) e a sem momento em Outras fotos, no fim",
+        JSON.stringify(momentosJanela) === JSON.stringify(["Carregando na W Rental", "Descarregando no cliente", "Outras fotos (1)"]) &&
+        JSON.stringify(faltam) === JSON.stringify(["Carregando na W Rental nenhuma ainda", "Descarregando no cliente nenhuma ainda"]), [momentosJanela, faltam]);
+    const lugar = await pagina.evaluate(() => {
+        const caixa = (tipo) => document.querySelector(`#galeriaFotosAgenda .secao-fotos[data-tipo="${tipo}"]`).getBoundingClientRect();
+        const [nf, canhoto, maquina, todos] = [caixa("nf"), caixa("canhoto"), caixa("maquina"), document.getElementById("galeriaFotosAgenda").getBoundingClientRect()];
+        return { ladoALado: Math.abs(nf.top - canhoto.top) < 1 && canhoto.left > nf.right, embaixo: maquina.top >= Math.max(nf.bottom, canhoto.bottom), largura: Math.abs(maquina.width - todos.width) < 1 };
+    });
+    confere("no computador: a NF e o canhoto lado a lado; a máquina embaixo, de um lado ao outro", lugar.ladoALado && lugar.embaixo && lugar.largura, lugar);
     confere("as miniaturas aparecem (vêm do storage como blob:)", await esperar(pagina, miniaturasProntas, "#galeriaFotosAgenda"));
     const legenda = await pagina.innerText('#galeriaFotosAgenda .grupo-fotos[data-tipo="maquina"] .legenda-foto');
     confere("legenda: quem enviou e quando", legenda.startsWith("joao · ") && legenda.includes(`${dia(0).slice(8, 10)}/${dia(0).slice(5, 7)}`), legenda);
@@ -171,7 +196,24 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     confere("apagar pergunta antes", dialogos.some(d => d.startsWith("Apagar esta foto?")), dialogos);
     confere("apaga a linha (pelo id) e o arquivo", JSON.stringify(apagados) === JSON.stringify([{ tabela: "fotos_entregas", filtros: [["id", 12]] }]) &&
         JSON.stringify(await pagina.evaluate(() => window.__removidos)) === JSON.stringify(["1/canhoto-1.jpg"]), apagados);
-    confere("o bloco do canhoto some", (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="canhoto"]').count()) === 0);
+    const canhotoVazio = (await lerSecoes())[1];
+    confere("o canhoto fica vazio: sem foto e sem o número, dizendo o que fazer (o bloco continua no lugar)",
+        (await pagina.locator('#galeriaFotosAgenda .grupo-fotos[data-tipo="canhoto"]').count()) === 0 &&
+        JSON.stringify(canhotoVazio) === JSON.stringify(["📝 Canhoto assinado", "", "Nenhum ainda", true]), canhotoVazio);
+
+    // tema claro (o do escritório) e o celular: um bloco embaixo do outro
+    await pagina.evaluate(() => document.body.classList.add("tema-claro"));
+    await pagina.locator("#modalFotos .modal-fotos").screenshot({ path: captura("agenda-fotos-claro.png") });
+    await pagina.setViewportSize({ width: 420, height: 900 });
+    const celular = await pagina.evaluate(() => {
+        const caixa = (tipo) => document.querySelector(`#galeriaFotosAgenda .secao-fotos[data-tipo="${tipo}"]`).getBoundingClientRect();
+        const pagina = document.documentElement;
+        return { umEmbaixoDoOutro: caixa("canhoto").top >= caixa("nf").bottom && caixa("maquina").top >= caixa("canhoto").bottom, semRolarDeLado: pagina.scrollWidth <= pagina.clientWidth };
+    });
+    confere("no celular: um bloco embaixo do outro, sem rolar de lado", celular.umEmbaixoDoOutro && celular.semRolarDeLado, celular);
+    await pagina.locator("#modalFotos .modal-fotos").screenshot({ path: captura("agenda-fotos-celular.png") });
+    await pagina.setViewportSize({ width: 1500, height: 1000 });
+    await pagina.evaluate(() => document.body.classList.remove("tema-claro"));
 
     // fechar redesenha a lista: o 📷 conta de novo
     await pagina.click('#modalFotos [data-clique="fecharFotosAgenda"]');

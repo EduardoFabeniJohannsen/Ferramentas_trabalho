@@ -435,39 +435,139 @@ body.assinatura-aberta{
 
 /* ===== Agenda: a janela do 📷 e as fotos na confirmação do ✉️ ===== */
 .modal-agenda.modal-fotos{
-    max-width:860px;
+    max-width:900px;
 }
-.fotos-adicionar{
+/* o envio em andamento, só enquanto sobe */
+#modalFotos .envio-fotos{
+    margin:0 0 10px;
+}
+#modalFotos .envio-fotos:empty{
+    display:none;
+}
+/* um bloco por tipo (agenda-fotos-secoes.js): a NF e o canhoto lado a lado; a máquina (e o
+   frete frustrado) embaixo, de um lado ao outro; no celular, um embaixo do outro */
+.secoes-fotos{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:12px;
+}
+.secoes-fotos > .fotos-dica,
+.secoes-fotos > .fotos-aviso{
+    grid-column:1 / -1;
+    margin:0;
+}
+.secoes-fotos > [hidden]{
+    display:none;
+}
+.secao-fotos{
+    min-width:0;
+    padding:10px 12px 12px;
+    border:1px solid #334155;
+    border-radius:10px;
+    background:#172033;
+}
+.secao-fotos.secao-larga{
+    grid-column:1 / -1;
+}
+.cabeca-secao-fotos{
     display:flex;
-    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    margin-bottom:10px;
+}
+.titulo-secao-fotos{
+    display:flex;
     align-items:center;
     gap:8px;
+    margin:0;
+    font-size:15px;
+    font-weight:600;
+    color:#e2e8f0;
 }
+/* quantos arquivos o bloco tem (sem nenhum, some) */
+.conta-secao-fotos{
+    min-width:22px;
+    padding:1px 7px;
+    border-radius:999px;
+    background:#0369a1;
+    color:#fff;
+    font-size:12px;
+    font-weight:700;
+    text-align:center;
+}
+.conta-secao-fotos:empty{
+    display:none;
+}
+/* vazio: o que fazer, no lugar das fotos */
+.vazio-secao-fotos{
+    margin:0;
+    padding:16px 12px;
+    border:1px dashed #475569;
+    border-radius:8px;
+    font-size:13px;
+    color:#94a3b8;
+    text-align:center;
+}
+.vazio-secao-fotos[hidden],
+.conteudo-secao-fotos:empty{
+    display:none;
+}
+/* a máquina: um bloco por momento; o momento que ainda não tem foto é uma linha só */
+.conteudo-secao-fotos{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+.secao-fotos .titulo-grupo-fotos{
+    font-size:13px;
+}
+.momento-sem-foto{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:4px 8px;
+    padding:6px 10px;
+    border-left:3px solid #475569;
+    border-radius:4px;
+    background:rgba(148, 163, 184, .08);
+}
+.momento-sem-foto .titulo-grupo-fotos{
+    margin:0;
+    font-weight:normal;
+    color:#94a3b8;
+}
+.falta-foto-momento{
+    font-size:12px;
+    color:#64748b;
+}
+/* na janela, a legenda inteira (quem enviou e quando), quebrando a linha se precisar */
+.secao-fotos .legenda-foto{
+    white-space:normal;
+    overflow-wrap:anywhere;
+}
+/* o botão de pôr, no canto de cada bloco */
 .btn-foto-agenda{
-    display:inline-block;
-    padding:8px 12px;
+    flex-shrink:0;
+    padding:6px 12px;
     border-radius:8px;
     background:#0369a1;
     color:#fff;
-    font-size:14px;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
     cursor:pointer;
 }
 .btn-foto-agenda:hover{
     background:#075985;
 }
-.btn-foto-agenda.foto-nf{
-    background:#475569;
-}
-.btn-foto-agenda.foto-nf:hover{
-    background:#334155;
-}
-/* a NF escolhida, esperando o número */
+/* a NF escolhida, esperando o número (no bloco da NF, embaixo do título) */
 .nf-escolhida{
     display:flex;
     flex-wrap:wrap;
     align-items:center;
     gap:8px 10px;
-    margin-top:10px;
+    margin:0 0 10px;
     padding:8px 10px;
     border:1px solid #475569;
     border-radius:8px;
@@ -503,8 +603,14 @@ body.assinatura-aberta{
     cursor:default;
     pointer-events:none;
 }
-.fotos-adicionar .envio-fotos{
-    margin:0;
+@media (max-width:700px){
+    .secoes-fotos{
+        grid-template-columns:minmax(0, 1fr);
+    }
+    /* duas fotos por linha, mesmo com a borda do bloco */
+    .secao-fotos .lista-fotos{
+        grid-template-columns:repeat(auto-fill, minmax(130px, 1fr));
+    }
 }
 .fotos-confirmacao{
     margin-top:14px;
@@ -578,6 +684,31 @@ body.tema-claro .marcar-foto-email{
 }
 body.tema-claro .nf-escolhida{
     border-color:#cbd5e1;
+}
+body.tema-claro .secao-fotos{
+    background:var(--claro-campo);
+    border-color:var(--claro-linha);
+}
+body.tema-claro .titulo-secao-fotos{
+    color:#0f172a;
+}
+body.tema-claro .vazio-secao-fotos{
+    border-color:var(--claro-linha);
+    color:#52617a;
+}
+body.tema-claro .secao-fotos .foto-entrega{
+    background:#fff;
+}
+body.tema-claro .secao-fotos .titulo-grupo-fotos{
+    color:#1e293b;
+}
+body.tema-claro .momento-sem-foto{
+    border-left-color:var(--claro-linha);
+    background:rgba(82, 97, 122, .08);
+}
+body.tema-claro .momento-sem-foto .titulo-grupo-fotos,
+body.tema-claro .falta-foto-momento{
+    color:#52617a;
 }
 body.tema-claro .nome-nf-escolhida{
     color:#0f172a;

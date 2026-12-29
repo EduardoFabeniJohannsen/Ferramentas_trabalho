@@ -1689,35 +1689,73 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 
         <div class="modal-corpo">
 
-            <!-- o campo de arquivo fica dentro do rótulo: clicar no botão abre a escolha das fotos -->
-            <div class="fotos-adicionar">
-                <label class="btn-foto-agenda">📷 Pôr fotos da máquina
-                    <input type="file" accept="image/*" multiple hidden data-tipo="maquina" data-mudanca="adicionarFotosAgenda" data-elemento>
-                </label>
-                <label class="btn-foto-agenda">📝 Pôr o canhoto assinado
-                    <input type="file" accept="image/*" multiple hidden data-tipo="canhoto" data-mudanca="adicionarFotosAgenda" data-elemento>
-                </label>
-                <!-- a NF (PDF ou foto), uma de cada vez: o motorista abre na Minhas entregas para o cliente conferir antes de assinar na tela -->
-                <label class="btn-foto-agenda foto-nf">📄 Pôr a NF de remessa
-                    <input type="file" accept="application/pdf,image/*" hidden data-tipo="nf" data-mudanca="adicionarFotosAgenda" data-elemento>
-                </label>
-                <span id="envioFotos" class="envio-fotos"></span>
-            </div>
+            <!-- o envio em andamento ("Enviando 1 de 2...") -->
+            <p id="envioFotos" class="envio-fotos"></p>
 
-            <!-- a NF escolhida espera o número, que vai no canhoto assinado na tela (agenda-fotos.js) -->
-            <div id="nfEscolhida" class="nf-escolhida" hidden>
-                <span id="nomeNfEscolhida" class="nome-nf-escolhida"></span>
-                <label class="numero-nf-escolhida">Nº da NF
-                    <input id="numeroNfEscolhida" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="send">
-                </label>
-                <button type="button" class="btn-enviar-nf" data-clique="enviarNfAgenda">📄 Enviar a NF</button>
-                <button type="button" class="btn-cancelar-nf" data-clique="cancelarNfAgenda">Cancelar</button>
+            <!-- um bloco por tipo de arquivo, cada um com o botão de pôr (o campo de arquivo fica dentro do
+                 rótulo: clicar no botão abre a escolha) e, vazio, o que fazer; as fotos entram no
+                 .conteudo-secao-fotos de cada um (agenda-fotos-secoes.js) -->
+            <div id="galeriaFotosAgenda" class="secoes-fotos">
+
+                <!-- carregando ou sem o SQL das fotos -->
+                <p id="avisoFotosAgenda" class="fotos-dica" hidden></p>
+
+                <section class="secao-fotos" data-tipo="nf">
+                    <div class="cabeca-secao-fotos">
+                        <h4 class="titulo-secao-fotos">📄 NF de remessa <span class="conta-secao-fotos"></span></h4>
+                        <!-- a NF (PDF ou foto), uma de cada vez: o motorista abre na Minhas entregas para o cliente conferir antes de assinar na tela -->
+                        <label class="btn-foto-agenda" title="Pôr a NF de remessa (PDF ou foto)">+ Pôr a NF
+                            <input type="file" accept="application/pdf,image/*" hidden data-tipo="nf" data-mudanca="adicionarFotosAgenda" data-elemento>
+                        </label>
+                    </div>
+                    <!-- a NF escolhida espera o número, que vai no canhoto assinado na tela (agenda-fotos.js) -->
+                    <div id="nfEscolhida" class="nf-escolhida" hidden>
+                        <span id="nomeNfEscolhida" class="nome-nf-escolhida"></span>
+                        <label class="numero-nf-escolhida">Nº da NF
+                            <input id="numeroNfEscolhida" type="text" inputmode="numeric" maxlength="20" autocomplete="off" enterkeyhint="send">
+                        </label>
+                        <button type="button" class="btn-enviar-nf" data-clique="enviarNfAgenda">📄 Enviar a NF</button>
+                        <button type="button" class="btn-cancelar-nf" data-clique="cancelarNfAgenda">Cancelar</button>
+                    </div>
+                    <p class="vazio-secao-fotos" hidden>Nenhuma ainda. Só o escritório põe (PDF ou foto); o motorista abre para o cliente conferir antes de assinar na tela.</p>
+                    <div class="conteudo-secao-fotos"></div>
+                </section>
+
+                <section class="secao-fotos" data-tipo="canhoto">
+                    <div class="cabeca-secao-fotos">
+                        <h4 class="titulo-secao-fotos">📝 Canhoto assinado <span class="conta-secao-fotos"></span></h4>
+                        <label class="btn-foto-agenda" title="Pôr a foto do canhoto assinado (a que chegou pelo WhatsApp)">+ Pôr o canhoto
+                            <input type="file" accept="image/*" multiple hidden data-tipo="canhoto" data-mudanca="adicionarFotosAgenda" data-elemento>
+                        </label>
+                    </div>
+                    <p class="vazio-secao-fotos" hidden>Nenhum ainda. O motorista assina na tela ou tira a foto na Minhas entregas; o que chegou pelo WhatsApp, ponha aqui.</p>
+                    <div class="conteudo-secao-fotos"></div>
+                </section>
+
+                <section class="secao-fotos secao-larga" data-tipo="maquina">
+                    <div class="cabeca-secao-fotos">
+                        <h4 class="titulo-secao-fotos">📷 Fotos da máquina <span class="conta-secao-fotos"></span></h4>
+                        <label class="btn-foto-agenda" title="Pôr fotos da máquina (as que chegaram pelo WhatsApp)">+ Pôr fotos
+                            <input type="file" accept="image/*" multiple hidden data-tipo="maquina" data-mudanca="adicionarFotosAgenda" data-elemento>
+                        </label>
+                    </div>
+                    <p class="vazio-secao-fotos" hidden>Nenhuma ainda. O motorista tira ao carregar e ao descarregar, na Minhas entregas; as que chegaram pelo WhatsApp, ponha aqui.</p>
+                    <div class="conteudo-secao-fotos"></div>
+                </section>
+
+                <!-- a foto no local do frete frustrado: só o motorista põe; só aparece com foto -->
+                <section class="secao-fotos secao-larga" data-tipo="frustrado" hidden>
+                    <div class="cabeca-secao-fotos">
+                        <h4 class="titulo-secao-fotos">🚫 Frete frustrado (no local) <span class="conta-secao-fotos"></span></h4>
+                    </div>
+                    <p class="vazio-secao-fotos" hidden></p>
+                    <div class="conteudo-secao-fotos"></div>
+                </section>
+
             </div>
 
             <!-- a limpeza diária do banco (função limpar-fotos) apaga as da máquina depois desse tempo -->
             <p class="fotos-dica fotos-guarda">As 📷 fotos da máquina ficam guardadas por <span data-configuracao="MESES_FOTOS_MAQUINA">12 meses</span> depois do envio; o canhoto e a NF, sempre. Baixe antes a que precisar guardar por mais tempo.</p>
-
-            <div id="galeriaFotosAgenda"></div>
 
         </div>
 
@@ -1868,6 +1906,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/agenda/mensagens/agenda-email-fotos.js" defer></script>
 <script src="js/agenda/mensagens/agenda-emails.js" defer></script>
 <script src="js/agenda/paineis/agenda-fotos.js" defer></script>
+<script src="js/agenda/paineis/agenda-fotos-secoes.js" defer></script>
 <script src="js/agenda/dados/agenda-tempo-real.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-dados.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-fila.js" defer></script>

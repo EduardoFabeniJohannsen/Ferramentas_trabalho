@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - CARIMBO DAS FOTOS
 // ======================================
-// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local (as coordenadas do GPS do celular, com a precisão), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. O GPS fica ligado enquanto o painel da assinatura está aberto (a localização fica pronta enquanto o cliente assina) e um pouco depois de cada foto; o envio e o Salvar esperam por ele no máximo ESPERA_GPS_MS, com a contagem dos segundos na tela, e seguem sem: sem GPS, sem permissão ou sem resposta, o carimbo diz isso.
+// As fotos que o motorista manda (e a assinatura do cliente, motorista-assinatura.js) saem com um carimbo gravado embaixo da imagem: o dia, a hora e o local, em dois: o Local exato (as coordenadas do GPS do celular, com a precisão) e o Local aproximado (a rua, o bairro e a cidade, motorista-endereco.js), para ninguém questionar onde e quando foram tiradas. Foto da galeria tirada há mais de 10 min (pela data que a câmera grava na foto): o carimbo diz quando ela foi tirada e, à parte, quando e de onde foi enviada, para não parecer que foi tirada no lugar do envio. O GPS fica ligado enquanto o painel da assinatura está aberto (a localização fica pronta enquanto o cliente assina) e um pouco depois de cada foto; o envio e o Salvar esperam por ele no máximo ESPERA_GPS_MS, com a contagem dos segundos na tela, e seguem sem: sem GPS, sem permissão ou sem resposta, o carimbo diz isso.
 //
 // O GPS só funciona em https (o site publicado). A data da câmera vem do EXIF do JPEG
 // (DateTimeOriginal); a foto reduzida perde o EXIF, por isso o carimbo fica na imagem. A posição
@@ -194,6 +194,19 @@ function textoLocalizacao(local){
 }
 
 
+// "Local exato: -26.91234, -48.66123 (± 12 m)" e, com o endereço achado pelas coordenadas
+// (motorista-endereco.js), "Local aproximado: R. Brusque, 358 - Centro, Itajaí/SC"; sem o GPS, só
+// "Local: o motivo". de: " do envio" (a foto antiga da galeria)
+function partesLocal(local, de = ""){
+
+    if(local.erro) return [`Local${de}: ${local.erro}`];
+
+    const exato = `Local exato${de}: ${textoLocalizacao(local)}`;
+
+    return local.endereco ? [exato, `Local aproximado${de}: ${local.endereco}`] : [exato];
+}
+
+
 // "24/12/2026 14:32"
 function dataHoraCarimbo(data){
 
@@ -302,15 +315,18 @@ async function dataTiradaFoto(arquivo){
 // O CARIMBO
 // ======================================
 
-// foto na hora: uma linha (quando e onde). Foto antiga da galeria: quando foi tirada e, à parte,
-// quando e de onde foi enviada. Com o titulo (o momento: "Carregando na W Rental"), ele vem antes
+// foto na hora: quando e o local exato e, embaixo, o local aproximado. Foto antiga da galeria:
+// quando foi tirada e, à parte, quando e de onde foi enviada. Com o titulo (o momento: "Carregando
+// na W Rental"), ele vem antes
 function linhasCarimbo(agora, tirada, local, titulo = ""){
 
     const antiga = tirada && Math.abs(agora - tirada) > MINUTOS_FOTO_NA_HORA * 60000;
 
+    const [exato, ...aproximado] = partesLocal(local, antiga ? " do envio" : "");
+
     const linhas = antiga
-        ? [`Foto de ${dataHoraCarimbo(tirada)}`, `Enviada em ${dataHoraCarimbo(agora)} · local do envio: ${textoLocalizacao(local)}`]
-        : [`${dataHoraCarimbo(tirada || agora)} · Local: ${textoLocalizacao(local)}`];
+        ? [`Foto de ${dataHoraCarimbo(tirada)}`, `Enviada em ${dataHoraCarimbo(agora)} · ${exato}`, ...aproximado]
+        : [`${dataHoraCarimbo(tirada || agora)} · ${exato}`, ...aproximado];
 
     return titulo ? [titulo, ...linhas] : linhas;
 }

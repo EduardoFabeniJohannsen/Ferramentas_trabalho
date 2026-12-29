@@ -183,13 +183,16 @@ const AREAS_CONFIGURACOES = [
           banco: "o limite de cada bucket (fotos-entregas, pedidos-compra e docs-transportadoras)" },
 
         { constante: "MINUTOS_FOTO_NA_HORA", valor: 10, unidade: "minutos", nome: "Foto na hora",
-          explica: "Tirada até tanto antes de enviar, a foto é \"na hora\" (carimbo numa linha); mais antiga, o carimbo diz quando foi tirada e, à parte, o envio." },
+          explica: "Tirada até tanto antes de enviar, a foto é \"na hora\" (o carimbo tem a hora dela e o local); mais antiga, o carimbo diz quando foi tirada e, à parte, o envio." },
 
         { constante: "ESPERA_GPS_MS", valor: 10000, unidade: "ms", nome: "Espera pela localização",
           explica: "O envio da foto e o Salvar da assinatura esperam o GPS do celular no máximo isso; sem resposta, seguem e o carimbo diz que não achou. Na assinatura o GPS liga quando o painel abre, e a localização costuma estar pronta antes do Salvar." },
 
         { constante: "LOCALIZACAO_RECENTE_MS", valor: 120000, unidade: "ms", nome: "Localização que vale de novo",
-          explica: "A posição pega há menos que isso vale para a próxima foto ou assinatura (o motorista no mesmo lugar), sem esperar o GPS. O GPS desliga sozinho esse tempo depois do último uso, para não gastar bateria." }
+          explica: "A posição pega há menos que isso vale para a próxima foto ou assinatura (o motorista no mesmo lugar), sem esperar o GPS. O GPS desliga sozinho esse tempo depois do último uso, para não gastar bateria." },
+
+        { constante: "ESPERA_ENDERECO_MS", valor: 5000, unidade: "ms", nome: "Espera pelo endereço do carimbo",
+          explica: "Depois do GPS, o envio da foto e o Salvar da assinatura esperam no máximo isso pelo Local aproximado (a rua, o bairro e a cidade, que o Google acha pelas coordenadas); sem resposta (sem internet na obra), o carimbo sai só com o Local exato. A busca costuma levar menos de 1 segundo, e o Google Maps já começa a baixar quando a câmera ou o painel da assinatura abrem." }
     ] },
 
     { area: "Aparelhos e presença", itens: [

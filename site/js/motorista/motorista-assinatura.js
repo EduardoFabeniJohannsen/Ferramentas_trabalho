@@ -166,6 +166,9 @@ function abrirAssinatura(id){
 
     mostrarLocalAssinatura();
 
+    // e o Google Maps baixa, para o endereço do carimbo sair rápido
+    prepararEnderecoCarimbo();
+
     // a NF que o escritório pôs, para o cliente conferir: no painel e no 📄 (o PDF inteiro)
     const notas = (fotosMotorista.get(Number(id)) || []).filter(foto => foto.tipo === "nf");
 
@@ -435,7 +438,12 @@ async function salvarAssinatura(){
         const nfs = await nfsAssinatura;
 
         // sem a localização pronta: a contagem até desistir dela
-        const local = await localizacaoAgora(contagemGpsAssinatura);
+        const posicao = await localizacaoAgora(contagemGpsAssinatura);
+
+        // o Local aproximado do carimbo: a rua, o bairro e a cidade (motorista-endereco.js)
+        if(!posicao.erro) avisoAssinatura("Procurando o endereço...");
+
+        const local = await localComEndereco(posicao);
 
         const dados = dadosDoCanhoto();
 

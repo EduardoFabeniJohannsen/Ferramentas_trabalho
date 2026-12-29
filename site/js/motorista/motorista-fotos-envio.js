@@ -73,6 +73,9 @@ function abrirFotoMotorista(jeito, id, tipo, momento = null){
     // cima da câmera (quem pergunta é o 📍 Ligar a localização, motorista-localizacao.js)
     if(localizacaoLiberada()) vigiarLocalizacao();
 
+    // e o Google Maps baixa, para o endereço do carimbo sair rápido
+    prepararEnderecoCarimbo();
+
     campoFotoMotorista(jeito).click();
 }
 
@@ -157,7 +160,17 @@ async function subirFotosMotorista({ id, tipo, arquivos, momento }){
 
         redesenharFotosMotorista(id);
 
-        const local = await localizacaoAgora(segundos => contagemGpsFotosMotorista(id, segundos));
+        const posicao = await localizacaoAgora(segundos => contagemGpsFotosMotorista(id, segundos));
+
+        // o Local aproximado do carimbo: a rua, o bairro e a cidade (motorista-endereco.js)
+        if(!posicao.erro){
+
+            enviosFotosMotorista.set(id, "Procurando o endereço...");
+
+            redesenharFotosMotorista(id);
+        }
+
+        const local = await localComEndereco(posicao);
 
         for(const [posicao, arquivo] of arquivos.entries()){
 

@@ -227,7 +227,8 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     confere("sobe a página da NF com o canhoto assinado e o carimbo embaixo, sem cobrir a página (uma imagem por NF)",
         final.quantas === 1 && final.duas === 2 && final.largura === nf.largura && final.altura > final.alturaPagina + 60, [final.quantas, final.duas, final.largura, final.altura, final.alturaPagina]);
     confere("o carimbo: quando, onde, quem recebeu (com o CPF) e o número da NF", JSON.stringify(final.carimbo) === JSON.stringify([
-        "Assinado na tela do celular em 28/12/2026 14:32 · Local: -26.91234, -48.66123 (± 12 m)",
+        "Assinado na tela do celular em 28/12/2026 14:32",
+        "Local exato: -26.91234, -48.66123 (± 12 m)",
         "Recebido por: Fulano de Tal · CPF 123.456.789-09 · NF de remessa nº 4530"]), final.carimbo);
 
     await pagina.click("#btnSalvarAssinatura");

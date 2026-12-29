@@ -153,11 +153,12 @@ function desenharAssinaturaNf(contexto, assinatura, lugar){
 }
 
 
-// o carimbo embaixo da NF: quando, onde, quem recebeu e o número da NF
+// o carimbo embaixo da NF: quando, onde (o local exato e o aproximado), quem recebeu e o número da NF
 function linhasNfAssinada({ quando, nome, cpf }, local, numero){
 
     return [
-        `Assinado na tela do celular em ${dataHoraCarimbo(quando)} · Local: ${textoLocalizacao(local)}`,
+        `Assinado na tela do celular em ${dataHoraCarimbo(quando)}`,
+        ...partesLocal(local),
         `Recebido por: ${nome}${cpf ? ` · CPF ${cpf}` : ""}${numero ? ` · NF de remessa nº ${numero}` : ""}`
     ];
 }

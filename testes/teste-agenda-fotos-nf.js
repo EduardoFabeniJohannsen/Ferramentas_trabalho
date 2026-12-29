@@ -149,13 +149,13 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
             linhasCarimbo(agora, null, local, "Carregando na W Rental")
         ];
     });
-    confere("carimbo da foto na hora: dia, hora e local, numa linha", JSON.stringify(carimbos[0]) === JSON.stringify(["24/12/2026 14:32 · Local: -26.91234, -48.66123 (± 12 m)"]), carimbos[0]);
-    confere("tirada há 5 min ainda é na hora (vale a hora da foto)", JSON.stringify(carimbos[1]) === JSON.stringify(["24/12/2026 14:27 · Local: -26.91234, -48.66123 (± 12 m)"]), carimbos[1]);
+    confere("carimbo da foto na hora: dia, hora e local exato, numa linha (sem o endereço achado, sem o aproximado)", JSON.stringify(carimbos[0]) === JSON.stringify(["24/12/2026 14:32 · Local exato: -26.91234, -48.66123 (± 12 m)"]), carimbos[0]);
+    confere("tirada há 5 min ainda é na hora (vale a hora da foto)", JSON.stringify(carimbos[1]) === JSON.stringify(["24/12/2026 14:27 · Local exato: -26.91234, -48.66123 (± 12 m)"]), carimbos[1]);
     confere("foto antiga da galeria: quando foi tirada e, à parte, quando e de onde foi enviada",
-        JSON.stringify(carimbos[2]) === JSON.stringify(["Foto de 24/12/2026 10:05", "Enviada em 24/12/2026 14:32 · local do envio: -26.91234, -48.66123 (± 12 m)"]), carimbos[2]);
+        JSON.stringify(carimbos[2]) === JSON.stringify(["Foto de 24/12/2026 10:05", "Enviada em 24/12/2026 14:32 · Local exato do envio: -26.91234, -48.66123 (± 12 m)"]), carimbos[2]);
     confere("sem GPS: o carimbo diz o motivo", carimbos[3][0].endsWith("Local: sem permissão de localização"), carimbos[3]);
     confere("a foto da máquina: o momento na 1ª linha do carimbo",
-        JSON.stringify(carimbos[4]) === JSON.stringify(["Carregando na W Rental", "24/12/2026 14:32 · Local: -26.91234, -48.66123 (± 12 m)"]), carimbos[4]);
+        JSON.stringify(carimbos[4]) === JSON.stringify(["Carregando na W Rental", "24/12/2026 14:32 · Local exato: -26.91234, -48.66123 (± 12 m)"]), carimbos[4]);
     const exif = await motorista.evaluate(async (bytes) => {
         const data = await dataTiradaFoto(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }));
         const png = await dataTiradaFoto(new Blob([new Uint8Array(bytes)], { type: "image/png" }));

@@ -4,7 +4,9 @@
 // Rental emite. A janela: preenchida pela coleta (endereço do Sisloc arrumado, CONFIRMAR vira
 // "A confirmar"), alertas, prévia, cópias (assunto e email formatado) e o Esc. O número do contrato
 // do assunto é a ficha de locação (a da coleta ou a da entrega da máquina; sem ela, o marcador e o
-// alerta). Banco simulado:
+// alerta). O Agendamento da troca (troca técnica) na mesma janela: a data da troca, a máquina a
+// entregar e a a coletar (as duas no assunto), o local da entrega, sem a da bateria e a do diesel,
+// e a janela volta a ser a da coleta depois. Banco simulado:
 // nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -31,7 +33,9 @@ const linhas = [
     { ...base, id: 2, tipo: "Coleta", data: dia(-1), horario: "CONFIRMAR", plataforma: "WAE18R009", cliente: "Gama Obras",
         origem_endereco: "R PRESIDENTE COSTA E SILVA Numero: 740 Complemento: - Bairro: TESTO REGA Cidade: POMERODE Estado: SC" },
     { ...base, id: 3, tipo: "Entrega", data: dia(-20), periodo: "25 dias", plataforma: "WTE8C15", cliente: "Diagonal Tecidos", destino_nome: "Diagonal", ficha_locacao: "3300" },
-    { ...base, id: 4, tipo: "Troca técnica", data: dia(-5), plataforma: "WTE12C001", cliente: "Delta Troca", destino_nome: "Obra Delta" }
+    // a troca técnica: leva a WTE12C001 e traz a WAD16060 (com defeito) do mesmo local, o do cliente (a entrega)
+    { ...base, id: 4, tipo: "Troca técnica", data: dia(2), plataforma: "WTE12C001", plataforma_recolha: "WAD16060", cliente: "Delta Troca",
+        destino_nome: "Obra Delta", destino_endereco: "R DAS FLORES Numero: 100 Complemento: - Bairro: CENTRO Cidade: BLUMENAU Estado: SC", ficha_locacao: "6600" }
 ];
 
 const clienteFalso = `
@@ -206,14 +210,66 @@ let navegador = null;
     const linhasHtml = await pagina.evaluate((html) => { const div = document.createElement("div"); div.innerHTML = html; return [...div.querySelectorAll("p")].map(p => p.textContent.replace(/ /g, " ").trim()).join("\n"); }, exemplo.html);
     confere("HTML: as mesmas linhas do texto", linhasHtml === esperado, linhasHtml);
 
+    // ---------- o da troca técnica: leva uma e traz a outra, do mesmo local ----------
+    const troca = await pagina.evaluate(() => {
+        const dados = {
+            tipo: "troca", cliente: "Delta Troca", data: "2026-11-18", horario: "08:00",
+            equipamentos: "WTE12C001", recolha: "WAD16060",
+            local: "Obra Delta", endereco: "Rua das Flores, 100 - Centro, Blumenau - SC", semIe: false
+        };
+        const campos = camposEmailColeta(dados);
+        const varias = camposEmailColeta({ ...dados, equipamentos: equipamentosColeta("2x WTE12 + WAE18R001"), recolha: "WTE12C002 / WTE12C003" });
+        return {
+            assunto: assuntoEmailColeta(campos), texto: textoEmailColeta(campos), html: htmlEmailColeta(campos),
+            varias: textoEmailColeta(varias).split("\n").slice(3, 5), assuntoVarias: assuntoEmailColeta(varias),
+            semIe: textoEmailColeta(camposEmailColeta({ ...dados, semIe: true })),
+            // a recolha só vale na troca (a coleta não leva nada)
+            coletaComRecolha: textoEmailColeta(camposEmailColeta({ ...dados, tipo: "coleta" })).split("\n").slice(0, 5)
+        };
+    });
+    const esperadoTroca = [
+        "⚠️ Instruções para Troca do Equipamento",
+        "📅 Data da troca: 18/11/2026 – Quarta-feira",
+        "🕒 Horário previsto: 08:00",
+        "🚜Equipamento a entregar: WTE12C001",
+        "🚜Equipamento a coletar: WAD16060",
+        "",
+        "📍Local: Obra Delta",
+        "📍Endereço: Rua das Flores, 100 - Centro, Blumenau - SC",
+        "",
+        "• Para garantir agilidade, segurança e evitar contratempos no momento da troca, solicitamos atenção às orientações abaixo:",
+        "🚛 Acesso para o caminhão",
+        "• Deixar a máquina em local que permita fácil aproximação e manobra do caminhão transportador.",
+        "",
+        "📍 Localização clara dentro da obra",
+        "• Informar previamente o ponto exato onde o equipamento estará disponível.",
+        "• Em obras de grande porte, é indispensável que a equipe responsável saiba indicar corretamente a localização da máquina.",
+        "",
+        // daqui para baixo, o mesmo da coleta (as instruções da NF de devolução da que volta)
+        esperado.slice(esperado.indexOf("O não atendimento"))
+    ].join("\n");
+    confere("troca: a data da troca, a máquina a entregar e a a coletar; sem a da bateria e a do diesel (a que volta é a com defeito); a NF de devolução como na coleta", troca.texto === esperadoTroca, troca.texto);
+    confere("troca: o assunto com as duas máquinas (a que vai e a que volta)", troca.assunto === "AGENDAMENTO DE TROCA -> NÚMEROCONTRATO ( WTE12C001 / WAD16060 ) -> NÚMERO - DELTA TROCA", troca.assunto);
+    confere("troca com várias máquinas: Equipamentos a entregar e a coletar, e todas no assunto",
+        JSON.stringify(troca.varias) === JSON.stringify(["🚜Equipamentos a entregar: 2x WTE12 / WAE18R001", "🚜Equipamentos a coletar: WTE12C002 / WTE12C003"]) &&
+        troca.assuntoVarias.includes("( 2x WTE12 / WAE18R001 / WTE12C002 / WTE12C003 )"), [troca.varias, troca.assuntoVarias]);
+    confere("troca sem Inscrição Estadual: o aviso de que a W Rental emite, como na coleta", troca.semIe.endsWith(fimSemIe) && !troca.semIe.includes("CFOP"), troca.semIe.slice(-200));
+    confere("coleta não usa a recolha", JSON.stringify(troca.coletaComRecolha) === JSON.stringify(["⚠️ Instruções para Coleta do Equipamento", "📅 Data da coleta: 18/11/2026 – Quarta-feira", "🕒 Horário previsto: 08:00", "🚜Equipamento: WTE12C001", ""]), troca.coletaComRecolha);
+    const linhasHtmlTroca = await pagina.evaluate((html) => { const div = document.createElement("div"); div.innerHTML = html; return [...div.querySelectorAll("p")].map(p => p.textContent.replace(/\u00a0/g, " ").trim()).join("\n"); }, troca.html);
+    confere("troca: o HTML tem as mesmas linhas do texto, com o título e as máquinas em negrito", linhasHtmlTroca === esperadoTroca && troca.html.includes("<b>⚠️ Instruções para Troca do Equipamento</b>") && troca.html.includes("<b>🚜Equipamento a coletar:</b> WAD16060") && troca.html.includes('<span style="background:yellow">08:00</span>'), linhasHtmlTroca);
+
     // ---------- o botão ----------
     const botao = (cliente) => pagina.locator("tr.ag-item", { hasText: cliente }).locator(".btn-email");
     // o ✉️ abre o menu dos emails (teste-agenda-email-confirmacao.js); o agendamento da coleta é uma das opções
-    const abrirEmailColeta = async (cliente) => { await botao(cliente).click(); await pagina.click("#menuEmails [data-email=agendamento-coleta]"); };
+    const abrirEmailColeta = async (cliente, qual = "coleta") => { await botao(cliente).click(); await pagina.click(`#menuEmails [data-email=agendamento-${qual}]`); };
     confere("agendamento da coleta só no ✉️ da coleta (na entrega e na troca técnica, não)",
         await botao("Balneario").isVisible() && (await botao("Balneario").getAttribute("title")).includes("agendamento da coleta") &&
         !(await botao("Diagonal").getAttribute("title")).includes("agendamento da coleta") &&
         !(await botao("Delta Troca").getAttribute("title")).includes("agendamento da coleta"));
+    confere("agendamento da troca só no ✉️ da troca técnica",
+        (await botao("Delta Troca").getAttribute("title")) === "Emails para o Outlook: agendamento da troca, confirmação de troca" &&
+        !(await botao("Balneario").getAttribute("title")).includes("agendamento da troca") &&
+        !(await botao("Diagonal").getAttribute("title")).includes("agendamento da troca"), await botao("Delta Troca").getAttribute("title"));
 
     // ---------- a janela ----------
     await abrirEmailColeta("Balneario");
@@ -291,6 +347,61 @@ let navegador = null;
     confere("data que passou e local em branco: avisa", gama.alertas.includes("A data da coleta já passou") && gama.alertas.includes("Em branco: Local"), gama.alertas);
     await pagina.click("#modalEmailColeta .btn-fechar");
     confere("× fecha", !(await pagina.isVisible("#modalEmailColeta")));
+
+    // ---------- a janela na troca técnica ----------
+    const lerJanela = () => pagina.evaluate(() => ({
+        titulo: document.getElementById("tituloEmailColeta").innerText,
+        rotuloData: document.getElementById("rotuloEmailColetaData").innerText,
+        rotuloEquipamentos: document.getElementById("rotuloEmailColetaEquipamentos").innerText,
+        comRecolha: document.getElementById("blocoEmailColetaRecolha").style.display !== "none",
+        data: document.getElementById("emailColetaData").value,
+        equipamentos: document.getElementById("emailColetaEquipamentos").value,
+        recolha: document.getElementById("emailColetaRecolha").value,
+        local: document.getElementById("emailColetaLocal").value,
+        endereco: document.getElementById("emailColetaEndereco").value,
+        assunto: document.getElementById("assuntoEmailColeta").innerText,
+        previa: document.getElementById("previaEmailColeta").innerText,
+        alertas: document.getElementById("alertasEmailColeta").innerText
+    }));
+    await abrirEmailColeta("Delta Troca", "troca");
+    await esperar(() => document.getElementById("modalEmailColeta").classList.contains("aberto"));
+    const janelaTroca = await lerJanela();
+    confere("troca: a janela diz troca, com a máquina a entregar e a a coletar",
+        janelaTroca.titulo === "✉️ Email de agendamento da troca" && janelaTroca.rotuloData === "Data da troca" && janelaTroca.rotuloEquipamentos === "Equipamentos a entregar" &&
+        janelaTroca.comRecolha && janelaTroca.equipamentos === "WTE12C001" && janelaTroca.recolha === "WAD16060" && janelaTroca.data === dia(2), janelaTroca);
+    confere("troca: o local e o endereço são os da entrega (a do Sisloc arrumado), onde a máquina com defeito é recolhida", janelaTroca.local === "Obra Delta" && janelaTroca.endereco === "R das Flores, 100 - Centro, Blumenau/SC", [janelaTroca.local, janelaTroca.endereco]);
+    confere("troca: o assunto com a ficha da troca e as duas máquinas; sem alertas", janelaTroca.assunto === "AGENDAMENTO DE TROCA -> 6600 ( WTE12C001 / WAD16060 ) -> NÚMERO - DELTA TROCA" && janelaTroca.alertas === "", [janelaTroca.assunto, janelaTroca.alertas]);
+    confere("troca: a prévia com a data da troca e as duas máquinas, sem a da bateria e a do diesel",
+        janelaTroca.previa.includes(`Data da troca: ${br(dia(2))}`) && janelaTroca.previa.includes("Equipamento a entregar: WTE12C001") && janelaTroca.previa.includes("Equipamento a coletar: WAD16060") &&
+        !janelaTroca.previa.includes("Equipamentos a diesel") && !janelaTroca.previa.includes("Equipamentos elétricos") && janelaTroca.previa.includes("CFOP 5.909"), janelaTroca.previa.split("\n").slice(0, 6));
+    await pagina.screenshot({ path: path.join(saida, "agenda-email-troca.png") });
+    // troca sem a ficha: a de quem deixou a máquina que volta (o mesmo contrato)
+    const trocaSemFicha = await pagina.evaluate(() => contratoConfirmacao({ id: 98, tipo: TIPO_TROCA_TECNICA, data: agendamentos.find(a => a.id === 4).data, plataforma: "WTE12C009", plataformaRecolha: "WTE8C15" }, "coleta"));
+    confere("troca sem a ficha: a da entrega da máquina que volta", trocaSemFicha === "3300", trocaSemFicha);
+    await pagina.click("#btnCopiarEmailColeta");
+    await pagina.waitForTimeout(100);
+    const copiaTroca = await pagina.evaluate(() => ({ texto: window.__copiado, html: window.__copiadoHtml }));
+    confere("troca: copia o email e lembra da NF de remessa da máquina que volta", copiaTroca.texto?.startsWith("⚠️ Instruções para Troca do Equipamento") && copiaTroca.html?.includes("Equipamento a coletar") && (await pagina.innerText("#toast")) === "Email copiado: anexe a NF de remessa de WAD16060 no Outlook", [copiaTroca.texto?.slice(0, 60), await pagina.innerText("#toast")]);
+    await pagina.fill("#emailColetaRecolha", "");
+    await pagina.fill("#emailColetaData", dia(-1));
+    await pagina.locator("#emailColetaData").dispatchEvent("change");
+    const trocaVazia = await lerJanela();
+    confere("troca: data que passou e a máquina a coletar em branco avisam", trocaVazia.alertas.includes("A data da troca já passou") && trocaVazia.alertas.includes("Em branco: Equipamento a coletar") && trocaVazia.assunto.includes("( WTE12C001 )"), [trocaVazia.alertas, trocaVazia.assunto]);
+    await pagina.fill("#emailColetaData", "");
+    await pagina.locator("#emailColetaData").dispatchEvent("change");
+    const trocaSemData = await lerJanela();
+    confere("troca sem data: pede a data da troca", trocaSemData.alertas.includes("Informe a data da troca") && trocaSemData.previa.includes("Informe a data da troca para ver o email"), trocaSemData);
+    await pagina.keyboard.press("Escape");
+
+    // depois da troca, a coleta volta a ser a coleta
+    await abrirEmailColeta("Balneario");
+    await esperar(() => document.getElementById("modalEmailColeta").classList.contains("aberto"));
+    const deVolta = await lerJanela();
+    confere("a coleta depois da troca: o título, os rótulos e sem a máquina a coletar", deVolta.titulo === "✉️ Email de agendamento da coleta" && deVolta.rotuloData === "Data da coleta" && deVolta.rotuloEquipamentos === "Equipamentos" && !deVolta.comRecolha && deVolta.assunto.startsWith("AGENDAMENTO DE COLETA -> 7788 ( WTE14L039 / WTE14L060 )"), deVolta);
+    await pagina.keyboard.press("Escape");
+    // a entrega não tem o email de agendamento: a janela não abre
+    const entregaAbre = await pagina.evaluate(() => { abrirEmailColetaAgenda(agendamentos.find(a => a.id === 3)); return document.getElementById("modalEmailColeta").classList.contains("aberto"); });
+    confere("a entrega não abre a janela", !entregaAbre);
 
     confere("sem erros na página", erros.length === 0, erros);
 

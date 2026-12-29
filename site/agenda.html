@@ -1482,8 +1482,8 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 
 </div>
 
-<!-- ✉️ email de agendamento da coleta (agenda-email-coleta.js): as instruções da
-     coleta e da NF de devolução, para colar no Outlook -->
+<!-- ✉️ emails de agendamento da coleta e da troca técnica (agenda-email-coleta.js): as
+     instruções da coleta (ou da troca) e da NF de devolução, para colar no Outlook -->
 <div id="modalEmailColeta" class="modal-overlay">
 
     <div class="modal-agenda modal-renovacao">
@@ -1491,7 +1491,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
         <div class="modal-agenda-topo">
 
             <div class="modal-titulo">
-                <h3>✉️ Email de agendamento da coleta</h3>
+                <h3 id="tituloEmailColeta">✉️ Email de agendamento da coleta</h3>
                 <span id="resumoEmailColeta" class="resumo-demanda"></span>
             </div>
 
@@ -1510,7 +1510,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
 
             <div class="renovacao-campos">
 
-                <label>Data da coleta
+                <label><span id="rotuloEmailColetaData">Data da coleta</span>
                     <input type="date" id="emailColetaData" data-mudanca="desenharEmailColeta">
                 </label>
 
@@ -1518,8 +1518,13 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
                     <input type="text" id="emailColetaHorario" maxlength="20" autocomplete="off" data-entrada="desenharEmailColeta">
                 </label>
 
-                <label class="renovacao-largo">Equipamentos
+                <label class="renovacao-largo"><span id="rotuloEmailColetaEquipamentos">Equipamentos</span>
                     <input type="text" id="emailColetaEquipamentos" autocomplete="off" data-entrada="desenharEmailColeta">
+                </label>
+
+                <!-- só na troca técnica: a máquina com defeito, que volta -->
+                <label class="renovacao-largo" id="blocoEmailColetaRecolha" style="display:none">Equipamentos a coletar
+                    <input type="text" id="emailColetaRecolha" autocomplete="off" data-entrada="desenharEmailColeta">
                 </label>
 
                 <label class="renovacao-largo">Local
@@ -1551,7 +1556,7 @@ Fica antes da janela do email de confirmação (o ✉️ de cada entrega abre el
             <p class="renovacao-dica">
                 No Outlook: cole o email acima da assinatura, troque NÚMERO (código do cliente)
                 no assunto (e o NÚMEROCONTRATO, se não veio a ficha de locação) e anexe a NF de
-                remessa (cliente sem Inscrição Estadual: sem anexo).
+                remessa (na troca, a da máquina que volta; cliente sem Inscrição Estadual: sem anexo).
             </p>
 
             <div class="renovacao-botoes">

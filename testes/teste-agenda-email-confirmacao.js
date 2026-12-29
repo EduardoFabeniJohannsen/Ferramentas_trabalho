@@ -242,7 +242,7 @@ let navegador = null;
     }
     confere("entrega: renovação e confirmação de entrega", menus["Weg Tintas"] === "renovacao,confirmacao-entrega", menus);
     confere("entrega/coleta: renovação, confirmação de entrega e de coleta", menus["Epsilon Mista"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
-    confere("troca técnica: só a confirmação de troca (a entrega e a coleta num email)", menus["Delta Troca"] === "confirmacao-troca", menus);
+    confere("troca técnica: o agendamento da troca e a confirmação de troca (a entrega e a coleta num email)", menus["Delta Troca"] === "agendamento-troca,confirmacao-troca", menus);
     confere("coleta: agendamento e confirmação da coleta", menus["Construtora Beta"] === "agendamento-coleta,confirmacao-coleta", menus);
     confere("troca de contrato: renovação, confirmação de entrega e de coleta", menus["Nova Beta"] === "renovacao,confirmacao-entrega,confirmacao-coleta", menus);
     confere("clique fora fecha o menu", !(await menuAberto()));

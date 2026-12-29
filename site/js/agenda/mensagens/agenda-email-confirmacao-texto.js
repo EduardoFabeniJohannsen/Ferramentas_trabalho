@@ -51,7 +51,7 @@ function maquinasConfirmacao(item, tipo){
 // (dois contratos), o do agendamento que deixou a máquina no cliente
 // (agenda-transferencia-contrato.js); nas outras, o do agendamento (a coleta do
 // ↩️ já vem com a ficha da entrega) ou, sem ele, o de quem deixou a máquina.
-// Também o do agendamento da coleta (agenda-email-coleta.js)
+// Também o dos agendamentos da coleta e da troca (agenda-email-coleta.js)
 function contratoConfirmacao(item, tipo){
 
     if(tipo !== "coleta") return numeroFichaLocacao(item);

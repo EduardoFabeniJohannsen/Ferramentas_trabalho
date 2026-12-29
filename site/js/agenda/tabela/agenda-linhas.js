@@ -217,8 +217,8 @@ function criarItemAgenda(item){
     porBotaoLinha(botoes, "troca", botaoTroca);
 
     // ✉️: um botão só para os emails (agenda-emails.js): abre o menu com os que
-    // valem para o tipo (renovação, confirmação de entrega, agendamento e
-    // confirmação da coleta); nos tipos sem email fica invisível, para alinhar
+    // valem para o tipo (renovação, agendamentos e confirmações); nos tipos sem
+    // email fica invisível, para alinhar
     const emails = emailsDoAgendamento(item);
 
     const botaoEmail = criar("button", "btn-email", "✉️");

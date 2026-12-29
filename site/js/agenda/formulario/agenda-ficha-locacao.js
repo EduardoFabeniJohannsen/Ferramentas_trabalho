@@ -7,7 +7,7 @@
 // contrato): no contrato BID, a referência da mensagem do Zap leva a ficha no lugar da proposta
 // (referenciaZap, agenda-zap.js); sem o número, vai a proposta e o 📋 avisa. Nos outros, o Zap vai
 // com a proposta, como sempre. A pesquisa 🔍 acha o número, "aguardando csc" e "bid". O número da
-// ficha é o número do contrato nos emails do ✉️ (renovação, confirmações e agendamento da coleta).
+// ficha é o número do contrato nos emails do ✉️ (renovação, confirmações e agendamentos da coleta e da troca).
 // Coleta com mais de um contrato: cada um pode ter a sua ficha (agenda-contratos.js); a coluna e a
 // pesquisa mostram e acham todas, e o Zap do BID leva a de cada contrato.
 //

@@ -1,7 +1,16 @@
 // ======================================
-// AGENDA - EMAIL DE AGENDAMENTO DA COLETA: OS TEXTOS
+// AGENDA - EMAILS DE AGENDAMENTO DA COLETA E DA TROCA: OS TEXTOS
 // ======================================
-// Só textos, sem tela, para o ✉️ da coleta (agenda-email-coleta.js): as instruções da coleta (data com o dia da semana, horário, equipamentos, local e endereço, acesso do caminhão, e a da bateria e a do diesel conforme o motor das máquinas pelo patrimônio: só elétricas, só a da bateria; só a diesel, só a do diesel; misturadas ou desconhecidas, as duas) e as da NF de devolução (referência da NF de remessa, CFOPs, NF de remessa em anexo). Cliente sem Inscrição Estadual não emite a NF: no lugar das instruções dela vai o aviso de que a W Rental emite. Assunto no padrão do da renovação (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11, para colar no Outlook).
+// Só textos, sem tela, para o ✉️ da coleta e o da troca técnica (agenda-email-coleta.js): as instruções da coleta (data com o dia da semana, horário, equipamentos, local e endereço, acesso do caminhão, e a da bateria e a do diesel conforme o motor das máquinas pelo patrimônio: só elétricas, só a da bateria; só a diesel, só a do diesel; misturadas ou desconhecidas, as duas) e as da NF de devolução (referência da NF de remessa, CFOPs, NF de remessa em anexo). Cliente sem Inscrição Estadual não emite a NF: no lugar das instruções dela vai o aviso de que a W Rental emite. A troca técnica tem o mesmo email, com a data da troca, a máquina a entregar e a máquina a coletar (as duas também no assunto, que começa em AGENDAMENTO DE TROCA) e sem a da bateria e a do diesel (a que volta é a com defeito). Assunto no padrão do da renovação (com os marcadores de agenda-renovacao-texto.js), corpo em texto e em HTML (Calibri 11, para colar no Outlook).
+
+
+// o que muda entre o da coleta e o da troca técnica (leva a máquina nova e traz a com
+// defeito, do mesmo local): o título da janela, o nome nas instruções e na data, o
+// começo do assunto e o momento das orientações
+const AGENDAMENTOS_EMAIL = {
+    coleta: { titulo: "✉️ Email de agendamento da coleta", instrucoes: "Coleta", nome: "coleta", assunto: "AGENDAMENTO DE COLETA", momento: "retirada" },
+    troca: { titulo: "✉️ Email de agendamento da troca", instrucoes: "Troca", nome: "troca", assunto: "AGENDAMENTO DE TROCA", momento: "troca" }
+};
 
 
 // as orientações da retirada: [título, [itens]]
@@ -98,22 +107,41 @@ function orientacoesColeta(equipamentos){
 }
 
 
-// tudo o que o email usa. dados: { cliente, contrato (a ficha de locação; "" =
-// sai o marcador), data (iso), horario, equipamentos
-// ("WTE14L039 / WTE14L060"), local, endereco, semIe }
+// as linhas 🚜 do email: [rótulo, máquinas]. Coleta: as que voltam. Troca: a que
+// vai e a que volta ("Equipamentos" com mais de uma: "2x WTE12" são duas)
+function maquinasEmailColeta(tipo, equipamentos, recolha){
+
+    const rotulo = (maquinas, complemento) => [quantasMaquinas(maquinas) > 1 ? "Equipamentos" : "Equipamento", complemento].filter(Boolean).join(" ");
+
+    if(tipo !== "troca") return [[rotulo(equipamentos, ""), equipamentos]];
+
+    return [[rotulo(equipamentos, "a entregar"), equipamentos], [rotulo(recolha, "a coletar"), recolha]];
+}
+
+
+// tudo o que o email usa. dados: { tipo ("coleta", o padrão, ou "troca"), cliente,
+// contrato (a ficha de locação; "" = sai o marcador), data (iso), horario,
+// equipamentos (na coleta, as que voltam; na troca, as que vão: "WTE14L039 /
+// WTE14L060"), recolha (só a troca: as que voltam), local, endereco, semIe }
 function camposEmailColeta(dados){
+
+    const tipo = AGENDAMENTOS_EMAIL[dados.tipo] ? dados.tipo : "coleta";
 
     const equipamentos = String(dados.equipamentos || "").trim();
 
-    const quantos = separarPlataformas(equipamentos).reduce((total, parte) => total + parte.quantidade, 0);
+    const recolha = tipo === "troca" ? String(dados.recolha || "").trim() : "";
 
     return {
+        tipo,
         data: dataBR(dados.data),
         diaSemana: diaDaSemanaColeta(dados.data),
         horario: HORARIOS_TEXTO_COLETA[String(dados.horario || "").trim().toUpperCase()] || String(dados.horario || "").trim(),
-        rotuloEquipamentos: quantos > 1 ? "Equipamentos" : "Equipamento",
+        maquinas: maquinasEmailColeta(tipo, equipamentos, recolha),
         equipamentos,
-        orientacoes: orientacoesColeta(equipamentos),
+        recolha,
+        // na troca, sem a da bateria e a do diesel: a máquina que volta é a com
+        // defeito (a falha pode ser a própria bateria)
+        orientacoes: tipo === "troca" ? ORIENTACOES_COLETA : orientacoesColeta(equipamentos),
         contrato: contratoOuMarcador(dados.contrato),
         cliente: String(dados.cliente || "").trim().toUpperCase(),
         local: String(dados.local || "").trim(),
@@ -124,11 +152,15 @@ function camposEmailColeta(dados){
 
 
 // AGENDAMENTO DE COLETA -> NÚMEROCONTRATO ( WTE14L039 / WTE14L060 ) -> NÚMERO - CLIENTE
+// AGENDAMENTO DE TROCA -> NÚMEROCONTRATO ( WTE12C001 / WTE12C002 ) -> NÚMERO - CLIENTE (a
+// que vai e a que volta)
 function assuntoEmailColeta(campos){
 
     const m = MARCADORES_RENOVACAO;
 
-    return `AGENDAMENTO DE COLETA -> ${campos.contrato} ( ${campos.equipamentos} ) -> ${m.codigoCliente} - ${campos.cliente}`;
+    const maquinas = [campos.equipamentos, campos.recolha].filter(Boolean).join(" / ");
+
+    return `${AGENDAMENTOS_EMAIL[campos.tipo].assunto} -> ${campos.contrato} ( ${maquinas} ) -> ${m.codigoCliente} - ${campos.cliente}`;
 }
 
 
@@ -153,16 +185,18 @@ function linhasDosGrupos(grupos){
 
 function textoEmailColeta(campos){
 
+    const textos = AGENDAMENTOS_EMAIL[campos.tipo];
+
     return [
-        "⚠️ Instruções para Coleta do Equipamento",
-        `📅 Data da coleta: ${campos.data} – ${campos.diaSemana}`,
+        `⚠️ Instruções para ${textos.instrucoes} do Equipamento`,
+        `📅 Data da ${textos.nome}: ${campos.data} – ${campos.diaSemana}`,
         `🕒 Horário previsto: ${campos.horario}`,
-        `🚜${campos.rotuloEquipamentos}: ${campos.equipamentos}`,
+        ...campos.maquinas.map(([rotulo, maquinas]) => `🚜${rotulo}: ${maquinas}`),
         "",
         `📍Local: ${campos.local}`,
         `📍Endereço: ${campos.endereco}`,
         "",
-        "• Para garantir agilidade, segurança e evitar contratempos no momento da retirada, solicitamos atenção às orientações abaixo:",
+        `• Para garantir agilidade, segurança e evitar contratempos no momento da ${textos.momento}, solicitamos atenção às orientações abaixo:`,
         ...linhasDosGrupos(campos.orientacoes),
         "",
         "O não atendimento das orientações acima poderá gerar atrasos e custos adicionais por reprogramação.",
@@ -190,17 +224,19 @@ function htmlEmailColeta(campos){
         ...itens.map(item => p(`•&nbsp;${e(item)}`))
     ]);
 
+    const textos = AGENDAMENTOS_EMAIL[campos.tipo];
+
     return [
         '<div style="font-family:Calibri,sans-serif;font-size:11pt;color:#000">',
-        p("<b>⚠️ Instruções para Coleta do Equipamento</b>"),
-        p(`<b>📅 Data da coleta:</b> ${amarelo(`${e(campos.data)} – ${e(campos.diaSemana)}`)}`),
+        p(`<b>⚠️ Instruções para ${e(textos.instrucoes)} do Equipamento</b>`),
+        p(`<b>📅 Data da ${e(textos.nome)}:</b> ${amarelo(`${e(campos.data)} – ${e(campos.diaSemana)}`)}`),
         p(`<b>🕒 Horário previsto:</b> ${amarelo(e(campos.horario))}`),
-        p(`<b>🚜${e(campos.rotuloEquipamentos)}:</b> ${e(campos.equipamentos)}`),
+        ...campos.maquinas.map(([rotulo, maquinas]) => p(`<b>🚜${e(rotulo)}:</b> ${e(maquinas)}`)),
         vazio,
         p(`<b>📍Local:</b> ${e(campos.local)}`),
         p(`<b>📍Endereço:</b> ${e(campos.endereco)}`),
         vazio,
-        p("•&nbsp;Para garantir agilidade, segurança e evitar contratempos no momento da retirada, solicitamos atenção às orientações abaixo:"),
+        p(`•&nbsp;Para garantir agilidade, segurança e evitar contratempos no momento da ${e(textos.momento)}, solicitamos atenção às orientações abaixo:`),
         ...grupos(campos.orientacoes),
         vazio,
         p("<b>O não atendimento das orientações acima poderá gerar atrasos e custos adicionais por reprogramação.</b>"),

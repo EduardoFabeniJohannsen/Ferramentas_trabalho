@@ -129,7 +129,7 @@ const BOTOES_LINHA = [
     { id: "transferencia", rotulo: "🏗️ Criar transferência entre obras (da entrega ou da transferência)", nome: "Criar transferência entre obras" },
     { id: "troca", rotulo: "🔁 Criar troca técnica (da máquina que está no cliente)", nome: "Criar troca técnica" },
     // o id continua "renovacao" (era só o da renovação) para valer a escolha já salva
-    { id: "renovacao", rotulo: "✉️ Emails (renovação, confirmação de entrega e de coleta, agendamento da coleta)", nome: "Emails" },
+    { id: "renovacao", rotulo: "✉️ Emails (renovação, agendamento da coleta e da troca, confirmação de entrega, de coleta e de troca)", nome: "Emails" },
     { id: "fotos", rotulo: "📷 Fotos da entrega (máquina, canhoto e NF de remessa)", nome: "Fotos da entrega" },
     { id: "duplicar", rotulo: "📆 Duplicar (outro dia)", nome: "Duplicar" },
     { id: "estoque", rotulo: "🔍 Consultar estoque", nome: "Consultar estoque" },

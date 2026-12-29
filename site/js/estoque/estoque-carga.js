@@ -9,7 +9,8 @@
 // primeiro. É a mesma conta do aviso da agenda. A ficha usa a versão da máquina; o modelo, as
 // maiores medidas das versões dele no folder, também quando o modelo não está neste estoque. Na
 // ficha vem aberto; no cartão do modelo, fechado (só a contagem), e fica como a pessoa deixou
-// enquanto digita. Os caminhões sem medidas ficam numa nota.
+// enquanto digita. Os caminhões sem medidas ficam numa nota. O 🔎 Filtrar caminhões, em cima da
+// tabela, mostra só um caminhão ou uma transportadora (estoque-carga-filtro.js).
 //
 // A conta fica em carga-veiculo.js (medidasDaConta). Os veículos e os motoristas são lidos junto
 // com o folder e de novo ao voltar para a aba. Quem não vê os veículos (o banco só mostra a quem tem
@@ -32,6 +33,12 @@ const frotaEstoque = { veiculos: [], motoristas: [] };
 
 // o 🚚 aberto ou fechado: na ficha começa aberto; no cartão do modelo, fechado
 const quemCarregaAberto = { ficha: true, modelo: false };
+
+// como o resumo do 🚚 chama os caminhões sem o filtro (com ele: filtroDaCarga)
+const VEICULOS_CADASTRADOS = { um: "O único veículo cadastrado", varios: "cadastrados" };
+
+// o caminhão sem a transportadora no cadastro
+const SEM_TRANSPORTADORA = "Sem transportadora";
 
 
 // o número de uma medida como no folder: 12.000 (kg) e 2,50 (m)
@@ -84,15 +91,16 @@ function quemDirigeEstoque(veiculo){
 }
 
 
-// um veículo e a máquina: { nome, transportadora, quem, medidas (medidasDaConta), carrega }.
+// um veículo e a máquina: { id, nome, transportadora, quem, medidas (medidasDaConta), carrega }.
 // carrega: true (cabe em tudo o que dá para comparar), false, ou null (nada para comparar)
 function linhaDoVeiculo(veiculo, maquina){
 
     const medidas = medidasDaConta(veiculo, [maquina]);
 
     return {
+        id: String(veiculo.id),
         nome: `${primeiraMaiuscula(nomeDoVeiculo(veiculo).nome)} ${placasDoVeiculoCarga(veiculo)}`.trim(),
-        transportadora: veiculo.transportadora || "Sem transportadora",
+        transportadora: veiculo.transportadora || SEM_TRANSPORTADORA,
         quem: quemDirigeEstoque(veiculo),
         medidas,
         carrega: medidas.some(item => item.confere) ? !medidas.some(item => item.passa) : null
@@ -112,13 +120,14 @@ function ordenarVeiculosCarga(linhas){
 }
 
 
-function resumoQuemCarrega(carregam, total){
+// veiculos: como chamar os caminhões, um só e vários (VEICULOS_CADASTRADOS, ou os do filtro)
+function resumoQuemCarrega(carregam, total, veiculos = VEICULOS_CADASTRADOS){
 
-    if(total === 1) return `🚚 O único veículo cadastrado ${carregam ? "carrega" : "não carrega"}`;
+    if(total === 1) return `🚚 ${veiculos.um} ${carregam ? "carrega" : "não carrega"}`;
 
-    if(carregam === total) return `🚚 Os ${total} veículos cadastrados carregam`;
+    if(carregam === total) return `🚚 Os ${total} veículos ${veiculos.varios} carregam`;
 
-    return carregam ? `🚚 Carregam ${carregam} de ${total} veículos cadastrados` : `🚚 Nenhum dos ${total} veículos cadastrados carrega`;
+    return carregam ? `🚚 Carregam ${carregam} de ${total} veículos ${veiculos.varios}` : `🚚 Nenhum dos ${total} veículos ${veiculos.varios} carrega`;
 }
 
 
@@ -198,11 +207,12 @@ function htmlTabelaVeiculos(linhas){
 }
 
 
-// os veículos sem medidas não entram na conta: "prancha DDD4D44 (Trans B)"
-function htmlSemMedidas(){
+// os veículos sem medidas não entram na conta: "prancha DDD4D44 (Trans B)". transportadoras (com o
+// filtro): só os delas
+function htmlSemMedidas(transportadoras = null){
 
     const nomes = frotaEstoque.veiculos
-        .filter(veiculo => !veiculoComMedidas(veiculo))
+        .filter(veiculo => !veiculoComMedidas(veiculo) && (!transportadoras || transportadoras.has(veiculo.transportadora || SEM_TRANSPORTADORA)))
         .map(veiculo => `${nomeDoVeiculo(veiculo).nome} ${placasDoVeiculoCarga(veiculo)} (${veiculo.transportadora || "sem transportadora"})`);
 
     return nomes.length
@@ -219,16 +229,20 @@ function htmlQuemCarrega(maquina, onde){
 
     if(!maquina || !veiculos.length || !CAMPOS_MAQUINA_CARGA.some(campo => maquina[campo] != null)) return "";
 
-    const linhas = ordenarVeiculosCarga(veiculos.map(veiculo => linhaDoVeiculo(veiculo, maquina)));
+    // o 🔎 Filtrar caminhões (estoque-carga-filtro.js): só os que aparecem contam no resumo
+    const filtro = filtroDaCarga(ordenarVeiculosCarga(veiculos.map(veiculo => linhaDoVeiculo(veiculo, maquina))));
 
-    const carregam = linhas.filter(linha => linha.carrega === true).length;
+    const carregam = filtro.mostradas.filter(linha => linha.carrega === true).length;
+
+    const resumo = resumoQuemCarrega(carregam, filtro.mostradas.length, filtro.veiculos);
 
     return `
         <details class="quem-carrega"${quemCarregaAberto[onde] ? " open" : ""}>
-            <summary data-clique="lembrarQuemCarrega" data-arg="${onde}">${resumoQuemCarrega(carregam, linhas.length)}</summary>
+            <summary data-clique="lembrarQuemCarrega" data-arg="${onde}">${escaparHtml(resumo)}</summary>
             ${htmlTabelaEquipamento(maquina)}
-            ${htmlTabelaVeiculos(linhas)}
-            ${htmlSemMedidas()}
+            ${htmlFiltroCarga(filtro)}
+            ${htmlTabelaVeiculos(filtro.mostradas)}
+            ${htmlSemMedidas(filtro.transportadoras)}
         </details>`;
 }
 

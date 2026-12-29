@@ -4,7 +4,9 @@
 // um por linha (transportadora e quem dirige), com as medidas deles (a altura total), a que não dá
 // em vermelho (com o porquê ao parar o mouse) e o Check, quem carrega primeiro; os caminhões sem
 // medidas numa nota, o aberto e fechado guardados enquanto digita, o 📋 Copiar da ficha sem os
-// caminhões, sem acesso aos veículos, sem os motoristas e o celular.
+// caminhões, o 🔎 Filtrar caminhões (um caminhão, a transportadora inteira, várias, o resumo e a
+// nota com o filtro, o filtro que fica ao trocar de patrimônio e no modelo fechado, o foco e o ✕
+// Mostrar todos), sem acesso aos veículos, sem os motoristas e o celular.
 // Supabase simulado: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -166,6 +168,30 @@ const lerCarga = (pagina) => pagina.evaluate(() => {
     };
 });
 
+// o 🔎 Filtrar caminhões: o botão, aberto ou não, o ✕ Mostrar todos e, aberta, cada transportadora
+// com as linhas "☑ nome · quantos (ou quem dirige)"
+const lerFiltro = (pagina) => pagina.evaluate(() => {
+    const filtro = document.querySelector(".quem-carrega .filtro-carga");
+    if(!filtro) return null;
+    const botao = filtro.querySelector(".btn-filtro-carga");
+    return {
+        botao: botao.textContent.trim(),
+        aberto: botao.getAttribute("aria-expanded"),
+        limpar: filtro.querySelector(".limpar-filtro-carga")?.textContent.trim() || null,
+        grupos: [...filtro.querySelectorAll(".grupo-filtro-carga")].map(grupo => [...grupo.querySelectorAll(".opcao-filtro")].map(linha => {
+            const detalhe = linha.querySelector("small");
+            return `${linha.querySelector("input").checked ? "☑" : "☐"} ${linha.querySelector("span").textContent}${detalhe ? " · " + detalhe.textContent : ""}`;
+        }))
+    };
+});
+
+const marcarNoFiltro = async (pagina, nome) => {
+    await pagina.locator(".lista-filtro-carga .opcao-filtro", { hasText: nome }).first().locator("input").click();
+    await pagina.waitForTimeout(60);
+};
+
+const FILTRO_FECHADO = { botao: "🔎 Filtrar caminhões", aberto: "false", limpar: null, grupos: [] };
+
 const NOTA_ALTURA = "Alt. = a altura da prancha mais a do equipamento; na estrada, até 4,40 m.";
 
 const buscar = async (pagina, texto) => {
@@ -248,6 +274,92 @@ const buscar = async (pagina, texto) => {
     await pagina.waitForTimeout(60);
     const copiado = await pagina.evaluate(() => window.__copiado || "");
     confere("o 📋 Copiar da ficha continua sem os veículos", copiado.startsWith("*WAD44012*") && !/Carreta|Prancha|Trans|🚚/.test(copiado), copiado);
+
+    // ----- 🔎 Filtrar caminhões -----
+    let filtro = await lerFiltro(pagina);
+    const lugarDoFiltro = await pagina.evaluate(() => document.querySelector(".quem-carrega .filtro-carga").nextElementSibling.querySelector(".tabela-veiculos") !== null);
+    confere("filtro: o 🔎 fica em cima da tabela dos caminhões, fechado e sem filtro", igual(filtro, FILTRO_FECHADO) && lugarDoFiltro, filtro);
+    await pagina.click(".btn-filtro-carga");
+    filtro = await lerFiltro(pagina);
+    const comTag = await pagina.evaluate(() => !!document.querySelector(".lista-filtro-carga i"));
+    confere("filtro: abre a lista por transportadora (com quantos caminhões) e os caminhões dela (com quem dirige), o nome com HTML como texto",
+        filtro?.aberto === "true" && !comTag && igual(filtro.grupos, [
+            ["☐ Trans <i>C</i> · 1", "☐ Prancha EEE5E55"],
+            ["☐ Trans A · 2", "☐ Carreta BBB2B22 + CCC3C33 · Pedro e Zé", "☐ Prancha AAA1A11 · João"],
+            ["☐ Trans B · 1", "☐ Carreta FFF6F66 · Bia"]
+        ]), filtro);
+    await pagina.screenshot({ path: path.join(saida, "estoque-quem-carrega-filtro.png"), fullPage: true });
+
+    await marcarNoFiltro(pagina, "Prancha AAA1A11");
+    carga = await lerCarga(pagina);
+    filtro = await lerFiltro(pagina);
+    confere("filtro: marcar um caminhão mostra só ele, e o resumo diz se ele carrega",
+        carga?.resumo === "🚚 Prancha AAA1A11 (Trans A) não carrega" &&
+        igual(carga.caminhoes.map(linha => linha[1]), ["Prancha AAA1A11"]) &&
+        filtro?.botao === "🔎 Filtrando: 1 de 4 caminhões" && filtro.limpar === "✕ Mostrar todos" &&
+        igual(filtro.grupos[1], ["☐ Trans A · 2", "☐ Carreta BBB2B22 + CCC3C33 · Pedro e Zé", "☑ Prancha AAA1A11 · João"]), [carga, filtro]);
+    confere("filtro: a nota dos sem medidas fica só com os da transportadora do filtro (a Trans A não tem)", igual(carga?.notas, [NOTA_ALTURA]), carga?.notas);
+    const focoNaCaixinha = await pagina.evaluate(() => !!document.activeElement?.matches('.lista-filtro-carga input[data-veiculo="1"]'));
+    confere("filtro: o foco continua na caixinha (dá para seguir pelo teclado)", focoNaCaixinha);
+
+    await buscar(pagina, "wte8o079");
+    carga = await lerCarga(pagina);
+    filtro = await lerFiltro(pagina);
+    confere("filtro: fica ao trocar de patrimônio, com a lista aberta",
+        carga?.resumo === "🚚 Prancha AAA1A11 (Trans A) carrega" && carga.caminhoes.length === 1 && filtro?.aberto === "true", [carga?.resumo, filtro]);
+    await buscar(pagina, "wad44012");
+
+    await marcarNoFiltro(pagina, "Trans A");
+    carga = await lerCarga(pagina);
+    filtro = await lerFiltro(pagina);
+    confere("filtro: a caixinha da transportadora marca os caminhões dela, e o resumo diz o nome dela",
+        carga?.resumo === "🚚 Carregam 1 de 2 veículos da Trans A" &&
+        igual(carga.caminhoes.map(linha => linha[1]), ["Carreta BBB2B22 + CCC3C33", "Prancha AAA1A11"]) &&
+        igual(filtro?.grupos[1], ["☑ Trans A · 2", "☑ Carreta BBB2B22 + CCC3C33 · Pedro e Zé", "☑ Prancha AAA1A11 · João"]) &&
+        filtro.botao === "🔎 Filtrando: 2 de 4 caminhões", [carga, filtro]);
+
+    await marcarNoFiltro(pagina, "Carreta FFF6F66");
+    carga = await lerCarga(pagina);
+    confere("filtro: caminhões de duas transportadoras são os filtrados, e a nota fica com os sem medidas delas",
+        carga?.resumo === "🚚 Carregam 2 de 3 veículos filtrados" &&
+        igual(carga.notas, [NOTA_ALTURA, "Sem as medidas em Transportadoras, ficaram de fora: prancha DDD4D44 (Trans B)."]), carga);
+
+    await marcarNoFiltro(pagina, "Trans A");
+    carga = await lerCarga(pagina);
+    confere("filtro: desmarcar a transportadora tira os caminhões dela", carga?.resumo === "🚚 Carreta FFF6F66 (Trans B) carrega" && carga.caminhoes.length === 1, carga?.resumo);
+
+    await pagina.click(".limpar-filtro-carga");
+    await pagina.waitForTimeout(60);
+    carga = await lerCarga(pagina);
+    filtro = await lerFiltro(pagina);
+    const focoNoBotao = await pagina.evaluate(() => !!document.activeElement?.classList.contains("btn-filtro-carga"));
+    confere("filtro: o ✕ Mostrar todos volta todos, sem nada marcado (o foco no 🔎)",
+        carga?.resumo === "🚚 Carregam 2 de 4 veículos cadastrados" && carga.caminhoes.length === 4 &&
+        filtro?.botao === "🔎 Filtrar caminhões" && filtro.limpar === null && filtro.grupos.flat().every(linha => linha.startsWith("☐")) && focoNoBotao,
+        [carga?.resumo, filtro, focoNoBotao]);
+
+    // o cartão do modelo traz o 🚚 fechado: o resumo já diz o do filtro
+    await marcarNoFiltro(pagina, "Trans <i>C</i>");
+    await buscar(pagina, "wae12");
+    carga = await lerCarga(pagina);
+    confere("filtro: vale no cartão do modelo, também com o 🚚 fechado (o nome com HTML como texto)",
+        carga?.aberto === false && carga.resumo === "🚚 Prancha EEE5E55 (Trans <i>C</i>) não carrega" && carga.caminhoes.length === 1, carga);
+
+    const semMarcadoNaTabela = await pagina.evaluate(() => {
+        caminhoesFiltroCarga.clear();
+        caminhoesFiltroCarga.add("999");
+        desenharResumo(dadosExibidos);
+        const resumo = document.querySelector(".quem-carrega summary").textContent.trim();
+        limparFiltroCarga();
+        return resumo;
+    });
+    confere("filtro: o caminhão marcado que saiu da tabela não conta (aparecem todos)", semMarcadoNaTabela === "🚚 Carregam 3 de 4 veículos cadastrados", semMarcadoNaTabela);
+
+    await buscar(pagina, "wad44012");
+    await pagina.click(".btn-filtro-carga");
+    confere("filtro: tocar no 🔎 de novo fecha a lista", igual(await lerFiltro(pagina), FILTRO_FECHADO), await lerFiltro(pagina));
+    const umCaminhao = await pagina.evaluate(() => htmlFiltroCarga(filtroDaCarga([{ id: "1", nome: "Prancha X", transportadora: "T", quem: "", carrega: true }])));
+    confere("filtro: com um caminhão só, sem o 🔎", umCaminhao === "", umCaminhao);
 
     // ----- uma tesoura pequena: todos carregam -----
     await buscar(pagina, "wte8o079");
@@ -335,6 +447,18 @@ const buscar = async (pagina, texto) => {
     confere("celular: a ficha com o 🚚 aberto não rola para o lado, e as duas tabelas cabem",
         !celular.rola && celular.aberto === true && igual(celular.tabelasRolam, [false, false]), celular);
     await pagina.screenshot({ path: path.join(saida, "estoque-quem-carrega-celular.png"), fullPage: true });
+    await pagina.click(".btn-filtro-carga");
+    await marcarNoFiltro(pagina, "Trans A");
+    const celularFiltro = await pagina.evaluate(() => {
+        const grupos = [...document.querySelectorAll(".grupo-filtro-carga")].map(grupo => grupo.getBoundingClientRect());
+        return {
+            rola: document.documentElement.scrollWidth > window.innerWidth + 1,
+            umEmbaixoDoOutro: grupos.length === 3 && grupos.every((grupo, i) => i === 0 || grupo.top >= grupos[i - 1].bottom - 1)
+        };
+    });
+    confere("celular: com a lista do filtro aberta e marcada, nada rola para o lado, uma transportadora embaixo da outra",
+        !celularFiltro.rola && celularFiltro.umEmbaixoDoOutro, celularFiltro);
+    await pagina.screenshot({ path: path.join(saida, "estoque-quem-carrega-filtro-celular.png"), fullPage: true });
     await pagina.close();
 
     // ----- quem não vê os veículos -----

@@ -443,6 +443,65 @@ details.modelo-linha[open] > summary{
 .tabela-carga td.carga-sem-medida{
     color:#64748b;
 }
+/* o 🔎 Filtrar caminhões, em cima da tabela dos caminhões (estoque-carga-filtro.js): o botão e,
+   aberta, a lista por transportadora (as linhas como as do 🔎 Filtros do estoque, .opcao-filtro) */
+.filtro-carga{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 8px;
+    margin:12px 0 4px;
+}
+.filtro-carga > button{
+    width:auto;
+    margin:0;
+    padding:5px 10px;
+    border:1px solid #334155;
+    background:#0f172a;
+    color:#cbd5e1;
+    font-size:12px;
+}
+.filtro-carga > button:hover{
+    background:#1e293b;
+}
+/* a seta: ▸ fechada, ▾ aberta */
+.btn-filtro-carga::after{
+    content:" ▸";
+    color:#94a3b8;
+}
+.btn-filtro-carga[aria-expanded="true"]::after{
+    content:" ▾";
+}
+.filtro-carga > .btn-filtro-carga.com-filtro{
+    border-color:#2563eb;
+    background:#1e3a8a;
+    color:#fff;
+}
+.lista-filtro-carga{
+    flex-basis:100%;
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px 16px;
+    padding:4px;
+    border:1px solid #334155;
+    border-radius:8px;
+}
+/* no computador, as transportadoras lado a lado; no celular, uma embaixo da outra */
+.grupo-filtro-carga{
+    flex:1 1 230px;
+    min-width:0;
+}
+.lista-filtro-carga .transportadora-filtro-carga{
+    font-weight:bold;
+}
+.lista-filtro-carga .caminhao-filtro-carga{
+    margin-left:18px;
+}
+.lista-filtro-carga .opcao-filtro small{
+    min-width:0;
+    text-align:right;
+    overflow-wrap:anywhere;
+}
 
 /* ===== 📍 Nos clientes: a troca de vista, o filtro e as obras por cidade ===== */
 .troca-vista{

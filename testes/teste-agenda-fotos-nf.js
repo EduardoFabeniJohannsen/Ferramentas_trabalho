@@ -2,7 +2,7 @@
 // como está, com o número, sugerido pelo nome do arquivo ou pelo agendamento), o quadro do PDF (baixa,
 // sem o 📋 Copiar), o title do 📷 com fotos e NF e o aviso sem o SQL da NF. Na Minhas entregas (motorista.html, aberta na mesma sessão): o carimbo das fotos (dia,
 // hora e local; foto antiga da galeria diz quando foi tirada e de onde foi enviada; a data do EXIF),
-// a NF no cartão, o 📝 e o ✍️ só nos tipos com NF de remessa (somem depois de assinado na tela e
+// a NF no cartão, o 📝 e o ✍️ só nos tipos com NF de remessa, o ✍️ só com a NF anexada (somem depois de assinado na tela e
 // voltam se apagar o canhoto), o ✍️ Assinar na tela (o painel, o número da NF sempre no canhoto, as conferências,
 // o canhoto que sobe, o teclado do celular: Enter passa de campo, o quadro fecha o teclado, o Salvar
 // fica à vista na tela pequena) e a assinatura guardada sem internet, que sobe quando a internet volta. Banco simulado: nada aqui toca o Supabase de produção.
@@ -30,13 +30,19 @@ const fotos = [
     { id: 21, agendamento_id: 1, tipo: "nf", caminho: "1/nf-1.pdf", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:00:00Z`, numero: "4530" }
 ];
 
+// a NF da entrega 3 na Minhas entregas: a foto da nota, sem o número (o motorista escreve). Só lá: o
+// banco de mentira devolve todas as fotos, e na agenda ela cairia na janela da 1
+const NF_DA_3 = { id: 31, agendamento_id: 3, tipo: "nf", caminho: "3/nf-3.jpg", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:10:00Z` };
+
 const entregasMotorista = {
     motorista: { id: 7, nome: "João Silva", transportadora: "Trans A" },
     entregas: [
         { id: 1, data: dia(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Construtora Alfa",
             destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC", nf_remessa: "4521" },
         { id: 2, data: dia(0), horario: "10:00", tipo: "Coleta", status: "Confirmado", plataforma: "WTE12C002", cliente: "Obra Beta" },
-        { id: 3, data: dia(0), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta" }
+        { id: 3, data: dia(0), horario: "07:30", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16010", cliente: "Delta", destino_nome: "Obra Delta" },
+        // sem NF anexada: sem o ✍️
+        { id: 4, data: dia(0), horario: "11:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAD16020", cliente: "Epsilon", destino_nome: "Obra Epsilon", nf_remessa: "4700" }
     ]
 };
 
@@ -136,6 +142,12 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     await motorista.goto("http://agenda.test/motorista.html");
     await motorista.waitForSelector(".entrega-motorista");
     await esperar(motorista, () => !!document.querySelector('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"]'));
+    await motorista.evaluate((nf) => {
+        const ler = window.lerFotosEntregas;
+        window.lerFotosEntregas = async (...argumentos) => [...await ler(...argumentos), nf];
+        return atualizarFotosMotorista(dadosMotorista.entregas);
+    }, NF_DA_3);
+    await esperar(motorista, () => !!document.querySelector('.fotos-motorista[data-agendamento="3"] .grupo-fotos[data-tipo="nf"]'));
 
     // o carimbo
     const carimbos = await motorista.evaluate(() => {
@@ -182,13 +194,14 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
 
     // a NF e o ✍️ no cartão
     const botoesDo = (id) => motorista.$$eval(`.entrega-motorista[data-id="${id}"] .btn-foto-motorista`, lista => lista.map(b => b.textContent.trim()));
-    const botoes = { 1: await botoesDo(1), 2: await botoesDo(2), 3: await botoesDo(3) };
+    const botoes = { 1: await botoesDo(1), 2: await botoesDo(2), 3: await botoesDo(3), 4: await botoesDo(4) };
     const daEntrega = ["📷 Carregando na W Rental", "📷 Descarregando no cliente"];
     const comCanhoto = [...daEntrega, "📝 Foto do canhoto", "✍️ Assinar na tela"];
     // (a 3 já tem a foto de carregar: o ✅)
     const daEntrega3 = ["📷 Carregando na W Rental ✅", "📷 Descarregando no cliente"];
-    confere("📝 Canhoto assinado e ✍️ Assinar na tela só nos tipos com NF de remessa (a coleta, só os 📷); a NF o motorista não põe",
-        JSON.stringify(botoes) === JSON.stringify({ 1: comCanhoto, 2: ["📷 Carregando no cliente", "📷 Descarregando na W Rental"], 3: [...daEntrega3, "📝 Foto do canhoto", "✍️ Assinar na tela"] }), botoes);
+    confere("📝 Canhoto assinado e ✍️ Assinar na tela só nos tipos com NF de remessa (a coleta, só os 📷), o ✍️ só com a NF anexada (a 4 não tem: só o 📝); a NF o motorista não põe",
+        JSON.stringify(botoes) === JSON.stringify({ 1: comCanhoto, 2: ["📷 Carregando no cliente", "📷 Descarregando na W Rental"], 3: [...daEntrega3, "📝 Foto do canhoto", "✍️ Assinar na tela"],
+            4: [...daEntrega, "📝 Foto do canhoto"] }), botoes);
     confere("a NF que o escritório pôs aparece no cartão (PDF, sem 🗑️)", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .arquivo-pdf').count()) === 1 &&
         (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .btn-apagar-foto').count()) === 0);
 
@@ -220,6 +233,8 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     confere("sem a assinatura: avisa", (await motorista.innerText("#avisoAssinatura")).includes("Falta a assinatura"), await motorista.innerText("#avisoAssinatura"));
 
     const assinar = async () => {
+        // rola até o quadro, como quem assina (com a NF no painel, ele fica embaixo dela)
+        await motorista.locator("#quadroAssinatura").scrollIntoViewIfNeeded();
         const caixa = await motorista.locator("#quadroAssinatura").boundingBox();
         await motorista.mouse.move(caixa.x + 30, caixa.y + 150);
         await motorista.mouse.down();
@@ -264,8 +279,8 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
 
     await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
     confere("abre limpo (nome, CPF e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("cpfAssinatura").value && tracosAssinatura === 0));
-    confere("sem número no sistema: pede o da nota", await motorista.isVisible("#campoNumeroNf") && (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº ___.") &&
-        !(await motorista.innerText("#nfAssinatura")));
+    confere("sem número no sistema (nem na NF anexada nem no agendamento): pede o da nota", await motorista.isVisible("#campoNumeroNf") && (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº ___.") &&
+        (await motorista.innerText("#nfAssinatura")).includes("📄 Abrir a NF de remessa"), await motorista.innerText("#nfAssinatura"));
     await motorista.fill("#nomeAssinatura", "Ciclano");
     await assinar();
     await motorista.click("#btnSalvarAssinatura");

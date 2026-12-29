@@ -60,10 +60,13 @@ const esperar = async (pagina, teste, arg, tempo = 6000) => {
     return false;
 };
 
+// a NF que o escritório anexou (o ✍️ só aparece com ela): a foto da nota
+const NF = { id: 21, agendamento_id: 1, tipo: "nf", caminho: "1/nf-1.jpg", usuario: "u2", email: "fulana@exemplo.com.br", criado_em: `${dia(0)}T09:00:00Z`, numero: "4600" };
+
 const ENDERECO = "R. das Flores, 358 - Centro, Itajaí/SC";
 const EXATO = "Local exato: -26.91234, -48.66123 (± 12 m)";
 
-abrirPagina("motorista.html", { "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, confere }) => {
+abrirPagina("motorista.html", { fotos_entregas: [NF], "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, confere }) => {
 
     // ---------- o texto, das respostas do Google ----------
     const textos = await pagina.evaluate(() => {
@@ -175,6 +178,7 @@ abrirPagina("motorista.html", { "rpc:entregas_motorista": entregasMotorista }, a
     await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
     await pagina.waitForSelector("#painelAssinatura:not([hidden])");
     await pagina.fill("#nomeAssinatura", "Fulano de Tal");
+    await pagina.locator("#quadroAssinatura").scrollIntoViewIfNeeded();
     const caixa = await pagina.locator("#quadroAssinatura").boundingBox();
     await pagina.mouse.move(caixa.x + 30, caixa.y + 150);
     await pagina.mouse.down();
@@ -183,6 +187,6 @@ abrirPagina("motorista.html", { "rpc:entregas_motorista": entregasMotorista }, a
     await pagina.click("#btnSalvarAssinatura");
     await esperar(pagina, () => document.getElementById("painelAssinatura").hidden);
     const doCanhoto = await pagina.evaluate(() => ({ linhas: window.__carimbos.at(-1) || [], subiu: window.__enviados.at(-1)?.caminho || "" }));
-    confere("o canhoto assinado na tela (sem a NF: o feito pelo site) sai com os dois locais", /^1\/canhoto-tela-/.test(doCanhoto.subiu) && doCanhoto.linhas.length === 2 &&
+    confere("o canhoto assinado na tela (a NF em foto: o feito pelo site) sai com os dois locais", /^1\/canhoto-tela-/.test(doCanhoto.subiu) && doCanhoto.linhas.length === 2 &&
         doCanhoto.linhas[0].endsWith(` · ${EXATO}`) && doCanhoto.linhas[1] === `Local aproximado: ${ENDERECO}`, doCanhoto);
 }, { esperar: ".entrega-motorista", largura: 420, altura: 900, antesDeAbrir: ({ pagina }) => pagina.addInitScript(falsos) });

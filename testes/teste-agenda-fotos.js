@@ -279,12 +279,11 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, config
     await esperar(motorista, () => document.querySelectorAll(".fotos-motorista .foto-entrega").length === 2);
 
     const blocos = Object.fromEntries(await motorista.$$eval(".entrega-motorista", cartoes => cartoes.map(c => [c.dataset.id, [...c.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim())])));
-    // (o ✍️ Assinar na tela das entregas: teste-agenda-fotos-nf.js)
-    const assinar = "✍️ Assinar na tela";
+    // (aqui nenhuma tem a NF anexada: sem o ✍️ Assinar na tela, que aparece com ela, teste-agenda-fotos-nf.js)
     const daEntrega = ["📷 Carregando na W Rental", "📷 Descarregando no cliente"];
-    const comCanhoto = [...daEntrega, "📝 Foto do canhoto", assinar];
-    confere("Minhas entregas: um 📷 por momento da máquina, 📝 canhoto (com ✅: já tem foto) e ✍️ na entrega, nada na cancelada",
-        JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([[...daEntrega, "📝 Foto do canhoto ✅", assinar], [], comCanhoto]), blocos);
+    const comCanhoto = [...daEntrega, "📝 Foto do canhoto"];
+    confere("Minhas entregas: um 📷 por momento da máquina e o 📝 canhoto (com ✅: já tem foto) na entrega, sem o ✍️ (sem a NF anexada), nada na cancelada",
+        JSON.stringify([blocos[1], blocos[2], blocos[3]]) === JSON.stringify([[...daEntrega, "📝 Foto do canhoto ✅"], [], comCanhoto]), blocos);
     confere("a coleta não tem canhoto assinado: só os 📷 (carregando no cliente e descarregando na W Rental)",
         JSON.stringify(blocos[4]) === JSON.stringify(["📷 Carregando no cliente", "📷 Descarregando na W Rental"]), blocos[4]);
     // o 📷 abre a câmera direto (uma foto) e o 🖼️ do lado, a galeria (várias); cancelar não envia nada

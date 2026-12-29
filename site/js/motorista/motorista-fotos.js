@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada), com os botões ditos pelo que o motorista faz: um 📷 por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só o de carregar), que abre a câmera direto, com o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). O botão que já tem foto ganha o ✅. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// No cartão de cada entrega (menos a cancelada), com os botões ditos pelo que o motorista faz: um 📷 por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só o de carregar), que abre a câmera direto, com o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF de remessa já anexada pelo escritório (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). O botão que já tem foto ganha o ✅. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // o texto do botão do canhoto: o que o motorista faz, com as palavras dele (a agenda e as Viagens
@@ -126,7 +126,11 @@ function preencherFotosMotorista(bloco, id){
 
     if(pedeCanhoto) botoes.appendChild(botaoEnviarFotoMotorista(id, "canhoto", BOTAO_CANHOTO_MOTORISTA));
 
-    if(pedeCanhoto){
+    // o ✍️ só com a NF que o escritório anexou: o cliente confere a nota antes de assinar (sem ela,
+    // fica o 📝, a foto do canhoto de papel)
+    const temNf = (fotosMotorista.get(id) || []).some(foto => foto.tipo === "nf");
+
+    if(pedeCanhoto && temNf){
 
         const assinar = criar("button", "btn-foto-motorista foto-assinar", "✍️ Assinar na tela");
 

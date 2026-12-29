@@ -259,8 +259,9 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         await esperar(pagina, () => document.getElementById("painelAssinatura").hidden);
         return pagina.evaluate((de) => window.__enviados.slice(de), antes);
     };
-    let enviados = await canhotoSemNf(3);
-    confere("entrega sem NF anexada: sem NF no painel; sobe o canhoto feito pelo site (com o número do agendamento)", enviados.length === 1 && /^3\/canhoto-/.test(enviados[0].caminho), enviados);
+    const semNf = await pagina.$$eval('.entrega-motorista[data-id="3"] .btn-foto-motorista', lista => lista.map(b => b.textContent.trim()));
+    confere("entrega sem NF anexada: sem o ✍️ (fica o 📝, a foto do canhoto de papel)", !semNf.some(texto => texto.startsWith("✍️")) && semNf.includes("📝 Foto do canhoto"), semNf);
+    let enviados;
     const digital = await pagina.evaluate(() => {
         const dados = { quando: new Date(), nome: "Ciclano", cpf: "123.456.789-09", assinatura: null };
         const [canvas] = imagensDoCanhoto({ id: 3, plataforma: "WAD16010", cliente: "Delta" }, ["4600"], dados, { erro: "GPS não respondeu" }, []);
@@ -296,7 +297,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     // ---------- a localização ----------
     await apagarCanhotos();
     await pagina.evaluate(() => { window.__gpsModo = "negado"; ultimaLocalizacao = null; pararLocalizacao(); });
-    await pagina.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
     confere("sem permissão: o painel diz que o canhoto sai sem o local", await esperar(pagina, () => document.getElementById("localAssinatura").innerText.includes("Sem permissão de localização")),
         await pagina.innerText("#localAssinatura"));
     const semPermissao = await pagina.evaluate(async () => { const inicio = Date.now(); const local = await localizacaoAgora(); return { local, ms: Date.now() - inicio }; });
@@ -323,7 +324,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         window.setTimeout = (funcao, ms, ...resto) => window.__setTimeoutDeVerdade(funcao, ms === ESPERA_GPS_MS ? 2200 : ms, ...resto);
     });
     const contou = (achar, texto) => Promise.all([10, 9].map(segundos => esperar(pagina, achar, texto(segundos), 3000)));
-    await pagina.click('.entrega-motorista[data-id="3"] .foto-assinar');
+    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
     await pagina.waitForSelector("#painelAssinatura:not([hidden])");
     await pagina.fill("#nomeAssinatura", "Ciclano");
     await assinar();

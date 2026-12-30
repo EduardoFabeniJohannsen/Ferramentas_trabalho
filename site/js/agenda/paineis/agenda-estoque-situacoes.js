@@ -11,6 +11,9 @@
 // do 📦 Demanda). Locada com coleta agendada aparece só como coleta agendada; a
 // coleta de uma máquina que o estoque não tem como locada (estoque antigo ou sem
 // a função) entra na unidade para onde ela volta, sem marca e sem ano.
+//
+// O 📦 Demanda (agenda-demanda.js) e o aviso da locada ao salvar (agenda-conflitos.js)
+// leem as locadas pela mesma carregarPrevisaoRetorno.
 
 // chave = a situação de cada máquina (maquina.situacao); filtro = o nome na caixa
 // do topo; contagem = o texto do total de cada filial; classe = a cor da situação
@@ -28,13 +31,14 @@ const DATA_PREVISAO_ESTOQUE = /^\d{2}\/\d{2}\/\d{4}$/;
 let estoquePrevisao = { filiais: [], erro: "" };
 
 
-// nunca dá erro: sem a função no banco (ou com falha) a janela só avisa
-async function carregarPrevisaoRetorno(){
+// nunca dá erro: sem a função no banco (ou com falha, ou sem resposta) a janela só avisa. opcoes
+// vão para o consultarBanco (banco.js): o salvar pergunta com um tempo limite curto, uma vez só
+async function carregarPrevisaoRetorno(opcoes = {}){
 
     try{
 
         const { data, error } =
-            await supabaseClient.rpc("estoque_previsao_retorno");
+            await consultarBanco(() => supabaseClient.rpc("estoque_previsao_retorno"), opcoes);
 
         if(error) throw error;
 

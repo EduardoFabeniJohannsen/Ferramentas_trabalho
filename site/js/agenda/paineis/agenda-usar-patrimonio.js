@@ -3,8 +3,8 @@
 // ======================================
 // Botão "Usar" em cada máquina da lupa: grava o patrimônio no agendamento com um clique. Só o
 // modelo preenche direto; patrimônio definido pergunta antes de trocar; com vários equipamentos a
-// pessoa escolhe qual trocar; máquina em outra demanda passa pelo alerta. Coleta, cancelado e
-// concluído não têm o botão. Carregar depois de agenda-conflitos.js.
+// pessoa escolhe qual trocar; máquina em outra demanda, ou locada que só volta depois da saída, passa
+// pelo alerta. Coleta, cancelado e concluído não têm o botão. Carregar depois de agenda-conflitos.js.
 
 // evita gravar duas vezes com clique duplo
 let usandoPatrimonio = false;
@@ -167,11 +167,13 @@ async function gravarPatrimonio(item, partes, indice, maquina){
 
     const plataforma = plataformaTrocando(partes, indice, maquina);
 
-    if(!confirmarConflitos({ ...item, plataforma }, item.id)) return;
-
     usandoPatrimonio = true;
 
     try{
+
+        // em outra demanda ou locada até depois da saída: as locadas já são as da janela
+        // (estoquePrevisao), sem perguntar de novo ao banco
+        if(!(await confirmarConflitos({ ...item, plataforma }, item.id, estoquePrevisao))) return;
 
         Object.assign(
             item,

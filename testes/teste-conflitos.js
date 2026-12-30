@@ -1,11 +1,18 @@
+// Agenda: o alerta de conflito ao salvar. Avisa a máquina que já está em outra demanda e a que sai
+// para o cliente mas está locada no último estoque e só volta depois da saída (pela coleta da agenda
+// ou pela previsão de retorno); a pessoa decide. Ao editar, só a máquina nova (na locada, também a
+// de outra data). O salvar nunca fica preso no estoque: a transferência nem pergunta e a entrega
+// espera as locadas só um pouco. Supabase simulado: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
 
 const raiz = path.resolve(__dirname, "..", "site");
 
-const hoje = new Date().toLocaleDateString("en-CA");
-const ontem = new Date(Date.now() - 86400000).toLocaleDateString("en-CA");
+const emDias = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString("en-CA");
+const hoje = emDias(0);
+const ontem = emDias(-1);
+const br = (iso) => iso.split("-").reverse().join("/");
 
 const base = { data: hoje, horario: "08:00", tipo: "Entrega", status: "Confirmado", prazos_pagamento: ["28"], forma_pagamento: "Boleto", emails: "a@b.com", frete_conta: "nossa" };
 
@@ -15,8 +22,25 @@ const linhas = [
     { ...base, id: 3, plataforma: "WAE18R003", cliente: "Cliente Cancelado", status: "Cancelado" },
     { ...base, id: 4, plataforma: "WAE18R005", cliente: "Cliente Coleta", tipo: "Coleta" },
     { ...base, id: 5, plataforma: "WTE8o079", cliente: "Cliente Oito" },
-    { ...base, id: 6, plataforma: "WAE18R006", cliente: "Cliente Passado", data: ontem }
+    { ...base, id: 6, plataforma: "WAE18R006", cliente: "Cliente Passado", data: ontem },
+    // as da locada: a entrega que troca de máquina, a coleta que chega antes dela e outra demanda
+    { ...base, id: 7, plataforma: "WAE18R020", cliente: "Cliente Sete", data: emDias(2) },
+    { ...base, id: 8, plataforma: "WAE18R013", cliente: "Cliente Coleta Antes", tipo: "Coleta", data: emDias(1) },
+    { ...base, id: 9, plataforma: "WAE18R014", cliente: "Cliente Nove", data: emDias(5) }
 ];
+
+// as locadas do último estoque (a função estoque_previsao_retorno), publicado ontem
+const locadas = [{ filial_id: 1, atualizado_em: new Date(Date.now() - 86400000).toISOString(), locados: { WAE18: [
+    // só volta depois da saída (a entrega 7, daqui a 2 dias): avisa
+    { p: "WAE18R010", r: br(emDias(10)) },
+    // volta antes da saída: não avisa
+    { p: "WAE18R011", r: br(emDias(1)) },
+    { p: "WAE18R012", r: "Sem previsão" },
+    // a previsão é depois, mas a coleta 8 (amanhã) chega antes: não avisa
+    { p: "WAE18R013", r: br(emDias(10)) },
+    // também na entrega 9: os dois avisos na mesma pergunta
+    { p: "WAE18R014", r: br(emDias(10)) }
+] } }];
 
 const clienteFalso = `
 window.__gravacoes = [];
@@ -51,10 +75,14 @@ window.supabase = { createClient(){
     };
     return {
         from: consulta,
-        rpc: async () => {
+        rpc: async (nome) => {
             if(window.__rpcModo === "erro") return { data: null, error: { code: "500", message: "falhou" } };
             if(window.__rpcModo === "travado") return new Promise(() => {});
             window.__rpcChamadas = (window.__rpcChamadas || 0) + 1;
+            if(nome === "estoque_previsao_retorno"){
+                window.__locadasChamadas = (window.__locadasChamadas || 0) + 1;
+                return { data: ${JSON.stringify(locadas)}, error: null };
+            }
             return { data: [{ filial_id: 1, atualizado_em: "2026-10-31T09:30:00Z",
                 disponiveis: { WAE18: [{ p: "WAE18R009" }] },
                 manutencao: { WAE18: [{ p: "WAE18R004" }] } }], error: null };
@@ -212,19 +240,58 @@ const confere = (nome, ok, extra) => {
     });
     confere("reativar cancelado avisa", r.avisos.length === 1, r.avisos);
 
+    // ---------- a máquina que sai mas está locada e só volta depois da saída ----------
+    const trocar = (patrimonio) => () => pagina.locator(".ag-plataforma-item").first().fill(patrimonio);
+    // quantas vezes o salvar perguntou as locadas ao banco
+    const chamadas = () => pagina.evaluate(() => window.__locadasChamadas || 0);
+
+    await pagina.evaluate(() => { window.__locadasChamadas = 0; });
+    aceitar = false;
+    r = await editar(7, trocar("WAE18R010"));
+    confere("locada que só volta depois da saída avisa, com a previsão de retorno",
+        r.avisos.length === 1 && r.avisos[0].includes(`• WAE18R010 está locada e só volta em ${br(emDias(10))} (previsão de retorno), depois da saída em ${br(emDias(2))}`) && r.avisos[0].includes("Salvar mesmo assim?") && r.gravou === 0, r);
+    confere("a entrega com máquina nova pergunta as locadas ao banco uma vez", (await chamadas()) === 1, await chamadas());
+    aceitar = true;
+    r = await salvar();
+    confere("aceitar grava a locada", r.avisos.length === 1 && r.gravou === 1, r);
+
+    r = await editar(7, trocar("WAE18R011"));
+    confere("locada que volta antes da saída não avisa", r.avisos.length === 0 && r.gravou === 1, r);
+    r = await editar(7, trocar("WAE18R013"));
+    confere("a coleta agendada antes da saída vale mais que a previsão: não avisa", r.avisos.length === 0 && r.gravou === 1, r);
+    r = await editar(7, trocar("WAE18R012"));
+    confere("locada sem previsão de retorno avisa", r.avisos.length === 1 && r.avisos[0].includes("• WAE18R012 está locada, sem previsão de retorno") && r.gravou === 1, r.avisos);
+
+    await pagina.evaluate(() => { window.__locadasChamadas = 0; });
+    r = await editar(7, () => pagina.fill("#agCliente", "Cliente Sete Editado"));
+    confere("editar sem trocar a máquina nem a data não avisa de novo nem pergunta ao banco", r.avisos.length === 0 && r.gravou === 1 && (await chamadas()) === 0, r);
+    r = await editar(7, () => pagina.fill("#agData", emDias(3)));
+    confere("mudar a data confere de novo", r.avisos.length === 1 && r.avisos[0].includes("WAE18R012 está locada") && r.gravou === 1, r.avisos);
+
+    r = await editar(7, trocar("WAE18R014"));
+    confere("em outra demanda e locada: os dois avisos na mesma pergunta",
+        r.avisos.length === 1 && r.avisos[0].includes("• WAE18R014 já está em demanda") && r.avisos[0].includes("Cliente Nove") && r.avisos[0].includes("• WAE18R014 está locada e só volta em"), r.avisos);
+
     // ---------- salvar não depende do estoque ----------
-    await pagina.evaluate(() => { window.__rpcModo = "travado"; window.__rpcChamadas = 0; });
+    // a entrega com máquina nova espera as locadas só até o tempo limite e salva sem a conferência
+    await pagina.evaluate(() => { window.__rpcModo = "travado"; });
+    const inicioLocada = Date.now();
+    r = await editar(7, trocar("WAE18R010"));
+    const esperouLocada = Date.now() - inicioLocada;
+    confere("estoque travado: a entrega salva depois da espera curta, sem o aviso da locada", r.gravou === 1 && r.avisos.length === 0 && esperouLocada < 15000, { ...r, esperouLocada });
+
+    await pagina.evaluate(() => { window.__rpcChamadas = 0; });
     await novo(["WAE18R002"]);
     const inicio = Date.now();
     r = await salvar();
-    // salvar não consulta o estoque: o limite folgado é só para máquina lenta
+    // a transferência nem consulta o estoque: o limite folgado é só para máquina lenta
     confere("estoque travado não atrasa nem impede", r.gravou === 1 && r.avisos.length === 1 && Date.now() - inicio < 15000, Date.now() - inicio);
     await pagina.evaluate(() => { agendamentos = agendamentos.filter(i => i.cliente !== "Cliente Novo"); });
 
     await pagina.evaluate(() => { window.__rpcModo = "ok"; window.__rpcChamadas = 0; });
     await novo(["WAE18R009"]);
     await salvar();
-    confere("salvar nem consulta o estoque", (await pagina.evaluate(() => window.__rpcChamadas)) === 0);
+    confere("salvar uma transferência nem consulta o estoque (só a saída para o cliente confere as locadas)", (await pagina.evaluate(() => window.__rpcChamadas)) === 0);
 
     // ---------- lupa segue igual ----------
     await pagina.evaluate(() => { window.__rpcModo = "ok"; });

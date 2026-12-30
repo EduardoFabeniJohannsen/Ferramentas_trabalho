@@ -3,7 +3,8 @@
 // agendada vem da agenda (coleta e a recolha da entrega/coleta, de hoje em diante); a previsão de
 // retorno, da função estoque_previsao_retorno (as locadas). Sem a função no banco, a janela avisa e
 // o resto funciona. Clicar no título de uma coluna ordena por ela (de novo inverte; guardado no
-// navegador). Banco simulado: nada aqui toca o Supabase de produção.
+// navegador). O Usar de uma locada que só volta depois da saída pergunta antes (com as locadas da
+// janela). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const linhas = [
@@ -19,7 +20,9 @@ const linhas = [
     { id: 5, tipo: "Coleta", status: "Agendado", data: dia(-1), plataforma: "WTE14R008", cliente: "Coleta Atrasada" },
     { id: 6, tipo: "Coleta", status: "Concluído", data: dia(1), plataforma: "WTE14R009", cliente: "Coleta Feita" },
     { id: 7, tipo: "Troca técnica", status: "Agendado", data: dia(1), plataforma: "WTE14R030", plataforma_recolha: "WTE14R010", cliente: "Cliente Defeito" },
-    { id: 8, tipo: "Coleta", status: "Agendado", data: dia(1), plataforma: "2x WTE14", cliente: "Coleta Sem Patrimonio" }
+    { id: 8, tipo: "Coleta", status: "Agendado", data: dia(1), plataforma: "2x WTE14", cliente: "Coleta Sem Patrimonio" },
+    // a entrega de depois de amanhã ainda sem máquina: o Usar da locada que só volta depois pergunta antes
+    { id: 9, tipo: "Entrega", status: "Agendado", data: dia(2), plataforma: "WAE18", cliente: "Cliente Usar" }
 ];
 
 const agora = new Date().toISOString();
@@ -44,7 +47,7 @@ const tabelas = {
     ]
 };
 
-abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
+abrirPagina("agenda.html", tabelas, async ({ pagina, confere, dialogos, quantosGravados, ultimoGravado }) => {
 
     const abrirLupa = async () => {
         await pagina.evaluate(() => abrirEstoqueAgenda(agendamentos.find(item => item.id === 1)));
@@ -175,6 +178,19 @@ abrirPagina("agenda.html", tabelas, async ({ pagina, confere }) => {
     await pagina.locator('#listaEstoqueAgenda .estoque-situacoes input[data-situacao="manutencao"]').check();
     await pagina.locator('#listaEstoqueAgenda .estoque-situacoes input[data-situacao="previsao"]').check();
     await pagina.click("#modalEstoque .btn-fechar");
+
+    // ---------- Usar uma locada que só volta depois da saída: o alerta pergunta antes ----------
+    await pagina.evaluate(() => abrirEstoqueAgenda(agendamentos.find(item => item.id === 9)));
+    await pagina.waitForSelector("#listaEstoqueAgenda .estoque-filial");
+    const perguntasLocadas = () => pagina.evaluate(() => (window.__rpcs || []).filter(([nome]) => nome === "estoque_previsao_retorno").length);
+    const antesDoUsar = { dialogos: dialogos.length, gravados: await quantosGravados(), perguntas: await perguntasLocadas() };
+    await pagina.locator("#listaEstoqueAgenda tbody tr", { hasText: "WAE18R050" }).locator(".estoque-usar button").click();
+    for(let vez = 0; vez < 40 && (await quantosGravados()) === antesDoUsar.gravados; vez++) await pagina.waitForTimeout(50);
+    const saida = await pagina.evaluate((data) => dataBR(data), dia(2));
+    const doUsar = { dialogos: dialogos.slice(antesDoUsar.dialogos), gravado: (await ultimoGravado())?.dados?.plataforma };
+    confere("Usar uma locada que só volta depois da saída: o alerta pergunta antes (aceito, grava)",
+        doUsar.dialogos.length === 1 && doUsar.dialogos[0].includes(`• WAE18R050 está locada e só volta em 05/01/2099 (previsão de retorno), depois da saída em ${saida}`) && doUsar.gravado === "WAE18R050", doUsar);
+    confere("o Usar confere com as locadas da janela, sem perguntar de novo ao banco", (await perguntasLocadas()) === antesDoUsar.perguntas, await perguntasLocadas());
 
     // ---------- banco sem a função nova ----------
     await pagina.evaluate(() => {

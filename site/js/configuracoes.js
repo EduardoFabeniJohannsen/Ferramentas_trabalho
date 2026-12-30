@@ -134,7 +134,10 @@ const AREAS_CONFIGURACOES = [
           explica: "Com algo na fila do aparelho, tenta subir de novo nesse intervalo (o aviso de que a internet voltou nem sempre vem)." },
 
         { constante: "LIMITE_ESTOQUE_ANTIGO_MS", valor: 43200000, unidade: "ms", nome: "Estoque antigo",
-          explica: "Passou disso sem publicar o estoque, a data dele fica em destaque no 🔍 estoque da agenda." }
+          explica: "Passou disso sem publicar o estoque, a data dele fica em destaque no 🔍 estoque da agenda." },
+
+        { constante: "TEMPO_LIMITE_LOCADAS_MS", valor: 4000, unidade: "ms", nome: "Espera da conferência das locadas ao salvar",
+          explica: "Ao salvar uma saída para o cliente com máquina nova (ou com outra data), a agenda pergunta ao banco se ela está locada no último estoque e só volta depois da saída. Sem resposta nesse tempo, salva sem essa conferência: o salvar nunca fica preso no estoque." }
     ] },
 
     { area: "Minhas entregas e Viagens", itens: [

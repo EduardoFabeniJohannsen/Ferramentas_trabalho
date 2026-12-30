@@ -206,13 +206,19 @@ async function salvarAgendamento(){
 
     const id = idEmEdicao;
 
-    // patrimônio já em outra demanda (agenda-conflitos.js)
-    if(!confirmarConflitos(dados, id)) return;
-
     // a proposta, a ficha e o BID de antes: as transferências seguintes que estavam com eles mudam junto
     const contratoAntes = contratoDoAgendamento(id ? agendamentos.find(ag => ag.id === id) : null);
 
+    // daqui em diante o clique duplo não grava duas vezes: a conferência das locadas pergunta ao banco
     salvandoAgendamento = true;
+
+    // patrimônio já em outra demanda ou locado até depois da saída (agenda-conflitos.js)
+    if(!(await confirmarConflitos(dados, id))){
+
+        salvandoAgendamento = false;
+
+        return;
+    }
 
     let salvo = null;
 

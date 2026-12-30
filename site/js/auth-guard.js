@@ -7,8 +7,9 @@
 // itens `.so-admin` para admin. O login de terceiro (grupo "terceiro" no perfil: transportadora e
 // motorista) só abre as páginas de terceiro (RECURSOS_TERCEIRO; as duas listas saem do cadastro das
 // páginas, paginas.js), mesmo com outra marcada no Admin, e não vê filial do estoque. Sair
-// (fazerLogout): na agenda, com alteração feita sem internet que ainda não subiu, pergunta antes e
-// apaga a fila e a cópia do aparelho (confirmarSaidaOffline). Ao abrir, a sessão vem de
+// (fazerLogout): pergunta antes (com o que a página diz que ainda não subiu, avisoAntesDeSair); na
+// agenda, com alteração feita sem internet que ainda não subiu, pergunta de novo e apaga a fila e a
+// cópia do aparelho (confirmarSaidaOffline). Ao abrir, a sessão vem de
 // lerSessao(): com login salvo no aparelho, espera no máximo 1,5 s sem internet (8 s com) e segue
 // com o login salvo, porque sem internet o login vencido ficaria até 30 s tentando renovar
 // (supabase-js) com a página escondida; o admin e o perfil guardado vêm do login salvo
@@ -447,10 +448,17 @@ async function liberarPaginaAtual(){
 // ======================================
 // LOGOUT
 // ======================================
-// Chamado pelo botão "Sair" na topbar. Na agenda, com alteração feita sem
-// internet que ainda não subiu, pergunta antes (agenda-offline-tela.js).
+// Chamado pelo botão "Sair" na topbar. Pergunta antes: sair sem querer obriga a
+// digitar o usuário e a senha de novo (o motorista, na obra). A página pode
+// juntar à pergunta o que ainda não subiu (avisoAntesDeSair: a Minhas entregas,
+// motorista-pendentes.js). Na agenda, com alteração feita sem internet que
+// ainda não subiu, pergunta de novo (agenda-offline-tela.js).
 
 async function fazerLogout(){
+
+    const aviso = typeof avisoAntesDeSair === "function" ? avisoAntesDeSair() : "";
+
+    if(!confirm(`Sair da conta?${aviso ? `\n\n${aviso}` : ""}\n\nPara entrar de novo, vai precisar do usuário e da senha.`)) return;
 
     if(typeof confirmarSaidaOffline === "function" && !(await confirmarSaidaOffline())) return;
 

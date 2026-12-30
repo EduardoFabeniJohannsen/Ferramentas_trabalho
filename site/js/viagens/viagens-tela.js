@@ -9,8 +9,9 @@
 // volta), carregamento em outro dia, cliente, motorista, saída e entrega
 // com o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
 // O motorista das viagens de hoje em diante é uma lista, para passar o serviço (viagens-passar.js).
-// Cancelada fica apagada e sem fotos. Os avisos: carregando, falha, falta o SQL, login sem
-// transportadora ligada e nenhuma viagem. Nada entra como HTML.
+// Cancelada fica apagada e sem fotos. No celular, a 1ª carga do mês de agora abre no dia de hoje (ou
+// no próximo com viagem). Os avisos: carregando, falha, falta o SQL, login sem transportadora ligada
+// e nenhuma viagem. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -229,6 +230,8 @@ function secaoDiaViagens(dia, viagens, hoje){
 
     const secao = criar("section", "dia-viagens");
 
+    secao.dataset.dia = dia;
+
     secao.classList.toggle("dia-hoje", dia === hoje);
 
     const quantas = viagens.length === 1 ? "1 viagem" : `${viagens.length} viagens`;
@@ -281,7 +284,7 @@ function desenharResumoViagens(viagens, hoje){
 
     if(resumo.semValor){
 
-        caixa.appendChild(criar("p", "nota-resumo-viagens", `${resumo.semValor} viagem(ns) sem o valor do frete na agenda: fale com a W Rental.`));
+        caixa.appendChild(criar("p", "nota-resumo-viagens", `${resumo.semValor === 1 ? "1 viagem" : `${resumo.semValor} viagens`} sem o valor do frete na agenda: fale com a W Rental.`));
     }
 }
 
@@ -396,4 +399,27 @@ function desenharViagens(){
     }
 
     lista.replaceChildren(...viagensPorDia(filtradas).map(([dia, doDia]) => secaoDiaViagens(dia, doDia, hoje)));
+
+    rolarParaHojeViagens(hoje);
+}
+
+
+// o celular (também deitado, como no style.css): a lista começa no dia 1 do mês e, no fim do mês, era
+// rolar o mês inteiro até hoje
+const TELA_CELULAR_VIAGENS = "(max-width: 700px), (pointer: coarse) and (max-height: 500px)";
+
+// já abriu no dia de hoje: a recarga e os filtros não mexem mais onde a pessoa está
+let rolouParaHojeViagens = false;
+
+
+// no celular, a 1ª carga do mês de agora abre no dia de hoje (ou no próximo que tem viagem)
+function rolarParaHojeViagens(hoje){
+
+    if(rolouParaHojeViagens || situacaoViagens) return;
+
+    rolouParaHojeViagens = true;
+
+    if(!window.matchMedia(TELA_CELULAR_VIAGENS).matches || (dadosViagens.mes || mesViagens) !== hoje.slice(0, 7)) return;
+
+    [...$("listaViagens").querySelectorAll(".dia-viagens")].find(secao => secao.dataset.dia >= hoje)?.scrollIntoView({ block: "start" });
 }

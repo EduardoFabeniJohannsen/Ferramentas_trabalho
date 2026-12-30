@@ -599,6 +599,81 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
 }
 
 
+/* tela de toque: tudo que se toca com 48px ou mais e nada para ler menor que 14px, com os cinzas
+   mais claros (no computador fica como está) */
+@media(pointer:coarse){
+
+    .card-viagens button,
+    .card-viagens select,
+    .card-viagens input[type="month"],
+    .card-viagens .link-viagem{
+        min-height:48px;
+    }
+
+    .card-viagens .link-viagem{
+        display:inline-flex;
+        align-items:center;
+        box-sizing:border-box;
+        padding:8px 14px;
+    }
+
+    .viagens-mes button,
+    .card-viagens .botoes-foto .btn-foto{
+        min-width:48px;
+        min-height:48px;
+    }
+
+    .opcao-filtro-viagens{
+        min-height:44px;
+        font-size:15px;
+    }
+
+    .opcao-filtro-viagens input{
+        width:22px;
+        height:22px;
+    }
+
+    .viagens-atualizado,
+    .rotulo-resumo-viagens,
+    .nota-resumo-viagens,
+    .motoristas-viagens,
+    .quantas-viagens,
+    .tipo-viagem,
+    .status-viagem,
+    .selo-sem-canhoto,
+    .rotulo-viagem,
+    .grupo-filtro-viagens legend,
+    .quantas-filtro-viagens,
+    .btn-limpar-filtros-viagens,
+    .card-viagens .legenda-foto,
+    .card-viagens .fotos-dica{
+        font-size:14px;
+    }
+
+    .endereco-viagem{
+        font-size:15px;
+    }
+
+    .viagens-atualizado,
+    .rotulo-resumo-viagens,
+    .quantas-filtro-viagens,
+    .rotulo-viagem,
+    .card-viagens .legenda-foto,
+    .card-viagens .fotos-dica{
+        color:#cbd5e1;
+    }
+}
+
+/* no celular (também deitado), a lista abre no dia de hoje (viagens-tela.js): o dia fica logo abaixo
+   do menu de cima, e não atrás dele */
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
+
+    .dia-viagens{
+        scroll-margin-top:calc(var(--altura-topbar, 60px) + 8px);
+    }
+}
+
+
 @media(max-width:560px){
 
     .container:has(.card-viagens){

@@ -201,6 +201,13 @@
     display:none;
 }
 
+/* o celular deitado também tem o menu em cima (style.css): a barra fica logo abaixo dele */
+@media (pointer:coarse) and (max-height:500px){
+    .ferramentas-estoque{
+        top:var(--altura-topbar, 56px);
+    }
+}
+
 /* celular: a barra fica logo abaixo do menu de cima; o painel sobe de baixo */
 @media (max-width:700px){
     .ferramentas-estoque{

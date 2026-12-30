@@ -1,9 +1,11 @@
-// Minhas entregas: o 🔔 Ligar os avisos de serviço novo, em cima da lista. Sem a permissão: o botão (o
-// celular só pergunta no toque) e, ligado, o celular inscrito no sw-avisos.js (só para a
+// Minhas entregas: o 🔔 Ligar os avisos de serviço novo, o aviso curto em cima da lista. Sem a
+// permissão: a frase e o Ligar numa linha (o celular só pergunta no toque) e, ligado, o celular
+// inscrito no sw-avisos.js (só para a
 // motorista.html, com a chave pública) e guardado no banco pela ligar_avisos_motorista; o aviso some.
 // Já ligado: ao abrir, guarda de novo sem perguntar (e inscreve, se o celular perdeu a inscrição ou
 // ela é de outra chave).
-// Bloqueado: como liberar no iPhone e no Android. iPhone fora da Tela de Início: como pôr. Sem o SQL,
+// Bloqueado: o Tentar de novo e o Como liberar › (os passos do iPhone e do Android). iPhone fora da
+// Tela de Início: a frase e o Como pôr › (os passos fechados). Sem o SQL,
 // login sem motorista, banco que recusa e sem internet: o aviso de cada um, e nada quebra. O admin e o
 // login sem motorista não veem. Banco e celular de mentira: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -94,8 +96,15 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
 
     const aviso = () => pagina.evaluate(() => {
         const caixa = document.getElementById("avisoServicos");
+        const botao = caixa.querySelector(".btn-ligar-avisos");
+        const frase = caixa.querySelector(".linha-aviso-motorista p")?.getBoundingClientRect();
+        const lado = botao?.getBoundingClientRect();
         return {
             visivel: !caixa.hidden, situacao: caixa.dataset.situacao, texto: caixa.innerText,
+            botao: botao?.textContent, rotulo: botao?.getAttribute("aria-label"),
+            // a frase e o botão lado a lado (o aviso numa linha)
+            numaLinha: !!frase && !!lado && lado.left >= frase.right - 1 && lado.top < frase.bottom,
+            comoLiberar: caixa.querySelector(".btn-como-liberar")?.textContent,
             pedidos: window.__pedidos, inscricoes: window.__inscricoesPush, saidas: window.__saidas, registros: window.__registros,
             guardados: (window.__rpcs || []).filter(([nome]) => nome === "ligar_avisos_motorista").map(([, args]) => args)
         };
@@ -128,8 +137,10 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     // ---------- sem a permissão ainda ----------
     let estado = await aviso();
     confere("sem a permissão: o aviso pede para ligar, sem perguntar nem inscrever sozinho",
-        estado.visivel && estado.situacao === "ligar" && estado.texto.includes("🔔 Ligue os avisos") && estado.texto.includes("🔔 Ligar os avisos") &&
+        estado.visivel && estado.situacao === "ligar" && estado.texto.includes("🔔 Ligue os avisos") &&
         estado.pedidos === 0 && estado.registros.length === 0 && estado.guardados.length === 0, estado);
+    confere("o aviso curto: a frase e o Ligar numa linha (o leitor de tela ouve Ligar os avisos)",
+        estado.numaLinha && estado.botao === "Ligar" && estado.rotulo === "Ligar os avisos" && !estado.comoLiberar, estado);
     await pagina.screenshot({ path: captura("motorista-ligar-avisos.png") });
 
     confere("🔔 Ligar: o celular pergunta, inscreve e guarda; o aviso some e avisa", await tocar("🔔 Avisos ligados"));
@@ -169,6 +180,10 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     confere("o 2º toque enquanto pergunta não pergunta de novo", (await aviso()).pedidos === 1);
     await esperar(pagina, () => document.getElementById("avisoServicos").dataset.situacao === "bloqueado");
     estado = await aviso();
+    confere("o motorista negou: o aviso curto, com os passos fechados no Como liberar ›", estado.situacao === "bloqueado" &&
+        estado.comoLiberar === "Como liberar ›" && !estado.texto.includes("iPhone:") && !estado.texto.includes("Android:"), estado);
+    await pagina.click("#avisoServicos .btn-como-liberar");
+    estado = await aviso();
     confere("o motorista negou: o aviso diz como liberar no iPhone e no Android", estado.situacao === "bloqueado" && estado.texto.includes("bloqueados") &&
         estado.texto.includes("iPhone:") && estado.texto.includes("Permitir Notificações") && estado.texto.includes("Android:") &&
         estado.texto.includes("🔄 Tentar de novo") && estado.inscricoes.length === 0, estado);
@@ -207,7 +222,11 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     // ---------- iPhone ----------
     await reabrir({ __avisoIphone: "1" });
     estado = await aviso();
-    confere("iPhone no Safari: o aviso ensina a pôr na Tela de Início", estado.situacao === "iphone" && estado.texto.includes("Adicionar à Tela de Início") &&
+    confere("iPhone no Safari: o aviso curto pede para pôr na Tela de Início, com os passos fechados no Como pôr ›", estado.situacao === "iphone" &&
+        estado.texto.includes("ponha o site na Tela de Início") && estado.comoLiberar === "Como pôr ›" && !estado.texto.includes("Adicionar à Tela de Início"), estado);
+    await pagina.click("#avisoServicos .btn-como-liberar");
+    estado = await aviso();
+    confere("iPhone no Safari: o Como pôr › ensina a pôr na Tela de Início", estado.situacao === "iphone" && estado.texto.includes("Adicionar à Tela de Início") &&
         estado.texto.includes("abra pelo ícone") && !estado.texto.includes("Ligar"), estado);
     await pagina.screenshot({ path: captura("motorista-avisos-iphone.png") });
     await reabrir({ __avisoIphone: "tela" });

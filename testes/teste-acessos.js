@@ -105,8 +105,9 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
     {
         const pagina = await motorista.contexto.newPage();
         let aviso = "";
+        let aceitar = true;
 
-        pagina.on("dialog", d => { aviso = d.message(); d.accept(); });
+        pagina.on("dialog", d => { aviso = d.message(); if(aceitar) d.accept(); else d.dismiss(); });
 
         await pagina.goto("http://site.test/propostas.html");
         await pagina.waitForURL("**/motorista.html", { timeout: 5000 }).catch(() => {});
@@ -127,6 +128,35 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
         await pagina.goto("http://site.test/agenda.html");
         await pagina.waitForURL("**/motorista.html", { timeout: 5000 }).catch(() => {});
         confere("motorista: a agenda não abre (volta para Minhas entregas)", pagina.url().endsWith("/motorista.html"), pagina.url());
+
+        // o Sair pergunta antes (sair sem querer obriga a digitar o usuário e a senha de novo, na obra),
+        // com as assinaturas feitas sem internet que ainda não subiram; sem confirmar, fica
+        const pronta = async () => {
+            for(let i = 0; i < 50 && !(await pagina.evaluate(() => typeof avisoAntesDeSair === "function" && document.documentElement.style.visibility === "").catch(() => false)); i++) await pagina.waitForTimeout(100);
+        };
+        await pronta();
+        const guardarAssinaturas = (quantas) => pagina.evaluate((n) => localStorage.setItem("motoristaAssinaturasPendentes",
+            JSON.stringify(Array.from({ length: n }, (_, i) => ({ chave: `a${i}`, agendamento: i + 1, imagem: "data:image/jpeg;base64,AA", criado: i })))), quantas);
+        const sair = async () => { aviso = ""; await pagina.click('.topbar button[data-clique="fazerLogout"]'); await pagina.waitForTimeout(300); };
+        await guardarAssinaturas(2);
+        aceitar = false;
+        await sair();
+        confere("motorista: o Sair pergunta antes, com as assinaturas que ainda não subiram, e sem confirmar fica",
+            aviso.startsWith("Sair da conta?") && aviso.includes("2 assinaturas feitas sem internet ainda não subiram") && aviso.includes("usuário e da senha") &&
+            pagina.url().endsWith("/motorista.html") && !(await pagina.evaluate(() => localStorage.getItem("__saiu"))), aviso);
+        await guardarAssinaturas(1);
+        const uma = await pagina.evaluate(() => avisoAntesDeSair());
+        confere("motorista: uma assinatura, no singular", uma === "1 assinatura feita sem internet ainda não subiu: ela fica guardada neste celular e sobe quando você entrar de novo.", uma);
+        await pagina.evaluate(() => localStorage.removeItem("motoristaAssinaturasPendentes"));
+        // (a página que sai sozinha, pelo Sair confirmado, perde o mapa de cobertura dela: o goto do teste
+        // guarda o que rodou até aqui, testes/cobertura.js)
+        await pagina.goto("http://site.test/motorista.html");
+        await pronta();
+        aceitar = true;
+        await sair();
+        await pagina.waitForURL("**/login.html", { timeout: 5000 }).catch(() => {});
+        confere("motorista: confirmou o Sair (sem assinatura guardada, a pergunta curta): sai e vai para o login",
+            !aviso.includes("assinatura") && pagina.url().endsWith("/login.html") && (await pagina.evaluate(() => localStorage.getItem("__saiu"))) === "1", [aviso, pagina.url()]);
 
         await pagina.close();
     }

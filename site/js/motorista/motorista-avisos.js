@@ -4,8 +4,10 @@
 // O 🔔 Ligar os avisos, em cima da lista: com ele, o celular avisa (notificação, mesmo com a tela
 // apagada e o site fechado) quando cai um serviço novo para o motorista do login. O celular pergunta
 // se pode só no toque; ligado, o aviso some e, a cada abertura, o celular é guardado de novo sem
-// perguntar (o login pode ter mudado nele; a inscrição de outra chave é refeita). Bloqueado: como liberar no iPhone e no Android. No iPhone
-// só funciona com o site na Tela de Início (iOS 16.4 ou mais novo): no Safari, o aviso ensina a pôr.
+// perguntar (o login pode ter mudado nele; a inscrição de outra chave é refeita). O aviso é curto,
+// como o da localização: a frase e o Ligar do lado; bloqueado, o Tentar de novo e o Como liberar ›,
+// com os passos só do celular dele (iPhone ou Android). No iPhone só funciona com o site na Tela de
+// Início (iOS 16.4 ou mais novo): no Safari, o aviso diz para pôr, com os passos no Como pôr ›.
 // Só o login de motorista vê (o admin não). Carregar antes de motorista-init.js.
 //
 // Quem avisa é o banco: o agendamento de hoje em diante que ganha um motorista chama a Edge Function
@@ -250,11 +252,12 @@ function desenharAvisosServico(){
 
     if(!situacao) return aviso.replaceChildren();
 
+    // curto, como o da localização (avisoComoLiberar, motorista-localizacao.js): os passos no "Como pôr ›"
     if(situacao === "iphone"){
 
-        return aviso.replaceChildren(criar("p", "",
-            "🔔 Para o celular avisar quando cair um serviço novo, ponha o site na Tela de Início: no Safari, toque em " +
-            "Compartilhar (o quadrado com a seta ⬆️) › Adicionar à Tela de Início. Depois, abra pelo ícone novo e entre com o seu usuário."));
+        return aviso.replaceChildren(...avisoComoLiberar("tela-de-inicio", "🔔 Para o celular avisar dos serviços novos, ponha o site na Tela de Início.", [
+            ["", "No Safari, toque em Compartilhar (o quadrado com a seta ⬆️) › Adicionar à Tela de Início. Depois, abra pelo ícone novo e entre com o seu usuário."]
+        ], null, "Como pôr"));
     }
 
     if(situacao === "ligando"){
@@ -262,31 +265,18 @@ function desenharAvisosServico(){
         return aviso.replaceChildren(criar("p", "", "🔔 Ligando os avisos... Se o celular perguntar, toque em Permitir."));
     }
 
-    const botao = criar("button", "btn-ligar-avisos", situacao === "ligar" ? "🔔 Ligar os avisos" : "🔄 Tentar de novo");
+    const botao = criar("button", "btn-ligar-avisos", situacao === "ligar" ? "Ligar" : "🔄 Tentar de novo");
 
     botao.type = "button";
+
+    if(situacao === "ligar") botao.setAttribute("aria-label", "Ligar os avisos");
 
     botao.addEventListener("click", () => ligarAvisosMotorista());
 
     if(situacao === "ligar"){
 
-        return aviso.replaceChildren(criar("p", "", "🔔 Ligue os avisos: o celular avisa quando cair um serviço novo, mesmo com a tela apagada."), botao);
+        return aviso.replaceChildren(linhaAvisoMotorista("🔔 Ligue os avisos de serviço novo: chegam mesmo com a tela apagada.", botao));
     }
 
-    const passos = criar("ul", "como-liberar-avisos");
-
-    COMO_LIBERAR_AVISOS.forEach(([celular, como]) => {
-
-        const passo = criar("li");
-
-        passo.append(criar("strong", "", `${celular}: `), como);
-
-        passos.appendChild(passo);
-    });
-
-    aviso.replaceChildren(
-        criar("p", "", "🔔 Os avisos estão bloqueados: o celular não avisa dos serviços novos. Para liberar:"),
-        passos,
-        botao
-    );
+    aviso.replaceChildren(...avisoComoLiberar("avisos", "🔔 Os avisos estão bloqueados: o celular não avisa dos serviços novos.", COMO_LIBERAR_AVISOS, botao));
 }

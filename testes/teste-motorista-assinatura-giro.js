@@ -75,7 +75,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
 
     // o ⬇️ das fotos, do tamanho do dedo
     const baixar = await pagina.locator('.fotos-motorista[data-agendamento="1"] .botoes-foto .btn-foto').first().boundingBox();
-    confere("o ⬇️ das fotos no celular: do tamanho do dedo", !!baixar && baixar.height >= 36 && baixar.width >= 36, baixar);
+    confere("o ⬇️ das fotos no celular: do tamanho do dedo (48 px)", !!baixar && baixar.height >= 48 && baixar.width >= 48, baixar);
 
     await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
     await pagina.waitForSelector("#painelAssinatura:not([hidden])");

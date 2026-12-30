@@ -8,15 +8,29 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     text-align:left;
 }
 
+/* o topo numa linha: quem é e quando atualizou, com o ↻ e o 🗺️ do lado (a lista começa alto) */
+.topo-motorista{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0 0 12px;
+}
+
+.quem-motorista{
+    flex:1;
+    min-width:0;
+}
+
 .card-motorista h2{
-    text-align:center;
+    margin:0 0 6px;
 }
 
 .motorista-quem{
-    text-align:center;
-    font-size:16px;
-    font-weight:600;
-    color:#93c5fd;
+    margin:0;
+    font-size:17px;
+    font-weight:700;
+    color:#f1f5f9;
+    overflow-wrap:anywhere;
 }
 
 .motorista-quem:empty{
@@ -25,9 +39,9 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 
 .motorista-ver-como{
     display:block;
-    margin:10px 0;
-    font-size:13px;
-    color:#94a3b8;
+    margin:0 0 12px;
+    font-size:14px;
+    color:#cbd5e1;
 }
 
 /* só o admin (o display acima ganharia do hidden) */
@@ -41,9 +55,8 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 
 .motorista-barra{
     display:flex;
-    align-items:center;
-    gap:12px;
-    margin:10px 0 14px;
+    flex:none;
+    gap:8px;
 }
 
 .motorista-barra button{
@@ -51,10 +64,11 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     margin:0;
     padding:10px 16px;
     border:none;
-    border-radius:8px;
+    border-radius:10px;
     background:#2563eb;
     color:#fff;
     font-size:15px;
+    font-weight:700;
     cursor:pointer;
 }
 
@@ -64,17 +78,50 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 }
 
 .motorista-atualizado{
-    font-size:13px;
-    color:#94a3b8;
+    display:block;
+    font-size:14px;
+    color:#cbd5e1;
 }
 
-/* 📋 Hoje / 📅 Próximos / 🕘 Anteriores: três botões grandes, o escolhido aceso; o 📥 Sem motorista
+.motorista-atualizado:empty{
+    display:none;
+}
+
+/* no celular (também deitado): o título só para o leitor de tela (o nome do motorista é o topo) e o ↻
+   e o 🗺️ só com o ícone, do tamanho do dedo */
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
+
+    .card-motorista h2{
+        position:absolute;
+        width:1px;
+        height:1px;
+        margin:0;
+        overflow:hidden;
+        clip-path:inset(50%);
+        white-space:nowrap;
+    }
+
+    .nome-botao-motorista{
+        display:none;
+    }
+
+    .motorista-barra button{
+        display:grid;
+        place-items:center;
+        width:48px;
+        height:48px;
+        padding:0;
+        font-size:22px;
+    }
+}
+
+/* 📋 Hoje / 📅 Próximos / 🕘 Anteriores: três botões lado a lado, o escolhido aceso; o 📥 Sem motorista
    embaixo, na linha toda (motorista-passar.js) */
 .filtro-motorista{
     display:grid;
     grid-template-columns:repeat(3, 1fr);
     gap:8px;
-    margin:0 0 14px;
+    margin:0 0 12px;
 }
 
 /* o ícone em cima e o nome embaixo: os três cabem lado a lado no celular */
@@ -83,16 +130,18 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     flex-direction:column;
     align-items:center;
     justify-content:center;
-    gap:2px;
+    gap:0;
     width:100%;
+    min-height:52px;
     margin:0;
-    padding:10px 4px;
+    padding:4px;
     border:2px solid #334155;
     border-radius:10px;
     background:#0f172a;
     color:#cbd5e1;
-    font-size:17px;
+    font-size:16px;
     font-weight:700;
+    line-height:1.2;
     cursor:pointer;
 }
 
@@ -103,13 +152,14 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 }
 
 .icone-vista{
-    font-size:20px;
-    line-height:1;
+    font-size:18px;
+    line-height:1.2;
 }
 
 .filtro-motorista .vista-sem-motorista{
     display:block;
     grid-column:1 / -1;
+    min-height:48px;
     border-color:#f59e0b;
     color:#fbbf24;
 }
@@ -309,11 +359,12 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 }
 
 /* 📍 ligar a localização (motorista-localizacao.js) e 🔔 ligar os avisos de serviço novo
-   (motorista-avisos.js, em azul): em cima da lista, com o botão grande */
+   (motorista-avisos.js, em azul): em cima da lista, curtos (a frase e o botão do lado; bloqueado,
+   o "Como liberar ›" abre os passos só do celular dele) */
 .aviso-localizacao,
 .aviso-servicos{
-    margin:0 0 14px;
-    padding:12px 14px;
+    margin:0 0 12px;
+    padding:10px 12px;
     border:1px solid #a16207;
     border-radius:10px;
     background:#1c1917;
@@ -325,27 +376,51 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 .aviso-servicos p{
     margin:0;
 }
-.aviso-localizacao .como-liberar-localizacao,
-.aviso-servicos .como-liberar-avisos{
+.linha-aviso-motorista{
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+.linha-aviso-motorista p{
+    flex:1;
+    min-width:0;
+}
+.botoes-aviso-motorista{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-top:8px;
+}
+.passos-como-liberar{
     margin:8px 0 0;
     padding-left:18px;
-    font-size:14px;
-    color:#e2e8f0;
+    font-size:15px;
+    color:#f1f5f9;
 }
-.aviso-localizacao .como-liberar-localizacao li + li,
-.aviso-servicos .como-liberar-avisos li + li{
+.passos-como-liberar li + li{
     margin-top:6px;
+}
+.aviso-localizacao button,
+.aviso-servicos button{
+    flex:none;
+    width:auto;
+    min-height:48px;
+    margin:0;
+    padding:0 16px;
+    border-radius:10px;
+    font-size:16px;
+    font-weight:700;
 }
 .aviso-localizacao .btn-ligar-localizacao,
 .aviso-servicos .btn-ligar-avisos{
-    width:100%;
-    margin:10px 0 0;
-    padding:12px;
-    border-radius:10px;
     background:#ca8a04;
     color:#111827;
-    font-size:16px;
-    font-weight:700;
+}
+.aviso-localizacao .btn-como-liberar,
+.aviso-servicos .btn-como-liberar{
+    border:1px solid currentColor;
+    background:transparent;
+    color:inherit;
 }
 .aviso-servicos{
     border-color:#1d4ed8;
@@ -382,9 +457,9 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 }
 
 .quantos-motorista{
-    font-size:12px;
+    font-size:14px;
     font-weight:400;
-    opacity:.8;
+    opacity:.9;
     white-space:nowrap;
 }
 
@@ -439,12 +514,12 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 
 .tipo-motorista,
 .status-motorista{
-    padding:2px 8px;
+    padding:2px 10px;
     border-radius:999px;
-    font-size:12px;
+    font-size:14px;
     font-weight:600;
     background:#334155;
-    color:#e2e8f0;
+    color:#f1f5f9;
 }
 
 .status-a-confirmar{ background:#78350f; color:#fde68a; }
@@ -463,9 +538,10 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     white-space:pre-line;
 }
 
+/* para ler na rua, no sol: nada menor que 14px e os cinzas claros */
 .rotulo-motorista{
-    color:#94a3b8;
-    font-size:13px;
+    color:#cbd5e1;
+    font-size:14px;
 }
 
 .linha-equipamento{
@@ -502,8 +578,8 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
 }
 
 .endereco-motorista{
-    font-size:13px;
-    color:#cbd5e1;
+    font-size:15px;
+    color:#e2e8f0;
 }
 
 .contato-motorista{
@@ -524,7 +600,7 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border-radius:8px;
     background:#334155;
     color:#e2e8f0;
-    font-size:14px;
+    font-size:15px;
     text-decoration:none;
 }
 
@@ -545,15 +621,76 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     color:#fff;
 }
 
+/* as fotos (fotos.css, que a agenda também usa): aqui, as letras para ler na rua */
+.card-motorista .titulo-grupo-fotos{
+    font-size:15px;
+    color:#e2e8f0;
+}
+
+.card-motorista .legenda-foto,
+.card-motorista .rotulo-pdf,
+.card-motorista .fotos-dica,
+.card-motorista .envio-fotos,
+.card-motorista .canhoto-na-tela,
+.card-motorista .fotos-aviso,
+.card-motorista .aviso-fotos,
+.card-motorista .pendentes-assinatura p{
+    font-size:14px;
+}
+
+.card-motorista .legenda-foto,
+.card-motorista .fotos-dica,
+.card-motorista .envio-fotos{
+    color:#cbd5e1;
+}
+
+.card-motorista .btn-foto-motorista,
+.card-motorista .btn-galeria-motorista{
+    font-size:15px;
+}
+
+/* tela de toque: tudo que se toca com 48px ou mais (com luva, na cabine, com pressa) */
+@media(pointer:coarse){
+
+    .card-motorista button,
+    .card-motorista select,
+    .card-motorista .link-motorista,
+    .card-motorista .pendentes-assinatura a{
+        min-height:48px;
+    }
+
+    .card-motorista .link-motorista,
+    .card-motorista .pendentes-assinatura a{
+        display:inline-flex;
+        align-items:center;
+        box-sizing:border-box;
+        padding:8px 14px;
+    }
+
+    .card-motorista .btn-galeria-motorista,
+    .card-motorista .botoes-foto .btn-foto{
+        min-width:48px;
+        min-height:48px;
+    }
+}
+
+/* no celular (também deitado): a lista começa logo abaixo do menu de cima */
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
+
+    .container:has(.card-motorista){
+        padding-top:calc(var(--altura-topbar, 60px) + 8px);
+    }
+}
+
 @media(max-width:560px){
 
     .container:has(.card-motorista){
-        padding-left:10px;
-        padding-right:10px;
+        padding-left:6px;
+        padding-right:6px;
     }
 
     .card-motorista{
-        padding:12px;
+        padding:10px;
     }
 
     .locais-motorista{

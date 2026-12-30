@@ -48,37 +48,49 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
 
     <div class="card card-motorista">
 
-        <h2>🚛 Minhas entregas</h2>
+        <!-- o topo numa linha só, para a lista começar alto: quem é e quando atualizou, com o ↻ e o 🗺️ do
+             lado (no celular, só os ícones; o título fica para o leitor de tela) -->
+        <div class="topo-motorista">
 
-        <!-- nome e transportadora do motorista do login (motorista-tela.js) -->
-        <p class="motorista-quem" id="motoristaQuem"></p>
+            <div class="quem-motorista">
+
+                <h2>🚛 Minhas entregas</h2>
+
+                <!-- nome e transportadora do motorista do login (motorista-tela.js) -->
+                <p class="motorista-quem" id="motoristaQuem"></p>
+
+                <span class="motorista-atualizado" id="motoristaAtualizado"></span>
+
+            </div>
+
+            <div class="motorista-barra">
+
+                <button type="button" id="btnAtualizarMotorista" data-clique="carregarEntregasMotorista" aria-label="Atualizar" title="Atualizar">
+                    ↻ <span class="nome-botao-motorista">Atualizar</span>
+                </button>
+
+                <!-- as entregas de hoje no Google Maps (motorista-mapa.js) -->
+                <button
+                    type="button"
+                    id="btnMapaMotorista"
+                    data-clique="abrirMapaMotorista"
+                    aria-haspopup="dialog"
+                    aria-controls="painelMapaMotorista"
+                    aria-label="Mapa"
+                    title="Mapa"
+                >
+                    🗺️ <span class="nome-botao-motorista">Mapa</span>
+                </button>
+
+            </div>
+
+        </div>
 
         <!-- só o admin: ver as entregas de qualquer motorista (motorista-dados.js) -->
         <label class="motorista-ver-como" id="motoristaVerComo" hidden>
             Ver como o motorista
             <select id="motoristaVerComoSelect" data-mudanca="trocarVerComoMotorista"></select>
         </label>
-
-        <div class="motorista-barra">
-
-            <button type="button" id="btnAtualizarMotorista" data-clique="carregarEntregasMotorista">
-                ↻ Atualizar
-            </button>
-
-            <!-- as entregas de hoje no Google Maps (motorista-mapa.js) -->
-            <button
-                type="button"
-                id="btnMapaMotorista"
-                data-clique="abrirMapaMotorista"
-                aria-haspopup="dialog"
-                aria-controls="painelMapaMotorista"
-            >
-                🗺️ Mapa
-            </button>
-
-            <span class="motorista-atualizado" id="motoristaAtualizado"></span>
-
-        </div>
 
         <!-- o que a lista mostra: as pendências de hoje (sempre ao abrir), os próximos dias ou os fretes que já
              passaram (motorista-tela.js); e os da transportadora sem motorista, só quando tem (motorista-passar.js) -->

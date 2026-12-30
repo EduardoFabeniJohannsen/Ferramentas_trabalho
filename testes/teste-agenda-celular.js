@@ -191,9 +191,12 @@ const cartoes = (pagina) => pagina.evaluate(() =>
     await pagina.waitForTimeout(100);
     const deitado = await pagina.evaluate(() => ({
         linha: getComputedStyle(document.querySelector("#listaAgenda tr.ag-item")).display,
-        cabecalho: getComputedStyle(document.querySelector(".ag-tabela thead")).display
+        cabecalho: getComputedStyle(document.querySelector(".ag-tabela thead")).display,
+        barra: Math.round(document.querySelector(".topbar").getBoundingClientRect().width),
+        espacoDaBarra: getComputedStyle(document.body).paddingLeft
     }));
     confere("celular deitado / computador: a tabela de sempre", deitado.linha === "table-row" && deitado.cabecalho === "table-header-group", deitado);
+    confere("celular deitado: o menu em cima, de lado a lado, como em pé (a barra lateral comia 200 px)", deitado.barra === 900 && deitado.espacoDaBarra === "0px", deitado);
 
     confere("sem erros na página", erros.length === 0, erros);
 

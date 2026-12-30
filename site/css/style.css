@@ -84,6 +84,16 @@ TOPBAR
     background:#1d4ed8;
 }
 
+/* Sair (auth-guard.js, que pergunta antes): cinza, sem chamar o dedo. Sair sem querer obriga a
+   digitar o usuário e a senha de novo (o motorista, na obra) */
+.topbar button[data-clique="fazerLogout"]{
+    background:#334155;
+}
+
+.topbar button[data-clique="fazerLogout"]:hover{
+    background:#475569;
+}
+
 .botao-topbar{
 
     background:#2563eb;
@@ -134,13 +144,16 @@ TOPBAR
 
 /* ☰ Menu (menu.js): só no celular, onde a barra continua em cima. Ela fica
    numa linha (☰, Sair e a versão) e os links das páginas aparecem embaixo,
-   dois por linha, quando o menu abre. Tocar fora ou Esc fecha. */
+   dois por linha, quando o menu abre. Tocar fora ou Esc fecha. O celular
+   deitado também: passa dos 700px de largura, mas é baixo e de toque (a barra
+   na lateral comia 200px da tela, e o iPhone dava zoom nos campos menores que
+   16px, que ficava ao voltar em pé). */
 .topbar .btn-menu-celular{
     display:none;
     background:#334155;
 }
 
-@media(max-width:700px){
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
 
     .topbar{
         gap:8px;
@@ -174,22 +187,11 @@ TOPBAR
 
 }
 
-/* o celular deitado passa dos 700px de largura, mas é baixo e de toque: os campos também com 16px
-   (senão o iPhone dá zoom ao tocar e a página fica ampliada ao voltar em pé) */
-@media(pointer:coarse) and (max-height:500px){
-
-    input,
-    select,
-    textarea{
-        font-size:16px !important;
-    }
-
-}
-
-/* Computador (mais de 700px): a barra fica na lateral esquerda, com os links
-   um embaixo do outro e o Sair e a versão no pé. O « Esconder (menu.js) deixa
-   só uma faixa fina com o », que mostra de novo (a escolha fica guardada no
-   navegador). O body abre o espaço da barra: --largura-barra-lateral. */
+/* Computador (mais de 700px, menos o celular deitado): a barra fica na lateral
+   esquerda, com os links um embaixo do outro e o Sair e a versão no pé. O
+   « Esconder (menu.js) deixa só uma faixa fina com o », que mostra de novo (a
+   escolha fica guardada no navegador). O body abre o espaço da barra:
+   --largura-barra-lateral. */
 :root{
     --largura-barra-lateral:200px;
 }
@@ -202,7 +204,8 @@ html.barra-escondida{
     display:none;
 }
 
-@media(min-width:701px){
+/* (mais de 700px e: mouse, sem ponteiro ou tela alta; o contrário do celular deitado de cima) */
+@media(min-width:701px) and (pointer:fine), (min-width:701px) and (pointer:none), (min-width:701px) and (min-height:501px){
 
     .topbar{
         bottom:0;
@@ -384,7 +387,8 @@ html.barra-escondida{
     color:#94a3b8;
 }
 
-@media(max-width:700px){
+/* no celular (também deitado, com a barra em cima) */
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
 
     .painel-notificacoes{
         top:var(--altura-topbar, 60px);
@@ -402,7 +406,8 @@ html.barra-escondida{
 
 }
 
-@media(min-width:701px){
+/* com a barra na lateral (o mesmo de cima, em "Computador") */
+@media(min-width:701px) and (pointer:fine), (min-width:701px) and (pointer:none), (min-width:701px) and (min-height:501px){
 
     .topbar .sino-notificacoes{
         position:absolute;
@@ -818,9 +823,9 @@ TOAST
 RESPONSIVO
 ========================= */
 
-/* celular: a barra fica em cima, numa linha (o ☰ guarda os links), e o
-   conteúdo desce a altura real dela (--altura-topbar, medida no menu.js) */
-@media(max-width:700px){
+/* celular (também deitado): a barra fica em cima, numa linha (o ☰ guarda os
+   links), e o conteúdo desce a altura real dela (--altura-topbar, medida no menu.js) */
+@media(max-width:700px), (pointer:coarse) and (max-height:500px){
 
     .container{
         padding-top:calc(var(--altura-topbar, 60px) + 20px);

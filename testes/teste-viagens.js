@@ -11,7 +11,8 @@
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
 // não tem o 📝; a de carregar no dia da viagem a põe Em rota), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
-// "Ver como" do admin e o celular. Banco simulado: nada aqui toca o Supabase de produção.
+// "Ver como" do admin e o celular (a 1ª carga do mês de agora abre no dia de hoje; a recarga não
+// rola de novo). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 // uma imagem PNG pequena de verdade (o envio reduz e vira JPEG)
@@ -83,6 +84,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     confere("pede as viagens do mês, sem escolher a transportadora (o banco usa a do login)", JSON.stringify(await pedidos()) === JSON.stringify([periodo(mes)]), await pedidos());
     confere("o mês na barra e a transportadora no alto", (await pagina.inputValue("#viagensMes")) === mes && (await pagina.innerText("#viagensQuem")) === "Trans A");
     confere("o Ver como é só do admin", !(await pagina.isVisible("#viagensVerComo")));
+    confere("no computador, a lista abre no alto (não rola até hoje)", await pagina.evaluate(() => rolouParaHojeViagens && scrollY === 0));
     confere("as viagens por dia, hoje em destaque", JSON.stringify(await ids()) === '["1","4","2","3","5"]' &&
         (await pagina.locator(".dia-viagens").count()) === 3 && (await pagina.locator(".dia-viagens.dia-hoje .viagem").count()) === 1, await ids());
 
@@ -97,7 +99,12 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         ["Viagens (+ 1 cancelada)", "4"], ["Por conta da W Rental", "R$ 1.250,00"], ["Por conta do cliente", "R$ 700,00"],
         ["Total dos fretes", "R$ 1.950,00"], ["⚠️ Sem canhoto", "1"], ["💳 Sem card", "2"]
     ]), await resumo());
-    confere("avisa a viagem sem o valor do frete", (await pagina.innerText("#resumoViagens .nota-resumo-viagens")).startsWith("1 viagem(ns) sem o valor do frete"));
+    confere("avisa a viagem sem o valor do frete", (await pagina.innerText("#resumoViagens .nota-resumo-viagens")).startsWith("1 viagem sem o valor do frete"),
+        await pagina.innerText("#resumoViagens .nota-resumo-viagens"));
+    await pagina.evaluate(() => desenharResumoViagens([1, 2].map(id => ({ id, data: dataISO(0), tipo: "Entrega", status: "Confirmado", frete: null })), dataISO(0)));
+    const semValorDuas = await pagina.innerText("#resumoViagens .nota-resumo-viagens");
+    await pagina.evaluate(() => desenharViagens());
+    confere("duas sem o valor do frete: no plural", semValorDuas.startsWith("2 viagens sem o valor do frete"), semValorDuas);
 
     const fretes = await pagina.$$eval(".viagem", cartoes => cartoes.map(c => c.querySelector(".frete-viagem").textContent));
     confere("o frete de cada viagem e quem paga", JSON.stringify(fretes) === JSON.stringify([
@@ -395,5 +402,21 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     }));
     confere("celular: nada rola para o lado, um local embaixo do outro", !celular.rola && celular.locais === 1, celular);
     await pagina.screenshot({ path: captura("viagens-celular.png"), fullPage: true });
+
+    // no celular, a 1ª carga do mês de agora abre no dia de hoje, logo abaixo do menu (no fim do mês,
+    // era rolar o mês inteiro); a recarga e os filtros não mexem mais onde a pessoa está
+    const hojeNaTela = () => pagina.evaluate(() => ({
+        rolou: Math.round(scrollY),
+        topo: Math.round(document.querySelector(".dia-viagens.dia-hoje").getBoundingClientRect().top),
+        menu: Math.round(document.querySelector(".topbar").getBoundingClientRect().bottom)
+    }));
+    await pagina.evaluate(() => { rolouParaHojeViagens = false; scrollTo(0, 0); desenharViagens(); });
+    const abriu = await hojeNaTela();
+    confere("celular: a 1ª carga abre no dia de hoje, logo abaixo do menu", abriu.rolou > 0 && Math.abs(abriu.topo - (abriu.menu + 8)) <= 2, abriu);
+    await pagina.screenshot({ path: captura("viagens-celular-hoje.png") });
+    await pagina.evaluate(() => { scrollTo(0, 0); desenharViagens(); });
+    confere("celular: a recarga não rola de novo", (await hojeNaTela()).rolou === 0, await hojeNaTela());
+    await pagina.evaluate(() => { rolouParaHojeViagens = false; mesViagens = "2001-01"; dadosViagens.mes = "2001-01"; desenharViagens(); });
+    confere("celular: outro mês abre no começo dele", (await hojeNaTela()).rolou === 0, await hojeNaTela());
 
 }, { esperar: ".viagem" });

@@ -1,12 +1,14 @@
 // ======================================
 // MINHAS ENTREGAS - LIGAR A LOCALIZAÇÃO
 // ======================================
-// O aviso no topo da lista, para o local sair no carimbo das fotos: sem a permissão ainda, o 📍
-// Ligar a localização (o celular pergunta ali, com a tela parada, e não por cima da câmera, onde o
-// iPhone não chegava a perguntar); bloqueada, como liberar no iPhone e no Android, com o Tentar de
-// novo. Com a permissão (ou depois que o GPS respondeu uma vez), o aviso some e o GPS começa a
-// procurar já no toque do 📷, enquanto o motorista tira a foto (motorista-fotos-envio.js).
-// Carregar antes de motorista-init.js.
+// O aviso no topo da lista, para o local sair no carimbo das fotos, curto para a lista começar alto:
+// sem a permissão ainda, a frase e o Ligar do lado (o celular pergunta ali, com a tela parada, e não
+// por cima da câmera, onde o iPhone não chegava a perguntar); bloqueada, a frase, o Tentar de novo e
+// o Como liberar ›, que abre os passos só do celular dele (iPhone ou Android; sem saber qual, os
+// dois). O aviso curto com o Como liberar (avisoComoLiberar) serve também ao 🔔 dos avisos de serviço
+// novo (motorista-avisos.js). Com a permissão (ou depois que o GPS respondeu uma vez), o aviso some e
+// o GPS começa a procurar já no toque do 📷, enquanto o motorista tira a foto
+// (motorista-fotos-envio.js). Carregar antes de motorista-init.js.
 //
 // A permissão vem do navigator.permissions (Safari 16+ e Chrome); sem ele, o aviso fica até o GPS
 // responder. O GPS em si: motorista-carimbo.js.
@@ -102,6 +104,83 @@ const COMO_LIBERAR_LOCALIZACAO = [
 ];
 
 
+// qual é este celular: "iPhone" (também o iPad, que se diz Mac com tela de toque), "Android" ou ""
+// (não dá para saber)
+function celularDoMotorista(){
+
+    const agente = navigator.userAgent || "";
+
+    if(/iPhone|iPad|iPod/.test(agente) || (/Macintosh/.test(agente) && navigator.maxTouchPoints > 1)) return "iPhone";
+
+    return /Android/.test(agente) ? "Android" : "";
+}
+
+
+// os "como liberar" abertos: o aviso é desenhado de novo a cada mudança e o aberto continua aberto
+const comoLiberarAbertos = new Set();
+
+
+// a frase e o botão numa linha só (o aviso curto, para a lista começar alto)
+function linhaAvisoMotorista(frase, botao){
+
+    const linha = criar("div", "linha-aviso-motorista");
+
+    linha.append(criar("p", "", frase), botao);
+
+    return linha;
+}
+
+
+// o aviso curto de bloqueado: a frase, o botão (o Tentar de novo; null = sem) e o "Como liberar ›",
+// que abre os passos ([celular, como]) só do celular dele; sem saber qual, os de todos
+function avisoComoLiberar(chave, frase, passos, botao, rotulo = "Como liberar"){
+
+    const celular = celularDoMotorista();
+
+    const doCelular = passos.filter(([nome]) => !nome || nome === celular);
+
+    const lista = criar("ul", "passos-como-liberar");
+
+    (doCelular.length ? doCelular : passos).forEach(([nome, como]) => {
+
+        const passo = criar("li");
+
+        if(nome) passo.appendChild(criar("strong", "", `${nome}: `));
+
+        passo.append(como);
+
+        lista.appendChild(passo);
+    });
+
+    const abrir = criar("button", "btn-como-liberar");
+
+    abrir.type = "button";
+
+    const mostrar = (aberto) => {
+
+        lista.hidden = !aberto;
+
+        abrir.textContent = `${rotulo} ${aberto ? "▾" : "›"}`;
+
+        abrir.setAttribute("aria-expanded", String(aberto));
+
+        if(aberto) comoLiberarAbertos.add(chave);
+
+        else comoLiberarAbertos.delete(chave);
+    };
+
+    mostrar(comoLiberarAbertos.has(chave));
+
+    abrir.addEventListener("click", () => mostrar(lista.hidden));
+
+    const botoes = criar("div", "botoes-aviso-motorista");
+
+    botoes.append(...[botao, abrir].filter(Boolean));
+
+    return [criar("p", "", frase), botoes, lista];
+}
+
+
 function desenharAvisoLocalizacao(){
 
     const aviso = $("avisoLocalizacao");
@@ -121,31 +200,18 @@ function desenharAvisoLocalizacao(){
         return aviso.replaceChildren(criar("p", "", "📍 Procurando a localização... Se o celular perguntar, toque em Permitir."));
     }
 
-    const botao = criar("button", "btn-ligar-localizacao", situacao === "ligar" ? "📍 Ligar a localização" : "🔄 Tentar de novo");
+    const botao = criar("button", "btn-ligar-localizacao", situacao === "ligar" ? "Ligar" : "🔄 Tentar de novo");
 
     botao.type = "button";
+
+    if(situacao === "ligar") botao.setAttribute("aria-label", "Ligar a localização");
 
     botao.addEventListener("click", () => ligarLocalizacaoMotorista());
 
     if(situacao === "ligar"){
 
-        return aviso.replaceChildren(criar("p", "", "📍 Ligue a localização para o local sair nas fotos."), botao);
+        return aviso.replaceChildren(linhaAvisoMotorista("📍 Ligue a localização para o local sair nas fotos.", botao));
     }
 
-    const passos = criar("ul", "como-liberar-localizacao");
-
-    COMO_LIBERAR_LOCALIZACAO.forEach(([celular, como]) => {
-
-        const passo = criar("li");
-
-        passo.append(criar("strong", "", `${celular}: `), como);
-
-        passos.appendChild(passo);
-    });
-
-    aviso.replaceChildren(
-        criar("p", "", "📍 A localização está bloqueada: as fotos vão sem o local. Para liberar:"),
-        passos,
-        botao
-    );
+    aviso.replaceChildren(...avisoComoLiberar("localizacao", "📍 A localização está bloqueada: as fotos vão sem o local.", COMO_LIBERAR_LOCALIZACAO, botao));
 }

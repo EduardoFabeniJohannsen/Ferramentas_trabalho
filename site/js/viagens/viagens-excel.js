@@ -4,7 +4,8 @@
 // O 📥 Excel: as viagens que estão na tela (o mês e os filtros) numa planilha, para fechar o mês com a
 // W Rental. Uma linha por viagem (dia, horário, tipo, status, motorista, cliente, equipamento, saída,
 // entrega, NFs, referência, o frete, por conta de quem, a parte da W Rental e a do cliente, o card,
-// as fotos e se falta o canhoto) e a linha do total embaixo; a cancelada fica na lista, sem frete. A
+// o CNPJ e os e-mails do financeiro do cliente quando o frete é dele, as fotos e se falta o canhoto)
+// e a linha do total embaixo; a cancelada fica na lista, sem frete. A
 // biblioteca SheetJS (js/vendor/) só baixa no primeiro clique (excel-comum.js).
 //
 // Sem viagem na tela, o botão avisa em vez de ficar desligado: botão desligado engole o toque, e
@@ -37,6 +38,9 @@ function linhasExcelViagens(viagens, hoje){
                 : precisaCanhotoViagem(viagem, hoje) ? "Ok"
                     : "";
 
+        // com o frete do cliente: o CNPJ e os e-mails dele (viagens-faturamento.js)
+        const faturamento = faturamentoExcelViagem(viagem);
+
         return {
             "Dia": dataBR(viagem.data),
             "Horário": horarioMotorista(viagem.horario),
@@ -55,6 +59,8 @@ function linhasExcelViagens(viagens, hoje){
             "W Rental (R$)": cancelada ? null : frete.nossa,
             "Cliente (R$)": cancelada ? null : frete.cliente,
             "Card": precisaCardViagem(viagem) ? cardDaViagem(viagem) : "",
+            "CNPJ do cliente": faturamento.cnpj,
+            "E-mails do financeiro": faturamento.emails,
             "Fotos": contagemFotosViagem(fotos),
             "Canhoto": canhoto
         };

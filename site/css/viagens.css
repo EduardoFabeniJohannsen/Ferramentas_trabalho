@@ -432,6 +432,56 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     font-style:italic;
 }
 
+/* 🧾 com o frete do cliente: o CNPJ e os e-mails para a transportadora faturar (viagens-faturamento.js) */
+.faturamento-viagem{
+    margin:6px 0;
+    padding:8px 10px;
+    border-left:3px solid #38bdf8;
+    border-radius:6px;
+    background:rgba(56, 189, 248, 0.08);
+}
+
+.titulo-faturamento-viagem{
+    margin:0 0 4px;
+    font-size:14px;
+    font-weight:700;
+    color:#e2e8f0;
+}
+
+.card-viagens .linha-faturamento-viagem,
+.card-viagens .linha-nf-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+
+.valor-faturamento-viagem{
+    font-weight:600;
+}
+
+.faturamento-vazio{
+    color:#fbbf24;
+    font-style:italic;
+}
+
+.card-viagens .btn-copiar-faturamento,
+.card-viagens .btn-nf-viagem{
+    width:auto;
+    margin:0;
+    padding:6px 10px;
+    border-radius:8px;
+    background:#334155;
+    color:#e2e8f0;
+    font-size:14px;
+    font-weight:600;
+}
+
+.card-viagens .btn-copiar-faturamento:hover,
+.card-viagens .btn-nf-viagem:hover{
+    background:#475569;
+}
+
 /* o motorista das viagens de hoje em diante: a lista para passar o serviço (viagens-passar.js) */
 .linha-passar-viagem{
     display:flex;

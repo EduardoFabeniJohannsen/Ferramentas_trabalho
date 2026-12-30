@@ -41,7 +41,8 @@ function valoresTrocaTecnicaDaEntrega(item){
         obsEntrega: item.obsEntrega,
         referencia: item.referencia,
         card: "",
-        emails: item.emails
+        emails: item.emails,
+        cnpjFaturamento: item.cnpjFaturamento
     };
 }
 

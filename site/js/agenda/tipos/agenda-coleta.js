@@ -60,6 +60,7 @@ function valoresColetaDaEntrega(item){
         contato: item.contato,
         card: "",
         emails: item.emails,
+        cnpjFaturamento: item.cnpjFaturamento,
         // virando troca de contrato, este é o cliente de antes (agenda-troca-contrato.js)
         maquinaNoCliente: true,
         // volta para a W Rental: na troca de contrato com o frete da entrega

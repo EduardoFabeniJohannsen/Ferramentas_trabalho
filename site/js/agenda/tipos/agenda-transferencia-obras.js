@@ -110,6 +110,7 @@ function valoresTransferenciaDaObra(item){
         referencia: item.referencia,
         card: "",
         emails: item.emails,
+        cnpjFaturamento: item.cnpjFaturamento,
         // virando troca de contrato, este é o cliente de antes (agenda-troca-contrato.js)
         maquinaNoCliente: true
     };

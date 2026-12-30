@@ -5,9 +5,11 @@
 // Rental, o por conta do cliente, quantas estão sem o canhoto e quantas sem o card), os motoristas
 // dela (quem já tem login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem
 // canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
-// sem card"), o 🚫 frete frustrado que o motorista registrou (o motivo e quando), máquina (e a que
-// volta), carregamento em outro dia, cliente, motorista, saída e entrega
-// com o mapa, contato com Ligar e WhatsApp, observação, NFs, referência e as fotos (viagens-fotos.js).
+// sem card"), o 🧾 Faturar o frete para o cliente (com o frete do cliente: o CNPJ e os e-mails, para
+// copiar; viagens-faturamento.js), o 🚫 frete frustrado que o motorista registrou (o motivo e quando),
+// máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega com o mapa,
+// contato com Ligar e WhatsApp, observação, NFs (com o 📄 de cada uma anexada), referência e as fotos
+// (viagens-fotos.js).
 // O motorista das viagens de hoje em diante é uma lista, para passar o serviço (viagens-passar.js).
 // Cancelada fica apagada e sem fotos. No celular, a 1ª carga do mês de agora abre no dia de hoje (ou
 // no próximo com viagem). Os avisos: carregando, falha, falta o SQL, login sem transportadora ligada
@@ -160,6 +162,11 @@ function cartaoViagem(viagem, hoje){
         );
     }
 
+    // com o frete do cliente: o CNPJ e os e-mails dele, para faturar (viagens-faturamento.js)
+    const faturamento = blocoFaturamentoViagem(viagem);
+
+    if(faturamento) cartao.appendChild(faturamento);
+
     if(viagem.plataforma) cartao.appendChild(linhaViagem("🚜 Equipamento", viagem.plataforma, "linha-equipamento-viagem"));
 
     if(TIPOS_COM_RECOLHA.includes(viagem.tipo) && viagem.plataforma_recolha){
@@ -190,12 +197,10 @@ function cartaoViagem(viagem, hoje){
 
     if(observacao) cartao.appendChild(linhaViagem("📝 Observação", observacao, "linha-observacao-viagem"));
 
-    const nfs = [
-        viagem.nf_remessa ? `remessa ${viagem.nf_remessa}` : "",
-        viagem.nf_retorno ? `retorno ${viagem.nf_retorno}` : ""
-    ].filter(Boolean).join(" · ");
+    // os números e o 📄 de cada NF anexada (viagens-faturamento.js)
+    const nf = linhaNfViagem(viagem, fotos);
 
-    if(nfs) cartao.appendChild(linhaViagem("🧾 NF", nfs));
+    if(nf) cartao.appendChild(nf);
 
     const referencias = [viagem.referencia_recolha, viagem.referencia].map(texto => String(texto || "").trim()).filter(Boolean);
 

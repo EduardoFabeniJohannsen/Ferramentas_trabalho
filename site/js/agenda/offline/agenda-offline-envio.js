@@ -33,6 +33,7 @@ const ROTULOS_CAMPOS_OFFLINE = {
     freteColeta: "Frete da coleta",
     freteColetaConta: "Frete da coleta por conta de",
     emailsColeta: "E-mails do cliente de antes",
+    cnpjFaturamento: "CNPJ do cliente",
     contato: "Contato",
     contatoOrigem: "Contato no local de coleta",
     obsExpedicao: "Observação da expedição",

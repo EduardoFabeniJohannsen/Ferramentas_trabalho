@@ -1,7 +1,8 @@
 // Sugestões de cliente no formulário da agenda: nome completo dos clientes
 // anteriores (inclusive os de antes dos 30 dias), e ao escolher puxa endereço,
-// contato, e-mails e pagamento só nos campos vazios. Sem a coluna contato_origem no banco (SQL não
-// aplicado), busca de novo sem ela; sem internet, os clientes da cópia do aparelho. Banco simulado.
+// contato, e-mails, CNPJ e pagamento só nos campos vazios. Sem a coluna contato_origem ou a
+// cnpj_faturamento no banco (SQL não aplicado), busca de novo sem ela; sem internet, os clientes da
+// cópia do aparelho. Banco simulado.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -32,7 +33,7 @@ const antigas = [
       contato: "Pedro 47 8888", emails: "velho@alfa.com" },
     { ...base, id: 11, data: "2025-12-01", tipo: "Entrega", plataforma: "WAE18R003", cliente: "Mercado Beta",
       destino_nome: "Loja", destino_endereco: "Av D, 9, Blumenau/SC", contato: "Ana", emails: "beta@x.com",
-      forma_pagamento: "Depósito", prazos_pagamento: ["30"] },
+      forma_pagamento: "Depósito", prazos_pagamento: ["30"], cnpj_faturamento: "11.222.333/0001-81" },
     // o mesmo cliente com e sem LTDA e com espaço sobrando: um só, com o nome do jeito mais usado
     { ...base, id: 12, data: "2025-11-20", tipo: "Entrega", plataforma: "WAE18R004", cliente: " ELETRICA NSC ",
       destino_nome: "Galpão", destino_endereco: "Rua E, 10, Joinville/SC", contato: "Rui", emails: "nsc@x.com" },
@@ -61,9 +62,12 @@ window.supabase = { createClient(){
                         const linha = { id: 99, ...gravando };
                         return (ok) => ok({ data: modo === "insert" ? linha : [linha], error: null });
                     }
-                    // window.__semContatoOrigem: o banco sem a coluna (o SQL dela não aplicado)
+                    // window.__semContatoOrigem e __semCnpj: o banco sem a coluna (o SQL dela não aplicado)
                     if(window.__semContatoOrigem && colunas.includes("contato_origem")){
                         return (ok) => ok({ data: null, error: { code: "42703", message: "column agendamentos.contato_origem does not exist" } });
+                    }
+                    if(window.__semCnpj && colunas.includes("cnpj_faturamento")){
+                        return (ok) => ok({ data: null, error: { code: "42703", message: "column agendamentos.cnpj_faturamento does not exist" } });
                     }
                     // window.__semRede: a leitura dos clientes antigos falha por falta de rede
                     if(window.__semRede && colunas.includes("forma_pagamento")){
@@ -72,6 +76,8 @@ window.supabase = { createClient(){
                     let data = [];
                     if(tabela === "agendamentos" && inicio === 0){
                         data = colunas.includes("forma_pagamento") ? [...linhas, ...antigas] : linhas;
+                        // a coluna que não foi pedida não vem
+                        if(colunas !== "*" && !colunas.includes("cnpj_faturamento")) data = data.map(({ cnpj_faturamento, ...resto }) => resto);
                     }
                     if(tabela === "transportadoras") data = [{ id: 1, nome: "Trans A" }];
                     return (ok) => ok({ data, error: null, count: data.length });
@@ -201,6 +207,7 @@ const confere = (nome, ok, extra) => {
     await escolher("agCliente", "Mercado Beta");
     confere("um local só: escolher da lista já preenche", (await valor("agDestinoEndereco")) === "Av D, 9, Blumenau/SC" && (await valor("agDestinoNome")) === "Loja" && (await valor("agContato")) === "Ana");
     confere("e-mail digitado fica", (await valor("agEmails")) === "meu@x.com");
+    confere("o CNPJ do faturamento do último agendamento dele", (await valor("agCnpj")) === "11.222.333/0001-81", await valor("agCnpj"));
     confere("pagamento do cliente", (await pagina.inputValue("#agFormaPagamento")) === "Depósito");
     confere("um local só: botão já marcado", JSON.stringify(await botoesLocais()) === JSON.stringify([["Loja | Blumenau/SC", true]]), await botoesLocais());
 
@@ -209,7 +216,7 @@ const confere = (nome, ok, extra) => {
     await pagina.fill("#agDestinoNome", "Loja Nova");
     await pagina.fill("#agCliente", "Construtora Alfa Ltda");
     await pagina.press("#agCliente", "Tab");
-    confere("trocar de cliente: o que veio sozinho do outro sai", (await valor("agDestinoEndereco")) === "" && (await valor("agContato")) === "");
+    confere("trocar de cliente: o que veio sozinho do outro sai (o CNPJ também)", (await valor("agDestinoEndereco")) === "" && (await valor("agContato")) === "" && (await valor("agCnpj")) === "");
     confere("trocar de cliente: o que foi digitado fica", (await valor("agDestinoNome")) === "Loja Nova" && (await valor("agEmails")) === "meu@x.com");
     confere("trocar de cliente: pagamento que veio sozinho é trocado", (await pagina.inputValue("#agFormaPagamento")) === "Boleto");
 
@@ -330,9 +337,23 @@ const confere = (nome, ok, extra) => {
         historicoClientesEm = 0;
         await carregarHistoricoClientes();
         window.__semContatoOrigem = false;
-        return { semContato: historicoSemContatoColeta, clientes: historicoClientes.length };
+        return { semContato: colunasFaltandoHistorico.has("contato_origem"), clientes: historicoClientes.length };
     });
     confere("sem a coluna contato_origem: busca de novo sem ela, com os mesmos clientes", semColuna.semContato === true && semColuna.clientes === 7, semColuna);
+
+    // ---------- sem as duas colunas novas (contato_origem e cnpj_faturamento): busca sem as duas ----------
+    const semAsDuas = await pagina.evaluate(async () => {
+        colunasFaltandoHistorico.clear();
+        window.__semContatoOrigem = true;
+        window.__semCnpj = true;
+        historicoClientes = [];
+        historicoClientesEm = 0;
+        await carregarHistoricoClientes();
+        window.__semContatoOrigem = false;
+        window.__semCnpj = false;
+        return { faltando: [...colunasFaltandoHistorico].sort(), clientes: historicoClientes.length, cnpj: historicoClientes.find(item => item.id === 11)?.cnpjFaturamento };
+    });
+    confere("sem as colunas contato_origem e cnpj_faturamento: busca sem as duas, com os mesmos clientes (sem o CNPJ)", JSON.stringify(semAsDuas.faltando) === JSON.stringify(["cnpj_faturamento", "contato_origem"]) && semAsDuas.clientes === 7 && semAsDuas.cnpj === "", semAsDuas);
 
     // ---------- sem internet: os clientes da cópia do aparelho ----------
     const daCopia = await pagina.evaluate(async () => {

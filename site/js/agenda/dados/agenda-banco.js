@@ -65,6 +65,8 @@ const CAMPOS_BANCO = {
     nfRetorno: "nf_retorno",
     dataCobranca: "data_cobranca",
     emails: "emails",
+    // o CNPJ (ou CPF) do cliente para faturar: vazio e sem ter tido antes, nem vai (agenda-cnpj.js)
+    cnpjFaturamento: "cnpj_faturamento",
     // troca de contrato: o frete da coleta (frete é o total), quem paga ele
     // ("cliente" ou "nossa") e os e-mails do financeiro do cliente de antes
     // (agenda-troca-contrato-frete.js)

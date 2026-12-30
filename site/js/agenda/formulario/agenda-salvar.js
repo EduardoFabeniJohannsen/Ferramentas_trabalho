@@ -10,7 +10,7 @@
 // transferência entre obras segue o contrato da entrega: o que falta vem dela e, mudando na
 // entrega, as transferências seguintes mudam junto (agenda-transferencia-contrato.js). Manutenção
 // terceirizada: frete nosso, sem os campos do contrato e a volta da oficina vai para a W Rental
-// (conferirManutencao).
+// (conferirManutencao). O CNPJ do cliente para faturar: conferirCnpjFaturamento.
 
 async function salvarAgendamento(){
 
@@ -166,6 +166,11 @@ async function salvarAgendamento(){
     const erroFreteTroca = conferirFreteTroca(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
 
     if(erroFreteTroca) return avisoFormulario(erroFreteTroca, "local", "frete");
+
+    // o CNPJ (ou CPF) do cliente para faturar, no item dos e-mails do ⚙️ Campos (agenda-cnpj.js)
+    const erroCnpj = conferirCnpjFaturamento(dados, idEmEdicao ? agendamentos.find(ag => ag.id === idEmEdicao) : null);
+
+    if(erroCnpj) return avisoFormulario(erroCnpj, "local", "emails");
 
     // outros contratos: só na coleta (agenda-contratos.js)
     const contratos = conferirOutrosContratos(dados);

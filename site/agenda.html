@@ -935,6 +935,14 @@ MODAL (novo / editar)
                         <textarea id="agEmailsColeta" class="ag-varias-linhas" rows="2" placeholder="a@cliente.com; b@cliente.com (Enter pula linha)"></textarea>
                     </div>
 
+                    <!-- o CNPJ (ou CPF) para faturar: com o frete do cliente, a transportadora vê
+                         na Viagens; a máscara entra ao sair do campo (agenda-cnpj.js). Meia
+                         largura: na entrega, fica ao lado da NF de remessa -->
+                    <div class="esconde-entre-unidades esconde-sem-proposta" id="blocoCnpj">
+                        <label for="agCnpj" id="rotuloCnpj">CNPJ do cliente (faturamento)</label>
+                        <input type="text" id="agCnpj" autocomplete="off" placeholder="00.000.000/0000-00 (ou o CPF)" data-mudanca="formatarCampoCnpj" data-elemento>
+                    </div>
+
                     <div class="largo esconde-entre-unidades esconde-sem-proposta" id="blocoEmails">
                         <label for="agEmails" id="rotuloEmails">E-mails do cliente (faturamento)</label>
                         <!-- várias linhas (CAMPOS_VARIAS_LINHAS); o 🧾 faturamento pega só os e-mails -->
@@ -1809,6 +1817,8 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/folder-plataformas.js" defer></script>
 <script src="js/carga-veiculo.js" defer></script>
 <script src="js/clientes-cadastro.js" defer></script>
+<!-- o CPF do cliente que não é empresa, no CNPJ do faturamento (agenda-cnpj.js) -->
+<script src="js/cpf.js" defer></script>
 <!-- quando recarregar sozinha: também na Minhas entregas e na Viagens -->
 <script src="js/recarga-viva.js" defer></script>
 <script src="js/agenda/agenda-config.js" defer></script>
@@ -1872,6 +1882,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/agenda/formulario/agenda-carga-desenho.js" defer></script>
 <script src="js/agenda/formulario/agenda-ficha-locacao.js" defer></script>
 <script src="js/agenda/formulario/agenda-nf-cobranca.js" defer></script>
+<script src="js/agenda/formulario/agenda-cnpj.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido.js" defer></script>
 <script src="js/agenda/formulario/agenda-pedido-pdf.js" defer></script>
 <script src="js/agenda/paineis/agenda-lixeira.js" defer></script>

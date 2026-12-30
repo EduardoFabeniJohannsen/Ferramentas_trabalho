@@ -51,7 +51,7 @@ const ITENS_FORMULARIO = [
     itemFormulario("local", "card", "Card", "agCard"),
     itemFormulario("local", "nfRemessa", "Nº NF de remessa", "agNfRemessa"),
     itemFormulario("local", "nfRetorno", "Nº NF de retorno", "agNfRetorno"),
-    itemFormulario("local", "emails", "E-mails do cliente (faturamento)", "agEmailsColeta", "agEmails"),
+    itemFormulario("local", "emails", "CNPJ e e-mails do cliente (faturamento)", "agEmailsColeta", "agCnpj", "agEmails"),
     itemFormulario("local", "contato", "Contato (de quem recebe e no local de coleta)", "agContatoOrigem", "agContato"),
     itemFormulario("local", "obsExpedicao", "Obs. para a expedição", "agObsExpedicao"),
     itemFormulario("local", "obsEntrega", "Obs. para a entrega (transportador)", "agObsEntrega"),

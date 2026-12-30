@@ -52,6 +52,7 @@ const CAMPOS_HISTORICO = {
     data_cobranca: "Início da cobrança",
     emails: "E-mails do cliente",
     emails_coleta: "E-mails do cliente de antes",
+    cnpj_faturamento: "CNPJ do cliente",
     obs_expedicao: "Observação",
     obs_entrega: "Obs. de entrega",
     forma_pagamento: "Forma de pagamento",

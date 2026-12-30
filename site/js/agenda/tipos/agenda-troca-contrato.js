@@ -13,10 +13,10 @@
 // nesse tipo, o aviso do que é de cada contrato e os valores da coleta do ↩️ (com o frete da
 // entrega). Aberto pelo ↩️ ou pelo 🏗️ (a máquina está no cliente) e trocado para troca de
 // contrato, o cliente de antes sai do contrato novo: cliente, proposta, período, vendedor, ficha,
-// BID, referência e e-mails ficam em branco, e a referência, os e-mails e o contato dele vão para o
-// lado da coleta; voltando a outro tipo, o que não foi mexido volta como era. O cliente de antes
-// (o da 📸 Confirmação de coleta do ✉️) é o do agendamento que deixou a máquina com ele. Carregar
-// antes de agenda-init.js.
+// BID, referência, e-mails e CNPJ ficam em branco, e a referência, os e-mails e o contato dele vão
+// para o lado da coleta; voltando a outro tipo, o que não foi mexido volta como era. O cliente de
+// antes (o da 📸 Confirmação de coleta do ✉️) é o do agendamento que deixou a máquina com ele.
+// Carregar antes de agenda-init.js.
 
 function ehTrocaContrato(item){
 
@@ -61,6 +61,9 @@ function atualizarCamposTrocaContrato(tipo){
 
     $("rotuloEmails").innerText =
         troca ? "E-mails do cliente novo (faturamento)" : "E-mails do cliente (faturamento)";
+
+    $("rotuloCnpj").innerText =
+        troca ? "CNPJ do cliente novo (faturamento)" : "CNPJ do cliente (faturamento)";
 
     $("rotuloReferenciaRecolha").innerText =
         troca
@@ -112,7 +115,7 @@ function atualizarCamposTrocaContrato(tipo){
 const CAMPOS_CONTRATO_NOVO_TROCA = [
     ["cliente", "agCliente"], ["proposta", "agProposta"], ["periodo", "agPeriodo"],
     ["vendedor", "agVendedor"], ["fichaLocacao", "agFichaLocacao"], ["contratoBid", "agContratoBid"],
-    ["referencia", "agReferencia"], ["emails", "agEmails"]
+    ["referencia", "agReferencia"], ["emails", "agEmails"], ["cnpjFaturamento", "agCnpj"]
 ];
 
 // o formulário como abriu do ↩️ ou do 🏗️ ({ campo: valor }); null = não veio

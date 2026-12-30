@@ -2,8 +2,9 @@
 // CPF
 // ======================================
 // A máscara do CPF (000.000.000-00, os pontos e o traço entram sozinhos enquanto digita) e a
-// conferência dos dois dígitos do fim. Nas Transportadoras (o motorista cadastrado) e na Minhas
-// entregas (quem recebeu, no ✍️ Assinar na tela).
+// conferência dos dois dígitos do fim. Nas Transportadoras (o motorista cadastrado), na Minhas
+// entregas (quem recebeu, no ✍️ Assinar na tela) e na Agenda (o cliente que não é empresa, no CNPJ
+// do faturamento: agenda-cnpj.js).
 
 
 // "12345678909" (ou já com pontos) -> "123.456.789-09"; o que passa de 11 números sai

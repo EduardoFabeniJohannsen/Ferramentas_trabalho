@@ -63,6 +63,8 @@ const CAMPOS_AGENDA = [
     ["nfRetorno", "agNfRetorno"],
     ["dataCobranca", "agDataCobranca"],
     ["emails", "agEmails"],
+    // o CNPJ (ou CPF) do cliente para faturar (agenda-cnpj.js)
+    ["cnpjFaturamento", "agCnpj"],
     // troca de contrato: o frete da coleta, quem paga ele e os e-mails do cliente
     // de antes (agenda-troca-contrato-frete.js; frete continua sendo o total)
     ["freteColeta", "agFreteColeta"],

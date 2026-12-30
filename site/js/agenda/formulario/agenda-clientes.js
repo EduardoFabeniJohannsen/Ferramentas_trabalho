@@ -4,16 +4,17 @@
 // Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos anteriores (inclusive
 // os de antes dos 30 dias, buscados uma vez; sem internet, os da cópia do aparelho:
 // agenda-offline-dados.js). O mesmo cliente escrito com ou sem LTDA, ME, S/A, acento ou espaço é um
-// só (chaveEmpresa), com o nome do jeito mais usado. Escolhido um cliente, puxa os e-mails, o
-// pagamento (em entrega) e, com um local só, o local (na transferência entre obras, no local de
-// coleta); com 📇 cadastro, os dele passam na frente (agenda-clientes-cadastro.js). Busca a coluna
-// contato_origem junto; sem ela no banco (SQL não aplicado), busca sem. Os locais e os botões ficam
+// só (chaveEmpresa), com o nome do jeito mais usado. Escolhido um cliente, puxa os e-mails, o CNPJ
+// do faturamento, o pagamento (em entrega) e, com um local só, o local (na transferência entre
+// obras, no local de coleta); com 📇 cadastro, os dele passam na frente (agenda-clientes-cadastro.js).
+// Busca as colunas contato_origem e cnpj_faturamento junto; sem uma delas no banco (SQL não
+// aplicado), busca sem. Os locais e os botões ficam
 // em agenda-clientes-locais.js; o frete sugerido pelo local, em agenda-frete-local.js (por isso o
 // histórico traz também o status, o frete e a transportadora).
 //
 // Ao digitar o cliente, sugere o nome completo dos clientes de agendamentos
 // anteriores (inclusive os de antes dos 30 dias da agenda, buscados uma vez).
-// Escolhido um cliente, puxa do último agendamento dele os e-mails do
+// Escolhido um cliente, puxa do último agendamento dele os e-mails e o CNPJ do
 // faturamento e, em entrega, a forma de pagamento e os prazos. Com um local só,
 // ele já vem preenchido (na transferência entre obras, no local de coleta: a
 // máquina está lá); com mais de um, a pessoa escolhe nos botões (os locais do
@@ -34,11 +35,12 @@ const COLUNAS_HISTORICO_CLIENTES = [
     "frete", "transportadora"
 ].join(", ");
 
-// transferência entre obras: o contato do local de coleta (sem a coluna no
-// banco, o SQL ainda não aplicado, busca sem ela)
-const COLUNA_CONTATO_COLETA = "contato_origem";
+// as colunas que o banco pode ainda não ter (o SQL não aplicado; sem uma, busca de novo sem ela):
+// o contato do local de coleta (transferência entre obras) e o CNPJ do faturamento (agenda-cnpj.js)
+const COLUNAS_NOVAS_HISTORICO = ["contato_origem", "cnpj_faturamento"];
 
-let historicoSemContatoColeta = false;
+// as que faltaram no banco
+const colunasFaltandoHistorico = new Set();
 
 let historicoClientes = [];
 
@@ -86,9 +88,7 @@ function carregarHistoricoClientes(){
                     supabaseClient
                         .from(TABELA_AGENDAMENTOS)
                         .select(
-                            historicoSemContatoColeta
-                                ? COLUNAS_HISTORICO_CLIENTES
-                                : `${COLUNAS_HISTORICO_CLIENTES}, ${COLUNA_CONTATO_COLETA}`
+                            [COLUNAS_HISTORICO_CLIENTES, ...COLUNAS_NOVAS_HISTORICO.filter(coluna => !colunasFaltandoHistorico.has(coluna))].join(", ")
                         )
                         .neq("cliente", "")
                         .is("excluido_em", null)
@@ -97,17 +97,20 @@ function carregarHistoricoClientes(){
                     { limite: LIMITE_HISTORICO_CLIENTES, tentar: false }
                 );
 
+            // a coluna nova que falta no banco: busca de novo sem ela
+            const semColunaNova = (erro) => {
+
+                const falta = COLUNAS_NOVAS_HISTORICO.find(coluna => !colunasFaltandoHistorico.has(coluna) && String(erro?.message || "").includes(coluna));
+
+                if(!falta) throw erro;
+
+                colunasFaltandoHistorico.add(falta);
+
+                return buscar().catch(semColunaNova);
+            };
+
             // sem internet: os clientes da cópia do aparelho (lerComCopia, agenda-offline-dados.js)
-            const { linhas, copiaEm } =
-                await lerComCopia("clientes", () =>
-                    buscar().catch(erro => {
-
-                        if(historicoSemContatoColeta || !String(erro?.message || "").includes(COLUNA_CONTATO_COLETA)) throw erro;
-
-                        historicoSemContatoColeta = true;
-
-                        return buscar();
-                    }));
+            const { linhas, copiaEm } = await lerComCopia("clientes", () => buscar().catch(semColunaNova));
 
             historicoClientes = linhas.map(doBanco);
 
@@ -328,6 +331,9 @@ function aplicarCliente(){
     const emails = emailsComCadastro(cliente.itens, cliente.cadastro);
 
     if(preencherAuto("agEmails", emails.emails)) puxados.push(["e-mails", emails.doCadastro]);
+
+    // o CNPJ do faturamento: o do último agendamento dele que tem (agenda-cnpj.js)
+    if(preencherAuto("agCnpj", cnpjDoCliente(cliente.itens))) puxados.push(["CNPJ", false]);
 
     const pagamento = preencherPagamentoCliente(cliente);
 

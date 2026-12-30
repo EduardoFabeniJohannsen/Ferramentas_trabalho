@@ -313,15 +313,6 @@ const AREAS_CONFIGURACOES = [
           explica: "O volume do som que toca quando chega proposta nova na fila." }
     ] },
 
-    { area: "WEG", itens: [
-
-        { constante: "PERIODO_DIAS_WEG", valor: 28, unidade: "dias", nome: "Período do contrato",
-          explica: "Cada período do contrato da WEG. Os preços do contrato (por período) ficam no banco (tabela precos_weg), não no código." },
-
-        { constante: "PERIODOS_FRETE_BONIFICADO_WEG", valor: 5, unidade: "períodos", nome: "Frete bonificado",
-          explica: "A partir de tantos períodos, o frete da WEG é bonificado (não entra no total)." }
-    ] },
-
     { area: "Leads", itens: [
 
         { constante: "LIMITE_BUSCA_ATRASADA_MS", valor: 93600000, unidade: "ms", nome: "Busca de leads atrasada",

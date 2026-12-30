@@ -32,7 +32,7 @@ function modelosTituloWEG() {
 }
 
 
-// como na Proposta ZOHO: 1 período = "28 DIAS"; mais de um = "3 PERIODOS"
+// como na Proposta ZOHO: 1 período = os dias dele ("N DIAS"); mais de um = "3 PERIODOS"
 function periodoTituloWEG() {
 
     const periodos = obterPeriodos();
@@ -67,6 +67,14 @@ function desenharTituloWEG() {
 
 
 function copiarTituloWEG() {
+
+    // sem o contrato do banco não tem equipamento: o aviso diz por quê
+    if (!contratoCarregadoWEG()) {
+
+        mostrarToast(avisoSemContratoWEG(), true);
+
+        return;
+    }
 
     const titulo = tituloOrcamentoWEG();
 

@@ -1044,7 +1044,8 @@ DOCUMENTO PROPOSTA (impressão/print)
     color:#94a3b8;
 }
 
-/* WEG: no lugar da lista enquanto os preços vêm do banco, ou quando não vieram */
+/* WEG: no lugar da lista e do documento enquanto o contrato (termos e preços) vem do banco, ou
+   quando não veio */
 .aviso-precos-weg{
 
     margin:8px 0;
@@ -1065,6 +1066,16 @@ DOCUMENTO PROPOSTA (impressão/print)
     background:transparent;
 
     color:#94a3b8;
+}
+
+/* no documento (fundo branco): vermelho escuro, na largura do documento */
+.documento-proposta .aviso-precos-weg{
+
+    max-width:330px;
+
+    margin:0;
+
+    color:#b91c1c;
 }
 
 .documento-proposta .resumo-linha.bonificado{

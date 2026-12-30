@@ -2,13 +2,15 @@
 // WEG - DADOS E FORMULÁRIO
 // ======================================
 // contratoWEG (inclui origem do frete e unidades WEG: Jaraguá do Sul, Itajaí, Blumenau,
-// Guaramirim), os equipamentos e preços do contrato, que vêm do banco ao abrir (tabela precos_weg:
-// o repositório é público, então os preços não ficam no código; sem eles, a lista avisa), lista de
-// equipamentos, unidade da WEG, períodos, datas e grupos.
+// Guaramirim), o contrato que vem do banco ao abrir (os termos, tabela contrato_weg: quantos dias
+// tem o período e a partir de quantos períodos o frete é bonificado; os equipamentos e os preços,
+// tabela precos_weg; o repositório é público, então a informação comercial não fica no código; sem
+// ela, a lista e o documento avisam), os termos na tela, lista de equipamentos, unidade da WEG,
+// períodos, datas e grupos.
 //
-// A precos_weg só deixa ler quem tem a página WEG (tem_acesso('weg') no banco) e ninguém grava pelo
-// site: o preço muda pelo editor de tabelas do Supabase (Table Editor). O modelo e a descrição vêm
-// do banco, então entram no HTML (lista, documento e e-mail) pelo escaparHtmlWEG.
+// As duas tabelas só deixam ler quem tem a página WEG (tem_acesso('weg') no banco) e ninguém grava
+// pelo site: o termo e o preço mudam pelo editor de tabelas do Supabase (Table Editor). O modelo e a
+// descrição vêm do banco, então entram no HTML (lista, documento e e-mail) pelo escaparHtmlWEG.
 
 // ======================================
 // CONTRATO WEG
@@ -16,13 +18,14 @@
 
 const TABELA_PRECOS_WEG = "precos_weg";
 
+const TABELA_CONTRATO_WEG = "contrato_weg";
+
 const contratoWEG = {
 
-    // os termos do contrato ficam no cadastro das decisões (configuracoes.js); os equipamentos e os
-    // preços, no banco (carregarItensWEG)
-    periodoDias: configuracao("PERIODO_DIAS_WEG"),
+    // os termos, os equipamentos e os preços vêm do banco (carregarContratoWEG); null = não vieram
+    periodoDias: null,
 
-    periodosFreteBonificado: configuracao("PERIODOS_FRETE_BONIFICADO_WEG"),
+    periodosFreteBonificado: null,
 
     // ordem dos grupos no documento (2ª e 3ª letra do modelo:
     // ME = mastro, TE = tesoura, AD = articulada diesel, AE = articulada elétrica)
@@ -39,57 +42,117 @@ const contratoWEG = {
 
 };
 
-// por que a lista ficou sem os equipamentos: "rede" (sem internet ou sem resposta) ou "banco" (a
-// tabela não existe, não deixou ler ou está vazia); null = carregou
-let faltaPrecosWEG = null;
+// por que o contrato não está na tela: "carregando" (ainda não voltou do banco), "rede" (sem
+// internet ou sem resposta) ou "banco" (uma das tabelas não existe, não deixou ler ou está vazia);
+// null = carregou
+let faltaContratoWEG = "carregando";
 
 
 // ======================================
-// PREÇOS DO CONTRATO (banco)
+// CONTRATO DO BANCO (termos e preços)
 // ======================================
 
-// os equipamentos e preços do contrato, da tabela precos_weg. Sem eles, a lista fica vazia e avisa
-// (montarListaEquipamentos). Devolve true se carregou
-async function carregarItensWEG() {
+// os termos (contrato_weg) e os equipamentos e preços (precos_weg). O documento precisa dos dois:
+// faltando um, a página fica sem nenhum e a lista e o documento avisam. Devolve true se carregou
+async function carregarContratoWEG() {
 
     try {
 
-        const { data, error } = await consultarBanco(() =>
-            supabaseClient
-                .from(TABELA_PRECOS_WEG)
-                .select("modelo, descricao, preco")
-                .order("ordem")
-        );
+        const [precos, termos] = await Promise.all([
+            consultarBanco(() =>
+                supabaseClient
+                    .from(TABELA_PRECOS_WEG)
+                    .select("modelo, descricao, preco")
+                    .order("ordem")
+            ),
+            consultarBanco(() =>
+                supabaseClient
+                    .from(TABELA_CONTRATO_WEG)
+                    .select("periodo_dias, periodos_frete_bonificado")
+                    .maybeSingle()
+            )
+        ]);
 
-        if (error) throw error;
+        if (precos.error) throw precos.error;
 
-        contratoWEG.itens = (data || []).map((linha) => ({
-            modelo: String(linha.modelo),
-            descricao: String(linha.descricao || ""),
-            preco: Number(linha.preco)
-        }));
+        if (termos.error) throw termos.error;
 
-        faltaPrecosWEG = contratoWEG.itens.length ? null : "banco";
+        faltaContratoWEG = aplicarContratoWEG(precos.data || [], termos.data) ? null : "banco";
 
     } catch (erro) {
 
-        console.warn(`[${TABELA_PRECOS_WEG}] Não deu para ler os preços:`, erro);
+        console.warn("[WEG] Não deu para ler o contrato (contrato_weg e precos_weg):", erro);
 
-        contratoWEG.itens = [];
+        aplicarContratoWEG([], null);
 
-        faltaPrecosWEG = erroDeRede(erro) ? "rede" : "banco";
+        faltaContratoWEG = erroDeRede(erro) ? "rede" : "banco";
     }
 
-    return !faltaPrecosWEG;
+    return !faltaContratoWEG;
 }
 
 
-// o aviso no lugar da lista quando os preços não vieram
-function avisoSemPrecosWEG() {
+// guarda o que veio do banco, só o contrato inteiro (os dois termos e ao menos um equipamento);
+// faltando algo, fica sem nada. Devolve true se ficou inteiro
+function aplicarContratoWEG(linhasPrecos, termos) {
 
-    return faltaPrecosWEG === "rede"
-        ? "⚠️ Os preços do contrato não carregaram (sem conexão com o banco). Confira a internet e recarregue a página."
-        : "⚠️ Os preços do contrato não estão no banco. Avise o admin.";
+    const itens = linhasPrecos.map((linha) => ({
+        modelo: String(linha.modelo),
+        descricao: String(linha.descricao || ""),
+        preco: Number(linha.preco)
+    }));
+
+    // termo do banco: inteiro maior que 0, ou null
+    const termo = (valor) => (Number.isInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null);
+
+    const periodoDias = termo(termos?.periodo_dias);
+
+    const periodosFreteBonificado = termo(termos?.periodos_frete_bonificado);
+
+    const inteiro = Boolean(itens.length && periodoDias && periodosFreteBonificado);
+
+    contratoWEG.itens = inteiro ? itens : [];
+
+    contratoWEG.periodoDias = inteiro ? periodoDias : null;
+
+    contratoWEG.periodosFreteBonificado = inteiro ? periodosFreteBonificado : null;
+
+    return inteiro;
+}
+
+
+// true quando os termos e os preços do contrato vieram do banco
+function contratoCarregadoWEG() {
+
+    return Boolean(contratoWEG.periodoDias && contratoWEG.periodosFreteBonificado && contratoWEG.itens.length);
+}
+
+
+// o aviso no lugar da lista e do documento (e nos botões de copiar) quando o contrato não veio
+function avisoSemContratoWEG() {
+
+    if (faltaContratoWEG === "carregando") return "Carregando o contrato...";
+
+    return faltaContratoWEG === "rede"
+        ? "⚠️ Os termos e os preços do contrato não carregaram (sem conexão com o banco). Confira a internet e recarregue a página."
+        : "⚠️ Os termos e os preços do contrato não estão no banco. Avise o admin.";
+}
+
+
+// os termos em cima da lista e no rótulo dos períodos; sem eles, fica só o "Preços fixos em contrato."
+function desenharTermosWEG() {
+
+    if (!contratoCarregadoWEG()) return;
+
+    const dias = contratoWEG.periodoDias;
+
+    const bonificado = contratoWEG.periodosFreteBonificado;
+
+    $("termosWEG").textContent =
+        `Preços fixos em contrato. Cada período = ${dias} dias. ` +
+        `Frete bonificado a partir de ${bonificado} ${bonificado === 1 ? "período" : "períodos"}.`;
+
+    $("rotuloPeriodosWEG").textContent = `Períodos (${dias} dias):`;
 }
 
 
@@ -114,7 +177,7 @@ function montarListaEquipamentos() {
 
     if (!contratoWEG.itens.length) {
 
-        lista.replaceChildren(criar("p", "aviso-precos-weg", avisoSemPrecosWEG()));
+        lista.replaceChildren(criar("p", "aviso-precos-weg", avisoSemContratoWEG()));
 
         return;
     }
@@ -185,7 +248,7 @@ function obterQuantidade(modelo) {
 // ======================================
 // PERÍODOS
 // ======================================
-// Quantidade de períodos de 28 dias (mínimo 1).
+// Quantidade de períodos do contrato (mínimo 1).
 
 function obterPeriodos() {
 

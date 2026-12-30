@@ -1,8 +1,8 @@
 // ======================================
 // WEG - INIT
 // ======================================
-// Ligações iniciais. Sempre o ÚLTIMO script da página. A lista espera os equipamentos e preços do
-// banco (carregarItensWEG).
+// Ligações iniciais. Sempre o ÚLTIMO script da página. A página espera o contrato do banco
+// (carregarContratoWEG: os termos e os preços).
 
 // ======================================
 // INIT
@@ -12,7 +12,9 @@
 
     montarSelectUnidade();
 
-    await carregarItensWEG();
+    await carregarContratoWEG();
+
+    desenharTermosWEG();
 
     montarListaEquipamentos();
 

@@ -96,7 +96,7 @@ function equipamentosEmail() {
 }
 
 
-// "do ciclo de 28 dias" / "de 4 ciclos de 28 dias"
+// "do ciclo de N dias" / "de 3 ciclos de N dias" (N: o período do contrato)
 function cicloEmail() {
 
     const periodos = obterPeriodos();
@@ -146,6 +146,14 @@ function htmlConfirmacaoEmail() {
 
 
 function copiarParaEmail() {
+
+    // sem o contrato do banco, o ciclo não tem como sair
+    if (!contratoCarregadoWEG()) {
+
+        mostrarToast(avisoSemContratoWEG(), true);
+
+        return;
+    }
 
     copiarFormatado(htmlConfirmacaoEmail(), textoConfirmacaoEmail(), "Texto do e-mail copiado");
 }

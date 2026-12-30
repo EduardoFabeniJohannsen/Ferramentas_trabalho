@@ -2,13 +2,24 @@
 // WEG - DOCUMENTO
 // ======================================
 // gerarDocumento(): área para print. Só lista os equipamentos com quantidade maior que 0; a locação
-// complementar mostra a rota do frete (W Rental Itajaí x WEG unidade).
+// complementar mostra a rota do frete (W Rental Itajaí x WEG unidade). Sem o contrato do banco
+// (termos e preços), avisa no lugar do documento.
 
 // ======================================
 // GERAR DOCUMENTO (área pra print)
 // ======================================
 
 function gerarDocumento() {
+
+    // sem o contrato do banco, o período, o fim e o frete sairiam errados
+    if (!contratoCarregadoWEG()) {
+
+        $("valorFrete").style.borderColor = "";
+
+        $("documentoProposta").replaceChildren(criar("p", "aviso-precos-weg", avisoSemContratoWEG()));
+
+        return;
+    }
 
     const datas = obterDatas();
 
@@ -18,7 +29,7 @@ function gerarDocumento() {
 
     const diasTotal = contratoWEG.periodoDias * periodos;
 
-    // 5 períodos ou mais: frete bonificado (não entra no total)
+    // a partir dos períodos do contrato: frete bonificado (não entra no total)
     const freteBonificado =
         periodos >= contratoWEG.periodosFreteBonificado;
 
@@ -140,7 +151,7 @@ function gerarDocumento() {
         (totalUnidades >= 2 && periodos > 1)
             ? `
         <div class="resumo-linha">
-            <span>Valor por período (28 dias)</span>
+            <span>Valor por período (${contratoWEG.periodoDias} dias)</span>
             <span>R$ ${formatarMoedaBR(valorPorPeriodo)}</span>
         </div>
         `

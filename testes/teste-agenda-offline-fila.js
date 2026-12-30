@@ -71,14 +71,19 @@ abrirAgendaOffline(async ({ confere, contexto, pagina, endereco, dialogos, respo
     await pagina.evaluate(async () => { const item = agendamentos.find(a => a.id === 2); Object.assign(item, await atualizarAgendamento(2, { horario: "12:00" })); });
     responder(false);
     dialogos.length = 0;
-    confere("Sair com alteração na fila: pergunta e, sem confirmar, não sai", (await pagina.evaluate(() => confirmarSaidaOffline())) === false && dialogos[0]?.includes("ainda não subiram") && (await fila()).length === 1, dialogos);
+    // os passos do Sair (fazerLogout, auth-guard.js; aqui ele é o falso): a pergunta da fila e a limpeza
+    confere("Sair com alteração na fila: pergunta e, sem confirmar, não sai", (await pagina.evaluate(() => confirmarFilaAoSair(usuarioAgenda))) === false && dialogos[0]?.includes("ainda não subiram") && (await fila()).length === 1, dialogos);
     responder(true);
     // todas as cópias guardadas antes (as dos clientes e do cadastro só vêm com o formulário aberto com internet)
     const nomesCopias = ["agenda", "motoristas", "transportadoras", "clientes", "cadastro-clientes"];
     const copias = () => pagina.evaluate((nomes) => Promise.all(nomes.map(nome => lerCopiaOffline(nome).then(copia => !!copia))), nomesCopias);
     await pagina.evaluate((nomes) => Promise.all(nomes.map(nome => guardarCopiaOffline(nome, []))), nomesCopias);
     const antesDeSair = await copias();
-    const saiu = await pagina.evaluate(() => confirmarSaidaOffline());
+    const saiu = await pagina.evaluate(async () => {
+        const sai = await confirmarFilaAoSair(usuarioAgenda);
+        if(sai) await limparAparelhoAoSair(usuarioAgenda);
+        return sai;
+    });
     const depoisDeSair = await copias();
     confere("confirmou: apaga a fila e as cópias deste aparelho (agenda, motoristas, transportadoras, clientes e cadastro)",
         saiu === true && (await fila()).length === 0 && antesDeSair.every(Boolean) && !depoisDeSair.some(Boolean), { antesDeSair, depoisDeSair });

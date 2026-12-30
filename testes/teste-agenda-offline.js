@@ -164,7 +164,7 @@ abrirAgendaOffline(async ({ confere, contexto, pagina, endereco, dialogos, respo
 
     // o teste-agenda-offline-fila (que vinha aqui) terminava saindo do login, que apaga a fila e as
     // cópias do aparelho: o auth-guard de verdade guarda a cópia de novo
-    await pagina.evaluate(() => confirmarSaidaOffline());
+    await pagina.evaluate(async () => { if(await confirmarFilaAoSair(usuarioAgenda)) await limparAparelhoAoSair(usuarioAgenda); });
 
     // ---------- 11. login vencido e sem internet: o auth-guard e a trava de aparelho de verdade ----------
     // sem internet, o supabase-js fica até 30 s tentando renovar o login vencido; a página não espera

@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - SEM INTERNET: O QUE APARECE NA TELA
 // ======================================
-// O aviso da barra (botão #btnOffline): "📴 Sem conexão · dados de 14:30", "⏳ 2 para enviar" ou "⚠️ 1 não subiu" (tocar envia agora ou mostra o erro, com tentar de novo e descartar). A marca "⏳ só neste aparelho" no agendamento que ainda não subiu, o aviso de quando outra pessoa mudou o mesmo campo, a pergunta antes de Sair com alteração na fila (sair apaga a fila e a cópia deste aparelho) e as ligações (iniciarOffline, chamada pelo agenda-init.js). Carregar depois de agenda-offline-envio.js e antes de agenda-init.js.
+// O aviso da barra (botão #btnOffline): "📴 Sem conexão · dados de 14:30", "⏳ 2 para enviar" ou "⚠️ 1 não subiu" (tocar envia agora ou mostra o erro, com tentar de novo e descartar). A marca "⏳ só neste aparelho" no agendamento que ainda não subiu, o aviso de quando outra pessoa mudou o mesmo campo e as ligações (iniciarOffline, chamada pelo agenda-init.js). Carregar depois de agenda-offline-envio.js e antes de agenda-init.js.
 
 const TEXTO_FILA_SEM_INTERNET =
     "Sem internet: o que você salvar fica guardado neste aparelho e sobe sozinho quando a internet voltar";
@@ -193,29 +193,6 @@ function marcarLinhaOffline(linha, item){
         linha.querySelector("td .ag-conteudo");
 
     if(titulo) titulo.appendChild(marca);
-}
-
-
-// antes de Sair (auth-guard.js): o que não subiu se perderia
-async function confirmarSaidaOffline(){
-
-    if(!usuarioAgenda) return true;
-
-    const fila = await lerFilaOffline();
-
-    if(
-        fila.itens.length &&
-        !confirm(`Tem ${fila.itens.length} alteração(ões) da agenda feita(s) sem internet que ainda não subiram. Se sair agora, elas se perdem.\n\nSair mesmo assim?`)
-    ){
-        return false;
-    }
-
-    // o próximo login neste aparelho não vê a agenda de quem saiu
-    await gravarNoAparelho(chaveFilaOffline(), null);
-
-    await apagarCopiasOffline();
-
-    return true;
 }
 
 

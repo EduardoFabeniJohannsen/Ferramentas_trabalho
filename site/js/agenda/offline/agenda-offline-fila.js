@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - SEM INTERNET: A FILA DO QUE AINDA NÃO SUBIU
 // ======================================
-// Salvar, trocar status, concluir e excluir sem internet (ou sem resposta do servidor) entram numa fila guardada no aparelho (agenda-offline-dados.js), uma entrada por agendamento: "inserir" (id da tela "local-<id_local>"; mexer de novo junta na mesma entrada, excluir tira da fila), "atualizar" (só os campos que mudaram, com o valor de antes da 1ª mudança) ou "lixeira". A tela já mostra a mudança, também depois de recarregar (aplicarFilaNaLista, chamada pelo carregarAgenda). Uma mudança na fila de cada vez, também entre abas (comTravaFila). Quem sobe a fila é o agenda-offline-envio.js. Carregar antes de agenda-init.js.
+// Salvar, trocar status, concluir e excluir sem internet (ou sem resposta do servidor) entram numa fila guardada no aparelho (no banco do aparelho, dados-no-aparelho.js; o Sair apaga), uma entrada por agendamento: "inserir" (id da tela "local-<id_local>"; mexer de novo junta na mesma entrada, excluir tira da fila), "atualizar" (só os campos que mudaram, com o valor de antes da 1ª mudança) ou "lixeira". A tela já mostra a mudança, também depois de recarregar (aplicarFilaNaLista, chamada pelo carregarAgenda). Uma mudança na fila de cada vez, também entre abas (comTravaFila). Quem sobe a fila é o agenda-offline-envio.js. Carregar antes de agenda-init.js.
 
 // { itens: [entradas], ids: { "local-...": id do banco } } (cópia do que está no aparelho)
 let filaOffline = { itens: [], ids: {} };
@@ -13,9 +13,10 @@ let travaFilaLocal = Promise.resolve();
 // A FILA NO APARELHO
 // ======================================
 
+// a mesma chave que o Sair apaga (dados-no-aparelho.js)
 function chaveFilaOffline(){
 
-    return `fila:${usuarioAgenda}`;
+    return chaveFilaDoUsuario(usuarioAgenda);
 }
 
 

@@ -7,9 +7,10 @@
 // itens `.so-admin` para admin. O login de terceiro (grupo "terceiro" no perfil: transportadora e
 // motorista) só abre as páginas de terceiro (RECURSOS_TERCEIRO; as duas listas saem do cadastro das
 // páginas, paginas.js), mesmo com outra marcada no Admin, e não vê filial do estoque. Sair
-// (fazerLogout): pergunta antes (com o que a página diz que ainda não subiu, avisoAntesDeSair); na
-// agenda, com alteração feita sem internet que ainda não subiu, pergunta de novo e apaga a fila e a
-// cópia do aparelho (confirmarSaidaOffline). Ao abrir, a sessão vem de
+// (fazerLogout), de qualquer página: pergunta antes (com o que a página diz que ainda não subiu,
+// avisoAntesDeSair, e o rascunho que sai do aparelho); com alteração da agenda feita sem internet
+// que ainda não subiu, pergunta de novo; sai do login (sem internet, apaga o login guardado) e limpa
+// o aparelho (dados-no-aparelho.js), também quando o login foi desativado. Ao abrir, a sessão vem de
 // lerSessao(): com login salvo no aparelho, espera no máximo 1,5 s sem internet (8 s com) e segue
 // com o login salvo, porque sem internet o login vencido ficaria até 30 s tentando renovar
 // (supabase-js) com a página escondida; o admin e o perfil guardado vêm do login salvo
@@ -407,7 +408,7 @@ async function sairDoSistema(aviso){
 
     alert(aviso);
 
-    await supabaseClient.auth.signOut();
+    await encerrarSessao(usuarioSalvoNoAparelho()?.id || "");
 
     window.location.href = "login.html";
 }
@@ -451,18 +452,61 @@ async function liberarPaginaAtual(){
 // Chamado pelo botão "Sair" na topbar. Pergunta antes: sair sem querer obriga a
 // digitar o usuário e a senha de novo (o motorista, na obra). A página pode
 // juntar à pergunta o que ainda não subiu (avisoAntesDeSair: a Minhas entregas,
-// motorista-pendentes.js). Na agenda, com alteração feita sem internet que
-// ainda não subiu, pergunta de novo (agenda-offline-tela.js).
+// motorista-pendentes.js); o rascunho que sai do aparelho também vai nela. Com
+// alteração da agenda feita sem internet que ainda não subiu, pergunta de novo,
+// em qualquer página (dados-no-aparelho.js).
 
 async function fazerLogout(){
 
-    const aviso = typeof avisoAntesDeSair === "function" ? avisoAntesDeSair() : "";
+    const avisos =
+        [typeof avisoAntesDeSair === "function" ? avisoAntesDeSair() : "", avisoRascunhosAoSair()]
+            .filter(Boolean)
+            .map(aviso => `\n\n${aviso}`)
+            .join("");
 
-    if(!confirm(`Sair da conta?${aviso ? `\n\n${aviso}` : ""}\n\nPara entrar de novo, vai precisar do usuário e da senha.`)) return;
+    if(!confirm(`Sair da conta?${avisos}\n\nPara entrar de novo, vai precisar do usuário e da senha.`)) return;
 
-    if(typeof confirmarSaidaOffline === "function" && !(await confirmarSaidaOffline())) return;
+    // quem sai: o login guardado no aparelho (não espera a internet)
+    const usuario = usuarioSalvoNoAparelho()?.id || "";
 
-    await supabaseClient.auth.signOut();
+    if(!(await confirmarFilaAoSair(usuario))) return;
+
+    await encerrarSessao(usuario);
 
     window.location.href = "login.html";
+}
+
+
+// sai do login e limpa o aparelho. Sem internet o supabase-js não apaga o login
+// guardado (ele avisa o servidor antes e para no erro): aí apaga aqui, senão o
+// login.html entraria de novo com ele
+async function encerrarSessao(usuario){
+
+    const resultado = await supabaseClient.auth.signOut().catch(erro => ({ error: erro }));
+
+    const error = resultado?.error;
+
+    if(error){
+
+        console.warn("[auth] O servidor não confirmou a saída (sem internet?):", error?.message || error);
+
+        apagarLoginSalvo();
+    }
+
+    await limparAparelhoAoSair(usuario);
+}
+
+
+function apagarLoginSalvo(){
+
+    try{
+
+        Object.keys(localStorage)
+            .filter(chave => chave.startsWith("sb-") && chave.endsWith("-auth-token"))
+            .forEach(chave => localStorage.removeItem(chave));
+
+    }catch(erro){
+
+        console.warn("[auth] Não deu para apagar o login guardado:", erro?.message || erro);
+    }
 }

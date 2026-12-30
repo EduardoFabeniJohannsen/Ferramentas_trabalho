@@ -2,15 +2,24 @@
 // WEG - DADOS E FORMULÁRIO
 // ======================================
 // contratoWEG (inclui origem do frete e unidades WEG: Jaraguá do Sul, Itajaí, Blumenau,
-// Guaramirim), lista de equipamentos, unidade da WEG, períodos, datas e grupos.
+// Guaramirim), os equipamentos e preços do contrato, que vêm do banco ao abrir (tabela precos_weg:
+// o repositório é público, então os preços não ficam no código; sem eles, a lista avisa), lista de
+// equipamentos, unidade da WEG, períodos, datas e grupos.
+//
+// A precos_weg só deixa ler quem tem a página WEG (tem_acesso('weg') no banco) e ninguém grava pelo
+// site: o preço muda pelo editor de tabelas do Supabase (Table Editor). O modelo e a descrição vêm
+// do banco, então entram no HTML (lista, documento e e-mail) pelo escaparHtmlWEG.
 
 // ======================================
 // CONTRATO WEG
 // ======================================
 
+const TABELA_PRECOS_WEG = "precos_weg";
+
 const contratoWEG = {
 
-    // os termos do contrato ficam no cadastro das decisões (configuracoes.js); os preços, aqui embaixo
+    // os termos do contrato ficam no cadastro das decisões (configuracoes.js); os equipamentos e os
+    // preços, no banco (carregarItensWEG)
     periodoDias: configuracao("PERIODO_DIAS_WEG"),
 
     periodosFreteBonificado: configuracao("PERIODOS_FRETE_BONIFICADO_WEG"),
@@ -25,16 +34,74 @@ const contratoWEG = {
 
     unidadesWEG: ["Jaraguá do Sul", "Itajaí", "Blumenau", "Guaramirim"],
 
-    itens: [
-        { modelo: "WME10", descricao: "MASTRO ELÉTRICO 10M", preco: 1000 },
-        { modelo: "WAE12", descricao: "ARTICULADA ELÉTRICA 12M", preco: 2000 },
-        { modelo: "WTE10", descricao: "TESOURA ELÉTRICA 10M", preco: 1100 },
-        { modelo: "WTE12", descricao: "TESOURA ELÉTRICA 12M", preco: 1200 },
-        { modelo: "WAD16", descricao: "ARTICULADA DIESEL 16M", preco: 2500 },
-        { modelo: "WAE15", descricao: "ARTICULADA ELÉTRICA 15M", preco: 2200 }
-    ]
+    // [{ modelo, descricao, preco }], na ordem da lista: vêm da tabela precos_weg
+    itens: []
 
 };
+
+// por que a lista ficou sem os equipamentos: "rede" (sem internet ou sem resposta) ou "banco" (a
+// tabela não existe, não deixou ler ou está vazia); null = carregou
+let faltaPrecosWEG = null;
+
+
+// ======================================
+// PREÇOS DO CONTRATO (banco)
+// ======================================
+
+// os equipamentos e preços do contrato, da tabela precos_weg. Sem eles, a lista fica vazia e avisa
+// (montarListaEquipamentos). Devolve true se carregou
+async function carregarItensWEG() {
+
+    try {
+
+        const { data, error } = await consultarBanco(() =>
+            supabaseClient
+                .from(TABELA_PRECOS_WEG)
+                .select("modelo, descricao, preco")
+                .order("ordem")
+        );
+
+        if (error) throw error;
+
+        contratoWEG.itens = (data || []).map((linha) => ({
+            modelo: String(linha.modelo),
+            descricao: String(linha.descricao || ""),
+            preco: Number(linha.preco)
+        }));
+
+        faltaPrecosWEG = contratoWEG.itens.length ? null : "banco";
+
+    } catch (erro) {
+
+        console.warn(`[${TABELA_PRECOS_WEG}] Não deu para ler os preços:`, erro);
+
+        contratoWEG.itens = [];
+
+        faltaPrecosWEG = erroDeRede(erro) ? "rede" : "banco";
+    }
+
+    return !faltaPrecosWEG;
+}
+
+
+// o aviso no lugar da lista quando os preços não vieram
+function avisoSemPrecosWEG() {
+
+    return faltaPrecosWEG === "rede"
+        ? "⚠️ Os preços do contrato não carregaram (sem conexão com o banco). Confira a internet e recarregue a página."
+        : "⚠️ Os preços do contrato não estão no banco. Avise o admin.";
+}
+
+
+// texto do banco (modelo, descrição) dentro de HTML
+function escaparHtmlWEG(texto) {
+
+    return String(texto)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
 
 
 // ======================================
@@ -45,20 +112,29 @@ function montarListaEquipamentos() {
 
     const lista = $("listaEquipamentosWEG");
 
+    if (!contratoWEG.itens.length) {
+
+        lista.replaceChildren(criar("p", "aviso-precos-weg", avisoSemPrecosWEG()));
+
+        return;
+    }
+
     let html = "";
 
     contratoWEG.itens.forEach((item) => {
 
+        const modelo = escaparHtmlWEG(item.modelo);
+
         html += `
             <div class="agendamento-linha">
-                <label>${item.modelo}</label>
+                <label>${modelo}</label>
                 <span style="flex:1; color:#94a3b8;">
                     R$ ${formatarMoedaBR(item.preco)}
                 </span>
                 <input
                     type="number"
                     class="quantidadeEquipamento"
-                    id="qtd-${item.modelo}"
+                    id="qtd-${modelo}"
                     value="0"
                     min="0"
                     style="width:60px; flex:none; text-align:center; margin:0;"

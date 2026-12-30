@@ -123,9 +123,7 @@ testarUso(async ({ abrir, esperar, ocultarAba, mostrarAba, confere, saida }) => 
 
     // ---------- toda página que busca dados marca quando eles ficam na tela ----------
     {
-        // a página do WEG não busca nada no banco
-        const SEM_DADOS = ["WEG.html"];
-        const problemas = fs.readdirSync(site).filter(nome => nome.endsWith(".html") && !SEM_DADOS.includes(nome)).flatMap(nome => {
+        const problemas = fs.readdirSync(site).filter(nome => nome.endsWith(".html")).flatMap(nome => {
             const html = fs.readFileSync(path.join(site, nome), "utf8");
             const init = [...html.matchAll(/src="(js\/[^"]+-init\.js)"/g)].pop()?.[1];
             if(!init || !html.includes("js/uso-registro.js")) return [];

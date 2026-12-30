@@ -94,8 +94,8 @@ function gerarDocumento() {
         linhasTabela += `
             <tr class="${selecionado ? "linha-selecionada" : ""}">
                 <td>${posicao + 1}</td>
-                <td>${item.descricao}</td>
-                <td><strong>${item.modelo}</strong></td>
+                <td>${escaparHtmlWEG(item.descricao)}</td>
+                <td><strong>${escaparHtmlWEG(item.modelo)}</strong></td>
                 <td>${selecionado ? quantidade + "x" : ""}</td>
                 <td>R$ ${formatarMoedaBR(item.preco)}</td>
             </tr>

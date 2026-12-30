@@ -84,14 +84,16 @@ const clienteFalso = (usuario) => `
 window.supabase = { createClient(url, chave, opcoes){
     const usuario = ${JSON.stringify(usuario)};
     window.__opcoesCliente = opcoes;
-    // usuario.tabelas: dados por tabela (lista, ou objeto no maybeSingle)
+    // usuario.tabelas: dados por tabela (lista, ou objeto no maybeSingle); usuario.tabelasComErro:
+    // a tabela responde com esse erro ({ code, message }), como a que ainda não existe no banco
     const tabelas = (usuario && usuario.tabelas) || {};
+    const comErro = (usuario && usuario.tabelasComErro) || {};
     const consulta = (tabela) => {
         let umaLinha = false;
         const perfil = usuario && { acessos: usuario.acessos || [], filiais: usuario.filiais || [], ativo: usuario.ativo !== false, grupo: usuario.grupo || "colaborador" };
         const q = new Proxy(function(){}, {
             get(_, nome){
-                if(nome === "then") return (ok) => ok({
+                if(nome === "then") return (ok) => ok(tabela in comErro ? { data: null, error: comErro[tabela], count: null } : {
                     data: tabela === "perfis" && umaLinha ? perfil : (tabela in tabelas ? tabelas[tabela] : (umaLinha ? null : [])),
                     error: null,
                     count: 0

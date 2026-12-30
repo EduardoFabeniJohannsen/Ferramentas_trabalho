@@ -14,7 +14,7 @@ const vm = require("vm");
 const { raiz, CADASTRO_PAGINAS, PAGINAS, confere, terminar, paginasDoTeste, abrirNavegador } = require("./apoio-paginas.js");
 
 // páginas que não buscam nada no banco: não marcam os dados na tela (marcarPaginaPronta)
-const PAGINAS_SEM_DADOS = ["index.html", "WEG.html"];
+const PAGINAS_SEM_DADOS = ["index.html"];
 
 (async () => {
 

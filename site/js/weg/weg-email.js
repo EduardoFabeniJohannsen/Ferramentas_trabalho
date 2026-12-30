@@ -43,16 +43,6 @@ function exemploDataEntregaEmail() {
 }
 
 
-function escaparHtmlEmail(texto) {
-
-    return String(texto)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-}
-
-
 // antes do meio-dia: "Bom dia"; depois: "Boa tarde"
 function saudacaoEmail() {
 
@@ -140,16 +130,16 @@ function htmlConfirmacaoEmail() {
     const linhas =
         confirmacaoLocacao.campos.map(campo =>
             `<tr><td style="padding:8px 12px;border-bottom:1px solid #e5e7eb;${fonte}">` +
-            `<b>${escaparHtmlEmail(campo.rotulo)}:</b>` +
-            (campo.dica ? ` <span style="color:#4b5563;">(${escaparHtmlEmail(campo.dica)})</span>` : "") +
-            `<br><span style="color:#9ca3af;font-style:italic;font-size:10pt;">Exemplo: ${escaparHtmlEmail(campo.exemplo())}</span>` +
+            `<b>${escaparHtmlWEG(campo.rotulo)}:</b>` +
+            (campo.dica ? ` <span style="color:#4b5563;">(${escaparHtmlWEG(campo.dica)})</span>` : "") +
+            `<br><span style="color:#9ca3af;font-style:italic;font-size:10pt;">Exemplo: ${escaparHtmlWEG(campo.exemplo())}</span>` +
             `</td></tr>`
         ).join("");
 
     return `<div style="${fonte}">` +
-        `<p style="margin:0 0 12px;">${escaparHtmlEmail(saudacaoEmail())}</p>` +
-        `<p style="margin:0 0 16px;">Conforme solicitado, seguem abaixo os valores do BID WEG para locação <b>${escaparHtmlEmail(cicloEmail())}</b> <b>${escaparHtmlEmail(equipamentosEmail())}</b>.</p>` +
-        `<p style="margin:0 0 8px;color:#1e3a8a;font-weight:bold;">${escaparHtmlEmail(confirmacaoLocacao.titulo)}</p>` +
+        `<p style="margin:0 0 12px;">${escaparHtmlWEG(saudacaoEmail())}</p>` +
+        `<p style="margin:0 0 16px;">Conforme solicitado, seguem abaixo os valores do BID WEG para locação <b>${escaparHtmlWEG(cicloEmail())}</b> <b>${escaparHtmlWEG(equipamentosEmail())}</b>.</p>` +
+        `<p style="margin:0 0 8px;color:#1e3a8a;font-weight:bold;">${escaparHtmlWEG(confirmacaoLocacao.titulo)}</p>` +
         `<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;border-left:4px solid #1e40af;background:#f8fafc;min-width:420px;">${linhas}</table>` +
         `</div>`;
 }

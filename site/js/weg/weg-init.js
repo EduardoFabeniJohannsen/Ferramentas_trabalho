@@ -1,21 +1,26 @@
 // ======================================
 // WEG - INIT
 // ======================================
-// Ligações iniciais. Sempre o ÚLTIMO script da página.
+// Ligações iniciais. Sempre o ÚLTIMO script da página. A lista espera os equipamentos e preços do
+// banco (carregarItensWEG).
 
 // ======================================
 // INIT
 // ======================================
 
-(function init() {
-
-    montarListaEquipamentos();
+(async function init() {
 
     montarSelectUnidade();
+
+    await carregarItensWEG();
+
+    montarListaEquipamentos();
 
     restaurarCacheWEG();
 
     gerarDocumento();
+
+    marcarPaginaPronta();
 
     desenharTituloWEG();
 

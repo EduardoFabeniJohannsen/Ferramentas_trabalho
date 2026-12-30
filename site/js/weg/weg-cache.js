@@ -14,7 +14,9 @@ const CHAVE_CACHE_WEG = "wegCache";
 
 function salvarCacheWEG() {
 
-    const quantidades = {};
+    // sem os equipamentos (os preços não vieram do banco), ficam as quantidades que estavam salvas
+    const quantidades =
+        contratoWEG.itens.length ? {} : { ...(lerLocalJSON(CHAVE_CACHE_WEG)?.quantidades || {}) };
 
     contratoWEG.itens.forEach((item) => {
 

@@ -69,6 +69,20 @@
     font-size:13px;
     color:#fbbf24;
 }
+/* a máquina que sai mas está locada e só volta depois: tocar abre o agendamento */
+button.aviso-demanda{
+    display:block;
+    padding:0;
+    border-radius:0;
+    background:none;
+    font:inherit;
+    font-size:13px;
+    text-align:left;
+}
+button.aviso-demanda:hover{
+    background:none;
+    text-decoration:underline;
+}
 
 /* ===== Opções, no canto em cima da tabela ===== */
 .demanda-opcoes{

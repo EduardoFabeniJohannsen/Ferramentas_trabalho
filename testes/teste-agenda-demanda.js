@@ -2,7 +2,9 @@
 // (entregas e trocas técnicas, somando "2x WTE12"), quantas sem patrimônio, quantas voltam nas
 // coletas e quantas estão disponíveis no último estoque publicado (só Itajaí; marcando, soma
 // Joinville); atalhos de período, a lista de agendamentos de cada modelo, o 📋 Copiar (com ou sem o
-// "sem patrimônio") e o 🙈 Ocultar filtros (print). Supabase simulado: nada aqui sai para a internet.
+// "sem patrimônio"), o 🙈 Ocultar filtros (print) e o aviso da máquina que sai mas está locada e só
+// volta depois da saída (pela coleta da agenda ou pela previsão de retorno; o aviso abre o
+// agendamento; sem a função no banco, avisa). Supabase simulado: nada aqui sai para a internet.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
@@ -40,6 +42,18 @@ const estoque = [
     { filial_id: 2, atualizado_em: "2026-01-02T09:00:00Z", disponiveis: { WTE12: [{ p: "WTE12070" }, { p: "WTE12071" }] }, manutencao: {} }
 ];
 
+const br = (iso) => iso.split("-").reverse().join("/");
+
+// as locadas do último estoque (a função estoque_previsao_retorno), publicado agora: a WTE12046
+// (Beta) só volta depois da saída, a WAE18R001 (Alfa) não tem previsão, a WAE18R002 já foi
+// (concluída) e a WTE12099 não sai
+const locadas = [
+    { filial_id: 1, atualizado_em: new Date().toISOString(), locados: {
+        WTE12: [{ p: "WTE12046", r: br(dia(5)) }, { p: "WTE12099", r: br(dia(1)) }],
+        WAE18: [{ p: "WAE18R001", r: "Sem previsão" }, { p: "WAE18R002", r: br(dia(30)) }]
+    } }
+];
+
 const clienteFalso = `
 window.supabase = { createClient(){
     const linhas = ${JSON.stringify(linhas)};
@@ -59,9 +73,9 @@ window.supabase = { createClient(){
     };
     return {
         from: consulta,
-        rpc: async () => window.__estoqueFora
+        rpc: async (nome) => window.__estoqueFora
             ? { data: null, error: { message: "fora do ar" } }
-            : { data: ${JSON.stringify(estoque)}, error: null },
+            : { data: nome === "estoque_previsao_retorno" ? ${JSON.stringify(locadas)} : ${JSON.stringify(estoque)}, error: null },
         channel: () => ({ on(){ return this; }, subscribe(){ return this; }, track: async () => "ok", send: async () => "ok" }),
         auth: {
             getSession: async () => ({ data: { session: { user: { id: "u1", email: "t@t" } } } }),
@@ -192,6 +206,68 @@ async function escolherPeriodo(pagina, de, ate){
     confere("resumo no topo: o período e 7 máquinas em 5 entregas", resumo === `${periodoBR} · 7 máquinas saem em 5 entregas`, resumo);
     const avisos = await pagina.textContent("#avisosDemanda");
     confere("avisa da entrega sem data", avisos.includes("1 entrega(s) sem data não entram na conta"), avisos);
+
+    // ---------- a máquina que sai mas está locada e só volta depois ----------
+    await pagina.waitForSelector("#avisosDemanda .aviso-locada-demanda");
+    const avisosLocadas = await pagina.locator("#avisosDemanda .aviso-locada-demanda").allInnerTexts();
+    confere("locadas: avisa a que só volta depois da saída e a sem previsão (a concluída e a que não sai, não)",
+        JSON.stringify(avisosLocadas) === JSON.stringify([
+            `⚠️ Locada: WAE18R001 sai em ${br(dia(1))} (Entrega · Alfa), mas está sem previsão de retorno.`,
+            `⚠️ Locada: WTE12046 sai em ${br(dia(2))} (Entrega · Beta), mas só volta em ${br(dia(5))} (previsão de retorno).`
+        ]), avisosLocadas);
+
+    // as regras, só nas contas: a coleta da agenda vale mais que a previsão
+    const regras = await pagina.evaluate(([hoje, amanha, depois, longe]) => {
+        const br = (iso) => iso.split("-").reverse().join("/");
+        const maquina = (p, r) => ({ p, r });
+        const locadas = locadasDoEstoque([
+            { filial_id: 1, atualizado_em: new Date().toISOString(), locados: { WTE12: [
+                maquina("WTE12100", br(longe)), maquina("WTE12101", br(longe)), maquina("WTE12102", br(amanha)),
+                maquina("WTE12103", br(amanha)), maquina("WTE12104", br(longe)), maquina("WTE12105", br(longe)),
+                maquina("WTE12106", "Sem previsão")
+            ] } },
+            // sem a data de publicação: confere todas as saídas
+            { filial_id: 2, atualizado_em: null, locados: { WAD16: [maquina("WAD16007", "")], WAE18: "não é lista" } }
+        ]);
+        const base = { status: "Confirmado", horario: "", cliente: "Cli" };
+        const itens = [
+            // previsão depois da saída: avisa
+            { ...base, id: 1, tipo: TIPO_ENTREGA, data: depois, plataforma: "WTE12100" },
+            // a previsão é depois, mas a coleta de amanhã chega antes: não avisa
+            { ...base, id: 2, tipo: TIPO_COLETA, data: amanha, plataforma: "WTE12101" },
+            { ...base, id: 3, tipo: TIPO_ENTREGA, data: depois, plataforma: "WTE12101" },
+            // a previsão é antes, mas a coleta (a recolha da entrega/coleta) é depois: avisa com a coleta
+            { ...base, id: 4, tipo: TIPO_ENTREGA_COLETA, data: longe, plataforma: "WTE12110", plataformaRecolha: "WTE12102" },
+            { ...base, id: 5, tipo: TIPO_ENTREGA, data: depois, plataforma: "WTE12102" },
+            // previsão antes da saída: não avisa
+            { ...base, id: 6, tipo: TIPO_ENTREGA, data: depois, plataforma: "WTE12103" },
+            // a coleta cancelada não conta: avisa
+            { ...base, id: 7, tipo: TIPO_COLETA, status: "Cancelado", data: amanha, plataforma: "WTE12104" },
+            { ...base, id: 8, tipo: TIPO_ENTREGA, data: depois, plataforma: "WTE12104" },
+            // saída no dia da publicação: a locação pode ser a dela, não avisa
+            { ...base, id: 9, tipo: TIPO_ENTREGA, data: hoje, plataforma: "WTE12105" },
+            // troca técnica, sem previsão e com o patrimônio em minúsculas: avisa
+            { ...base, id: 10, tipo: TIPO_TROCA_TECNICA, data: depois, plataforma: "wte12106", plataformaRecolha: "WTE12120" },
+            // concluída (a máquina já foi) e sem patrimônio: não avisa
+            { ...base, id: 11, tipo: TIPO_ENTREGA, status: "Concluído", data: depois, plataforma: "WTE12100" },
+            { ...base, id: 12, tipo: TIPO_ENTREGA, data: depois, plataforma: "2x WTE12" },
+            { ...base, id: 13, tipo: TIPO_ENTREGA, data: hoje, plataforma: "WAD16007" }
+        ];
+        const demanda = demandaPorModelo(itens, hoje, longe, locadas);
+        const daTroca = demanda.locadas.find(locada => locada.item.id === 10);
+        return {
+            locadas: demanda.locadas.map(locada => [locada.item.id, locada.patrimonio, locada.data, locada.coleta]),
+            textos: [textoLocadaDemanda(demanda.locadas.find(locada => locada.item.id === 5)), textoLocadaDemanda(daTroca)],
+            marcas: demanda.modelos.flatMap(conta => conta.agendamentos).filter(registro => registro.locada).length,
+            semLocadas: demandaPorModelo(itens, hoje, longe).locadas.length
+        };
+    }, [dia(0), dia(1), dia(2), dia(10)]);
+    confere("regras: avisa a previsão depois, a coleta depois (mesmo com a previsão antes), a coleta cancelada, sem previsão e sem a data de publicação",
+        JSON.stringify(regras.locadas) === JSON.stringify([[13, "WAD16007", "", false], [1, "WTE12100", dia(10), false], [5, "WTE12102", dia(10), true], [8, "WTE12104", dia(10), false], [10, "wte12106", "", false]]), regras.locadas);
+    confere("regras: o texto com a coleta agendada e o sem previsão (troca técnica)",
+        regras.textos[0] === `Locada: WTE12102 sai em ${br(dia(2))} (Entrega · Cli), mas só volta em ${br(dia(10))} (coleta agendada).` &&
+        regras.textos[1] === `Locada: wte12106 sai em ${br(dia(2))} (Troca técnica · Cli), mas está sem previsão de retorno.`, regras.textos);
+    confere("regras: cada aviso marca o agendamento dele no modelo; sem as locadas, nada", regras.marcas === 5 && regras.semLocadas === 0, regras);
     const titulos = () => pagina.evaluate(() => [...document.querySelectorAll("#tabelaDemanda thead th")].map(th => th.innerText.trim()));
     let datas = await pagina.textContent("#estoqueDataDemanda");
     confere("estoque: só o de Itajaí (título da coluna e data de publicação)", (await titulos()).at(-1).toLowerCase() === "estoque itajaí" && datas.includes("Itajaí: Estoque publicado em") && !datas.includes("Joinville"), [await titulos(), datas]);
@@ -210,10 +286,18 @@ async function escolherPeriodo(pagina, de, ate){
     await pagina.click("#tabelaDemanda .demanda-nome >> text=WTE12");
     const itens = await pagina.locator("#tabelaDemanda .demanda-agendamentos li").allInnerTexts();
     confere("WTE12 aberto: 3 que saem e a coleta, por dia", itens.length === 4 && itens[0].includes("Alfa") && itens[0].includes("2x WTE12") && itens[0].includes("⚠️ sem patrimônio") && itens[1].includes("Beta") && !itens[1].includes("sem patrimônio") && itens[2].includes("Troca técnica") && itens[3].includes("↩ Coleta"), itens);
+    confere("WTE12 aberto: a da Beta com o ⚠️ locada e a volta; as outras sem", itens[1].endsWith(`⚠️ locada, volta em ${br(dia(5))} (previsão de retorno)`) && itens.filter(texto => texto.includes("locada")).length === 1, itens);
     await pagina.screenshot({ path: path.join(saida, "agenda-demanda.png") });
     await pagina.click("#tabelaDemanda .demanda-agendamentos li >> text=Beta");
     const depois = await pagina.evaluate(() => ({ demanda: $("modalDemanda").classList.contains("aberto"), editar: $("modalAgenda").classList.contains("aberto"), cliente: $("agCliente")?.value }));
     confere("clicar num agendamento fecha a demanda e abre ele para editar", !depois.demanda && depois.editar && depois.cliente === "Beta", depois);
+    await pagina.keyboard.press("Escape");
+
+    // o aviso da locada também abre o agendamento (para trocar a máquina)
+    await pagina.click("button[data-clique='abrirDemandaAgenda']");
+    await pagina.click("#avisosDemanda .aviso-locada-demanda >> text=WTE12046");
+    const pelaLocada = await pagina.evaluate(() => ({ demanda: $("modalDemanda").classList.contains("aberto"), editar: $("modalAgenda").classList.contains("aberto"), cliente: $("agCliente")?.value }));
+    confere("tocar no aviso da locada fecha a demanda e abre o agendamento dela", !pelaLocada.demanda && pelaLocada.editar && pelaLocada.cliente === "Beta", pelaLocada);
     await pagina.keyboard.press("Escape");
 
     // ---------- copiar ----------
@@ -280,11 +364,32 @@ async function escolherPeriodo(pagina, de, ate){
     await pagina.keyboard.press("Escape");
     confere("Esc fecha", !(await pagina.evaluate(() => $("modalDemanda").classList.contains("aberto"))));
 
+    // ---------- sem a função das locadas no banco: avisa e o resto funciona ----------
+    await pagina.evaluate(() => {
+        window.__rpcOriginal = supabaseClient.rpc;
+        supabaseClient.rpc = async (nome) => nome === "estoque_previsao_retorno"
+            ? { data: null, error: { code: "PGRST202", message: "não existe" } }
+            : window.__rpcOriginal(nome);
+    });
+    await pagina.click("button[data-clique='abrirDemandaAgenda']");
+    await escolherPeriodo(pagina, dia(1), dia(8));
+    await esperar(pagina, () => document.querySelector("#avisosDemanda").innerText.includes("estoque_previsao_retorno"));
+    const semFuncao = {
+        avisos: await pagina.textContent("#avisosDemanda"),
+        locadas: await pagina.locator("#avisosDemanda .aviso-locada-demanda").count(),
+        linha: (await linhasTabela(pagina))[0]
+    };
+    confere("sem a função das locadas: avisa que não conferiu, nenhum aviso de locada e a tabela continua",
+        semFuncao.avisos.includes("As máquinas locadas não são conferidas: falta criar a função estoque_previsao_retorno no Supabase.") && semFuncao.locadas === 0 && JSON.stringify(semFuncao.linha) === JSON.stringify(["WTE12", "4", "3", "1", "3"]), semFuncao);
+    await pagina.evaluate(() => { supabaseClient.rpc = window.__rpcOriginal; });
+    await pagina.keyboard.press("Escape");
+
     // ---------- celular e fundo claro ----------
     await pagina.setViewportSize({ width: 390, height: 800 });
     await pagina.evaluate(() => document.body.classList.add("tema-claro"));
     await pagina.click("button[data-clique='abrirDemandaAgenda']");
     await escolherPeriodo(pagina, dia(1), dia(8));
+    await pagina.waitForSelector("#avisosDemanda .aviso-locada-demanda");
     const larguras = await pagina.evaluate(() => ({
         pagina: document.documentElement.scrollWidth, tela: window.innerWidth,
         tabela: $("tabelaDemanda").scrollWidth, area: $("tabelaDemanda").clientWidth
@@ -302,6 +407,8 @@ async function escolherPeriodo(pagina, de, ate){
     await semEstoque.pagina.waitForSelector("#avisosDemanda .aviso-demanda");
     const linhaSemEstoque = (await linhasTabela(semEstoque.pagina))[0];
     confere("estoque fora do ar: avisa e a demanda continua", (await semEstoque.pagina.textContent("#avisosDemanda")).includes("Não foi possível consultar o estoque") && JSON.stringify(linhaSemEstoque) === JSON.stringify(["WTE12", "4", "3", "1", "—"]), linhaSemEstoque);
+    const avisosFora = await semEstoque.pagina.locator("#avisosDemanda .aviso-demanda").allInnerTexts();
+    confere("estoque fora do ar: o aviso das locadas não repete o do estoque", avisosFora.filter(texto => texto.includes("Não foi possível")).length === 1 && !avisosFora.some(texto => texto.includes("locada")), avisosFora);
     confere("sem erros na página (estoque fora)", semEstoque.erros.length === 0, semEstoque.erros);
     await semEstoque.pagina.close();
 

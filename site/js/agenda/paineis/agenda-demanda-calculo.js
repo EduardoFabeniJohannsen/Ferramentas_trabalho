@@ -6,9 +6,14 @@
 // entrega/coleta, somando as quantidades: "2x WTE12" conta 2), quantas delas ainda estão sem
 // patrimônio, quantas voltam nas coletas (e a máquina que volta na entrega/coleta; a recolha da
 // troca técnica não, volta com defeito) e quantas estão disponíveis no último estoque publicado.
-// Cancelado não conta; concluído conta. Também os atalhos de período e o texto do 📋 Copiar (com ou
-// sem o "sem patrimônio"). Carregar depois de agenda-patrimonio.js e js/mapa-paradas.js
-// (chaveHorarioMapa).
+// Cancelado não conta; concluído conta. Também as que saem com uma máquina que o último estoque tem
+// como locada e que só volta depois da saída (pela coleta na agenda ou, sem ela, pela previsão de
+// retorno), os atalhos de período e o texto do 📋 Copiar (com ou sem o "sem patrimônio"). Carregar
+// depois de agenda-patrimonio.js e js/mapa-paradas.js (chaveHorarioMapa).
+//
+// A locação que o estoque mostra pode ser a da própria saída (o estoque publicado depois que a
+// máquina foi): por isso a saída concluída e a do dia da publicação ou de antes não são conferidas.
+// A coleta conta se for do dia da publicação em diante (a de antes já estava no estoque).
 
 // os tipos que saem e voltam (TIPOS_SAEM_DEMANDA e TIPOS_VOLTAM_DEMANDA) vêm
 // do cadastro dos tipos (agendamento-comum.js)
@@ -86,9 +91,80 @@ function maquinasDaDemanda(item){
 }
 
 
-// { modelos: [{ modelo, saem, semPatrimonio, voltam, agendamentos }], total, semData }
-// agendamentos de cada modelo: [{ item, quantidade, patrimonio, volta }] por dia e horário
-function demandaPorModelo(itens, de, ate){
+// { "WTE12046": { previsao: "2027-01-10" ou "" (sem previsão), publicado: "2026-12-28" } }: as
+// locadas do último estoque, de todas as filiais (a função estoque_previsao_retorno), com o dia
+// em que a filial dela foi publicada
+function locadasDoEstoque(filiais){
+
+    const locadas = {};
+
+    (filiais || []).forEach(filial => {
+
+        const publicado = filial.atualizado_em ? isoDoDia(new Date(filial.atualizado_em)) : "";
+
+        maquinasDoGrupo(filial.locados, "previsao").forEach(maquina => {
+
+            const previsao = DATA_PREVISAO_ESTOQUE.test(maquina.r || "")
+                ? maquina.r.split("/").reverse().join("-")
+                : "";
+
+            locadas[maquina.p.toUpperCase()] = { previsao, publicado };
+        });
+    });
+
+    return locadas;
+}
+
+
+// { "WTE12051": ["2027-01-04", ...] }: os dias em que cada máquina volta numa coleta (ou na
+// entrega/coleta) da agenda, menos as canceladas e as sem data
+function voltasDaAgenda(itens){
+
+    const voltas = {};
+
+    itens
+        .filter(item => !item.antigo && item.status !== "Cancelado" && item.data)
+        .forEach(item => maquinasDaDemanda(item)
+            .filter(maquina => maquina.volta)
+            .flatMap(maquina => separarPlataformas(maquina.texto))
+            .forEach(({ patrimonio }) => (voltas[patrimonio.toUpperCase()] ??= []).push(item.data))
+        );
+
+    return voltas;
+}
+
+
+// a máquina que sai está locada no último estoque e só volta depois da saída?
+// { data, coleta }: a coleta da agenda (coleta: true) ou a previsão de retorno
+// (data "" = sem previsão); null = volta a tempo, não está locada ou não dá para saber
+function locadaNaSaida(item, patrimonio, locadas, voltas){
+
+    if(item.status === STATUS_CONCLUIDO || semPatrimonioDemanda(patrimonio)) return null;
+
+    const chave = patrimonio.toUpperCase();
+
+    const locada = locadas[chave];
+
+    if(!locada || item.data <= locada.publicado) return null;
+
+    const coletas = (voltas[chave] || []).filter(data => data >= locada.publicado).sort();
+
+    // volta numa coleta até o dia da saída: dá tempo
+    if(coletas.some(data => data <= item.data)) return null;
+
+    if(coletas.length) return { data: coletas[0], coleta: true };
+
+    if(locada.previsao && locada.previsao <= item.data) return null;
+
+    return { data: locada.previsao, coleta: false };
+}
+
+
+// { modelos: [{ modelo, saem, semPatrimonio, voltam, agendamentos }], total, semData, locadas }
+// agendamentos de cada modelo: [{ item, quantidade, patrimonio, volta, locada }] por dia e horário;
+// locadas (locadasDoEstoque): as máquinas que saem locadas e só voltam depois, em
+// demanda.locadas: [{ item, patrimonio, data, coleta }]
+function demandaPorModelo(itens, de, ate, locadas = {}){
 
     const modelos = new Map();
 
@@ -106,6 +182,10 @@ function demandaPorModelo(itens, de, ate){
 
     // entregas sem data: não dá pra saber se caem no período
     let semData = 0;
+
+    const locadasQueSaem = [];
+
+    const voltas = Object.keys(locadas).length ? voltasDaAgenda(itens) : {};
 
     const doPeriodo = itens
         .filter(item => !item.antigo && item.status !== "Cancelado")
@@ -140,7 +220,11 @@ function demandaPorModelo(itens, de, ate){
             const conta =
                 doModelo(patrimonio ? modeloDaPlataforma(patrimonio) : SEM_MODELO_DEMANDA);
 
-            conta.agendamentos.push({ item, quantidade, patrimonio, volta });
+            const locada = volta ? null : locadaNaSaida(item, patrimonio, locadas, voltas);
+
+            conta.agendamentos.push({ item, quantidade, patrimonio, volta, locada });
+
+            if(locada) locadasQueSaem.push({ item, patrimonio, ...locada });
 
             if(volta){
 
@@ -164,7 +248,30 @@ function demandaPorModelo(itens, de, ate){
         });
     }));
 
-    return { modelos: [...modelos.values()].sort(ordemDemanda), total, semData };
+    return { modelos: [...modelos.values()].sort(ordemDemanda), total, semData, locadas: locadasQueSaem };
+}
+
+
+// o fim da frase da locada: "volta em 10/01/2027 (previsão de retorno)", "volta em 12/01/2027
+// (coleta agendada)" ou "sem previsão de retorno"
+function retornoLocadaDemanda({ data, coleta }){
+
+    if(!data) return "sem previsão de retorno";
+
+    return `volta em ${dataBR(data)} (${coleta ? "coleta agendada" : "previsão de retorno"})`;
+}
+
+
+// o aviso em cima da tabela: "Locada: WTE12046 sai em 05/01/2027 (Entrega · Beta), mas só
+// volta em 10/01/2027 (previsão de retorno)."
+function textoLocadaDemanda(locada){
+
+    const onde = `${rotuloTipo(locada.item.tipo)} · ${textoClientesAgendamento(locada.item) || "Sem cliente"}`;
+
+    const retorno = retornoLocadaDemanda(locada);
+
+    return `Locada: ${locada.patrimonio} sai em ${dataBR(locada.item.data)} (${onde}), ` +
+        (locada.data ? `mas só ${retorno}.` : `mas está ${retorno}.`);
 }
 
 

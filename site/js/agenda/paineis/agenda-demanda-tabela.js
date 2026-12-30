@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - DEMANDA: A TABELA
 // ======================================
-// A tabela do 📦 Demanda (agenda-demanda.js), uma linha por modelo: as que saem, as ainda sem patrimônio (coluna que some desmarcando o "Mostrar sem patrimônio"), as que voltam nas coletas e as disponíveis no último estoque publicado (o de Itajaí; somando Joinville, com quantas em cada filial), e o total embaixo. Clicar no modelo mostra os agendamentos dele; clicar num agendamento fecha a janela e abre ele para editar. Carregar depois de agenda-demanda-calculo.js.
+// A tabela do 📦 Demanda (agenda-demanda.js), uma linha por modelo: as que saem, as ainda sem patrimônio (coluna que some desmarcando o "Mostrar sem patrimônio"), as que voltam nas coletas e as disponíveis no último estoque publicado (o de Itajaí; somando Joinville, com quantas em cada filial), e o total embaixo. Clicar no modelo mostra os agendamentos dele (com o ⚠️ sem patrimônio e o ⚠️ locada, a máquina que só volta depois da saída); clicar num agendamento fecha a janela e abre ele para editar. Carregar depois de agenda-demanda-calculo.js.
 
 function celulaDemanda(texto, classe){
 
@@ -32,7 +32,8 @@ function celulaEstoqueDemanda(opcoes, modelo){
 }
 
 
-function linhaAgendamentoDemanda({ item, quantidade, patrimonio, volta }){
+// locada (demandaPorModelo): a máquina que sai está locada e só volta depois da saída
+function linhaAgendamentoDemanda({ item, quantidade, patrimonio, volta, locada }){
 
     const linha = criar("li", volta ? "demanda-volta" : "");
 
@@ -41,7 +42,8 @@ function linhaAgendamentoDemanda({ item, quantidade, patrimonio, volta }){
         volta ? "↩ " + rotuloTipo(item.tipo) : rotuloTipo(item.tipo),
         textoClientesAgendamento(item) || "Sem cliente",
         (quantidade > 1 ? `${quantidade}x ` : "") + (patrimonio || "sem máquina"),
-        !volta && semPatrimonioDemanda(patrimonio) ? "⚠️ sem patrimônio" : ""
+        !volta && semPatrimonioDemanda(patrimonio) ? "⚠️ sem patrimônio" : "",
+        locada ? `⚠️ locada, ${retornoLocadaDemanda(locada)}` : ""
     ].filter(Boolean).join(" · ");
 
     linha.title = "Abrir o agendamento";

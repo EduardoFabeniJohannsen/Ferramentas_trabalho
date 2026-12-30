@@ -1,12 +1,18 @@
 // ======================================
 // AGENDA - DEMANDA (botão 📦 Demanda)
 // ======================================
-// Janela com o total de máquinas de cada modelo que saem para os clientes num período (não é por entrega), para saber quantas comprar. Período em De/Até com atalhos (esta semana, próxima, este mês, próximo; abre na próxima semana), na agenda toda, sem os filtros da lista. O estoque é só o de Itajaí (marcando, soma Joinville); o "sem patrimônio" sai da tabela e do 📋 Copiar desmarcando (fica guardado). Avisos (entrega sem data, período antes dos dias carregados, estoque fora do ar), a data de publicação do estoque, o 📋 Copiar para o Zap e o 🙈 Ocultar filtros (só a tabela, para o print). A tabela fica em agenda-demanda-tabela.js e as contas em agenda-demanda-calculo.js. Carregar depois deles e de agenda-estoque-dados.js.
+// Janela com o total de máquinas de cada modelo que saem para os clientes num período (não é por entrega), para saber quantas comprar. Período em De/Até com atalhos (esta semana, próxima, este mês, próximo; abre na próxima semana), na agenda toda, sem os filtros da lista. O estoque é só o de Itajaí (marcando, soma Joinville); o "sem patrimônio" sai da tabela e do 📋 Copiar desmarcando (fica guardado). Avisos (entrega sem data, período antes dos dias carregados, estoque fora do ar e a máquina que sai mas está locada e só volta depois da saída, que abre o agendamento), a data de publicação do estoque, o 📋 Copiar para o Zap e o 🙈 Ocultar filtros (só a tabela, para o print). A tabela fica em agenda-demanda-tabela.js e as contas em agenda-demanda-calculo.js. Carregar depois deles e de agenda-estoque-dados.js.
+//
+// As locadas vêm da função estoque_previsao_retorno (carregarPrevisaoRetorno, agenda-estoque-situacoes.js),
+// junto do estoque; sem ela no banco, a janela avisa que não conferiu e o resto funciona.
 
 // as filiais do último estoque publicado; null = carregando
 let estoqueDaDemanda = null;
 
 let falhaEstoqueDemanda = "";
+
+// { maquinas: locadasDoEstoque, erro: "" | "falta" | "falhou" }; null = carregando
+let locadasDaDemanda = null;
 
 // conta as aberturas: o estoque que chega de uma abertura antiga é ignorado
 let aberturaDemanda = 0;
@@ -111,6 +117,11 @@ async function carregarEstoqueDemanda(){
 
     falhaEstoqueDemanda = "";
 
+    locadasDaDemanda = null;
+
+    // junto do estoque; essa nunca dá erro
+    const previsao = carregarPrevisaoRetorno();
+
     try{
 
         const filiais = await carregarEstoqueDisponivel();
@@ -132,6 +143,12 @@ async function carregarEstoqueDemanda(){
                 ? "O estoque não aparece: falta criar a função estoque_disponiveis no Supabase."
                 : "Não foi possível consultar o estoque (confira a conexão).";
     }
+
+    const { filiais, erro } = await previsao;
+
+    if(abertura !== aberturaDemanda) return;
+
+    locadasDaDemanda = { maquinas: locadasDoEstoque(filiais), erro };
 
     desenharDemandaAgenda();
 }
@@ -181,7 +198,37 @@ function avisosDemanda(demanda, de, ate){
 
     if(falhaEstoqueDemanda) avisos.push(falhaEstoqueDemanda);
 
+    // com o estoque fora do ar, o aviso dele já basta
+    else if(locadasDaDemanda?.erro === "falta"){
+
+        avisos.push("As máquinas locadas não são conferidas: falta criar a função estoque_previsao_retorno no Supabase.");
+
+    }else if(locadasDaDemanda?.erro === "falhou"){
+
+        avisos.push("Não foi possível conferir as máquinas locadas (a previsão de retorno). Feche e abra a janela para tentar de novo.");
+    }
+
     return avisos;
+}
+
+
+// a máquina que sai mas está locada e só volta depois: tocar abre o agendamento (para trocar a máquina)
+function avisoLocadaDemanda(locada){
+
+    const aviso = criar("button", "aviso-demanda aviso-locada-demanda", "⚠️ " + textoLocadaDemanda(locada));
+
+    aviso.type = "button";
+
+    aviso.title = "Abrir o agendamento (para trocar a máquina)";
+
+    aviso.addEventListener("click", () => {
+
+        fecharDemandaAgenda();
+
+        abrirModalAgenda(locada.item.id);
+    });
+
+    return aviso;
 }
 
 
@@ -234,9 +281,11 @@ function desenharDemandaAgenda(){
         return;
     }
 
-    const demanda = demandaPorModelo(agendamentos, de, ate);
+    const demanda = demandaPorModelo(agendamentos, de, ate, locadasDaDemanda?.maquinas);
 
     avisosDemanda(demanda, de, ate).forEach(texto => avisos.appendChild(criar("p", "aviso-demanda", "⚠️ " + texto)));
+
+    demanda.locadas.forEach(locada => avisos.appendChild(avisoLocadaDemanda(locada)));
 
     // o período primeiro: no print (sem os filtros) é ele que diz de quando é
     $("resumoDemanda").textContent =

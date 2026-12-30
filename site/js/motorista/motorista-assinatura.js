@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - ASSINATURA NA TELA
 // ======================================
-// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda aparece no painel, já com a assinatura no canhoto enquanto ele assina: motorista-nf-canhoto.js), escreve o nome e o CPF (os pontos e o traço entram sozinhos; se escrever, o CPF tem que estar certo) e assina com o dedo. Vira a NF com a assinatura, a data e a hora, o nome e o CPF carimbados no canhoto dela ou, sem a NF em PDF, um canhoto feito pelo site (motorista-canhoto.js), com o carimbo do dia, da hora e do local embaixo (motorista-carimbo.js: o GPS liga quando o painel abre, o painel diz se a localização está pronta e o Salvar espera por ela no máximo uns segundos), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js). Feito para o celular: o topo e o Salvar ficam sempre à vista, com o teclado aberto também (o painel acompanha a parte da tela que sobra), o Enter do teclado passa para o próximo campo e encostar no quadro fecha o teclado.
+// O ✍️ Assinar na tela do cartão (nos tipos com NF de remessa, menos a cancelada), para quando não há caneta no local: o cliente confere a NF (o 📄 que o escritório pôs no 📷 da agenda aparece no painel, já com a assinatura no canhoto enquanto ele assina: motorista-nf-canhoto.js), escreve o nome e o CPF (os pontos e o traço entram sozinhos; se escrever, o CPF tem que estar certo) e assina com o dedo. Vira a NF com a assinatura, a data e a hora, o nome e o CPF carimbados no canhoto dela ou, sem a NF em PDF, um canhoto feito pelo site (motorista-canhoto.js), com o carimbo do dia, da hora e do local embaixo (motorista-carimbo.js: o GPS liga quando o painel abre, o painel diz se a localização está pronta e o Salvar espera por ela no máximo uns segundos), e entra nas fotos da entrega como 📝 Canhoto assinado. Sem internet, a imagem fica guardada no celular e sobe sozinha depois (motorista-pendentes.js). Feito para o celular: o topo e o Salvar ficam sempre à vista, com o teclado aberto também (enquanto um campo do painel está com o teclado, o painel acompanha a parte da tela que sobra; sem ele, fica com a tela inteira, também depois de girar o celular) e o Enter do teclado passa para o próximo campo. O quadro de assinar com o dedo, que guarda a assinatura quando o celular gira, fica no motorista-assinatura-quadro.js.
 //
 // O número da NF: o das NFs anexadas (o escritório escreve ao pôr a NF); sem nenhuma com número,
 // o do agendamento (nf_remessa, que a entregas_motorista manda depois do SQL da NF); sem nenhum,
@@ -15,18 +15,7 @@ let entregaAssinatura = null;
 
 let numerosNfAssinatura = [];
 
-// quantos traços o cliente já fez (zero: não assinou)
-let tracosAssinatura = 0;
-
-let desenhandoAssinatura = false;
-
 let salvandoAssinatura = false;
-
-// a largura do quadro na tela (girou o celular: o quadro recomeça)
-let larguraQuadroAssinatura = 0;
-
-// a assinatura recortada e azul (motorista-canhoto.js), feita de novo a cada traço; null sem assinatura
-let assinaturaRecortada = null;
 
 
 function podeAssinarNaTela(entrega){
@@ -200,18 +189,47 @@ function abrirAssinatura(id){
 }
 
 
-// o painel ocupa só a parte da tela que o teclado deixa (no iPhone, a página não encolhe sozinha)
+// com o teclado aberto (um campo do painel com o foco), o painel ocupa só a parte da tela que ele
+// deixa (no iPhone, a página não encolhe sozinha). Sem o teclado, o CSS dá a tela inteira: o
+// tamanho que o iPhone avisa às vezes fica velho depois de girar o celular ou de fechar o teclado
+// (o painel ficava mais alto que a tela ou mais para baixo, e o Salvar sumia)
 function ajustarPainelAoTeclado(){
 
     const painel = $("painelAssinatura");
 
+    if(painel.hidden) return;
+
     const visivel = window.visualViewport;
 
-    if(!visivel || painel.hidden) return;
+    const teclado = !!visivel && campoComTecladoNaAssinatura();
 
-    painel.style.height = `${Math.round(visivel.height)}px`;
+    // nunca passa do fim da tela (no meio do giro, o tamanho avisado pode ser o da tela deitada)
+    const alturaTela = document.documentElement.clientHeight || window.innerHeight;
 
-    painel.style.top = `${Math.round(visivel.offsetTop)}px`;
+    const topo = teclado ? Math.max(0, Math.min(Math.round(visivel.offsetTop), alturaTela - 1)) : 0;
+
+    painel.style.top = teclado ? `${topo}px` : "";
+
+    painel.style.height = teclado ? `${Math.min(Math.round(visivel.height), alturaTela - topo)}px` : "";
+}
+
+
+// o foco está num campo do painel (no celular, com o teclado aberto)
+function campoComTecladoNaAssinatura(){
+
+    const campo = document.activeElement;
+
+    return !!campo?.matches?.("input, textarea") && !!campo.closest("#painelAssinatura");
+}
+
+
+// girou o celular: o iPhone às vezes avisa antes de acabar de girar (e não avisa de novo), então
+// confere outra vez depois
+function ajustarPainelDepoisDoGiro(){
+
+    ajustarPainelAoTeclado();
+
+    [300, 800].forEach(espera => setTimeout(ajustarPainelAoTeclado, espera));
 }
 
 
@@ -250,136 +268,6 @@ function fecharAssinatura(){
     soltarLocalizacao();
 
     esquecerNfsAssinatura();
-}
-
-
-// ======================================
-// O QUADRO (ASSINAR COM O DEDO)
-// ======================================
-
-// limpa e acerta o tamanho (nítido na tela do celular, que tem mais pontos por pixel)
-function prepararQuadroAssinatura(){
-
-    const quadro = $("quadroAssinatura");
-
-    const escala = window.devicePixelRatio || 1;
-
-    const caixa = quadro.getBoundingClientRect();
-
-    larguraQuadroAssinatura = caixa.width;
-
-    quadro.width = Math.max(1, Math.round(caixa.width * escala));
-
-    quadro.height = Math.max(1, Math.round(caixa.height * escala));
-
-    const contexto = quadro.getContext("2d");
-
-    contexto.setTransform(escala, 0, 0, escala, 0, 0);
-
-    contexto.lineWidth = 2.5;
-
-    contexto.lineCap = "round";
-
-    contexto.lineJoin = "round";
-
-    contexto.strokeStyle = "#0f172a";
-
-    tracosAssinatura = 0;
-
-    assinaturaRecortada = null;
-
-    $("painelAssinatura").classList.remove("assinado");
-
-    desenharPreviasNf();
-}
-
-
-function limparAssinatura(){
-
-    prepararQuadroAssinatura();
-
-    avisoAssinatura("");
-}
-
-
-function pontoAssinatura(evento){
-
-    const caixa = $("quadroAssinatura").getBoundingClientRect();
-
-    return [evento.clientX - caixa.left, evento.clientY - caixa.top];
-}
-
-
-function comecarTraco(evento){
-
-    evento.preventDefault();
-
-    // o preventDefault segura o foco no campo: o teclado ficaria aberto em cima do quadro
-    if(document.activeElement?.matches?.("input, textarea")) document.activeElement.blur();
-
-    const quadro = $("quadroAssinatura");
-
-    quadro.setPointerCapture?.(evento.pointerId);
-
-    const contexto = quadro.getContext("2d");
-
-    const [x, y] = pontoAssinatura(evento);
-
-    // um toque só já deixa um ponto
-    contexto.beginPath();
-
-    contexto.moveTo(x, y);
-
-    contexto.lineTo(x + 0.1, y + 0.1);
-
-    contexto.stroke();
-
-    desenhandoAssinatura = true;
-
-    tracosAssinatura++;
-
-    $("painelAssinatura").classList.add("assinado");
-
-    // o "Falta a assinatura" já foi resolvido
-    if($("avisoAssinatura").classList.contains("erro")) avisoAssinatura("");
-}
-
-
-function continuarTraco(evento){
-
-    if(!desenhandoAssinatura) return;
-
-    evento.preventDefault();
-
-    const contexto = $("quadroAssinatura").getContext("2d");
-
-    // os pontos que o celular juntou num evento só: o traço fica liso
-    const juntos = evento.getCoalescedEvents?.();
-
-    const pontos = (juntos?.length ? juntos : [evento]).map(pontoAssinatura);
-
-    pontos.forEach(([x, y]) => contexto.lineTo(x, y));
-
-    contexto.stroke();
-
-    const [x, y] = pontos[pontos.length - 1];
-
-    contexto.beginPath();
-
-    contexto.moveTo(x, y);
-}
-
-
-// acabou o traço: a NF do painel mostra a assinatura como vai ficar no canhoto
-function terminarTraco(){
-
-    if(!desenhandoAssinatura) return;
-
-    desenhandoAssinatura = false;
-
-    assinaturaRecortada = recorteAssinatura($("quadroAssinatura"));
-
-    desenharPreviasNf();
 }
 
 
@@ -484,18 +372,12 @@ async function salvarAssinatura(){
 }
 
 
-// o quadro, o Esc e o celular girado
+// o Esc, os campos, o teclado e o celular girado (o quadro: motorista-assinatura-quadro.js)
 (function prepararPainelAssinatura(){
 
-    const quadro = $("quadroAssinatura");
+    const painel = $("painelAssinatura");
 
-    if(!quadro) return;
-
-    quadro.addEventListener("pointerdown", comecarTraco);
-
-    quadro.addEventListener("pointermove", continuarTraco);
-
-    ["pointerup", "pointercancel", "pointerleave"].forEach(nome => quadro.addEventListener(nome, terminarTraco));
+    if(!painel) return;
 
     document.addEventListener("keydown", evento => {
 
@@ -526,17 +408,15 @@ async function salvarAssinatura(){
 
     window.visualViewport?.addEventListener("scroll", ajustarPainelAoTeclado);
 
-    // o teclado que abre só muda a altura: a largura mudou muito é porque girou (pouco é a barra de
-    // rolagem do computador)
-    window.addEventListener("resize", () => {
+    // o teclado abre com o foco num campo e fecha quando ele sai: o painel confere na hora em que
+    // entra e um pouco depois de sair (o aviso do tamanho, que vem quando o teclado acaba de fechar,
+    // às vezes não vem no iPhone)
+    painel.addEventListener("focusin", ajustarPainelAoTeclado);
 
-        if($("painelAssinatura").hidden || Math.abs(quadro.getBoundingClientRect().width - larguraQuadroAssinatura) < 40) return;
+    painel.addEventListener("focusout", () => setTimeout(ajustarPainelAoTeclado, 300));
 
-        const tinha = tracosAssinatura > 0;
+    window.addEventListener("orientationchange", ajustarPainelDepoisDoGiro);
 
-        prepararQuadroAssinatura();
-
-        if(tinha) avisoAssinatura("A tela girou: assine de novo.", true);
-    });
+    screen.orientation?.addEventListener?.("change", ajustarPainelDepoisDoGiro);
 
 })();

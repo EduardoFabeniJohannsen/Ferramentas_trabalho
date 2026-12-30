@@ -551,6 +551,8 @@ tr.ag-item td.ag-proposta:first-child{
     z-index:1040;
     min-width:230px;
     max-height:calc(100vh - 16px);
+    /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+    max-height:calc(100dvh - 16px);
     overflow-y:auto;
     gap:4px;
     /* cabe o número de fotos do 📷, que sai um pouco do botão */

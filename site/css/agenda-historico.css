@@ -5,6 +5,8 @@
     flex-direction:column;
     max-width:860px;
     height:90vh;
+    /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+    height:90dvh;
     overflow:hidden;
 }
 /* o × fica na linha do título, também no celular */
@@ -177,6 +179,7 @@
 @media (max-width:760px){
     .modal-agenda.modal-historico{
         height:94vh;
+        height:94dvh;
     }
     .filtros-historico label{
         flex:1 1 140px;

@@ -101,6 +101,15 @@
 .botoes-foto .btn-apagar-foto{
     margin-left:auto;
 }
+/* na tela de toque, o ⬇️ e o 🗑️ do tamanho do dedo (eram 25px de altura) */
+@media(pointer:coarse){
+    .botoes-foto .btn-foto{
+        min-width:36px;
+        min-height:36px;
+        padding:6px 8px;
+        font-size:15px;
+    }
+}
 
 .fotos-dica,
 .envio-fotos{

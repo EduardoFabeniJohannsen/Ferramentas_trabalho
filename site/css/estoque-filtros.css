@@ -225,6 +225,8 @@
         bottom:0;
         z-index:1001;
         max-height:82vh;
+        /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+        max-height:82dvh;
         padding:12px;
         border:1px solid #334155;
         border-radius:16px 16px 0 0;

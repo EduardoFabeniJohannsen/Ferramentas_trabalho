@@ -136,7 +136,8 @@ function nomeArquivoAtual(){ return "agenda.html"; }`;
 
 // abre a página com o banco de mentira e roda o corpo do teste. tabelas: { agendamentos: [...] }
 // (transportadoras tem a "Trans A" se não vier). opcoes: esperar (seletor que mostra que a
-// página carregou; na agenda, "tr.ag-item"), largura e altura da janela e antesDeAbrir
+// página carregou; na agenda, "tr.ag-item"), largura e altura da janela, celular (true: o Chrome
+// faz de conta que é um celular, com a meta viewport, o toque e 3 pontos por pixel) e antesDeAbrir
 // (async ({ pagina, contexto }) => ..., roda antes de abrir a página: o relógio controlado, por exemplo).
 // O corpo recebe { pagina, contexto, confere, erros, dialogos, ultimoGravado, quantosGravados,
 // visivel, salvar, linhaDe }. Os diálogos (confirm/alert) são aceitos e guardados em dialogos.
@@ -156,7 +157,8 @@ function abrirPagina(arquivo, tabelas, corpo, opcoes = {}){
     return (async () => {
 
         navegador = await chromium.launch({ channel: "chrome", headless: true });
-        const contexto = await navegador.newContext({ viewport: { width: opcoes.largura || 1500, height: opcoes.altura || 1000 } });
+        const celular = opcoes.celular ? { isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : {};
+        const contexto = await navegador.newContext({ viewport: { width: opcoes.largura || 1500, height: opcoes.altura || 1000 }, ...celular });
         const supabaseFalso = clienteFalso({ ...TABELAS_PADRAO, ...tabelas });
         await contexto.route("**/*", (rota) => {
             const url = new URL(rota.request().url());

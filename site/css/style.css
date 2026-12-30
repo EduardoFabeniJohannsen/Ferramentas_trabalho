@@ -174,6 +174,18 @@ TOPBAR
 
 }
 
+/* o celular deitado passa dos 700px de largura, mas é baixo e de toque: os campos também com 16px
+   (senão o iPhone dá zoom ao tocar e a página fica ampliada ao voltar em pé) */
+@media(pointer:coarse) and (max-height:500px){
+
+    input,
+    select,
+    textarea{
+        font-size:16px !important;
+    }
+
+}
+
 /* Computador (mais de 700px): a barra fica na lateral esquerda, com os links
    um embaixo do outro e o Sair e a versão no pé. O « Esconder (menu.js) deixa
    só uma faixa fina com o », que mostra de novo (a escolha fica guardada no
@@ -381,6 +393,8 @@ html.barra-escondida{
         left:0;
         width:auto;
         max-height:calc(100vh - var(--altura-topbar, 60px));
+        /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+        max-height:calc(100dvh - var(--altura-topbar, 60px));
         border-right:none;
         border-bottom:1px solid #334155;
         box-shadow:0 8px 24px rgba(0, 0, 0, 0.35);

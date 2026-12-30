@@ -114,9 +114,6 @@
       "maiusculo",
       "minusculo"
     ],
-    "site/js/motorista/motorista-assinatura.js": [
-      "limparAssinatura"
-    ],
     "site/js/motorista/motorista-pendentes.js": [
       "baixarImagemCanhoto"
     ],

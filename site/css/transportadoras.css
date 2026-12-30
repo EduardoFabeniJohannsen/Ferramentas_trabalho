@@ -144,6 +144,8 @@
     width:100%;
     max-width:640px;
     max-height:90vh;
+    /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+    max-height:90dvh;
     overflow:auto;
     background:#1e293b;
     border:1px solid #334155;

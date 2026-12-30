@@ -6,6 +6,8 @@
     flex-direction:column;
     max-width:1400px;
     height:90vh;
+    /* a parte da tela que aparece (no iPhone, o vh conta também a das barras do Safari) */
+    height:90dvh;
     overflow:hidden;
 }
 /* ===== Minhas entregas e estoque: a tela cheia ===== */
@@ -233,6 +235,7 @@ body.mapa-aberto{
     .modal-agenda.modal-mapa{
         height:auto;
         max-height:94vh;
+        max-height:94dvh;
         overflow:auto;
     }
     .mapa-corpo{

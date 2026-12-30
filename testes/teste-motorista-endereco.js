@@ -167,6 +167,8 @@ abrirPagina("motorista.html", { fotos_entregas: [NF], "rpc:entregas_motorista": 
         window.desenharCarimbo = (canvas, linhas) => { window.__carimbos.push(linhas); return original(canvas, linhas); };
     });
     await esperar(pagina, () => !!document.querySelector('.fotos-motorista[data-agendamento="1"] .foto-maquina[data-marca="descarga"]'));
+    // (os botões ficam no Passo a passo do serviço aberto)
+    await pagina.click('.entrega-motorista[data-id="1"] .abrir-servico-motorista');
     const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click('.fotos-motorista[data-agendamento="1"] .foto-maquina[data-marca="descarga"]')]);
     await escolha.setFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
     await esperar(pagina, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));

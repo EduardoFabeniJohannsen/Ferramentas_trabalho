@@ -54,6 +54,8 @@ abrirPagina("motorista.html", { "rpc:entregas_motorista": RESPOSTA, "rpc:servico
         await pagina.evaluate(() => { document.getElementById("toast").innerText = ""; });
         const seletor = `.fotos-motorista[data-agendamento="${id}"] .foto-maquina[data-marca="${marca}"]`;
         await esperar(pagina, (seletor) => !!document.querySelector(seletor), seletor);
+        // (o botão fica no Passo a passo do serviço aberto)
+        await pagina.evaluate((id) => abrirServicoMotorista(id), id);
         const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click(seletor)]);
         await escolha.setFiles({ name: "maquina.png", mimeType: "image/png", buffer: PNG });
         return esperar(pagina, ([n, id]) => window.__enviados.length > n && !enviosFotosMotorista.has(id) && document.getElementById("toast").innerText.includes("Foto enviada"), [enviadas, id]);

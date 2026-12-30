@@ -188,25 +188,34 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     });
     confere("o carimbo fica gravado embaixo da foto (faixa escura; o resto como estava)", pixels[0] > 240 && pixels[1] < 140, pixels);
 
+    // os botões são do serviço aberto (motorista-servico.js)
+    await motorista.evaluate(() => abrirServicoMotorista(3));
     const [escolha] = await Promise.all([motorista.waitForEvent("filechooser"), motorista.click('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]')]);
     await escolha.setFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
     await esperar(motorista, () => window.__enviados.length === 1 && !document.querySelector(".envio-fotos"));
     confere("a foto do motorista sobe (com o GPS: o aviso não fala do local)", (await motorista.innerText("#toast")) === "Foto enviada", await motorista.innerText("#toast"));
 
-    // a NF e o ✍️ no cartão
-    const botoesDo = (id) => motorista.$$eval(`.entrega-motorista[data-id="${id}"] .btn-foto-motorista`, lista => lista.map(b => b.textContent.trim()));
+    // a NF e o ✍️ no Passo a passo: "nome: botões" (✓ feito, ⏳ esperando a internet)
+    const botoesDo = (id) => motorista.$$eval(`.entrega-motorista[data-id="${id}"] .fotos-motorista .passo-servico`, l => l.map(p => {
+        const marca = p.classList.contains("feito") ? "✓ " : p.classList.contains("esperando") ? "⏳ " : "";
+        const botoes = [...p.querySelectorAll(".btn-foto-motorista")].map(b => b.textContent.trim());
+        return marca + p.querySelector(".nome-passo").textContent + (botoes.length ? `: ${botoes.join(" · ")}` : "");
+    }));
     const botoes = { 1: await botoesDo(1), 2: await botoesDo(2), 3: await botoesDo(3), 4: await botoesDo(4) };
-    const daEntrega = ["📷 Carregando na W Rental", "📷 Descarregando no cliente"];
-    const comCanhoto = [...daEntrega, "📝 Foto do canhoto", "✍️ Assinar na tela"];
-    // (a 3 já tem a foto de carregar: o ✅)
-    const daEntrega3 = ["📷 Carregando na W Rental ✅", "📷 Descarregando no cliente"];
+    const daEntrega = ["Carregando na W Rental: 📷 Tirar foto", "Descarregando no cliente: 📷 Tirar foto"];
+    const comCanhoto = [...daEntrega, "Canhoto assinado: 📝 Foto do canhoto · ✍️ Assinar na tela"];
+    // (a 3 já tem a foto de carregar: o ✓)
+    const daEntrega3 = ["✓ Carregando na W Rental: 📷 Mais uma foto", "Descarregando no cliente: 📷 Tirar foto"];
     confere("📝 Canhoto assinado e ✍️ Assinar na tela só nos tipos com NF de remessa (a coleta, só os 📷), o ✍️ só com a NF anexada (a 4 não tem: só o 📝); a NF o motorista não põe",
-        JSON.stringify(botoes) === JSON.stringify({ 1: comCanhoto, 2: ["📷 Carregando no cliente", "📷 Descarregando na W Rental"], 3: [...daEntrega3, "📝 Foto do canhoto", "✍️ Assinar na tela"],
-            4: [...daEntrega, "📝 Foto do canhoto"] }), botoes);
+        JSON.stringify(botoes) === JSON.stringify({ 1: comCanhoto, 2: ["Carregando no cliente: 📷 Tirar foto", "Descarregando na W Rental: 📷 Tirar foto"],
+            3: [...daEntrega3, "Canhoto assinado: 📝 Foto do canhoto · ✍️ Assinar na tela"], 4: [...daEntrega, "Canhoto assinado: 📝 Foto do canhoto"] }), botoes);
+    const nfNoPasso = await motorista.$$eval('.fotos-motorista[data-agendamento="1"] .passo-canhoto .titulo-grupo-fotos', l => l.map(t => t.textContent));
+    confere("a NF fica no passo do canhoto, em cima dos botões (o cliente confere antes de assinar)", JSON.stringify(nfNoPasso) === JSON.stringify(["📄 NF de remessa (1)"]), nfNoPasso);
     confere("a NF que o escritório pôs aparece no cartão (PDF, sem 🗑️)", (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .arquivo-pdf').count()) === 1 &&
         (await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"] .btn-apagar-foto').count()) === 0);
 
     // ---------- a assinatura ----------
+    await motorista.evaluate(() => abrirServicoMotorista(1));
     await motorista.click('.entrega-motorista[data-id="1"] .foto-assinar');
     await motorista.waitForSelector("#painelAssinatura:not([hidden])");
     const texto = await motorista.innerText("#textoAssinatura");
@@ -271,13 +280,14 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     const avisoNaTela = "✅ Canhoto assinado na tela. Para assinar de novo, apague o canhoto (🗑️) embaixo.";
     const assinada = { botoes: await botoesDo(1), aviso: await naTela(1) };
     confere("assinado na tela: o 📝 Canhoto assinado e o ✍️ somem e o cartão diz como assinar de novo",
-        JSON.stringify(assinada) === JSON.stringify({ botoes: daEntrega, aviso: avisoNaTela }), assinada);
+        JSON.stringify(assinada) === JSON.stringify({ botoes: [...daEntrega, "✓ Canhoto assinado"], aviso: avisoNaTela }), assinada);
     motorista.once("dialog", d => d.accept());
     await motorista.locator('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="canhoto"] .btn-apagar-foto').click();
     await esperar(motorista, () => !!document.querySelector('.entrega-motorista[data-id="1"] .foto-assinar'));
     const apagada = { botoes: await botoesDo(1), aviso: await naTela(1) };
     confere("apagou o canhoto: o 📝 e o ✍️ voltam e o aviso sai", JSON.stringify(apagada) === JSON.stringify({ botoes: comCanhoto, aviso: "" }), apagada);
 
+    await motorista.evaluate(() => abrirServicoMotorista(3));
     await motorista.click('.entrega-motorista[data-id="3"] .foto-assinar');
     confere("abre limpo (nome, CPF e quadro)", await motorista.evaluate(() => !document.getElementById("nomeAssinatura").value && !document.getElementById("cpfAssinatura").value && tracosAssinatura === 0));
     confere("sem número no sistema (nem na NF anexada nem no agendamento): pede o da nota", await motorista.isVisible("#campoNumeroNf") && (await motorista.innerText("#textoAssinatura")).includes("da NF de remessa nº ___.") &&
@@ -328,7 +338,13 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
         (await motorista.locator('.fotos-motorista[data-agendamento="3"] .pendentes-assinatura button').count()) === 2);
     const guardada = { botoes: await botoesDo(3), aviso: await naTela(3) };
     confere("guardada no celular: o 📝 e o ✍️ somem (o aviso de esperando internet já diz por quê)",
-        JSON.stringify(guardada) === JSON.stringify({ botoes: daEntrega3, aviso: "" }), guardada);
+        JSON.stringify(guardada) === JSON.stringify({ botoes: [...daEntrega3, "⏳ Canhoto assinado"], aviso: "" }), guardada);
+    const esperandoNaBarra = await motorista.evaluate(() => ({
+        barra: document.querySelector('.cartao-servico[data-id="3"] .rodape-servico').innerText.split("\n")[0],
+        passo: document.querySelector('.fotos-motorista[data-agendamento="3"] .passo-canhoto .estado-passo')?.textContent
+    }));
+    confere("guardada: o passo do canhoto espera a internet e a barra pede o passo que falta (o descarregar)",
+        JSON.stringify(esperandoNaBarra) === JSON.stringify({ barra: "📷 Foto descarregando no cliente", passo: "⏳ guardado no celular" }), esperandoNaBarra);
     await esperar(motorista, () => [...document.querySelectorAll(".fotos-motorista .miniatura-foto")].every(img => img.complete && img.naturalWidth > 0));
     await motorista.screenshot({ path: captura("motorista-fotos-nf.png"), fullPage: true });
 
@@ -342,7 +358,7 @@ abrirPagina("agenda.html", { agendamentos: linhas, fotos_entregas: fotos, "rpc:e
     confere("avisa", (await motorista.innerText("#toast")).includes("assinatura guardada foi enviada"), await motorista.innerText("#toast"));
     const subida = { botoes: await botoesDo(3), aviso: await naTela(3) };
     confere("subiu: continua sem o 📝 e o ✍️, agora com o ✅ assinado na tela",
-        JSON.stringify(subida) === JSON.stringify({ botoes: daEntrega3, aviso: avisoNaTela }), subida);
+        JSON.stringify(subida) === JSON.stringify({ botoes: [...daEntrega3, "✓ Canhoto assinado"], aviso: avisoNaTela }), subida);
 
     confere("Minhas entregas sem erros", erros.length === 0, erros);
     await motorista.close();

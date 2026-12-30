@@ -1,8 +1,9 @@
 // Minhas entregas: passar o serviço para outro motorista (motorista-passar.js e passar-servico.js). Os
 // botões 📋 Hoje, 📅 Próximos (os dias que vêm, o mais perto primeiro), 🕘 Anteriores e o 📥 Sem
-// motorista (só com algum, diz quantos), o 🔁 Passar para outro motorista nos serviços dele de hoje em
-// diante (não no concluído nem no cancelado; os botões dos colegas, sem ele, e o Cancelar; pergunta
-// antes, chama a passar_servico_motorista e recarrega), o 📥 Sem motorista (por dia, o cartão curto, ✋
+// motorista (só com algum, diz quantos), o 🔁 Passar para outro motorista no ⋯ do serviço aberto, nos
+// dele de hoje em diante (não no concluído nem no cancelado; os botões dos colegas, sem ele, e o
+// Cancelar; pergunta antes, chama a passar_servico_motorista, volta para a lista e recarrega), o 📥 Sem
+// motorista (por dia, o cartão curto, ✋
 // Pegar para mim e 🔁 Passar para), os avisos (sem o SQL, o banco que recusa) e, antes do SQL (sem
 // colegas nem sem_motorista), nada disso aparece e a lista volta ao 📋 Hoje. Banco simulado: nada aqui
 // toca o Supabase de produção.
@@ -42,6 +43,13 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": RE
     const cargas = () => pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "entregas_motorista").length);
     const cartao = (id) => pagina.locator(`#listaMotorista .entrega-motorista[data-id="${id}"]`);
     const botoes = (id) => cartao(id).locator(".botoes-passar-motorista button").allTextContents();
+    // o ⋯ da barra de baixo do serviço aberto (motorista-servico.js)
+    const doMenu = (id) => cartao(id).locator(".menu-mais-servico button").allTextContents();
+    const passarPeloMenu = async (id) => {
+        if(!(await pagina.$(`.cartao-servico[data-id="${id}"].aberto`))) await cartao(id).locator(".abrir-servico-motorista").click();
+        await cartao(id).locator(".btn-mais-servico").click();
+        await cartao(id).locator(".menu-mais-servico .btn-passar-motorista").click();
+    };
     const toast = () => pagina.innerText("#toast");
     // toca e espera a lista recarregar
     const recarregando = async (tocar) => {
@@ -55,27 +63,35 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": RE
         "📋 Hoje", "📅 Próximos", "🕘 Anteriores", "📥 2 serviços sem motorista"
     ]), await vistas());
     confere("o 📋 Hoje: só o dele de hoje", JSON.stringify(await ids()) === '["1"]', await ids());
-    confere("o de hoje tem o 🔁 Passar para outro motorista (o ✋ Pegar é só do sem motorista)",
-        JSON.stringify(await botoes(1)) === '["🔁 Passar para outro motorista"]', await botoes(1));
+    confere("o de hoje tem o 🔁 Passar para outro motorista, no ⋯ do serviço aberto (o ✋ Pegar é só do sem motorista)",
+        JSON.stringify(await doMenu(1)) === '["🔁 Passar para outro motorista"]' && (await botoes(1)).length === 0, await doMenu(1));
 
-    await cartao(1).locator(".btn-passar-motorista").click();
+    await passarPeloMenu(1);
+    const escolha = await pagina.evaluate(() => {
+        const caixa = document.querySelector('.cartao-servico[data-id="1"] .escolha-colega');
+        const detalhe = document.querySelector('.cartao-servico[data-id="1"] .detalhe-servico').getBoundingClientRect();
+        const lugar = caixa?.getBoundingClientRect();
+        return { noServico: caixa?.parentElement.classList.contains("detalhe-servico"), aVista: !!lugar && lugar.top >= detalhe.top && lugar.bottom <= detalhe.bottom + 1,
+            menuFechou: document.querySelector('.cartao-servico[data-id="1"] .menu-mais-servico').hidden };
+    });
     const colegas = await cartao(1).locator(".escolha-colega button").allTextContents();
-    confere("os colegas da transportadora (sem ele) e o Cancelar", JSON.stringify(colegas) === JSON.stringify(["👷 Helio Teste", "Cancelar"]), colegas);
+    confere("os colegas da transportadora (sem ele) e o Cancelar, embaixo do Passo a passo e à vista (o menu fecha)",
+        JSON.stringify(colegas) === JSON.stringify(["👷 Helio Teste", "Cancelar"]) && escolha.noServico && escolha.aVista && escolha.menuFechou, [colegas, escolha]);
     await cartao(1).locator(".btn-cancelar-colega").click();
     confere("Cancelar fecha, sem passar", (await pagina.locator(".escolha-colega").count()) === 0 && (await passados()).length === 0);
-    await cartao(1).locator(".btn-passar-motorista").click();
-    await pagina.screenshot({ path: captura("motorista-passar.png"), fullPage: true });
+    await passarPeloMenu(1);
+    await pagina.screenshot({ path: captura("motorista-passar.png") });
     const recarregou = await recarregando(() => cartao(1).locator(".btn-colega").click());
-    confere("passar: pergunta antes, chama a função com o serviço e o colega e recarrega", recarregou &&
+    confere("passar: pergunta antes, chama a função com o serviço e o colega, volta para a lista e recarrega", recarregou &&
         dialogos.includes("Passar este serviço para Helio Teste? Ele sai da sua lista.") &&
-        JSON.stringify(await passados()) === JSON.stringify([{ p_agendamento_id: 1, p_motorista_id: 17 }]) && (await toast()).includes("Serviço passado para Helio Teste"),
-        [await passados(), await toast()]);
+        JSON.stringify(await passados()) === JSON.stringify([{ p_agendamento_id: 1, p_motorista_id: 17 }]) && (await toast()).includes("Serviço passado para Helio Teste") &&
+        !(await pagina.$(".cartao-servico.aberto")), [await passados(), await toast()]);
 
     // ---------- 📅 Próximos e 🕘 Anteriores ----------
     await pagina.click('.vista-motorista[data-arg="proximos"]');
     const dias = await pagina.$$eval("#listaMotorista .titulo-dia-motorista", l => l.length);
     confere("📅 Próximos: os dias que vêm, o mais perto primeiro (o cancelado numa linha, sem o 🔁)", JSON.stringify(await ids()) === '["2","4"]' && dias === 2 &&
-        (await botoes(2)).length === 1 && (await cartao(4).locator(".btn-passar-motorista").count()) === 0, await ids());
+        JSON.stringify(await doMenu(2)) === '["🔁 Passar para outro motorista"]' && (await cartao(4).locator(".btn-passar-motorista").count()) === 0, await ids());
     await pagina.click('.vista-motorista[data-arg="anteriores"]');
     confere("🕘 Anteriores: o concluído não passa para ninguém", JSON.stringify(await ids()) === '["3"]' && (await pagina.locator(".btn-passar-motorista").count()) === 0, await ids());
 

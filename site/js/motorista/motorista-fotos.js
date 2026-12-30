@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// No cartão de cada entrega (menos a cancelada), com os botões ditos pelo que o motorista faz: um 📷 por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só o de carregar), que abre a câmera direto, com o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF de remessa já anexada pelo escritório (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). O botão que já tem foto ganha o ✅. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura embaixo, com o 🗑️ nas que ele mesmo mandou; a 📄 NF de remessa que o escritório pôs aparece junto (abre no leitor de PDF). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// O Passo a passo do serviço aberto (menos o cancelado), um passo por linha, com o número (✓ quando feito), quantas fotos e a hora da última, e os botões ditos pelo que o motorista faz: um passo por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só o de carregar), com o 📷 que abre a câmera direto e o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto) e a partir do dia da entrega (a que ele só carrega hoje, não), o do canhoto assinado: a 📄 NF de remessa que o escritório pôs (abre no leitor de PDF), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF já anexada (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). O passo com foto ganha o ✓ e o 📷 Tirar foto dele vira 📷 Mais uma foto. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura no passo delas, com o 🗑️ nas que ele mesmo mandou (as de fora dos passos, no fim). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // o texto do botão do canhoto: o que o motorista faz, com as palavras dele (a agenda e as Viagens
@@ -51,8 +51,11 @@ async function atualizarFotosMotorista(entregas){
 
     document.querySelectorAll(".fotos-motorista").forEach(bloco => preencherFotosMotorista(bloco, Number(bloco.dataset.agendamento)));
 
-    // o que falta para concluir muda com as fotos (motorista-concluir.js)
+    // o que falta para concluir muda com as fotos (motorista-concluir.js), e os passos do cartão curto
+    // e da barra também (motorista-passos.js)
     document.querySelectorAll(".fechar-servico").forEach(bloco => redesenharFecharServico(Number(bloco.dataset.agendamento)));
+
+    atualizarResumosMotorista();
 }
 
 
@@ -73,17 +76,20 @@ function momentosBotoesMotorista(entrega){
 }
 
 
-// momento: o da máquina ({ marca, rotulo }); com foto já mandada, o ✅ no fim do texto. O botão
-// abre a câmera; o 🖼️ grudado no canto dele, a galeria (motorista-fotos-envio.js)
+// momento: o da máquina ({ marca, rotulo }), que o leitor de tela fala junto (o texto do botão é
+// curto: o nome do momento está no passo). O botão abre a câmera; o 🖼️ grudado no canto dele, a
+// galeria (motorista-fotos-envio.js)
 function botaoEnviarFotoMotorista(id, tipo, texto, momento = null){
 
-    const temFoto = (fotosMotorista.get(id) || []).some(foto => foto.tipo === tipo && (!momento || marcaDaFoto(foto) === momento.marca));
+    const qual = momento?.marca ? momento.rotulo : texto.replace(/^\S+\s/, "");
 
-    const camera = criar("button", `btn-foto-motorista foto-${tipo}`, texto + (temFoto ? " ✅" : ""));
+    const camera = criar("button", `btn-foto-motorista foto-${tipo}`, texto);
 
     camera.type = "button";
 
-    camera.title = "Abre a câmera";
+    camera.title = `Abre a câmera (${qual})`;
+
+    if(momento?.marca) camera.setAttribute("aria-label", `${texto} (${qual})`);
 
     camera.addEventListener("click", () => abrirFotoMotorista("camera", id, tipo, momento));
 
@@ -91,7 +97,7 @@ function botaoEnviarFotoMotorista(id, tipo, texto, momento = null){
 
     galeria.type = "button";
 
-    galeria.title = `Escolher da galeria (${texto.replace(/^\S+\s/, "")})`;
+    galeria.title = `Escolher da galeria (${qual})`;
 
     galeria.setAttribute("aria-label", galeria.title);
 
@@ -107,67 +113,156 @@ function botaoEnviarFotoMotorista(id, tipo, texto, momento = null){
 }
 
 
-function preencherFotosMotorista(bloco, id){
+// "Enviando 1 de 2...", no cartão curto e na barra do serviço aberto (motorista-passos.js e
+// motorista-servico.js); a contagem do GPS, em destaque (motorista-fotos-envio.js)
+function linhaEnvioMotorista(texto){
 
-    const botoes = criar("div", "botoes-fotos-motorista");
+    const linha = criar("p", "envio-fotos", texto);
 
-    // o canhoto (a foto do de papel ou assinar na tela) só nos tipos com NF de remessa e a partir do
-    // dia da entrega (a que ele só carrega hoje, não); já assinado na tela, não pede mais
-    const entrega = entregaDoMotorista(id);
+    linha.classList.toggle("contagem-gps", texto.startsWith("⏳ Pegando a localização"));
 
-    const comCanhoto = podeAssinarNaTela(entrega) && diaDaEntregaMotorista(entrega) <= dataISO(0);
+    return linha;
+}
 
-    const assinado = comCanhoto ? assinaturaNaTelaDaEntrega(id) : "";
 
-    const pedeCanhoto = comCanhoto && !assinado;
+// a NF de remessa que o escritório anexou (no 📷 da agenda): sem ela, não tem o ✍️ Assinar na tela
+function temNfMotorista(id){
 
-    // a NF é o escritório que põe (no 📷 da agenda)
-    momentosBotoesMotorista(entrega).forEach(momento => botoes.appendChild(botaoEnviarFotoMotorista(id, "maquina", `📷 ${momento.rotulo}`, momento)));
+    return (fotosMotorista.get(Number(id)) || []).some(foto => foto.tipo === "nf");
+}
 
-    if(pedeCanhoto) botoes.appendChild(botaoEnviarFotoMotorista(id, "canhoto", BOTAO_CANHOTO_MOTORISTA));
 
-    // o ✍️ só com a NF que o escritório anexou: o cliente confere a nota antes de assinar (sem ela,
-    // fica o 📝, a foto do canhoto de papel)
-    const temNf = (fotosMotorista.get(id) || []).some(foto => foto.tipo === "nf");
+// "2 fotos · 06:52" (a hora da última); o canhoto guardado sem internet espera
+function estadoPassoMotorista(passo){
 
-    if(pedeCanhoto && temNf){
+    if(passo.esperando) return "⏳ guardado no celular";
 
-        const assinar = criar("button", "btn-foto-motorista foto-assinar", "✍️ Assinar na tela");
+    if(!passo.fotos.length) return "";
 
-        assinar.type = "button";
+    const ultima = passo.fotos.map(foto => foto.criado_em).filter(Boolean).sort().pop();
 
-        assinar.title = "O cliente assina com o dedo (sem caneta no local): vira o canhoto assinado";
+    const hora = ultima ? new Date(ultima).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
-        assinar.addEventListener("click", () => abrirAssinatura(id));
+    return [passo.fotos.length === 1 ? "1 foto" : `${passo.fotos.length} fotos`, hora].filter(Boolean).join(" · ");
+}
 
-        botoes.appendChild(assinar);
+
+// a linha do passo, com a cabeça: o número (✓ feito, pelo CSS), o nome e quantas fotos
+function linhaPassoMotorista(passo){
+
+    const linha = criar("div", `passo-servico${passo.tipo === "canhoto" ? " passo-canhoto" : ""}`);
+
+    linha.dataset.passo = passo.momento?.marca || passo.tipo;
+
+    linha.classList.toggle("feito", passo.feito);
+
+    linha.classList.toggle("esperando", passo.esperando);
+
+    const cabeca = criar("div", "cabeca-passo");
+
+    cabeca.append(criar("span", "numero-passo"), criar("span", "nome-passo", passo.nome));
+
+    const estado = estadoPassoMotorista(passo);
+
+    if(estado) cabeca.appendChild(criar("span", "estado-passo", estado));
+
+    linha.appendChild(cabeca);
+
+    return linha;
+}
+
+
+// o canhoto: a NF que o escritório pôs (o cliente confere), o 📝 e o ✍️ (já assinado na tela, não
+// pede mais: o guardado no celular tem o aviso dele, blocoPendentesMotorista) e os canhotos que subiram
+function passoCanhotoMotorista(id, passo, nfs, aoApagar){
+
+    const linha = linhaPassoMotorista(passo);
+
+    if(nfs.length) linha.appendChild(galeriaFotosEntrega(nfs, { aoApagar }));
+
+    const assinado = assinaturaNaTelaDaEntrega(id);
+
+    if(!assinado){
+
+        const botoes = criar("div", "botoes-fotos-motorista");
+
+        botoes.appendChild(botaoEnviarFotoMotorista(id, "canhoto", BOTAO_CANHOTO_MOTORISTA));
+
+        // o ✍️ só com a NF: o cliente confere a nota antes de assinar (sem ela, fica o 📝, a foto do
+        // canhoto de papel)
+        if(nfs.length){
+
+            const assinar = criar("button", "btn-foto-motorista foto-assinar", "✍️ Assinar na tela");
+
+            assinar.type = "button";
+
+            assinar.title = "O cliente assina com o dedo (sem caneta no local): vira o canhoto assinado";
+
+            assinar.addEventListener("click", () => abrirAssinatura(id));
+
+            botoes.appendChild(assinar);
+        }
+
+        linha.appendChild(botoes);
     }
 
-    const partes = [botoes];
-
-    // o guardado no celular já tem o aviso dele (blocoPendentesMotorista)
-    if(assinado === "enviado") partes.push(criar("p", "canhoto-na-tela", "✅ Canhoto assinado na tela. Para assinar de novo, apague o canhoto (🗑️) embaixo."));
+    if(assinado === "enviado") linha.appendChild(criar("p", "canhoto-na-tela", "✅ Canhoto assinado na tela. Para assinar de novo, apague o canhoto (🗑️) embaixo."));
 
     const pendentes = blocoPendentesMotorista(id);
 
-    if(pendentes) partes.push(pendentes);
+    if(pendentes) linha.appendChild(pendentes);
 
-    const envio = enviosFotosMotorista.get(id);
+    if(passo.fotos.length) linha.appendChild(galeriaFotosEntrega(passo.fotos, { aoApagar }));
 
-    if(envio){
+    return linha;
+}
 
-        const linha = criar("p", "envio-fotos", envio);
 
-        linha.classList.toggle("contagem-gps", envio.startsWith("⏳ Pegando a localização"));
+// um passo por momento da máquina e o do canhoto (motorista-passos.js), com as fotos de cada um; as
+// que não são de nenhum passo (a do frete frustrado, as de antes sem momento), no fim
+function preencherFotosMotorista(bloco, id){
 
-        partes.push(linha);
-    }
-
-    if(semSqlFotosMotorista) partes.push(criar("p", "aviso-fotos", AVISO_SEM_SQL_FOTOS));
+    const entrega = entregaDoMotorista(id);
 
     const fotos = fotosMotorista.get(id) || [];
 
-    if(fotos.length) partes.push(galeriaFotosEntrega(fotos, { aoApagar: foto => apagarFotoMotorista(foto), momentos: momentosDoAgendamento(entrega) }));
+    const aoApagar = foto => apagarFotoMotorista(foto);
+
+    const partes = semSqlFotosMotorista ? [criar("p", "aviso-fotos", AVISO_SEM_SQL_FOTOS)] : [];
+
+    const mostradas = new Set();
+
+    passosDoServico(entrega).forEach(passo => {
+
+        passo.fotos.forEach(foto => mostradas.add(foto));
+
+        if(passo.tipo === "canhoto"){
+
+            const nfs = fotos.filter(foto => foto.tipo === "nf");
+
+            nfs.forEach(foto => mostradas.add(foto));
+
+            partes.push(passoCanhotoMotorista(id, passo, nfs, aoApagar));
+
+            return;
+        }
+
+        const linha = linhaPassoMotorista(passo);
+
+        const botoes = criar("div", "botoes-fotos-motorista");
+
+        botoes.appendChild(botaoEnviarFotoMotorista(id, "maquina", passo.feito ? "📷 Mais uma foto" : "📷 Tirar foto", passo.momento));
+
+        linha.appendChild(botoes);
+
+        if(passo.fotos.length) linha.appendChild(galeriaFotosEntrega(passo.fotos, { aoApagar, momentos: [passo.momento] }));
+
+        partes.push(linha);
+    });
+
+    const outras = fotos.filter(foto => !mostradas.has(foto));
+
+    if(outras.length) partes.push(galeriaFotosEntrega(outras, { aoApagar, momentos: momentosDoAgendamento(entrega) }));
 
     bloco.replaceChildren(...partes);
 }
@@ -194,8 +289,11 @@ function redesenharFotosMotorista(id){
         if(Number(bloco.dataset.agendamento) === id) preencherFotosMotorista(bloco, id);
     });
 
-    // o que falta para concluir e a foto do frete frustrado (motorista-concluir.js)
+    // o que falta para concluir e a foto do frete frustrado (motorista-concluir.js), e os passos do
+    // cartão curto e da barra (motorista-passos.js)
     redesenharFecharServico(id);
+
+    atualizarResumosMotorista();
 }
 
 

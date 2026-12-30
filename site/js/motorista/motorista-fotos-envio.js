@@ -137,7 +137,7 @@ function contagemGpsFotosMotorista(id, segundos){
 
     enviosFotosMotorista.set(id, texto);
 
-    const seletor = `.fotos-motorista[data-agendamento="${id}"] .envio-fotos`;
+    const seletor = `.entrega-motorista[data-id="${id}"] .envio-fotos`;
 
     if(!document.querySelector(seletor)) redesenharFotosMotorista(id);
 

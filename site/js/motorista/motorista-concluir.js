@@ -2,12 +2,13 @@
 // MINHAS ENTREGAS - CONCLUIR E FRETE FRUSTRADO
 // ======================================
 // O fim do serviço pelo motorista, nos dele do dia e nos que ficaram para trás (sem os concluídos e
-// os cancelados): o ✅ Concluir serviço, depois das fotos de cada momento da máquina e, nos tipos com
-// canhoto, do canhoto assinado (faltando algo, diz o quê), e o 🚫 Frete frustrado, quando não deu
-// para fazer: a 📷 foto no local (com o carimbo do dia, da hora e do local) e o motivo escrito; o
-// escritório vê na agenda e remarca. Registrado, o cartão mostra o motivo e o ↩️ Desfazer. Pergunta
-// antes e passa pelas funções concluir_servico_motorista e registrar_frete_frustrado do banco, que
-// conferem de novo (passar-servico.js); depois recarrega a lista.
+// os cancelados): o ✅ Concluir serviço, o último passo do Passo a passo, depois das fotos de cada
+// momento da máquina e, nos tipos com canhoto, do canhoto assinado (faltando algo, diz o quê), e o
+// 🚫 Frete frustrado, no ⋯ do serviço aberto (motorista-servico.js), quando não deu para fazer: a 📷
+// foto no local (com o carimbo do dia, da hora e do local) e o motivo escrito; o escritório vê na
+// agenda e remarca. Registrado, o cartão mostra o motivo e o ↩️ Desfazer. Pergunta antes e passa
+// pelas funções concluir_servico_motorista e registrar_frete_frustrado do banco, que conferem de novo
+// (passar-servico.js); depois volta para a lista e recarrega.
 //
 // Antes do SQL (a entrega vem sem a chave frustrado_motivo), nada disso aparece. O motivo digitado
 // fica guardado enquanto a lista recarrega (a foto sobe e redesenha o cartão).
@@ -83,22 +84,23 @@ function botaoFecharServico(texto, classe, aoTocar){
 }
 
 
-// os botões e a linha do que falta (o formulário do frete frustrado fica, para não perder o que foi
-// digitado)
+// o passo do ✅ Concluir e a linha do que falta (o formulário do frete frustrado fica, para não perder
+// o que foi digitado)
 function preencherFecharServico(bloco, entrega){
 
     const id = Number(entrega.id);
 
     const falta = faltaParaConcluir(entrega);
 
+    const cabeca = criar("div", "cabeca-passo");
+
+    cabeca.append(criar("span", "numero-passo"), criar("span", "nome-passo", "Concluir o serviço"));
+
     const botoes = criar("div", "botoes-fechar-servico");
 
-    botoes.append(
-        botaoFecharServico("✅ Concluir serviço", `btn-concluir-motorista${falta.length ? " falta" : ""}`, () => concluirServicoMotorista(entrega)),
-        botaoFecharServico("🚫 Frete frustrado", "btn-frustrado-motorista", () => alternarFrustradoMotorista(entrega))
-    );
+    botoes.appendChild(botaoFecharServico("✅ Concluir serviço", `btn-concluir-motorista${falta.length ? " falta" : ""}`, () => concluirServicoMotorista(entrega)));
 
-    const partes = [botoes];
+    const partes = [cabeca, botoes];
 
     if(faltaMostrada.has(id) && falta.length) partes.push(criar("p", "falta-concluir", `Para concluir, falta: ${falta.join(" · ")}`));
 
@@ -119,7 +121,7 @@ function blocoFecharServico(entrega, hoje){
 
     bloco.dataset.agendamento = entrega.id;
 
-    bloco.appendChild(criar("div", "topo-fechar-servico"));
+    bloco.appendChild(criar("div", "topo-fechar-servico passo-servico passo-concluir"));
 
     preencherFecharServico(bloco, entrega);
 
@@ -163,6 +165,8 @@ async function concluirServicoMotorista(entrega){
     faltaMostrada.delete(id);
 
     mostrarToast("✅ Serviço concluído");
+
+    if(servicoAbertoMotorista === id) fecharServicoMotorista();
 
     await carregarEntregasMotorista();
 }
@@ -278,6 +282,8 @@ async function enviarFreteFrustrado(entrega){
     frustradosAbertos.delete(id);
 
     mostrarToast("🚫 Frete frustrado registrado");
+
+    if(servicoAbertoMotorista === id) fecharServicoMotorista();
 
     await carregarEntregasMotorista();
 }

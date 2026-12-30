@@ -110,9 +110,15 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         arquivosFotos.clear();
     }, pdfDanfe().toString("base64"));
     await esperar(pagina, () => !!document.querySelector('.fotos-motorista[data-agendamento="1"] .grupo-fotos[data-tipo="nf"]'));
+    // o ✍️ e os 📷 ficam no Passo a passo do serviço aberto (motorista-servico.js)
+    const abrirServico = (id) => pagina.evaluate((id) => { if(servicoAbertoMotorista !== id) abrirServicoMotorista(id); }, id);
+    const assinarNaTela = async (id) => {
+        await abrirServico(id);
+        await pagina.click(`.entrega-motorista[data-id="${id}"] .foto-assinar`);
+    };
 
     // ---------- o painel abre: o GPS liga e a NF aparece ----------
-    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
+    await assinarNaTela(1);
     await pagina.waitForSelector("#painelAssinatura:not([hidden])");
     confere("abrir o painel já liga o GPS (antes do Salvar)", await pagina.evaluate(() => window.__vigias) === 1);
     confere("o painel diz que a localização está pronta, com a precisão", await esperar(pagina, () => document.getElementById("localAssinatura").innerText === "📍 Localização pronta (± 12 m)"),
@@ -250,7 +256,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
 
     // ---------- sem a NF: o canhoto feito pelo site ----------
     const canhotoSemNf = async (id) => {
-        await pagina.click(`.entrega-motorista[data-id="${id}"] .foto-assinar`);
+        await assinarNaTela(id);
         await pagina.waitForSelector("#painelAssinatura:not([hidden])");
         await pagina.fill("#nomeAssinatura", "Ciclano");
         await assinar();
@@ -271,7 +277,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
 
     await apagarCanhotos();
     await pagina.evaluate(() => { window.__nfFora = true; arquivosFotos.clear(); });
-    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
+    await assinarNaTela(1);
     confere("a NF não abre (sem internet): o painel avisa e manda usar o 📄", await esperar(pagina, () => (document.querySelector("#previaNfAssinatura .aviso-previa-nf.erro")?.innerText || "").includes("Não deu para abrir a NF")));
     await pagina.keyboard.press("Escape");
     enviados = await canhotoSemNf(1);
@@ -297,7 +303,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     // ---------- a localização ----------
     await apagarCanhotos();
     await pagina.evaluate(() => { window.__gpsModo = "negado"; ultimaLocalizacao = null; pararLocalizacao(); });
-    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
+    await assinarNaTela(1);
     confere("sem permissão: o painel diz que o canhoto sai sem o local", await esperar(pagina, () => document.getElementById("localAssinatura").innerText.includes("Sem permissão de localização")),
         await pagina.innerText("#localAssinatura"));
     const semPermissao = await pagina.evaluate(async () => { const inicio = Date.now(); const local = await localizacaoAgora(); return { local, ms: Date.now() - inicio }; });
@@ -324,7 +330,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
         window.setTimeout = (funcao, ms, ...resto) => window.__setTimeoutDeVerdade(funcao, ms === ESPERA_GPS_MS ? 2200 : ms, ...resto);
     });
     const contou = (achar, texto) => Promise.all([10, 9].map(segundos => esperar(pagina, achar, texto(segundos), 3000)));
-    await pagina.click('.entrega-motorista[data-id="1"] .foto-assinar');
+    await assinarNaTela(1);
     await pagina.waitForSelector("#painelAssinatura:not([hidden])");
     await pagina.fill("#nomeAssinatura", "Ciclano");
     await assinar();
@@ -340,28 +346,31 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     confere("acabou a contagem: o canhoto sobe sem o local", await esperar(pagina, () => document.getElementById("painelAssinatura").hidden) &&
         await pagina.evaluate((de) => window.__enviados.length === de + 1, antesDaContagem));
 
-    // o envio das fotos: a contagem no lugar do "Enviando...", trocando só o texto (as fotos não piscam)
+    // o envio das fotos: a contagem no lugar do "Enviando..." (na barra do serviço aberto), trocando só o
+    // texto (as fotos não piscam)
+    const envio = '.cartao-servico[data-id="3"] .rodape-servico .envio-fotos';
     const tirar = async (seletor) => {
+        await abrirServico(3);
         const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click(seletor)]);
         await escolha.setFiles({ name: "foto.png", mimeType: "image/png", buffer: PNG });
     };
     const antesDasFotos = await pagina.evaluate(() => window.__enviados.length);
     await tirar('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="carga"]');
-    const contagemFoto = await contou((texto) => {
-        const linha = document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos');
+    const contagemFoto = await contou(([envio, texto]) => {
+        const linha = document.querySelector(envio);
         if(linha?.innerText !== texto || !linha.classList.contains("contagem-gps")) return false;
         window.__linhaEnvio = window.__linhaEnvio || linha;
         return window.__linhaEnvio === linha;
-    }, segundos => `⏳ Pegando a localização... ${segundos} s (se não achar, a foto vai sem o local)`);
+    }, segundos => [envio, `⏳ Pegando a localização... ${segundos} s (se não achar, a foto vai sem o local)`]);
     confere("a foto mostra a contagem do GPS em destaque, sem redesenhar o bloco (10 s, 9 s...)", contagemFoto.every(Boolean), contagemFoto);
     // enquanto a 1ª espera o GPS, o motorista já tira a próxima: ela entra na fila
     await tirar('.fotos-motorista[data-agendamento="3"] .foto-maquina[data-marca="descarga"]');
-    const naFila = await pagina.evaluate(() => ({ fila: filaFotosMotorista.length, desligados: document.querySelectorAll(".fotos-motorista .desligado").length,
-        linha: document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos')?.className }));
+    const naFila = await pagina.evaluate((envio) => ({ fila: filaFotosMotorista.length, desligados: document.querySelectorAll(".fotos-motorista .desligado").length,
+        linha: document.querySelector(envio)?.className }), envio);
     confere("esperando o GPS, o motorista tira outra foto: entra na fila e a contagem segue em destaque", naFila.fila === 1 && naFila.desligados === 0 && naFila.linha.includes("contagem-gps"), naFila);
     confere("acabou a contagem: a foto vai sem o local e o aviso diz", await esperar(pagina, () => (document.getElementById("toast")?.innerText || "").includes("sem o local: GPS não respondeu")),
         await pagina.innerText("#toast"));
-    confere("e a da fila sobe depois, na vez dela", await esperar(pagina, (de) => window.__enviados.length === de + 2 && !filaFotosMotorista.length && !document.querySelector('.fotos-motorista[data-agendamento="3"] .envio-fotos'), antesDasFotos, 9000),
+    confere("e a da fila sobe depois, na vez dela", await esperar(pagina, ([de, envio]) => window.__enviados.length === de + 2 && !filaFotosMotorista.length && !document.querySelector(envio), [antesDasFotos, envio], 9000),
         await pagina.evaluate(() => window.__enviados.map(e => e.caminho)));
     await pagina.evaluate(() => { window.setTimeout = window.__setTimeoutDeVerdade; });
     confere("a posição recente vale de novo, sem esperar o GPS", await pagina.evaluate(async () => {

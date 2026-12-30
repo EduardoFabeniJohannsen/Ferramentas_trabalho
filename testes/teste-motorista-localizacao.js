@@ -72,8 +72,10 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
             numaLinha: !!frase && !!lado && lado.left >= frase.right - 1 && lado.top < frase.bottom,
             comoLiberar: comoLiberar ? [comoLiberar.textContent, comoLiberar.getAttribute("aria-expanded")] : null };
     });
-    // abre a câmera (ou a galeria) e escolhe os arquivos; sem arquivos = cancelou
+    // abre a câmera (ou a galeria) e escolhe os arquivos; sem arquivos = cancelou (os botões ficam no
+    // Passo a passo do serviço aberto, motorista-servico.js)
     const escolher = async (seletor, arquivos) => {
+        await pagina.evaluate(() => { if(servicoAbertoMotorista !== 3) abrirServicoMotorista(3); });
         const [escolha] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click(seletor)]);
         const vigiasNaHora = await pagina.evaluate(() => window.__vigias);
         await escolha.setFiles(arquivos);
@@ -101,6 +103,8 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     await pagina.screenshot({ path: captura("motorista-ligar-localizacao.png") });
     const vigiasNoToque = await escolher(camera, []);
     confere("o toque no 📷 não liga o GPS (o celular perguntaria por cima da câmera)", vigiasNoToque === 0, vigiasNoToque);
+    // o aviso fica na lista: volta para ela
+    await pagina.click(".cartao-servico.aberto .btn-voltar-servico");
     await pagina.click("#avisoLocalizacao .btn-ligar-localizacao");
     confere("📍 Ligar a localização: o GPS liga e, com a resposta, o aviso some e avisa", await esperar(pagina, () => document.getElementById("avisoLocalizacao").hidden) &&
         (await pagina.innerText("#toast")).includes("📍 Localização ligada") && (await aviso()).vigias === 1, await pagina.innerText("#toast"));
@@ -157,8 +161,10 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     confere("🖼️ galeria: as duas sobem no momento do botão", await esperar(pagina, (de) => window.__enviados.length === de + 3, antes) &&
         await pagina.evaluate((de) => window.__enviados.slice(de + 1).every(e => /^3\/maquina-descarga-/.test(e.caminho)), antes) &&
         (await pagina.innerText("#toast")) === "2 fotos enviadas", await pagina.evaluate(() => window.__enviados.map(e => e.caminho)));
-    const botoes = await pagina.$$eval('.fotos-motorista[data-agendamento="3"] .btn-foto-motorista', l => l.map(b => b.textContent.trim()));
-    confere("os dois momentos ganham o ✅", botoes[0] === "📷 Carregando na W Rental ✅" && botoes[1] === "📷 Descarregando no cliente ✅", botoes);
+    const passos = await pagina.$$eval('.fotos-motorista[data-agendamento="3"] .passo-servico:not(.passo-canhoto)', l => l.map(p =>
+        (p.classList.contains("feito") ? "✓ " : "") + p.querySelector(".nome-passo").textContent + ": " + p.querySelector(".btn-foto-motorista").textContent.trim()));
+    confere("os dois momentos ganham o ✓ (e o 📷 vira Mais uma foto)",
+        JSON.stringify(passos) === JSON.stringify(["✓ Carregando na W Rental: 📷 Mais uma foto", "✓ Descarregando no cliente: 📷 Mais uma foto"]), passos);
     await pagina.screenshot({ path: captura("motorista-camera-galeria.png") });
 
 }, { esperar: ".entrega-motorista", largura: 420, altura: 900, antesDeAbrir: ({ pagina }) => pagina.addInitScript(gpsFalso) });

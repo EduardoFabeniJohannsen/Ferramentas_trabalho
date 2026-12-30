@@ -199,18 +199,26 @@ function ajustarPainelAoTeclado(){
 
     if(painel.hidden) return;
 
+    ajustarJanelaAoTeclado(painel, campoComTecladoNaAssinatura());
+}
+
+
+// a janela de tela cheia na parte da tela que o teclado deixa ou, sem ele, na tela inteira do CSS
+// (o painel da assinatura e o serviço aberto, motorista-servico.js)
+function ajustarJanelaAoTeclado(janela, teclado){
+
     const visivel = window.visualViewport;
 
-    const teclado = !!visivel && campoComTecladoNaAssinatura();
+    const comTeclado = teclado && !!visivel;
 
     // nunca passa do fim da tela (no meio do giro, o tamanho avisado pode ser o da tela deitada)
     const alturaTela = document.documentElement.clientHeight || window.innerHeight;
 
-    const topo = teclado ? Math.max(0, Math.min(Math.round(visivel.offsetTop), alturaTela - 1)) : 0;
+    const topo = comTeclado ? Math.max(0, Math.min(Math.round(visivel.offsetTop), alturaTela - 1)) : 0;
 
-    painel.style.top = teclado ? `${topo}px` : "";
+    janela.style.top = comTeclado ? `${topo}px` : "";
 
-    painel.style.height = teclado ? `${Math.min(Math.round(visivel.height), alturaTela - topo)}px` : "";
+    janela.style.height = comTeclado ? `${Math.min(Math.round(visivel.height), alturaTela - topo)}px` : "";
 }
 
 

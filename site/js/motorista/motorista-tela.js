@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - TELA
 // ======================================
-// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. O 📅 Próximos mostra os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista). Nas de hoje em diante, o 🔁 Passar para outro motorista; ele e o 📥 Sem motorista ficam no motorista-passar.js. Nas do dia e nas de antes, o ✅ Concluir serviço e o 🚫 Frete frustrado (motorista-concluir.js). Em cada uma: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp (que já abre com a mensagem para o cliente, motorista-zap.js), a observação de entrega e as fotos (motorista-fotos.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
+// Desenha as entregas do motorista, simples para quem não tem costume com o celular. Ao abrir, o 📋 Hoje: as pendências de hoje (a concluída sai), na ordem do horário, mais as que ele carrega hoje na W Rental para entregar outro dia (o horário do topo é o do carregamento e o cartão diz o dia e a hora da entrega); a cancelada fica numa linha só, no fim, para ele saber. O 🕘 Anteriores mostra os fretes que já passaram (e os concluídos de hoje), por dia, o mais recente primeiro, para conferir e pôr o canhoto que faltou. O 📅 Próximos mostra os dias que vêm, o mais perto primeiro (para ver antes e passar para outro motorista); o 📥 Sem motorista fica no motorista-passar.js. Cada serviço é um cartão curto (hora, tipo, máquina, cliente e cidade e os passos marcados, motorista-passos.js) que abre na tela toda (motorista-servico.js) com: horário e tipo (o status só quando muda algo para ele: A confirmar, Concluído), máquina (e a que volta, na troca e na entrega/coleta), o carregamento em outro dia que ainda vai acontecer, cliente, onde buscar e para onde levar com o botão do mapa (o lado da W Rental não aparece), contato com Ligar e WhatsApp (que já abre com a mensagem para o cliente, motorista-zap.js), a observação de entrega e o Passo a passo: as fotos (motorista-fotos.js) e, nas do dia e nas de antes, o ✅ Concluir serviço (motorista-concluir.js). Os avisos: carregando, falha, falta o SQL, login sem motorista ligado e nenhuma entrega. Nada entra como HTML.
 
 
 // cor do status (classe status-*)
@@ -197,24 +197,14 @@ function cartaoCanceladoMotorista(entrega){
 }
 
 
-function cartaoEntregaMotorista(entrega, hoje){
+// horário, tipo e o status que importa para ele, no cartão curto
+function topoEntregaMotorista(entrega, horario){
 
     const status = statusMotorista(entrega);
 
-    const cartao = criar("article", "entrega-motorista");
+    const topo = criar("span", "topo-entrega-motorista");
 
-    cartao.dataset.id = entrega.id;
-
-    // a de outro dia que ele carrega hoje: o que ele faz hoje é carregar (o horário do topo é o do
-    // carregamento; a entrega vem embaixo, com o dia e a hora)
-    const dia = diaDaEntregaMotorista(entrega);
-
-    const carregaHoje = dia !== hoje && carregaHojeMotorista(entrega, hoje);
-
-    // horário, tipo e o status que importa para ele
-    const topo = criar("div", "topo-entrega-motorista");
-
-    topo.appendChild(criar("span", "horario-motorista", horarioMotorista(carregaHoje ? entrega.horario_carregamento : entrega.horario)));
+    topo.appendChild(criar("span", "horario-motorista", horarioMotorista(horario)));
 
     topo.appendChild(criar("span", "tipo-motorista", rotuloTipo(entrega.tipo)));
 
@@ -223,26 +213,33 @@ function cartaoEntregaMotorista(entrega, hoje){
         topo.appendChild(criar("span", `status-motorista ${CLASSES_STATUS_MOTORISTA[status] || ""}`.trim(), status));
     }
 
-    cartao.appendChild(topo);
+    return topo;
+}
+
+
+// tudo do serviço, no serviço aberto: o que é, onde, com quem falar e o Passo a passo
+function detalheServicoMotorista(entrega, hoje, carregaHoje){
+
+    const detalhe = criar("div", "detalhe-servico");
 
     // o frete frustrado que ele registrou: o motivo e o ↩️ Desfazer (motorista-concluir.js)
     const frustrado = avisoFrustradoMotorista(entrega);
 
-    if(frustrado) cartao.appendChild(frustrado);
+    if(frustrado) detalhe.appendChild(frustrado);
 
     if(carregaHoje){
 
-        cartao.appendChild(criar("p", "linha-motorista linha-carregamento", "📦 Hoje: carregar na W Rental"));
+        detalhe.appendChild(criar("p", "linha-motorista linha-carregamento", "📦 Hoje: carregar na W Rental"));
 
-        cartao.appendChild(linhaMotorista("📅 Entrega", `${tituloDiaMotorista(dia, hoje)} · ${horarioMotorista(entrega.horario)}`, "linha-dia-entrega"));
+        detalhe.appendChild(linhaMotorista("📅 Entrega", `${tituloDiaMotorista(diaDaEntregaMotorista(entrega), hoje)} · ${horarioMotorista(entrega.horario)}`, "linha-dia-entrega"));
     }
 
-    if(entrega.plataforma) cartao.appendChild(linhaMotorista("🚜 Equipamento", entrega.plataforma, "linha-equipamento"));
+    if(entrega.plataforma) detalhe.appendChild(linhaMotorista("🚜 Equipamento", entrega.plataforma, "linha-equipamento"));
 
     // troca e entrega/coleta: leva uma e traz a outra no mesmo local
     if(TIPOS_COM_RECOLHA.includes(entrega.tipo) && entrega.plataforma_recolha){
 
-        cartao.appendChild(linhaMotorista("🔁 Traz de volta", `${entrega.plataforma_recolha} (do mesmo local, para a W Rental)`));
+        detalhe.appendChild(linhaMotorista("🔁 Traz de volta", `${entrega.plataforma_recolha} (do mesmo local, para a W Rental)`));
     }
 
     // o carregamento em outro dia que ainda vai acontecer (o de hoje já está no topo; o que passou, ele já fez)
@@ -250,10 +247,10 @@ function cartaoEntregaMotorista(entrega, hoje){
 
     if(carregamento && !carregaHoje && String(entrega.data_carregamento).slice(0, 10) >= hoje){
 
-        cartao.appendChild(linhaMotorista("📦 Carrega na W Rental", carregamento, "linha-carregamento"));
+        detalhe.appendChild(linhaMotorista("📦 Carrega na W Rental", carregamento, "linha-carregamento"));
     }
 
-    if(entrega.cliente) cartao.appendChild(linhaMotorista("🏢 Cliente", entrega.cliente));
+    if(entrega.cliente) detalhe.appendChild(linhaMotorista("🏢 Cliente", entrega.cliente));
 
     const locais = locaisDoCartaoMotorista(entrega);
 
@@ -261,26 +258,52 @@ function cartaoEntregaMotorista(entrega, hoje){
 
     locais.forEach(([rotulo, local]) => blocoLocais.appendChild(blocoLocalMotorista(rotulo, local)));
 
-    cartao.appendChild(blocoLocais);
+    detalhe.appendChild(blocoLocais);
 
-    contatosMotorista(entrega).forEach(contato => cartao.appendChild(blocoContatoMotorista(entrega, contato)));
+    contatosMotorista(entrega).forEach(contato => detalhe.appendChild(blocoContatoMotorista(entrega, contato)));
 
     const observacao = String(entrega.obs_entrega || "").trim();
 
-    if(observacao) cartao.appendChild(linhaMotorista("📝 Observação", observacao, "linha-observacao"));
+    if(observacao) detalhe.appendChild(linhaMotorista("📝 Observação", observacao, "linha-observacao"));
 
-    // 📷 máquina e 📝 canhoto (motorista-fotos.js)
-    cartao.appendChild(blocoFotosMotorista(entrega));
+    // um passo por foto da máquina e o do canhoto (motorista-fotos.js) e o ✅ Concluir, do dia ou de
+    // antes (motorista-concluir.js)
+    detalhe.appendChild(criar("h4", "titulo-passos", "Passo a passo"));
 
-    // ✅ Concluir serviço e 🚫 Frete frustrado, do dia ou de antes (motorista-concluir.js)
+    const passos = criar("div", "passos-servico");
+
+    passos.appendChild(blocoFotosMotorista(entrega));
+
     const fechar = blocoFecharServico(entrega, hoje);
 
-    if(fechar) cartao.appendChild(fechar);
+    if(fechar) passos.appendChild(fechar);
 
-    // 🔁 Passar para outro motorista, de hoje em diante (motorista-passar.js)
-    const passar = podePassarServico(entrega, hoje) && botoesPassarMotorista(entrega, cartao, false);
+    detalhe.appendChild(passos);
 
-    if(passar) cartao.appendChild(passar);
+    return detalhe;
+}
+
+
+// fechado, o cartão curto (motorista-passos.js); aberto, a tela toda: o topo, tudo do serviço e a
+// barra de baixo com o próximo passo e o ⋯ (motorista-servico.js)
+function cartaoEntregaMotorista(entrega, hoje){
+
+    const cartao = criar("article", "entrega-motorista cartao-servico");
+
+    cartao.dataset.id = entrega.id;
+
+    // a de outro dia que ele carrega hoje: o que ele faz hoje é carregar (o horário do topo é o do
+    // carregamento; a entrega vem embaixo, com o dia e a hora)
+    const carregaHoje = diaDaEntregaMotorista(entrega) !== hoje && carregaHojeMotorista(entrega, hoje);
+
+    cartao.append(
+        resumoServicoMotorista(entrega, hoje, false),
+        topoServicoMotorista(entrega, hoje),
+        detalheServicoMotorista(entrega, hoje, carregaHoje),
+        criar("div", "rodape-servico")
+    );
+
+    preencherRodapeServico(cartao, entrega, hoje);
 
     return cartao;
 }
@@ -395,36 +418,44 @@ function desenharMotorista(){
                 ? `Atualizado às ${new Date(ultimaCargaMotorista).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                 : "";
 
-    if(situacaoMotorista === "sem-sql"){
+    // digitando o motivo do frete frustrado, a lista nova espera ele sair do campo; o serviço aberto
+    // abre de novo, na mesma rolagem (motorista-servico.js)
+    if(esperarDigitacaoMotorista()) return;
 
-        lista.replaceChildren(avisoMotorista("Falta rodar no Supabase o SQL do login de motorista (função entregas_motorista).", "aviso-erro"));
+    const aberto = guardarServicoAberto();
 
-        return;
-    }
+    lista.replaceChildren(...conteudoListaMotorista());
+
+    // o serviço da vez e os passos de cada um (motorista-passos.js)
+    atualizarResumosMotorista();
+
+    voltarServicoAberto(aberto);
+}
+
+
+function conteudoListaMotorista(){
+
+    if(situacaoMotorista === "sem-sql") return [avisoMotorista("Falta rodar no Supabase o SQL do login de motorista (função entregas_motorista).", "aviso-erro")];
 
     // falhou sem nada na tela; com uma lista, ela fica (o aviso vai no toast)
     if(!dadosMotorista){
 
-        lista.replaceChildren(
+        return [
             situacaoMotorista === "erro"
                 ? avisoMotorista("Não deu para carregar as entregas. Confira a internet e toque em ↻ Atualizar.", "aviso-erro")
                 : avisoMotorista("Carregando...")
-        );
-
-        return;
+        ];
     }
 
     if(!dadosMotorista.motorista){
 
-        lista.replaceChildren(
+        return [
             avisoMotorista(
                 adminNaPaginaMotorista
                     ? "Escolha um motorista acima para ver as entregas dele."
                     : "Este login ainda não está ligado a um motorista. Peça ao administrador para escolher quem você é na página Admin."
             )
-        );
-
-        return;
+        ];
     }
 
     const desenhar = {
@@ -433,5 +464,5 @@ function desenharMotorista(){
         "sem-motorista": listaSemMotoristaMotorista
     }[vistaMotorista] || listaHojeMotorista;
 
-    lista.replaceChildren(...desenhar(dadosMotorista.entregas, dataISO(0)));
+    return desenhar(dadosMotorista.entregas, dataISO(0));
 }

@@ -4,8 +4,9 @@
 // Salvar sumia. Aqui o visualViewport é de mentira, para mandar esses tamanhos velhos: com o teclado
 // (um campo com o foco) o painel acompanha a parte da tela que sobra e, sem ele, fica com a tela
 // inteira, em pé e deitado. A assinatura feita deitado continua ao voltar em pé (do tamanho que cabe
-// no quadro) e salva. Também: os campos com 16px no celular deitado (o iPhone dá zoom com menos) e
-// o ⬇️ das fotos do tamanho do dedo. Banco simulado: nada aqui toca o Supabase de produção.
+// no quadro) e salva. Também: os campos com 16px no celular deitado (o iPhone dá zoom com menos), o
+// ⬇️ das fotos do tamanho do dedo e o serviço aberto com o teclado no motivo do frete frustrado (na
+// parte da tela que sobra, com o Registrar à vista). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const fotos = [
@@ -16,7 +17,9 @@ const entregasMotorista = {
     motorista: { id: 7, nome: "João Silva", transportadora: "Trans A" },
     entregas: [
         { id: 1, data: dia(0), horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R001", cliente: "Construtora Alfa",
-            destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC" }
+            destino_nome: "Obra Alfa", destino_endereco: "Rua X, 10, Brusque/SC",
+            // (com o SQL do frete frustrado: o 🚫 no ⋯ do serviço aberto)
+            frustrado_motivo: null, frustrado_em: null }
     ]
 };
 
@@ -73,7 +76,8 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
 
     confere("o celular de mentira: tela de toque (pointer: coarse)", await pagina.evaluate(() => matchMedia("(pointer:coarse)").matches));
 
-    // o ⬇️ das fotos, do tamanho do dedo
+    // o ⬇️ das fotos, do tamanho do dedo (as fotos e o ✍️ ficam no Passo a passo do serviço aberto)
+    await pagina.click('.entrega-motorista[data-id="1"] .abrir-servico-motorista');
     const baixar = await pagina.locator('.fotos-motorista[data-agendamento="1"] .botoes-foto .btn-foto').first().boundingBox();
     confere("o ⬇️ das fotos no celular: do tamanho do dedo (48 px)", !!baixar && baixar.height >= 48 && baixar.width >= 48, baixar);
 
@@ -153,5 +157,29 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     const salvou = await esperar(pagina, () => document.getElementById("painelAssinatura").hidden, null, 8000);
     const subiu = await pagina.evaluate(() => window.__enviados.at(-1)?.caminho || "");
     confere("o Salvar em pé sobe o canhoto com a assinatura feita deitado", salvou && /^1\/canhoto-tela-/.test(subiu), subiu);
+
+    // ---------- o serviço aberto com o teclado (o motivo do frete frustrado) ----------
+    await pagina.click(".cartao-servico.aberto .btn-mais-servico");
+    await pagina.click(".cartao-servico.aberto .menu-mais-servico .btn-frustrado-motorista");
+    await pagina.focus(".cartao-servico.aberto .motivo-frustrado");
+    await pagina.evaluate(() => window.__avisarVisual({ height: 420, offsetTop: 0 }));
+    const medirServico = () => pagina.evaluate(() => {
+        const cartao = document.querySelector('.cartao-servico[data-id="1"]');
+        const registrar = cartao.querySelector(".btn-enviar-frustrado");
+        registrar.scrollIntoView({ block: "nearest" });
+        return { altura: Math.round(cartao.getBoundingClientRect().height), alturaNoCartao: cartao.style.height,
+            registrar: Math.round(registrar.getBoundingClientRect().bottom), fimDoMeio: Math.round(cartao.querySelector(".detalhe-servico").getBoundingClientRect().bottom) };
+    });
+    const servicoComTeclado = await medirServico();
+    confere("com o teclado aberto no motivo, o serviço fica na parte da tela que sobra, com o Registrar à vista (acima da barra)",
+        servicoComTeclado.altura === 420 && servicoComTeclado.registrar <= servicoComTeclado.fimDoMeio && servicoComTeclado.fimDoMeio < 420, servicoComTeclado);
+    await pagina.evaluate(() => { document.activeElement.blur(); window.__visual = {}; });
+    const servicoSemTeclado = await esperar(pagina, () => document.querySelector('.cartao-servico[data-id="1"]').style.height === "", null, 2000);
+    confere("fechou o teclado: a tela inteira de novo", servicoSemTeclado && (await medirServico()).altura === 844, await medirServico());
+    await pagina.focus(".cartao-servico.aberto .motivo-frustrado");
+    await pagina.evaluate(() => window.__avisarVisual({ height: 420, offsetTop: 0 }));
+    await pagina.evaluate(() => fecharServicoMotorista());
+    const fechado = await pagina.evaluate(() => document.querySelector('.cartao-servico[data-id="1"]').style.cssText);
+    confere("fechou o serviço com o teclado aberto: o cartão da lista sem o tamanho do teclado", fechado === "", fechado);
 
 }, { esperar: ".entrega-motorista", largura: 390, altura: 844, celular: true, antesDeAbrir: ({ pagina }) => pagina.addInitScript(visualFalso) });

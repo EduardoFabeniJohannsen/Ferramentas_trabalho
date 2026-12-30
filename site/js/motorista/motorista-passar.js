@@ -4,7 +4,8 @@
 // O chefe recebe os serviços no nome dele e escolhe quais passa para os outros motoristas da
 // transportadora; o serviço que a W Rental agendou só com a transportadora fica no 📥 Sem motorista,
 // para alguém pegar. Nos serviços dele de hoje em diante (📋 Hoje e 📅 Próximos), o 🔁 Passar para
-// outro motorista abre os botões com os colegas (os motoristas da mesma transportadora). O 📥 Sem
+// outro motorista, no ⋯ do serviço aberto (motorista-servico.js), abre os botões com os colegas (os
+// motoristas da mesma transportadora), embaixo do Passo a passo. O 📥 Sem
 // motorista (só aparece com algum, e diz quantos) lista os da transportadora por dia, cada um com o ✋
 // Pegar para mim e o 🔁 Passar para. Pergunta antes, passa pelo passar-servico.js (o banco confere) e
 // recarrega a lista; o colega recebe o 🔔 aviso.
@@ -56,7 +57,8 @@ function botaoPassarMotorista(texto, classe, aoTocar){
 }
 
 
-// os botões dos colegas dentro do cartão (tocar de novo no 🔁 fecha)
+// os botões dos colegas dentro do cartão (no serviço aberto, embaixo do Passo a passo; tocar de novo
+// no 🔁 fecha)
 function alternarColegasMotorista(entrega, cartao){
 
     const aberta = cartao.querySelector(".escolha-colega");
@@ -97,25 +99,26 @@ async function passarEntregaMotorista(entrega, colega){
 
     mostrarToast(pegar ? "Pronto: o serviço é seu" : `Serviço passado para ${colega.nome}`);
 
+    // o serviço aberto que ele passou sai da lista dele: volta para ela
+    if(servicoAbertoMotorista === Number(entrega.id)) fecharServicoMotorista();
+
     await carregarEntregasMotorista();
 }
 
 
-// ✋ Pegar para mim (só no sem motorista) e 🔁 Passar; null = nenhum (sem colegas nem SQL)
-function botoesPassarMotorista(entrega, cartao, semMotorista){
+// o do sem motorista: ✋ Pegar para mim e 🔁 Passar para; null = nenhum (sem colegas nem SQL)
+function botoesPassarMotorista(entrega, cartao){
 
     const botoes = criar("div", "botoes-passar-motorista");
 
-    if(semMotorista && dadosMotorista?.motorista){
+    if(dadosMotorista?.motorista){
 
         botoes.appendChild(botaoPassarMotorista("✋ Pegar para mim", "btn-pegar-motorista", () => passarEntregaMotorista(entrega, dadosMotorista.motorista)));
     }
 
     if(colegasMotorista().length){
 
-        botoes.appendChild(
-            botaoPassarMotorista(semMotorista ? "🔁 Passar para" : "🔁 Passar para outro motorista", "btn-passar-motorista", () => alternarColegasMotorista(entrega, cartao))
-        );
+        botoes.appendChild(botaoPassarMotorista("🔁 Passar para", "btn-passar-motorista", () => alternarColegasMotorista(entrega, cartao)));
     }
 
     return botoes.children.length ? botoes : null;
@@ -153,7 +156,7 @@ function cartaoSemMotorista(servico, hoje){
 
     cartao.appendChild(blocoLocais);
 
-    const botoes = botoesPassarMotorista(servico, cartao, true);
+    const botoes = botoesPassarMotorista(servico, cartao);
 
     if(botoes) cartao.appendChild(botoes);
 

@@ -1,7 +1,8 @@
 // Minhas entregas no celular (motorista.html, o Chrome fazendo de iPhone, 390 x 844), pensada para o
 // motorista na rua: o topo numa linha (o nome e o Atualizado; o ↻ e o 🗺️ só com o ícone, de 48 px; o
 // título fica para o leitor de tela) e o aviso da localização curto, para o 1º serviço começar alto;
-// os botões e os links de 48 px, para o dedo; as letras de 14 px ou mais; o Sair cinza (sair sem
+// os botões e os links de 48 px, para o dedo, e as letras de 14 px ou mais, na lista e no serviço
+// aberto (a tela toda, com o Passo a passo e a barra de baixo); o Sair cinza (sair sem
 // querer obriga a digitar o usuário e a senha de novo). Deitado (844 x 390): o menu em cima, como em
 // pé (a barra lateral comia 200 px dos 844). Banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
@@ -34,18 +35,19 @@ const semPermissaoAinda = () => {
 abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista": entregasMotorista }, async ({ pagina, confere }) => {
 
     // onde e de que tamanho está cada parte (y: na página), os alvos do dedo pequenos (botões, campos de
-    // escolher e links da página; o menu é do site todo) e as letras pequenas
-    const medir = () => pagina.evaluate(() => {
+    // escolher e links da página; o menu é do site todo) e as letras pequenas, na lista ou no serviço aberto
+    const medir = (onde = ".card-motorista") => pagina.evaluate((onde) => {
         const caixa = (el) => {
             const r = el.getBoundingClientRect();
             return { y: Math.round(r.top + scrollY), largura: Math.round(r.width), altura: Math.round(r.height) };
         };
         const visivel = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
         const cartao = document.querySelector(".card-motorista");
-        const alvos = [...cartao.querySelectorAll("button, select, a[href]")].filter(visivel)
+        const area = document.querySelector(onde);
+        const alvos = [...area.querySelectorAll("button, select, a[href]")].filter(visivel)
             .map(el => ({ texto: (el.getAttribute("aria-label") || el.textContent).trim().slice(0, 30), ...caixa(el) }));
         const pequenas = [];
-        const textos = document.createTreeWalker(cartao, NodeFilter.SHOW_TEXT);
+        const textos = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
         while(textos.nextNode()){
             const pai = textos.currentNode.parentElement;
             const tamanho = parseFloat(getComputedStyle(pai).fontSize);
@@ -69,7 +71,7 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
             pequenas,
             sair: getComputedStyle(document.querySelector('.topbar button[data-clique="fazerLogout"]')).backgroundColor
         };
-    });
+    }, onde);
 
     confere("o celular de mentira: tela de toque (pointer: coarse)", await pagina.evaluate(() => matchMedia("(pointer:coarse)").matches));
     await pagina.waitForSelector('#avisoLocalizacao[data-situacao="ligar"]');
@@ -89,9 +91,21 @@ abrirPagina("motorista.html", { fotos_entregas: fotos, "rpc:entregas_motorista":
     confere("o 1º serviço começa nos 45% de cima da tela", emPe.primeiro.y <= 844 * 0.45, emPe.primeiro);
 
     // ---------- o dedo e os olhos ----------
-    confere("todos os botões e links da página com 48 px ou mais (o dedo na rua, de luva)", emPe.quantosAlvos > 10 && emPe.alvosPequenos.length === 0,
+    // (a lista tem os cartões curtos: o resto dos botões fica no serviço aberto)
+    confere("todos os botões e links da lista com 48 px ou mais (o dedo na rua, de luva)", emPe.quantosAlvos > 5 && emPe.alvosPequenos.length === 0,
         { quantos: emPe.quantosAlvos, pequenos: emPe.alvosPequenos });
-    confere("nenhuma letra com menos de 14 px (para ler no sol)", emPe.pequenas.length === 0, emPe.pequenas);
+    confere("nenhuma letra da lista com menos de 14 px (para ler no sol)", emPe.pequenas.length === 0, emPe.pequenas);
+
+    // ---------- o serviço aberto (o da NF: o ✍️ Assinar, o ⬇️ e o 🗑️ das fotos, o 📞 e o 💬) ----------
+    await pagina.click('.entrega-motorista[data-id="1"] .abrir-servico-motorista');
+    await pagina.waitForSelector('.cartao-servico.aberto[data-id="1"]');
+    const aberto = await medir('.cartao-servico.aberto');
+    confere("o serviço aberto: todos os botões e links com 48 px ou mais", aberto.quantosAlvos > 10 && aberto.alvosPequenos.length === 0,
+        { quantos: aberto.quantosAlvos, pequenos: aberto.alvosPequenos });
+    confere("o serviço aberto: nenhuma letra com menos de 14 px", aberto.pequenas.length === 0, aberto.pequenas);
+    await pagina.screenshot({ path: captura("motorista-celular-aberto.png") });
+    await pagina.click(".cartao-servico.aberto .btn-voltar-servico");
+    await pagina.waitForSelector(".cartao-servico.aberto", { state: "detached" });
     confere("o Sair cinza, sem chamar o dedo", emPe.sair === "rgb(51, 65, 85)", emPe.sair);
     await pagina.screenshot({ path: captura("motorista-celular-em-pe.png") });
 

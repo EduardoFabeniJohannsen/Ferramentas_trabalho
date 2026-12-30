@@ -621,6 +621,422 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     color:#fff;
 }
 
+
+/* ===== o cartão curto (motorista-passos.js) e o serviço aberto (motorista-servico.js) =====
+   Fechado, só o cartão curto; aberto, a tela toda: o topo e a barra de baixo sempre à vista e só o
+   meio rola (como o painel da assinatura) */
+
+.cartao-servico:not(.aberto) > .topo-servico,
+.cartao-servico:not(.aberto) > .detalhe-servico,
+.cartao-servico:not(.aberto) > .rodape-servico,
+.cartao-servico.aberto > .resumo-servico{
+    display:none;
+}
+
+/* o serviço da vez */
+.entrega-motorista.da-vez{
+    border-left-color:#22c55e;
+}
+
+/* o cartão curto inteiro é o botão que abre o serviço */
+.card-motorista .abrir-servico-motorista{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:4px;
+    width:100%;
+    margin:0;
+    padding:0;
+    border:none;
+    border-radius:6px;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    line-height:1.4;
+    text-align:left;
+}
+
+.card-motorista .abrir-servico-motorista:hover{
+    background:transparent;
+}
+
+.abrir-servico-motorista:focus-visible{
+    outline:2px solid #60a5fa;
+    outline-offset:4px;
+}
+
+.abrir-servico-motorista .topo-entrega-motorista{
+    margin-bottom:0;
+}
+
+.seta-curto{
+    margin-left:auto;
+    font-size:28px;
+    line-height:1;
+    color:#94a3b8;
+}
+
+.linha-curta{
+    display:block;
+    overflow-wrap:anywhere;
+}
+
+.maquina-curto{
+    font-weight:600;
+}
+
+.onde-curto{
+    color:#e2e8f0;
+}
+
+.carrega-curto{
+    padding:4px 8px;
+    border-radius:6px;
+    background:#1e293b;
+    font-size:15px;
+}
+
+.frustrado-curto{
+    font-weight:700;
+    color:#fca5a5;
+}
+
+/* ✓ Carregou · Descarregar · Canhoto */
+.passos-curto{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:4px;
+}
+
+.passo-curto{
+    padding:2px 10px;
+    border:1px solid #475569;
+    border-radius:999px;
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.passo-curto.feito{
+    border-color:#166534;
+    background:#052e16;
+    color:#86efac;
+}
+
+.passo-curto.esperando{
+    border-color:#a16207;
+    color:#fde68a;
+}
+
+.passo-curto.proximo{
+    border-color:#60a5fa;
+    background:#1e3a8a;
+    color:#fff;
+    font-weight:700;
+}
+
+/* o botão grande do próximo passo: no serviço da vez e na barra do serviço aberto */
+.card-motorista .btn-proximo-passo{
+    display:block;
+    width:100%;
+    min-height:52px;
+    margin:10px 0 0;
+    padding:12px 14px;
+    border:none;
+    border-radius:10px;
+    background:#2563eb;
+    color:#fff;
+    font-size:17px;
+    font-weight:700;
+    line-height:1.3;
+}
+
+.card-motorista .btn-proximo-passo:hover{
+    background:#1d4ed8;
+}
+
+.resumo-servico .envio-fotos{
+    margin-top:8px;
+}
+
+/* aberto: a tela toda, por cima do menu de cima */
+.cartao-servico.aberto{
+    position:fixed;
+    inset:0;
+    z-index:1050;
+    display:flex;
+    flex-direction:column;
+    margin:0;
+    padding:0;
+    border:none;
+    border-radius:0;
+    background:#0f172a;
+}
+
+body.servico-aberto{
+    overflow:hidden;
+}
+
+/* centralizado até 760px de largura (o fundo vai de ponta a ponta) */
+.cartao-servico.aberto > .topo-servico,
+.cartao-servico.aberto > .detalhe-servico,
+.cartao-servico.aberto > .rodape-servico{
+    padding-left:max(12px, calc((100% - 760px) / 2));
+    padding-right:max(12px, calc((100% - 760px) / 2));
+}
+
+.topo-servico{
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding-top:calc(8px + env(safe-area-inset-top));
+    padding-bottom:8px;
+    border-bottom:1px solid #334155;
+    background:#1e293b;
+}
+
+.card-motorista .btn-voltar-servico{
+    flex:none;
+    width:auto;
+    min-height:48px;
+    margin:0;
+    padding:0 14px;
+    border:1px solid #475569;
+    border-radius:10px;
+    background:transparent;
+    color:#e2e8f0;
+    font-size:16px;
+}
+
+.card-motorista .btn-voltar-servico:hover{
+    background:#334155;
+}
+
+.titulo-servico{
+    min-width:0;
+}
+
+.titulo-servico h3{
+    margin:0;
+    font-size:19px;
+    line-height:1.3;
+}
+
+.sub-servico{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:4px 8px;
+    margin:2px 0 0;
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.selo-servico{
+    padding:1px 8px;
+    border-radius:999px;
+    font-weight:600;
+}
+
+.detalhe-servico{
+    flex:1;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    padding-top:12px;
+    padding-bottom:20px;
+}
+
+.rodape-servico{
+    position:relative;
+    flex:none;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding-top:8px;
+    padding-bottom:calc(8px + env(safe-area-inset-bottom));
+    border-top:1px solid #334155;
+    background:#1e293b;
+}
+
+.card-motorista .rodape-servico > .btn-proximo-passo,
+.rodape-servico > .envio-fotos,
+.rodape-servico > .situacao-servico{
+    flex:1;
+    min-width:0;
+    margin:0;
+}
+
+.situacao-servico{
+    padding:0 4px;
+    font-size:16px;
+    font-weight:700;
+    color:#e2e8f0;
+}
+
+.card-motorista .rodape-servico > .envio-fotos{
+    font-size:15px;
+    color:#e2e8f0;
+}
+
+/* a barra fica parada mesmo com o teclado aberto: se ela sumisse com o foco no motivo do frete
+   frustrado, voltaria no toque do Registrar (o campo perde o foco) e a tela pularia, e o toque
+   cairia fora do botão */
+
+/* o ⋯: o menu abre em cima da barra */
+.mais-servico{
+    position:relative;
+    flex:none;
+}
+
+.card-motorista .btn-mais-servico{
+    width:52px;
+    min-height:52px;
+    margin:0;
+    padding:0;
+    border:1px solid #475569;
+    border-radius:10px;
+    background:#334155;
+    color:#fff;
+    font-size:24px;
+    line-height:1;
+}
+
+.menu-mais-servico{
+    position:absolute;
+    right:0;
+    bottom:calc(100% + 8px);
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    width:max-content;
+    max-width:calc(100vw - 24px);
+    padding:8px;
+    border:1px solid #475569;
+    border-radius:12px;
+    background:#0f172a;
+    box-shadow:0 10px 25px rgba(0,0,0,.5);
+}
+
+.menu-mais-servico[hidden]{
+    display:none;
+}
+
+.card-motorista .menu-mais-servico button{
+    width:100%;
+    min-height:48px;
+    margin:0;
+    padding:10px 14px;
+    border:none;
+    border-radius:8px;
+    background:#334155;
+    color:#fff;
+    font-size:16px;
+    text-align:left;
+}
+
+.card-motorista .menu-mais-servico .btn-frustrado-motorista{
+    background:#7f1d1d;
+}
+
+/* o Passo a passo: um passo por linha, com o número (✓ quando feito) */
+.titulo-passos{
+    margin:16px 0 8px;
+    font-size:17px;
+    color:#f1f5f9;
+}
+
+.passos-servico{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    counter-reset:passo;
+}
+
+.passos-servico .fotos-motorista{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin:0;
+    padding:0;
+    border:none;
+}
+
+.passo-servico{
+    counter-increment:passo;
+    padding:10px;
+    border:1px solid #334155;
+    border-radius:10px;
+    background:#111c33;
+}
+
+.passo-servico.feito{
+    border-color:#166534;
+}
+
+.passo-servico.esperando{
+    border-color:#a16207;
+}
+
+.cabeca-passo{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:8px;
+}
+
+.numero-passo{
+    flex:none;
+    display:grid;
+    place-items:center;
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    background:#334155;
+    color:#fff;
+    font-size:15px;
+    font-weight:700;
+}
+
+.numero-passo::before{
+    content:counter(passo);
+}
+
+.feito > .cabeca-passo .numero-passo{
+    background:#15803d;
+}
+
+.feito > .cabeca-passo .numero-passo::before{
+    content:"✓";
+}
+
+.nome-passo{
+    flex:1;
+    min-width:0;
+    font-weight:700;
+    overflow-wrap:anywhere;
+}
+
+.estado-passo{
+    flex:none;
+    font-size:14px;
+    color:#86efac;
+}
+
+.esperando .estado-passo{
+    color:#fde68a;
+}
+
+/* nos passos da máquina, o nome do bloco das fotos é o do passo */
+.passo-servico:not(.passo-canhoto) .titulo-grupo-fotos{
+    display:none;
+}
+
+.passo-concluir .botoes-fechar-servico{
+    margin-top:0;
+}
+
 /* as fotos (fotos.css, que a agenda também usa): aqui, as letras para ler na rua */
 .card-motorista .titulo-grupo-fotos{
     font-size:15px;

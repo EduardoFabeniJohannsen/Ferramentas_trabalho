@@ -81,7 +81,6 @@
       "recarregarPorArquivo"
     ],
     "site/js/auth-guard.js": [
-      "fazerLogout",
       "sairDoSistema"
     ],
     "site/js/dispositivo.js": [

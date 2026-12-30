@@ -186,8 +186,11 @@ function copiarFrete(){
 }
 
 
-// a forma de pagamento, igual à da Proposta Zap (propostas-pagamento.js)
+// a forma de pagamento, igual à da Proposta Zap (propostas-pagamento.js); o
+// prazo padrão e o do cliente novo são regras comerciais: sem elas, avisa
 function copiarFaturamento(){
+
+    if(!regrasComerciaisCarregadas()) return mostrarToast(avisoSemRegrasComerciais(), true);
 
     copiar(textoFormaPagamento(), "Faturamento copiado");
 }

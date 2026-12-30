@@ -158,12 +158,18 @@ abrirPagina("index.html", {
     await pagina.click(".btn-esconder-barra");
 
     await pagina.setViewportSize({ width: 390, height: 800 });
-    await pagina.waitForTimeout(100);
-    const celular = await pagina.evaluate(() => {
+    const posicaoCelular = () => {
         const sino = document.querySelector(".sino-notificacoes").getBoundingClientRect();
         const menu = document.querySelector(".btn-menu-celular").getBoundingClientRect();
         return { visivel: !!document.querySelector(".sino-notificacoes").offsetParent, aoLado: Math.abs(sino.top - menu.top) < 6 && sino.left > menu.right };
-    });
+    };
+    // a barra que voltou anda com transição: espera ela parar (com vários navegadores juntos, 100 ms não bastavam)
+    const fimCelular = Date.now() + 3000;
+    let celular = await pagina.evaluate(posicaoCelular);
+    while(!celular.aoLado && Date.now() < fimCelular){
+        await pagina.waitForTimeout(50);
+        celular = await pagina.evaluate(posicaoCelular);
+    }
     confere("no celular, do lado do ☰ Menu (com o menu fechado)", celular.visivel && celular.aoLado, celular);
     await pagina.click(".sino-notificacoes");
     const painelCelular = await pagina.evaluate(() => {

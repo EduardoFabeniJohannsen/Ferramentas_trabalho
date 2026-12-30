@@ -73,14 +73,15 @@ function configuracoesAdmin(dados){
 }
 
 
-// "Locação complementar +20%", "Locação complementar" ou "" (sem ela)
+// "Locação complementar + bitributação", "Locação complementar" ou "" (sem ela). Sem o %: a regra
+// comercial fica no banco e pode mudar depois da proposta
 function textoComplementarAdmin(dados){
 
     const config = dados?.configuracoes || {};
 
     if(!config.locacaoComplementar) return "";
 
-    return config.bitributacao ? `Locação complementar +${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}` : "Locação complementar";
+    return config.bitributacao ? "Locação complementar + bitributação" : "Locação complementar";
 }
 
 
@@ -98,7 +99,7 @@ function textoBonificadoAdmin(dados){
 }
 
 
-// "Boleto 28 dias", "Depósito", "Pagamento padrão" (a tag e o filtro da coluna)
+// "Boleto 30 dias", "Depósito", "Pagamento padrão" (a tag e o filtro da coluna)
 function textoPagamentoAdmin(dados){
 
     const pagamento = dados?.pagamento || {};
@@ -109,23 +110,19 @@ function textoPagamentoAdmin(dados){
 }
 
 
-// Prazo que saiu na mensagem: "28", "28/56"... ("" = a mensagem não citou prazo).
-// Com Boleto ou Depósito é o prazo digitado. Sem escolher a forma sai o texto
-// padrão (propostas-pagamento.js): com emojis não cita prazo; sem emojis diz
-// "28 dias, mediante aprovação cadastral"; sem a aprovação, só "28 dias".
-const PRAZO_TEXTO_PADRAO_SEM_EMOJIS = "28";
+// Prazo que saiu na mensagem da proposta: "30", "30/60"... ("" = a mensagem não citou prazo).
+// Com Boleto ou Depósito é o prazo digitado. Sem escolher a forma sai o texto padrão
+// (propostas-pagamento.js): com emojis não cita prazo; sem emojis ou sem a aprovação cadastral,
+// cita o prazo padrão (uma regra comercial, do banco), lido da própria mensagem
+function prazoPagamentoAdmin(proposta){
 
-function prazoPagamentoAdmin(dados){
-
-    const pagamento = dados?.pagamento || {};
+    const pagamento = proposta?.dados?.pagamento || {};
 
     if(pagamento.forma) return pagamento.prazo || "";
 
-    const config = dados?.configuracoes || {};
+    const citado = /Forma de pagamento:\s*(\d+) dias/.exec(String(proposta?.texto || ""));
 
-    return config.emojis === false || config.aprovacaoCadastral === false
-        ? PRAZO_TEXTO_PADRAO_SEM_EMOJIS
-        : "";
+    return citado ? citado[1] : "";
 }
 
 

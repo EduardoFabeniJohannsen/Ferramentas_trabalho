@@ -2,9 +2,10 @@
 // LEITOR DE PDF (pdf.js)
 // ======================================
 // O pdf.js (em js/vendor/) para quem abre PDF no próprio navegador: o 📄 Atualizar folder do
-// estoque (lê o texto das tabelas) e o ✍️ Assinar na tela da Minhas entregas (mostra a NF e
-// carimba a assinatura no canhoto dela). Só baixa na primeira vez que alguém precisa: quem só
-// consulta a página não espera por ele. Sem internet, não baixa (avisa com ERRO_LEITOR_PDF).
+// estoque (lê o texto das tabelas), o ✍️ Assinar na tela da Minhas entregas (mostra a NF e
+// carimba a assinatura no canhoto dela) e o CNPJ do cliente lido da NF de remessa, na Agenda e na
+// Viagens (nf-cnpj.js). Só baixa na primeira vez que alguém precisa: quem só consulta a página não
+// espera por ele. Sem internet, não baixa (avisa com ERRO_LEITOR_PDF).
 //
 // O pdf.js 3.11 é o último que funciona sem módulos (o site não usa), e abre com o
 // isEvalSupported desligado (a CSP do site não deixa rodar código montado na hora).

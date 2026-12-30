@@ -2,10 +2,13 @@
 // Faturar o frete para o cliente (o CNPJ e os e-mails do financeiro, cada um com o 📋 Copiar; vazio,
 // "ainda não informado"); na troca de contrato, o cliente novo (a entrega) e os e-mails do de antes
 // (a coleta); a W Rental pagando, a cancelada e a viagem de antes do SQL (sem as marcas) ficam sem
-// o bloco. A linha 🧾 NF com um 📄 para baixar cada NF anexada, as duas colunas novas do 📥 Excel e
-// o texto de fora que nunca vira HTML. Dados inventados; banco simulado: nada aqui toca o Supabase
-// de produção.
+// o bloco. Sem o CNPJ no agendamento, o da NF de remessa anexada (o DANFE inventado do dados-nf.js,
+// lido com o pdf.js de verdade: "lendo a NF anexada..." até lá, depois o "lido da NF", o 📋 e o 📥
+// Excel com ele; a NF que não abre deixa o "ainda não informado"). A linha 🧾 NF com um 📄 para
+// baixar cada NF anexada, as duas colunas novas do 📥 Excel e o texto de fora que nunca vira HTML.
+// Dados inventados; banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
+const { CNPJS_NF, pdfNf } = require("./dados-nf.js");
 
 const base = { data: dia(0), horario: "08:00", status: "Confirmado", motorista: "João Silva", frete: 500 };
 
@@ -69,8 +72,10 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         "CNPJ: 11.222.333/0001-81 📋 Copiar", "E-mails do financeiro: financeiro@ficticia.test; nf@ficticia.test 📋 Copiar"
     ]), linhas1);
 
+    // a NF anexada da 2 (o download de mentira devolve uma imagem): não abre
+    await esperar(pagina, () => !document.querySelector('.viagem[data-id="2"] .faturamento-viagem').innerText.includes("lendo"), undefined, 15000);
     const linhas2 = await linhas(2);
-    confere("ainda sem o CNPJ e os e-mails: o aviso no lugar do 📋", JSON.stringify(linhas2) === JSON.stringify([
+    confere("ainda sem o CNPJ e os e-mails (e a NF anexada não abre): o aviso no lugar do 📋", JSON.stringify(linhas2) === JSON.stringify([
         "CNPJ: ainda não informado pela W Rental", "E-mails do financeiro: ainda não informados pela W Rental"
     ]) && (await cartao(2).locator(".btn-copiar-faturamento").count()) === 0, linhas2);
 
@@ -112,6 +117,31 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     await cartao(2).locator(".btn-nf-viagem").click();
     confere("o 📄 baixa a NF daquela viagem (a mesma da galeria)", JSON.stringify(await pagina.evaluate(() => window.__baixadas)) === "[31,32]", await pagina.evaluate(() => window.__baixadas));
 
+    // ---------- sem o CNPJ: o da NF de remessa anexada ----------
+    await pagina.evaluate((base64) => {
+        const bytes = Uint8Array.from(atob(base64), letra => letra.charCodeAt(0));
+        window.__nfsBaixadas = [];
+        window.arquivoDaFoto = (caminho) => {
+            window.__nfsBaixadas.push(caminho);
+            return new Promise(pronto => { window.__soltarNf = () => pronto({ blob: new Blob([bytes], { type: "application/pdf" }) }); });
+        };
+        cnpjsDasNfsViagens.clear();
+        desenharViagens();
+    }, pdfNf().toString("base64"));
+    const lendo = await linhas(2);
+    confere("enquanto baixa e lê a NF: lendo a NF anexada...", lendo[0] === "CNPJ: lendo a NF anexada...", lendo);
+    confere("só baixa a NF de quem paga e não tem o CNPJ (a 2)", JSON.stringify(await pagina.evaluate(() => window.__nfsBaixadas)) === '["2/nf-32.pdf"]', await pagina.evaluate(() => window.__nfsBaixadas));
+    await pagina.evaluate(() => window.__soltarNf());
+    await esperar(pagina, () => !document.querySelector('.viagem[data-id="2"] .faturamento-viagem').innerText.includes("lendo"), undefined, 15000);
+    const daNf = await linhas(2);
+    confere("leu: o CNPJ do cliente (não o de quem emitiu), com o lido da NF e o 📋", daNf[0] === `CNPJ: ${CNPJS_NF.cliente} lido da NF 📋 Copiar`, daNf);
+    await cartao(2).locator(".btn-copiar-faturamento").click();
+    await esperar(pagina, () => window.__copiados.length === 3);
+    confere("📋 Copiar o CNPJ lido da NF: só ele", (await pagina.evaluate(() => window.__copiados[2])) === CNPJS_NF.cliente, await pagina.evaluate(() => window.__copiados));
+    await pagina.evaluate(() => desenharViagens());
+    confere("lê uma vez: o cartão desenhado de novo usa o que leu", (await pagina.evaluate(() => window.__nfsBaixadas.length)) === 1 &&
+        (await linhas(2))[0] === `CNPJ: ${CNPJS_NF.cliente} lido da NF 📋 Copiar`, await linhas(2));
+
     await cartao(1).scrollIntoViewIfNeeded();
     await pagina.screenshot({ path: captura("viagens-faturamento.png") });
 
@@ -120,6 +150,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     const linhaExcel = (maquina) => excel.find(linha => linha["Equipamento"] === maquina) || {};
     const colunas = (maquina) => [linhaExcel(maquina)["CNPJ do cliente"], linhaExcel(maquina)["E-mails do financeiro"]];
     confere("📥 Excel: o CNPJ e os e-mails com o frete do cliente", JSON.stringify(colunas("WAE18R001")) === JSON.stringify(["11.222.333/0001-81", "financeiro@ficticia.test; nf@ficticia.test"]), colunas("WAE18R001"));
+    confere("📥 Excel: sem o CNPJ no agendamento, o que leu da NF", JSON.stringify(colunas("WAE18R002")) === JSON.stringify([CNPJS_NF.cliente, ""]), colunas("WAE18R002"));
     confere("📥 Excel: a troca leva os e-mails da coleta junto", JSON.stringify(colunas("WAE18R004")) === JSON.stringify(["12.ABC.345/01DE-35", "contas@novo.test / coleta: contas@antigo.test"]) &&
         JSON.stringify(colunas("WAE18R007")) === JSON.stringify(["", "coleta: <b>velho</b>@antigo.test"]), [colunas("WAE18R004"), colunas("WAE18R007")]);
     confere("📥 Excel: a W Rental pagando, a cancelada e a de antes do SQL, vazios", ["WAE18R003", "WAE18R005", "WAE18R006"].every(maquina => colunas(maquina).join("") === ""),

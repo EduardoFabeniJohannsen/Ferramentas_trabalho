@@ -103,7 +103,7 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         const mandada = await pagina.evaluate(() => window.__inseridos[0]);
         const linha = mandada?.linha || {};
         const hoje = await pagina.evaluate(() => formatarData(new Date()));
-        confere("grava na propostas_gerar o cliente, a cidade e o total", mandada?.tabela === "propostas_gerar" && linha.cliente === "Construtora Delta" && linha.cidade === "Brusque" && linha.valor_total === 1070, linha);
+        confere("grava na propostas_gerar o cliente, a cidade e o total", mandada?.tabela === "propostas_gerar" && linha.cliente === "Construtora Delta" && linha.cidade === "Brusque" && linha.valor_total === 1100, linha);
         confere("os textos são os mesmos dos botões de copiar", JSON.stringify(linha.textos) === JSON.stringify(esperado) && linha.textos.oportunidade === `CONSTRUTORA DELTA_${hoje}` && linha.textos.frete.includes("Frete entrega: R$ 500,00"), linha.textos);
         confere("os dados da proposta: equipamento com tabela e valor, período e frete", linha.dados?.equipamentos?.[0]?.modelo === "WAE18" && linha.dados.equipamentos[0].valorTabela === 1100 && linha.dados.equipamentos[0].valorFinal === 1000 && linha.dados.diasTotal === 28 && linha.dados.frete === 500, linha.dados);
         confere("o nome da pessoa e a observação vão nos dados", linha.dados?.contato === "Maria Souza" && linha.dados.observacao === "Cliente quer para segunda.\nLigar antes.", [linha.dados?.contato, linha.dados?.observacao]);

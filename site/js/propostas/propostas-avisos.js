@@ -1,7 +1,8 @@
 // ======================================
 // PROPOSTAS - AVISOS E LISTAS DE SUGESTÃO
 // ======================================
-// Avisos de falha/offline e datalists de equipamentos e cidades.
+// Avisos de falha/offline (das tabelas e das regras comerciais) e datalists de equipamentos e
+// cidades.
 
 // ======================================
 // AVISOS DO CARREGAMENTO
@@ -26,6 +27,10 @@ function mostrarAvisoDadosSalvos(){
 
     if(tabelaFretesSalvaEm){
         partes.push(`fretes (${formatar(tabelaFretesSalvaEm)})`);
+    }
+
+    if(regrasComerciaisSalvasEm){
+        partes.push(`regras comerciais (${formatar(regrasComerciaisSalvasEm)})`);
     }
 
     let aviso =
@@ -63,21 +68,60 @@ function mostrarAvisoDadosSalvos(){
 }
 
 
+// sem as regras comerciais (nem a cópia do aparelho): a faixa vermelha em cima, com o motivo. A
+// Proposta Zap, o Copiar frete e o Copiar faturamento não copiam e o Resumo avisa
+function mostrarAvisoSemRegras(){
+
+    let aviso = $("avisoSemRegras");
+
+    if(regrasComerciaisCarregadas()){
+
+        if(aviso) aviso.remove();
+
+        return;
+    }
+
+    if(!aviso){
+
+        const container = document.querySelector(".container");
+
+        if(!container) return;
+
+        aviso = criar("div");
+
+        aviso.id = "avisoSemRegras";
+
+        aviso.style.cssText =
+            "width:100%;max-width:1100px;box-sizing:border-box;" +
+            "text-align:center;padding:10px 14px;border-radius:8px;" +
+            "background:#7f1d1d;color:#fecaca;font-size:14px;";
+
+        container.prepend(aviso);
+    }
+
+    aviso.innerText = avisoSemRegrasComerciais();
+}
+
+
 function avisarFalhaCarregamento(){
 
     mostrarAvisoDadosSalvos();
 
-    if(
-        !erroTabelaPrecos &&
-        !erroTabelaFretes
-    ){
-        return;
-    }
+    mostrarAvisoSemRegras();
+
+    const falhouTabela =
+        Boolean(erroTabelaPrecos || erroTabelaFretes);
+
+    if(!falhouTabela && regrasComerciaisCarregadas()) return;
 
     mostrarToast(
         "Falha ao carregar dados — veja o aviso na tela",
         true
     );
+
+    // sem as tabelas, os painéis mostram o motivo (sem as regras, quem
+    // depende delas avisa sozinho)
+    if(!falhouTabela) return;
 
     mostrarFretes();
 

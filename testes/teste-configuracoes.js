@@ -110,7 +110,7 @@ confere("a guarda das 📷 fotos da máquina: 12 meses, e o admin muda de 1 a 60
     guardaFotos?.valor === 12 && guardaFotos?.editavel?.minimo === 1 && guardaFotos?.editavel?.maximo === 60 &&
         /não voltam/.test(guardaFotos?.editavel?.aoDiminuir || ""), guardaFotos?.editavel);
 
-confere("configuracao devolve o valor", rodar('configuracao("DIAS_PASSADOS_AGENDA")') === 30 && rodar('configuracao("TAXA_SEGURO")') === 0.07);
+confere("configuracao devolve o valor", rodar('configuracao("DIAS_PASSADOS_AGENDA")') === 30 && rodar('configuracao("VOLUME_SOM_GERAR")') === 0.25);
 
 const erroDesconhecida = rodar('(() => { try{ configuracao("DIAS_QUE_NAO_EXISTE"); return ""; }catch(erro){ return erro.message; } })()');
 confere("nome desconhecido para na hora, dizendo onde cadastrar", /DIAS_QUE_NAO_EXISTE/.test(erroDesconhecida) && /configuracoes\.js/.test(erroDesconhecida), erroDesconhecida);
@@ -130,8 +130,8 @@ const exemplos = [
     [600000, "ms", "10 minutos"], [1000, "ms", "1 segundo"], [2500, "ms", "2,5 segundos"], [93600000, "ms", "26 horas"],
     [2592000000, "ms", "30 dias"], [120, "minutos", "2 horas"], [1, "minutos", "1 minuto"], [1, "dias", "1 dia"],
     [1100, "dias", "1.100 dias"], [1, "meses", "1 mês"], [12, "meses", "12 meses"], [5242880, "bytes", "5 MB"],
-    [131072, "bytes", "128 KB"], [1000, "bytes", "1.000 bytes"], [70, "%", "70%"], [0.07, "fração", "7%"],
-    [0.075, "fração", "7,5%"], [4.4, "m", "4,4 m"], [100000, "linhas", "100.000 linhas"], [[1000, 3000], "ms", "1 segundo e 3 segundos"]
+    [131072, "bytes", "128 KB"], [1000, "bytes", "1.000 bytes"], [70, "%", "70%"], [0.14, "fração", "14%"],
+    [0.145, "fração", "14,5%"], [4.4, "m", "4,4 m"], [100000, "linhas", "100.000 linhas"], [[1000, 3000], "ms", "1 segundo e 3 segundos"]
 ];
 const errados = exemplos
     .map(([valor, unidade, esperado]) => [valor, unidade, esperado, rodar(`textoValorConfiguracao(${JSON.stringify(valor)}, ${JSON.stringify(unidade)})`)])
@@ -201,7 +201,7 @@ confere("o texto marcado com data-configuracao (ou o title dele) diz o valor do 
 
 confere("as páginas marcam onde o texto diz o valor (o 5 MB do pedido, os 12 meses do histórico, a guarda das fotos da máquina, os limiares do armazenamento...)",
     ["LIMITE_PDF_BYTES", "MESES_HISTORICO_USO", "LIMITE_PARADO_MS", "DIAS_ERROS_SITE", "LIMIAR_ATENCAO_ARMAZENAMENTO", "LIMIAR_ABA_ARMAZENAMENTO",
-        "LIMIAR_CRITICO_ARMAZENAMENTO", "DIAS_PRAZO_OBRAS", "DIAS_GERADAS", "DIAS_PROPOSTAS_ADMIN", "DIAS_GRAFICO_POR_DIA", "ACRESCIMO_BITRIBUTACAO",
+        "LIMIAR_CRITICO_ARMAZENAMENTO", "DIAS_PRAZO_OBRAS", "DIAS_GERADAS", "DIAS_PROPOSTAS_ADMIN", "DIAS_GRAFICO_POR_DIA",
         "MESES_FOTOS_MAQUINA"].every(constante => marcadas.some(([c]) => c === constante)));
 
 // ---------- a guarda: número solto no topo de um arquivo ----------

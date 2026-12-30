@@ -271,19 +271,9 @@ const AREAS_CONFIGURACOES = [
           explica: "Com menos dias registrados que isso, não há previsão." }
     ] },
 
+    // o seguro, a bitributação, a validade, o boleto do frete, os prazos de pagamento e os limites
+    // de desconto são informação comercial: ficam no banco (regras-comerciais.js), não aqui
     { area: "Propostas", itens: [
-
-        { constante: "TAXA_SEGURO", valor: 0.07, unidade: "fração", nome: "Seguro",
-          explica: "Contra acidentes e furtos, sobre a locação (Proposta Zap e o Total com seguro do Calcular Desconto)." },
-
-        { constante: "ACRESCIMO_BITRIBUTACAO", valor: 0.2, unidade: "fração", nome: "Bitributação",
-          explica: "O acréscimo no frete que entra como locação complementar: nas Propostas, com a bitributação ativada; na WEG, sempre." },
-
-        { constante: "DIAS_VALIDADE_PROPOSTA", valor: 7, unidade: "dias", nome: "Validade da proposta",
-          explica: "Dias corridos depois do orçamento." },
-
-        { constante: "DIAS_VENCIMENTO_BOLETO_FRETE", valor: 14, unidade: "dias", nome: "Boleto do frete terceirizado",
-          explica: "O vencimento do boleto do frete terceirizado, no texto da Proposta Zap e no resumo." },
 
         { constante: "ESPERA_ATENCAO_MIN", valor: 30, unidade: "minutos", nome: "Fila do Gerar: atenção",
           explica: "A espera da proposta mandada para gerar fica amarela depois disso." },
@@ -451,7 +441,7 @@ function textoValorConfiguracao(valor, unidade){
 
     if(unidade === "%") return `${numeroConfiguracao(valor)}%`;
 
-    // 0.07 -> "7%" (o arredondamento tira o resto da conta: 0.07 * 100 dá 7.000000000000001)
+    // 0.14 -> "14%" (o arredondamento tira o resto da conta: 0.14 * 100 dá 14.000000000000002)
     if(unidade === "fração") return `${numeroConfiguracao(Math.round(valor * 1000) / 10)}%`;
 
     return `${numeroConfiguracao(valor)} ${unidade}`;

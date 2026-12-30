@@ -4,32 +4,26 @@
 // Card "Resumo da proposta" (no PC na coluna do meio; no celular logo depois do Calcular Desconto):
 // todas as contas num lugar só, iguais às da Proposta Zap. Por equipamento: tabela, desconto (de 1
 // período, como vai no Zoho: com 12 períodos, o de um; em vermelho acima do limite, que cai com o
-// total de máquinas da proposta: 1 = 20%, 2 = 18%, 3 = 15%, 4 = 10%, 5 = 5%, 6 ou mais = 2%),
-// locação, seguro, máquina + seguro e diária. Depois o frete (locação complementar ou
-// terceirizado), o valor final e a diária da proposta. Os outros cards ficam só com os campos.
+// total de máquinas da proposta), locação, seguro, máquina + seguro e diária. Depois o frete
+// (locação complementar ou terceirizado), o valor final e a diária da proposta. Os outros cards
+// ficam só com os campos. Os limites de desconto, o seguro, a bitributação e o boleto do frete são
+// regras comerciais do banco (regras-comerciais.js): sem elas, o card avisa.
+
 
 // desconto acima do limite (em %) fica em vermelho, com destaque. O limite cai
 // conforme o total de máquinas da proposta (somando as quantidades de todas as
-// linhas): [a partir de quantas máquinas, limite]
-const LIMITES_DESCONTO_RESUMO = [
-    [1, 20],
-    [2, 18],
-    [3, 15],
-    [4, 10],
-    [5, 5],
-    [6, 2]
-];
-
-
-// 1 máquina = 20, 2 = 18 ... 6 ou mais = 2
+// linhas): a regra LIMITES_DESCONTO_RESUMO, [[a partir de quantas máquinas, limite]];
+// abaixo da primeira faixa, vale a primeira
 function limiteDescontoResumo(maquinas){
 
+    const limites = regraComercial("LIMITES_DESCONTO_RESUMO");
+
     const faixa =
-        [...LIMITES_DESCONTO_RESUMO]
+        [...limites]
             .reverse()
             .find(([aPartirDe]) => maquinas >= aPartirDe);
 
-    return (faixa || LIMITES_DESCONTO_RESUMO[0])[1];
+    return (faixa || limites[0])[1];
 }
 
 
@@ -99,7 +93,7 @@ function textoPeriodoResumo(infoPeriodo){
 
 // Valores de cada bloco do Calcular Desconto. O bloco guarda o valor de um
 // período (de todas as máquinas da linha); aqui vira o período inteiro, como
-// na Proposta Zap: locação = valor final x períodos, seguro = 7% da locação.
+// na Proposta Zap: locação = valor final x períodos, seguro = a taxa do seguro sobre a locação.
 function itensDoResumo(infoPeriodo){
 
     return Array.from(document.querySelectorAll(".desconto-item")).map(bloco => {
@@ -120,7 +114,7 @@ function itensDoResumo(infoPeriodo){
 
         const locacao = valorFinal * infoPeriodo.multiplicador;
 
-        const seguro = locacao * TAXA_SEGURO;
+        const seguro = locacao * regraComercial("TAXA_SEGURO");
 
         return {
             bloco,
@@ -172,7 +166,7 @@ function secaoEquipamentoResumo(item, infoPeriodo, maquinas){
 
         const limite = limiteDescontoResumo(maquinas);
 
-        // compara o % como aparece (2 casas): 20,00% não fica vermelho
+        // compara o % como aparece (2 casas): o desconto igual ao limite não fica vermelho
         const descontoAlto =
             diferenca > 0 &&
             Math.round(percentual * 100) / 100 > limite;
@@ -218,13 +212,13 @@ function secaoEquipamentoResumo(item, infoPeriodo, maquinas){
 
     secao.append(
         linhaResumo("Locação", moedaResumo(item.locacao)),
-        linhaResumo(`Seguro (${textoConfiguracao("TAXA_SEGURO")})`, moedaResumo(item.seguro)),
+        linhaResumo(`Seguro (${textoRegraComercial("TAXA_SEGURO")})`, moedaResumo(item.seguro)),
         linhaResumo("Máquina + seguro", moedaResumo(item.total), "resumo-forte"),
         linhaResumo("📅 Diária", moedaResumo(item.diaria), "resumo-diaria")
     );
 
     const detalhesDiaria = [
-        `com seguro ${moedaResumo(item.diaria * (1 + TAXA_SEGURO))}`
+        `com seguro ${moedaResumo(item.diaria * (1 + regraComercial("TAXA_SEGURO")))}`
     ];
 
     if(item.quantidade > 1){
@@ -251,6 +245,14 @@ function atualizarResumoProposta(){
     if(!conteudo) return;
 
     conteudo.replaceChildren();
+
+    // sem as regras comerciais, as contas sairiam erradas
+    if(!regrasComerciaisCarregadas()){
+
+        conteudo.append(notaResumo(avisoSemRegrasComerciais(), "resumo-alerta"));
+
+        return;
+    }
 
     const infoPeriodo = obterPeriodoProposta();
 

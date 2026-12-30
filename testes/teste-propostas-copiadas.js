@@ -47,7 +47,7 @@ function nomeArquivoAtual(){ return "propostas-copiadas.html"; }`;
 
 const PROPOSTAS = [
     {
-        id: 3, criado_em: "2026-11-01T15:00:00Z", usuario_email: "ana@exemplo.com", cliente: "Gama", cidade: "Itajaí", valor_total: 1070,
+        id: 3, criado_em: "2026-11-01T15:00:00Z", usuario_email: "ana@exemplo.com", cliente: "Gama", cidade: "Itajaí", valor_total: 1100,
         aparelho: { tipo: "computador", aparelho: "Windows", navegador: "Chrome" },
         dados: { dias: 28, frete: 0, configuracoes: { emojis: true }, equipamentos: [{ modelo: "THP", quantidade: 1, valorTabela: null, valorFinal: 1000 }] },
         texto: "Proposta com observação especial"
@@ -55,7 +55,7 @@ const PROPOSTAS = [
     {
         id: 2, criado_em: "2026-10-20T15:00:00Z", usuario_email: "bia@exemplo.com", cliente: "Beta Ltda", cidade: "Blumenau", valor_total: 5000,
         aparelho: { tipo: "computador", aparelho: "Windows", navegador: "Edge", cidade: "Joinville/Santa Catarina" },
-        dados: { dias: 28, frete: 300, freteBonificado: "entrega", configuracoes: { emojis: true }, pagamento: { forma: "Depósito", prazo: "28/56" }, equipamentos: [
+        dados: { dias: 28, frete: 300, freteBonificado: "entrega", configuracoes: { emojis: true }, pagamento: { forma: "Depósito", prazo: "30/60" }, equipamentos: [
             { modelo: "WAE18", quantidade: 1, valorTabela: 3000, valorFinal: 2850 },
             { modelo: "WAE16", quantidade: 1, valorTabela: 2000, valorFinal: 2000 }
         ] },
@@ -64,7 +64,7 @@ const PROPOSTAS = [
     {
         id: 1, criado_em: "2026-10-05T15:00:00Z", usuario_email: "ana@exemplo.com", cliente: "Construtora Alfa", cidade: "Brusque", valor_total: 1570,
         aparelho: { tipo: "celular", aparelho: "Samsung SM-S918B", navegador: "Chrome", cidade: "Itajaí/Santa Catarina" },
-        dados: { dias: 28, frete: 500, configuracoes: { emojis: true, locacaoComplementar: true, bitributacao: true }, pagamento: { forma: "Boleto", prazo: "28" },
+        dados: { dias: 28, frete: 500, configuracoes: { emojis: true, locacaoComplementar: true, bitributacao: true }, pagamento: { forma: "Boleto", prazo: "30" },
             equipamentos: [{ modelo: "WAE16", quantidade: 1, valorTabela: 2000, valorFinal: 1500 }] },
         texto: "Proposta Alfa"
     }
@@ -142,7 +142,7 @@ const confere = (nome, ok, extra) => {
     confere("modelos", JSON.stringify(await opcoes("filtroPropostasModelo")) === JSON.stringify(["Todos os modelos", "THP", "WAE16", "WAE18"]), await opcoes("filtroPropostasModelo"));
     confere("aparelhos", (await opcoes("filtroPropostasAparelho")).length === 3, await opcoes("filtroPropostasAparelho"));
     confere("aparelho com o nome (presenca.js)", (await pagina.innerText("#corpoPropostas")).includes("📱 Celular: Samsung SM-S918B (Chrome) · Itajaí/Santa Catarina"));
-    confere("prazos que saíram nas mensagens", JSON.stringify(await opcoes("filtroPropostasPrazo")) === JSON.stringify(["Todos os prazos", "28 dias", "28/56 dias", "Sem prazo na mensagem"]), await opcoes("filtroPropostasPrazo"));
+    confere("prazos que saíram nas mensagens", JSON.stringify(await opcoes("filtroPropostasPrazo")) === JSON.stringify(["Todos os prazos", "30 dias", "30/60 dias", "Sem prazo na mensagem"]), await opcoes("filtroPropostasPrazo"));
 
     // ---------- busca em qualquer campo ----------
     const buscar = async (texto) => { await pagina.fill("#buscaPropostas", texto); return clientes(); };
@@ -179,23 +179,26 @@ const confere = (nome, ok, extra) => {
     await pagina.selectOption("#filtroPropostasModelo", "");
 
     // ---------- prazo de pagamento ----------
-    await pagina.selectOption("#filtroPropostasPrazo", "28");
-    confere("prazo 28 dias (o 28/56 não entra)", JSON.stringify(await clientes()) === '["Construtora Alfa"]', await clientes());
-    await pagina.selectOption("#filtroPropostasPrazo", "28/56");
-    confere("prazo 28/56 dias", JSON.stringify(await clientes()) === '["Beta Ltda"]', await clientes());
+    await pagina.selectOption("#filtroPropostasPrazo", "30");
+    confere("prazo 30 dias (o 30/60 não entra)", JSON.stringify(await clientes()) === '["Construtora Alfa"]', await clientes());
+    await pagina.selectOption("#filtroPropostasPrazo", "30/60");
+    confere("prazo 30/60 dias", JSON.stringify(await clientes()) === '["Beta Ltda"]', await clientes());
     confere("contagem com o prazo", (await contagem()) === "1 de 3 proposta(s)" && await pagina.isVisible("#btnLimparFiltrosPropostas"), await contagem());
     await pagina.selectOption("#filtroPropostasPrazo", "__vazio__");
     confere("sem prazo na mensagem", JSON.stringify(await clientes()) === '["Gama"]', await clientes());
     await pagina.selectOption("#filtroPropostasPrazo", "");
+    // sem a forma, o prazo padrão é regra comercial (do banco, muda com o tempo): vale o que a
+    // mensagem citou (sem emojis ou sem a aprovação cadastral); com emojis, ela não cita
     const prazos = await pagina.evaluate(() => [
-        prazoPagamentoAdmin({ configuracoes: { emojis: false } }),
-        prazoPagamentoAdmin({ configuracoes: { emojis: true } }),
-        prazoPagamentoAdmin({ pagamento: { forma: "Boleto", prazo: "" } }),
-        prazoPagamentoAdmin({ pagamento: { forma: "", prazo: "45" }, configuracoes: { emojis: true } }),
+        prazoPagamentoAdmin({ dados: { configuracoes: { emojis: false } }, texto: "Forma de pagamento: 35 dias, mediante aprovação cadastral." }),
+        prazoPagamentoAdmin({ dados: { configuracoes: { emojis: true } }, texto: "📄 Forma de pagamento: Mediante aprovação cadastral." }),
+        prazoPagamentoAdmin({ dados: { pagamento: { forma: "Boleto", prazo: "" } }, texto: "" }),
+        prazoPagamentoAdmin({ dados: { pagamento: { forma: "", prazo: "45" }, configuracoes: { emojis: true } }, texto: "📄 Forma de pagamento: Mediante aprovação cadastral." }),
         prazoPagamentoAdmin(null),
-        prazoPagamentoAdmin({ configuracoes: { emojis: true, aprovacaoCadastral: false } })
+        prazoPagamentoAdmin({ dados: { configuracoes: { emojis: true, aprovacaoCadastral: false } }, texto: "📄 Forma de pagamento: 35 dias." }),
+        prazoPagamentoAdmin({ dados: { pagamento: { forma: "Boleto", prazo: "30/60" } }, texto: "📄 Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, prazo de 30/60 dias." })
     ]);
-    confere("prazo do texto padrão: 28 sem emojis ou sem a aprovação cadastral; prazo escondido sem forma não conta", JSON.stringify(prazos) === JSON.stringify(["28", "", "", "", "", "28"]), prazos);
+    confere("prazo do texto padrão: o que a mensagem citou (sem emojis ou sem a aprovação cadastral); prazo escondido sem forma não conta; com a forma, o escolhido", JSON.stringify(prazos) === JSON.stringify(["35", "", "", "", "", "35", "30/60"]), prazos);
     const tagsAprovacao = await pagina.evaluate(() => [
         configuracoesAdmin({ configuracoes: { aprovacaoCadastral: false } }).includes("Sem aprovação cadastral"),
         configuracoesAdmin({ configuracoes: { aprovacaoCadastral: true } }).includes("Sem aprovação cadastral"),
@@ -249,8 +252,8 @@ const confere = (nome, ok, extra) => {
     await abrirColuna("config");
     const grupos = await pagina.$$eval("#painelFiltroColuna .filtro-coluna-titulo-grupo", l => l.map(g => g.textContent));
     confere("Configurações: um grupo por tipo", JSON.stringify(grupos) === JSON.stringify(["Cidade de saída", "Locação complementar", "Pagamento", "Diária", "Emojis", "Linha em branco no pagamento", "Aprovação cadastral", "Frete bonificado"]), grupos);
-    confere("lista só o que existe com os outros filtros (como no Excel)", JSON.stringify(await opcoesPainel(3)) === JSON.stringify(["Boleto 28 dias (1)", "Depósito 28/56 dias (1)"]), await opcoesPainel(3));
-    await opcaoPainel("Depósito 28/56 dias").uncheck();
+    confere("lista só o que existe com os outros filtros (como no Excel)", JSON.stringify(await opcoesPainel(3)) === JSON.stringify(["Boleto 30 dias (1)", "Depósito 30/60 dias (1)"]), await opcoesPainel(3));
+    await opcaoPainel("Depósito 30/60 dias").uncheck();
     confere("desmarcar Depósito tira a Beta (junto com o filtro de Equipamentos)", JSON.stringify(await clientes()) === '["Construtora Alfa"]', await clientes());
     await pagina.click("h2");
     confere("clicar fora fecha o painel", !(await pagina.isVisible("#painelFiltroColuna")));
@@ -260,7 +263,7 @@ const confere = (nome, ok, extra) => {
     await abrirColuna("config");
     await pagina.fill("#painelFiltroColuna .filtro-coluna-busca", "boleto");
     const achadas = await pagina.$$eval("#painelFiltroColuna .filtro-coluna-opcao", l => l.filter(o => o.style.display !== "none").map(o => o.dataset.texto));
-    confere("pesquisa dentro do painel", JSON.stringify(achadas) === '["Boleto 28 dias"]', achadas);
+    confere("pesquisa dentro do painel", JSON.stringify(achadas) === '["Boleto 30 dias"]', achadas);
     await pagina.fill("#painelFiltroColuna .filtro-coluna-busca", "padrão");
     await opcaoPainel("Pagamento padrão").uncheck();
     confere("desmarcar Pagamento padrão tira a Gama; a pesquisa continua", JSON.stringify(await clientes()) === '["Beta Ltda","Construtora Alfa"]' && (await pagina.inputValue("#painelFiltroColuna .filtro-coluna-busca")) === "padrão", await clientes());

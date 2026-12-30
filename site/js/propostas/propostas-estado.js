@@ -1,7 +1,8 @@
 // ======================================
 // PROPOSTAS - ESTADO E NORMALIZAÇÃO
 // ======================================
-// Variáveis das tabelas carregadas, TAXA_SEGURO (7%), normalizarModelo() e normalizarCidade().
+// Variáveis das tabelas carregadas, normalizarModelo() e normalizarCidade(). As regras comerciais
+// (seguro, bitributação, prazos) vêm do banco: regras-comerciais.js.
 
 // ======================================
 // PROPOSTAS - DADOS
@@ -30,8 +31,6 @@ let erroTabelaFretes = "";
 
 // A linha fixa do HTML já nasce com data-equip-id="1"
 let proximoEquipId = 2;
-
-const TAXA_SEGURO = configuracao("TAXA_SEGURO");
 
 
 // ======================================

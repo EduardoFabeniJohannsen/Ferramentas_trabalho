@@ -162,8 +162,9 @@ function cartaoViagem(viagem, hoje){
         );
     }
 
-    // com o frete do cliente: o CNPJ e os e-mails dele, para faturar (viagens-faturamento.js)
-    const faturamento = blocoFaturamentoViagem(viagem);
+    // com o frete do cliente: o CNPJ (ou o da NF anexada) e os e-mails dele, para faturar
+    // (viagens-faturamento.js)
+    const faturamento = blocoFaturamentoViagem(viagem, fotos);
 
     if(faturamento) cartao.appendChild(faturamento);
 

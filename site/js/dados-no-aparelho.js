@@ -22,6 +22,8 @@ const DADOS_APAGADOS_AO_SAIR = [
     // as tabelas de preços e de fretes (CHAVE_CACHE_TABELA_PRECOS e _FRETES, propostas-tabelas-precos.js)
     "cacheTabelaPrecos",
     "cacheTabelaFretes",
+    // as regras comerciais das Propostas e da WEG (CHAVE_COPIA_REGRAS_COMERCIAIS, regras-comerciais.js)
+    "cacheRegrasComerciais",
     // onde fica o local de cada cliente no 🗺️ Mapa (CHAVE_MAPA_LOCAIS, mapa-locais.js)
     "agendaMapaLocais",
     // o que foi digitado e não salvo: na agenda (CHAVE_AGENDA_RASCUNHOS, agenda-config.js), na

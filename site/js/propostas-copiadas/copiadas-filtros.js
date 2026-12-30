@@ -49,7 +49,7 @@ const SELECTS_FILTRO_PROPOSTAS = {
     filtroPropostasPrazo: {
         todos: "Todos os prazos",
         vazio: "Sem prazo na mensagem",
-        valores: (proposta) => [prazoPagamentoAdmin(proposta.dados)],
+        valores: (proposta) => [prazoPagamentoAdmin(proposta)],
         rotulo: (prazo) => `${prazo} dias`
     }
 };

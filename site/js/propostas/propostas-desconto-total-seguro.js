@@ -1,16 +1,15 @@
 // ======================================
 // PROPOSTAS - TOTAL COM SEGURO (Calcular Desconto)
 // ======================================
-// Campo "Total com seguro" (o "Total máquina + seguro" da Proposta Zap: tira os 7% do seguro e divide pelos períodos) e o botão 🚚 que põe o frete de ida e volta dentro desse total (com locação complementar, +20% se tiver bitributação). O frete entra uma vez só, no primeiro equipamento com Total com seguro.
+// Campo "Total com seguro" (o "Total máquina + seguro" da Proposta Zap: tira o seguro e divide pelos períodos) e o botão 🚚 que põe o frete de ida e volta dentro desse total (com locação complementar, com o acréscimo se tiver bitributação). O frete entra uma vez só, no primeiro equipamento com Total com seguro. O seguro e a bitributação são regras comerciais do banco (regras-comerciais.js): sem elas, o bloco avisa.
 
 // Desativado por padrão. É configuração: "Limpar tudo" não mexe.
 let freteNoTotalAtivo = false;
 
 
 // Chamada por calcularDescontoBloco() quando o bloco usa o Total com seguro.
-// R$ 5.000 com seguro = locação R$ 4.672,90 + seguro R$ 327,10.
-// Com o frete de R$ 500 como locação complementar +20%:
-// R$ 1.200 de frete + locação R$ 3.551,40 + seguro R$ 248,60.
+// Total com seguro = locação + seguro (a taxa do seguro sobre a locação); com
+// o frete no total, ele sai antes: locação = (total - frete) / (1 + seguro).
 // A conta completa aparece no Resumo da proposta (propostas-resumo.js).
 function calcularPeloTotalComSeguro(bloco, totalSeguro){
 
@@ -19,6 +18,20 @@ function calcularPeloTotalComSeguro(bloco, totalSeguro){
 
     const resultado =
         bloco.querySelector(".desconto-item-resultado");
+
+    // sem a taxa do seguro, a conta sairia errada
+    if(!regrasComerciaisCarregadas()){
+
+        campoDesejado.value = "";
+
+        resultado.replaceChildren(criar("span", "", avisoSemRegrasComerciais()));
+
+        resultado.firstChild.style.color = "#ef4444";
+
+        bloco.dataset.valorFinal = "";
+
+        return;
+    }
 
     const periodos =
         obterPeriodoProposta().multiplicador;
@@ -34,7 +47,7 @@ function calcularPeloTotalComSeguro(bloco, totalSeguro){
 
     const locacao =
         (totalSeguro - (frete ? frete.total : 0)) /
-        (1 + TAXA_SEGURO);
+        (1 + regraComercial("TAXA_SEGURO"));
 
     if(locacao <= 0){
 
@@ -76,14 +89,14 @@ function alternarFreteNoTotal(){
 
 // O mesmo frete que a Proposta Zap soma: ida e volta (frete x 2; x 1 com a
 // entrega ou a retirada bonificada; nada com as duas). Como locação
-// complementar, ganha +20% com a bitributação ativada; sem ela o frete é
+// complementar, ganha o acréscimo com a bitributação ativada; sem ela o frete é
 // terceirizado (boletos da transportadora) e não tem bitributação.
 function freteDoTotalSeguro(){
 
     const frete =
         brToNumber($("valorFrete")?.value);
 
-    if(fretesCobrados() === 0 || !Number.isFinite(frete) || frete <= 0) return null;
+    if(fretesCobrados() === 0 || !Number.isFinite(frete) || frete <= 0 || !regrasComerciaisCarregadas()) return null;
 
     const comBitributacao =
         locacaoComplementarAtiva && bitributacaoAtiva;
@@ -94,7 +107,7 @@ function freteDoTotalSeguro(){
         frete,
         idaVolta,
         comBitributacao,
-        total: idaVolta * (comBitributacao ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
+        total: idaVolta * (comBitributacao ? 1 + regraComercial("ACRESCIMO_BITRIBUTACAO") : 1)
     };
 }
 

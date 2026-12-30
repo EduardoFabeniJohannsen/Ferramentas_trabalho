@@ -10,7 +10,8 @@
 // INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR"). Todo texto do frete termina com as observações da
 // proposta: o CNPJ de cada nota (a NF de remessa pela filial de onde a máquina sai, Itajaí ou
 // Joinville, e a cobrança da locação pela matriz Eldorado), o valor sujeito a alterações e a
-// validade (7 dias depois do dia do orçamento).
+// validade. A validade e o vencimento do boleto do frete são regras comerciais do banco
+// (regras-comerciais.js, só nas Propostas): sem elas, o Copiar frete avisa.
 
 // ======================================
 // CIDADE DE SAÍDA DO FRETE
@@ -91,20 +92,21 @@ function fretesCobrados(){
 // Autorizado e ICMS: botões da página inicial. FreteZOHO e FreteZOHOLocComp:
 // o "Copiar frete" da proposta escolhe um pelo ⚙️ (propostas-textos.js).
 
-const DIAS_VALIDADE_PROPOSTA = configuracao("DIAS_VALIDADE_PROPOSTA");
+const TIPOS_STATUS_FRETE = ["FreteZOHO", "FreteZOHOLocComp"];
 
 
 // as observações da proposta, em todo texto do frete (com ou sem locação
 // complementar e com as duas bonificadas): o CNPJ de cada nota (a NF de remessa
 // sai pela filial de onde a máquina sai), o valor sujeito a alterações e até
-// quando a proposta vale (o dia do orçamento é o de hoje: o 📤 Mandar para
-// gerar guarda o texto com a data do dia em que mandou)
+// quando a proposta vale (o dia do orçamento é o de hoje, mais os dias da regra
+// DIAS_VALIDADE_PROPOSTA: o 📤 Mandar para gerar guarda o texto com a data do
+// dia em que mandou)
 function observacoesFreteZoho(){
 
     return `- CNPJ da NF de remessa - Filial de ${obterCidadeSaida().filial}
 - CNPJ da cobrança da locação - Matriz Eldorado
 - Valor sujeito a alterações conforme mercado, impostos etc.
-- Proposta válida até ${dataBR(dataISO(DIAS_VALIDADE_PROPOSTA))}`;
+- Proposta válida até ${dataBR(dataISO(regraComercial("DIAS_VALIDADE_PROPOSTA")))}`;
 }
 
 
@@ -117,8 +119,16 @@ const NOMES_STATUS = {
 };
 
 
-// o texto de cada mensagem: { texto, aviso } ou { erro } (falta cidade ou frete)
+// o texto de cada mensagem: { texto, aviso } ou { erro } (falta cidade, frete ou
+// as regras comerciais)
 function textoStatus(tipo){
+
+    // a validade e o boleto do frete são regras comerciais (regras-comerciais.js,
+    // que só as Propostas carregam: as outras páginas não chegam aqui com o frete)
+    if(TIPOS_STATUS_FRETE.includes(tipo) && !regrasComerciaisCarregadas()){
+
+        return { erro: avisoSemRegrasComerciais() };
+    }
 
     const cidade =
         $("cidade")
@@ -177,21 +187,23 @@ function textoStatus(tipo){
 
     // os dois bonificados: o Copiar frete copia só essas duas linhas, com ou
     // sem locação complementar (sem boleto, valores nem transportadores)
-    if(semFrete && (tipo === "FreteZOHO" || tipo === "FreteZOHOLocComp")){
+    if(semFrete && TIPOS_STATUS_FRETE.includes(tipo)){
 
         return { texto: `${linhasFreteZoho}\n${observacoesFreteZoho()}`, aviso: "Frete bonificado copiado" };
     }
 
 
+    // cada texto só se monta quando é o pedido: os do frete leem as regras
+    // comerciais, que a página inicial (Autorizado e ICMS) não carrega
     const mensagens = {
 
 
-        autorizado:
+        autorizado: () =>
             `Autorizado Via Contrato XXX - Responsável: XXX <XXX>`,
 
 
-        FreteZOHO:
-`- FRETE POR CONTA DO CLIENTE / FATURADOS DO TRANSPORTADOR DIRETO PARA O CLIENTE ( Boleto - 14 DD )
+        FreteZOHO: () =>
+`- FRETE POR CONTA DO CLIENTE / FATURADOS DO TRANSPORTADOR DIRETO PARA O CLIENTE ( Boleto - ${regraComercial("DIAS_VENCIMENTO_BOLETO_FRETE")} DD )
 
 ${linhasFreteZoho}
 
@@ -213,21 +225,21 @@ RR Guinchos:
 
         // o valor do frete já está no item, então vai só a rota: entrega e
         // retirada uma em cada linha, recuadas embaixo do título
-        FreteZOHOLocComp:
+        FreteZOHOLocComp: () =>
 `- FRETE INCLUSO NO ITEM LOCAÇÃO COMPLEMENTAR
   - ${nomeZoho("entrega", "ENTREGA")} ( ${saida} x ${cidade} )
   - ${nomeZoho("retirada", "RETIRADA")} ( ${cidade} x ${saida} )
 ${observacoesFreteZoho()}`,
 
 
-        ICMS:
+        ICMS: () =>
             `Saida sem incidencia de ICMS cfe Cap. II, art 6 do RICMS/SC`
 
     };
 
 
     const texto =
-        mensagens[tipo];
+        mensagens[tipo]?.();
 
 
     if(!texto) return null;

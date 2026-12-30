@@ -3,7 +3,8 @@
 // ======================================
 // gerarDocumento(): área para print. Só lista os equipamentos com quantidade maior que 0; a locação
 // complementar mostra a rota do frete (W Rental Itajaí x WEG unidade). Sem o contrato do banco
-// (termos e preços), avisa no lugar do documento.
+// (termos e preços) ou sem as regras comerciais (a bitributação do frete), avisa no lugar do
+// documento.
 
 // ======================================
 // GERAR DOCUMENTO (área pra print)
@@ -11,7 +12,7 @@
 
 function gerarDocumento() {
 
-    // sem o contrato do banco, o período, o fim e o frete sairiam errados
+    // sem o contrato do banco (ou as regras comerciais), o período, o fim e o frete sairiam errados
     if (!contratoCarregadoWEG()) {
 
         $("valorFrete").style.borderColor = "";
@@ -42,7 +43,7 @@ function gerarDocumento() {
         freteInvalido ? "#ef4444" : "";
 
     const complementar =
-        (freteBonificado || freteInvalido) ? 0 : frete * 2 * (1 + configuracao("ACRESCIMO_BITRIBUTACAO"));
+        (freteBonificado || freteInvalido) ? 0 : frete * 2 * (1 + regraComercial("ACRESCIMO_BITRIBUTACAO"));
 
     let valorLocacao = 0;
 

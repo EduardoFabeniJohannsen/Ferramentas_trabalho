@@ -18,6 +18,7 @@ const LOGIN_SALVO = "sb-teste-auth-token";
 const SAEM = {
     cacheTabelaPrecos: "[{\"modelo\":\"WAE12\"}]",
     cacheTabelaFretes: "[{\"cidade\":\"Cidade Teste\"}]",
+    cacheRegrasComerciais: "{\"salvoEm\":\"2026-12-01T10:00:00Z\",\"linhas\":[{\"chave\":\"TAXA_SEGURO\",\"valor\":0.1}]}",
     agendaMapaLocais: "{\"end:rua teste\":{\"lat\":-26.9,\"lng\":-48.6}}",
     agendaRascunhos: "{\"novo\":{\"cliente\":\"Cliente Teste\"}}",
     propostaCache: "{\"cliente\":\"Cliente Teste\"}",

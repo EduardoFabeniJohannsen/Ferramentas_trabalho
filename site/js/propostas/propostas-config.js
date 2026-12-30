@@ -1,9 +1,10 @@
 // ======================================
 // PROPOSTAS - CONFIGURAÇÕES (toggles e modal)
 // ======================================
-// Locação complementar (o valor pronto aparece no Resumo da proposta: frete x 2, +20% com
-// bitributação), bitributação (o botão também aparece no Calcular Desconto com o frete no total),
-// diária, emojis, cidade de saída, linha em branco e modal da engrenagem.
+// Locação complementar (o valor pronto aparece no Resumo da proposta: frete x 2, com o acréscimo
+// da bitributação, uma regra comercial do banco), bitributação (o botão também aparece no Calcular
+// Desconto com o frete no total), diária, emojis, cidade de saída, linha em branco e modal da
+// engrenagem.
 
 // ======================================
 // LOCAÇÃO COMPLEMENTAR (toggle)
@@ -50,14 +51,13 @@ function atualizarBotaoLocacaoComplementar(){
 
 
 // ======================================
-// BITRIBUTAÇÃO +20% (toggle)
+// BITRIBUTAÇÃO (toggle)
 // ======================================
 // Só aparece com a locação complementar ativada. Ativada por
-// padrão (frete x 2 x 1,2). Desativada, a locação complementar
-// fica sem o acréscimo de 20% (frete x 2), e os rótulos da
-// "Copiar Proposta Zap" saem sem o "(+20%)".
-
-const ACRESCIMO_BITRIBUTACAO = configuracao("ACRESCIMO_BITRIBUTACAO");
+// padrão (frete x 2, com o acréscimo da regra comercial
+// ACRESCIMO_BITRIBUTACAO). Desativada, a locação complementar
+// fica sem o acréscimo (frete x 2), e os rótulos da
+// "Copiar Proposta Zap" saem sem o "(+N%)".
 
 let bitributacaoAtiva = true;
 
@@ -95,8 +95,11 @@ function atualizarBotaoBitributacao(){
             bitributacaoAtiva
         );
 
+        // o % vem do banco (sem as regras, o botão fica sem ele)
+        const acrescimo = textoRegraComercial("ACRESCIMO_BITRIBUTACAO");
+
         botao.innerText =
-            `Bitributação (+${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}): ${
+            `Bitributação${acrescimo ? ` (+${acrescimo})` : ""}: ${
                 bitributacaoAtiva ? "Ativada" : "Desativada"
             }`;
     });
@@ -112,13 +115,14 @@ function atualizarBotaoBitributacao(){
 // Com a locação complementar ativada, o valor pronto pra lançar no sistema
 // (aparece no Resumo da proposta, propostas-resumo.js): frete (cada perna)
 // x 2 (x 1 com a entrega ou a retirada bonificada; com as duas não tem),
-// com +20% se a bitributação estiver ativada.
+// com o acréscimo da bitributação se ela estiver ativada. Sem as regras
+// comerciais do banco, não tem valor (null).
 
 function valorLocacaoComplementar(){
 
     const frete = brToNumber($("valorFrete")?.value);
 
-    if(!locacaoComplementarAtiva || fretesCobrados() === 0 || !Number.isFinite(frete) || frete <= 0){
+    if(!locacaoComplementarAtiva || fretesCobrados() === 0 || !Number.isFinite(frete) || frete <= 0 || !regrasComerciaisCarregadas()){
 
         return null;
     }
@@ -128,7 +132,7 @@ function valorLocacaoComplementar(){
     return {
         frete: frete,
         idaVolta: idaVolta,
-        total: idaVolta * (bitributacaoAtiva ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
+        total: idaVolta * (bitributacaoAtiva ? 1 + regraComercial("ACRESCIMO_BITRIBUTACAO") : 1)
     };
 }
 

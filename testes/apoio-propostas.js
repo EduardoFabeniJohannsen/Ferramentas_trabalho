@@ -1,6 +1,7 @@
 // Apoio dos testes da tela de propostas que eram um arquivo só, o teste-propostas.js (a abertura,
 // o layout, o 📅 Contar os dias, o registro e o Limpar tudo; e os teste-propostas-pagamento,
-// -total-seguro, -bonificado e -resumo): o Supabase simulado (as tabelas vêm vazias; com
+// -total-seguro, -bonificado, -resumo e -regras): o Supabase simulado (as tabelas vêm vazias, menos
+// a regras_comerciais, com as regras de mentira do dados-regras-comerciais.js; com
 // window.__segurarBanco, o banco só responde quando o teste soltar), o login falso, o servidor das
 // páginas de site/, a área de transferência de mentira e os atalhos das seções. Abre a página com
 // o navegador limpo, roda o corpo do teste e, no fim, confere que não houve erro no console, fecha
@@ -16,18 +17,23 @@
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const { REGRAS_COMERCIAIS, LINHAS_REGRAS_COMERCIAIS } = require("./dados-regras-comerciais.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
 fs.mkdirSync(saida, { recursive: true });
 
+// a regras_comerciais devolve as regras de mentira; as outras tabelas, nada
 const clienteFalso = `
 window.supabase = { createClient(){
-    const consulta = () => {
+    const consulta = (tabela) => {
+        const resposta = tabela === "regras_comerciais"
+            ? { data: ${JSON.stringify(LINHAS_REGRAS_COMERCIAIS)}, error: null }
+            : { data: [], error: null, count: 0 };
         const q = new Proxy(function(){}, {
             get(_, nome){
                 // window.__segurarBanco: o banco só responde quando o teste soltar
-                if(nome === "then") return (ok) => Promise.resolve(window.__segurarBanco).then(() => ok({ data: [], error: null, count: 0 }));
+                if(nome === "then") return (ok) => Promise.resolve(window.__segurarBanco).then(() => ok(resposta));
                 return () => q;
             }
         });
@@ -196,14 +202,16 @@ function abrirPropostas(corpo){
         await pagina.evaluate(() => localStorage.clear());
         await abrir();
 
-        // as observações do fim do Copiar frete: o valor sujeito a alterações e a validade, 7 dias depois de hoje
-        const validade = await pagina.evaluate(() => { const data = new Date(); data.setDate(data.getDate() + 7); return data.toLocaleDateString("pt-BR"); });
+        // as observações do fim do Copiar frete: o valor sujeito a alterações e a validade, os dias
+        // da regra de mentira depois de hoje
+        const validade = await pagina.evaluate((dias) => { const data = new Date(); data.setDate(data.getDate() + dias); return data.toLocaleDateString("pt-BR"); }, REGRAS_COMERCIAIS.DIAS_VALIDADE_PROPOSTA);
         const OBS = `\n- Valor sujeito a alterações conforme mercado, impostos etc.\n- Proposta válida até ${validade}`;
 
         await corpo({
             pagina, contexto, confere, erros, captura,
             abrir, preencher, abrirConfig, fecharConfig, escolher, prazo, mensagem, linhaPagamento,
-            usarTabela, zapAtual, linhaZap, resumo, desejado, resultadoBloco, copiarFreteCom, freteLocComp, OBS
+            usarTabela, zapAtual, linhaZap, resumo, desejado, resultadoBloco, copiarFreteCom, freteLocComp, OBS,
+            REGRAS: REGRAS_COMERCIAIS
         });
 
         confere("sem erros no console", erros.length === 0, erros);

@@ -15,6 +15,7 @@
 const { chromium } = require("playwright-core");
 const fs = require("fs");
 const path = require("path");
+const { LINHAS_REGRAS_COMERCIAIS } = require("./dados-regras-comerciais.js");
 
 const raiz = path.resolve(__dirname, "..", "site");
 const saida = path.join(__dirname, "capturas");
@@ -33,7 +34,8 @@ const ERROS_IGNORADOS = /404|ERR_FAILED/;
 // (o erro que devolve), __semExcluir (sem a policy de excluir: não apaga e não dá erro),
 // __semColunasNovas (antes do SQL do Nº do Zoho e do ✋: gravar essas colunas dá erro) e
 // __semEditar (antes do SQL do ✏️ Editar: mudar cliente, textos ou dados dá erro de permissão).
-// O som (Web Audio) também é de mentira: cada nota tocada vai para window.__notas (a frequência do
+// A regras_comerciais devolve as regras de mentira (dados-regras-comerciais.js), para a tela de
+// propostas. O som (Web Audio) também é de mentira: cada nota tocada vai para window.__notas (a frequência do
 // começo). Como no navegador, ele nasce parado ("suspended") e liga no resume() do primeiro clique;
 // __somLiberado faz ele nascer tocando (a aba recarregou sozinha depois de um clique: o Chrome deixa).
 const clienteFalso = `
@@ -92,6 +94,7 @@ window.supabase = { createClient(){
                         if(linha) gatilho(linha, estado.update);
                         return ok({ data: null, error: null });
                     }
+                    if(tabela === "regras_comerciais") return ok({ data: ${JSON.stringify(LINHAS_REGRAS_COMERCIAIS)}, error: null });
                     if(tabela !== "propostas_gerar") return ok({ data: [], error: null, count: 0 });
                     window.__consultas.push(estado.filtros.slice());
                     if(window.__erroFila) return ok({ data: null, error: window.__erroFila, count: null });
@@ -161,9 +164,9 @@ const telaDe = (cliente, extra = {}) => ({
 
 // uma linha da propostas_gerar, mandada pela Ana (u2)
 const proposta = (id, cliente, criado, extra = {}) => ({
-    id, criado_em: criado, usuario_id: "u2", usuario_email: "ana@exemplo.com", cliente, cidade: "Brusque", valor_total: 1070,
+    id, criado_em: criado, usuario_id: "u2", usuario_email: "ana@exemplo.com", cliente, cidade: "Brusque", valor_total: 1100,
     gerada_em: null, gerada_por: null, numero_zoho: null, gerando_em: null, gerando_por: null,
-    textos: { oportunidade: `${cliente.toUpperCase()}_09/12/2026`, propostaZoho: `${cliente.toUpperCase()}_WAE18_28 DIAS`, frete: "- Frete entrega: R$ 500,00 - ITAJAI x BRUSQUE", faturamento: "Boleto, prazo de 28 dias.", zap: `*🟡 Modelo: WAE18*\nProposta de ${cliente}` },
+    textos: { oportunidade: `${cliente.toUpperCase()}_09/12/2026`, propostaZoho: `${cliente.toUpperCase()}_WAE18_28 DIAS`, frete: "- Frete entrega: R$ 500,00 - ITAJAI x BRUSQUE", faturamento: "Boleto, prazo de 30 dias.", zap: `*🟡 Modelo: WAE18*\nProposta de ${cliente}` },
     dados: { dias: 28, multiplicador: 1, frete: 500, cidadeSaida: "Itajaí", configuracoes: {}, equipamentos: [{ modelo: "WAE18", quantidade: 1, valorTabela: 1100, valorFinal: 1000 }] },
     ...extra
 });

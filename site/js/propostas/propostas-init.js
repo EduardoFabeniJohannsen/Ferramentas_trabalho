@@ -1,9 +1,9 @@
 // ======================================
 // PROPOSTAS - INIT
 // ======================================
-// Carrega tabelas e liga eventos (as Minhas mandadas começam antes, sem esperar as tabelas). Sempre o
-// ÚLTIMO script da página. Lê ?cliente= e ?cidade= (vindos
-// de leads.html) depois do cache e limpa o endereço.
+// Carrega as tabelas e as regras comerciais (regras-comerciais.js) e liga eventos (as Minhas mandadas
+// começam antes, sem esperar as tabelas). Sempre o ÚLTIMO script da página. Lê ?cliente= e ?cidade=
+// (vindos de leads.html) depois do cache e limpa o endereço.
 
 // ======================================
 // INIT
@@ -19,9 +19,19 @@
     // CARREGAR TABELAS (Supabase)
     // ==================================
 
+    // as regras comerciais vêm junto, sem esperar as tabelas
+    const regras = carregarRegrasComerciais();
+
     await carregarTabela();
 
     await carregarFretes();
+
+    await regras;
+
+    mostrarRegrasComerciais();
+
+    // o botão diz o % da bitributação (sem cache, o restaurarCache não passa por ele)
+    atualizarBotaoBitributacao();
 
     avisarFalhaCarregamento();
 

@@ -3,50 +3,65 @@
 // ======================================
 // Boleto, depósito ou cliente novo e o prazo em dias (⚙️ Configurações) na mensagem da Proposta
 // Zap; sem escolher, sai o texto padrão. Cliente novo (regra do financeiro) sai como Boleto, com o
-// prazo pelo tamanho da locação: até 7 dias = 6, até 15 = 14, até 21 = 20, até 30 ou mais = 28.
-// Cliente novo é o padrão: aparelho novo já começa nele e a escolha salva antes da v16.52.0 passa
-// para ele uma vez (marca `pagamentoClienteNovoPadrao` no propostaCache); depois vale a escolha de
-// cada um. Botão "Mediante aprovação cadastral" (ativado por padrão): desativado, para cliente já
-// cadastrado, a forma de pagamento sai sem esse trecho (o texto padrão vira "28 dias."); fica salvo
-// com a proposta, o Limpar tudo ativa de novo e o registro guarda `aprovacaoCadastral` (tag "Sem
-// aprovação cadastral" nas Propostas Zap).
-
-const PRAZO_PAGAMENTO_PADRAO = "28";
+// prazo pelo tamanho da locação. O prazo padrão e as faixas do cliente novo são regras comerciais
+// do banco (regras-comerciais.js). Cliente novo é o padrão: aparelho novo já começa nele e a
+// escolha salva antes da v16.52.0 passa para ele uma vez (marca `pagamentoClienteNovoPadrao` no
+// propostaCache); depois vale a escolha de cada um. Botão "Mediante aprovação cadastral" (ativado
+// por padrão): desativado, para cliente já cadastrado, a forma de pagamento sai sem esse trecho (o
+// texto padrão vira só o prazo padrão); fica salvo com a proposta, o Limpar tudo ativa de novo e o
+// registro guarda `aprovacaoCadastral` (tag "Sem aprovação cadastral" nas Propostas Zap).
 
 
 // ======================================
 // CLIENTE NOVO (regra do financeiro)
 // ======================================
 // Prazo menor para dar mais giro ao caixa: o prazo vem do tamanho da locação
-// (total de dias, com os Períodos: 28 + 3 = 84). Para o cliente sai como
-// Boleto, igual ao de sempre, só que com esse prazo. Quem já tem prazo
-// combinado (indústrias, clientes com fluxo de locação) continua no Boleto
-// ou Depósito com o prazo digitado.
+// (total de dias, com os Períodos), pelas faixas da regra PRAZOS_CLIENTE_NOVO
+// (locação de até "ate" dias -> prazo de "prazo" dias); acima da última
+// faixa, a PRAZO_CLIENTE_NOVO_ACIMA. Para o cliente sai como Boleto, igual ao
+// de sempre, só que com esse prazo. Quem já tem prazo combinado (indústrias,
+// clientes com fluxo de locação) continua no Boleto ou Depósito com o prazo
+// digitado.
 
 const FORMA_CLIENTE_NOVO = "Cliente novo";
 
-// locação de até N dias -> prazo de pagamento em dias
-const PRAZOS_CLIENTE_NOVO = [
-    { ate: 7, prazo: "6" },
-    { ate: 15, prazo: "14" },
-    { ate: 21, prazo: "20" },
-    { ate: 30, prazo: "28" }
-];
 
-// acima de 30 dias (60 dias, 3 períodos de 28...)
-const PRAZO_CLIENTE_NOVO_ACIMA = "28";
-
-
-// o prazo da regra para o período da proposta ("" sem período)
+// o prazo da regra para o período da proposta ("" sem período ou sem as regras)
 function prazoClienteNovo(){
 
     const dias = obterPeriodoProposta().diasTotal;
 
-    if(!Number.isFinite(dias) || dias <= 0) return "";
+    if(!Number.isFinite(dias) || dias <= 0 || !regrasComerciaisCarregadas()) return "";
 
-    const faixa = PRAZOS_CLIENTE_NOVO.find(item => dias <= item.ate);
+    const faixa = regraComercial("PRAZOS_CLIENTE_NOVO").find(item => dias <= item.ate);
 
-    return faixa ? faixa.prazo : PRAZO_CLIENTE_NOVO_ACIMA;
+    return String(faixa ? faixa.prazo : regraComercial("PRAZO_CLIENTE_NOVO_ACIMA"));
+}
+
+
+// a regra em texto, das faixas: "Até A dias de locação: P dias; até B: Q; até C ou
+// mais: R." ("ou mais" quando acima da última faixa o prazo é o mesmo; se não,
+// "; acima disso: S")
+function textoRegraClienteNovo(){
+
+    const faixas = regraComercial("PRAZOS_CLIENTE_NOVO");
+
+    const acima = regraComercial("PRAZO_CLIENTE_NOVO_ACIMA");
+
+    const ultima = faixas[faixas.length - 1];
+
+    const partes = faixas.map((faixa, posicao) => {
+
+        const ouMais = faixa === ultima && faixa.prazo === acima ? " ou mais" : "";
+
+        return posicao === 0
+            ? `Até ${faixa.ate} dias de locação${ouMais}: ${faixa.prazo} dias`
+            : `até ${faixa.ate}${ouMais}: ${faixa.prazo}`;
+    });
+
+    if(ultima.prazo !== acima) partes.push(`acima disso: ${acima}`);
+
+    return `${partes.join("; ")}.`;
 }
 
 
@@ -64,10 +79,16 @@ function atualizarDicaClienteNovo(){
 
     if(!clienteNovo) return;
 
+    if(!regrasComerciaisCarregadas()){
+
+        dica.innerText = avisoSemRegrasComerciais();
+
+        return;
+    }
+
     const prazo = prazoClienteNovo();
 
-    const regra =
-        "Até 7 dias de locação: 6 dias; até 15: 14; até 21: 20; até 30 ou mais: 28.";
+    const regra = textoRegraClienteNovo();
 
     dica.innerText =
         prazo
@@ -96,10 +117,11 @@ function trocarFormaPagamento(){
 
     const forma = $("formaPagamento").value;
 
-    // cliente novo não mexe no prazo digitado (fica para quando voltar ao boleto)
-    if(forma && forma !== FORMA_CLIENTE_NOVO && !$("prazoPagamento").value.trim()){
+    // cliente novo não mexe no prazo digitado (fica para quando voltar ao boleto);
+    // sem as regras, o prazo fica para digitar
+    if(forma && forma !== FORMA_CLIENTE_NOVO && !$("prazoPagamento").value.trim() && regrasComerciaisCarregadas()){
 
-        $("prazoPagamento").value = PRAZO_PAGAMENTO_PADRAO;
+        $("prazoPagamento").value = String(regraComercial("PRAZO_PAGAMENTO_PADRAO"));
     }
 
     atualizarCampoPrazo();
@@ -109,7 +131,7 @@ function trocarFormaPagamento(){
 }
 
 
-// "28", "28/56" ou "28 e 56" -> "28" ou "28/56"; cliente novo: o da regra
+// "30", "30/60" ou "30 e 60" -> "30" ou "30/60"; cliente novo: o da regra
 function prazoPagamentoTexto(){
 
     if($("formaPagamento").value === FORMA_CLIENTE_NOVO){
@@ -127,12 +149,15 @@ function textoFormaPagamento(){
 
     if(!forma){
 
+        // o prazo padrão é regra comercial (quem chama já conferiu que as regras estão)
+        const prazoPadrao = `${regraComercial("PRAZO_PAGAMENTO_PADRAO")} dias`;
+
         // sem a aprovação, o texto padrão com emojis ficaria vazio: diz o prazo
-        if(!aprovacaoCadastralAtiva) return "28 dias.";
+        if(!aprovacaoCadastralAtiva) return `${prazoPadrao}.`;
 
         return emojisAtivo
             ? "Mediante aprovação cadastral."
-            : "28 dias, mediante aprovação cadastral.";
+            : `${prazoPadrao}, mediante aprovação cadastral.`;
     }
 
     // cliente novo: para o cliente é um boleto como outro qualquer

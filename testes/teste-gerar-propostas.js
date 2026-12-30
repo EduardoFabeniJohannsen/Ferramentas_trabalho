@@ -11,7 +11,7 @@ const { iniciar, proposta, telaDe, semColunasNovas } = require("./apoio-gerar-pr
 
 // agora = 09/12/2026 14:00 (17:00Z)
 const FILA = [
-    proposta(2, "Beta Ltda", "2026-12-09T16:15:00Z", { dados: { dias: 28, multiplicador: 3, frete: 300, freteBonificado: "entrega", cidadeSaida: "Joinville", configuracoes: { locacaoComplementar: true, bitributacao: true }, equipamentos: [{ modelo: "WTE12", quantidade: 2, valorTabela: 1000, valorFinal: 1050 }], valorComplementar: 360 } }),
+    proposta(2, "Beta Ltda", "2026-12-09T16:15:00Z", { dados: { dias: 28, multiplicador: 3, frete: 300, freteBonificado: "entrega", cidadeSaida: "Joinville", configuracoes: { locacaoComplementar: true, bitributacao: true }, equipamentos: [{ modelo: "WTE12", quantidade: 2, valorTabela: 1000, valorFinal: 1050 }], valorComplementar: 450 } }),
     proposta(1, "Construtora Alfa", "2026-12-09T12:00:00Z"),
     proposta(3, "Gama", "2026-12-08T10:00:00Z", { cidade: "Itajaí", gerada_em: "2026-12-08T11:00:00Z", gerada_por: "bia@exemplo.com", numero_zoho: "PZ-0099" }),
     proposta(4, "Zeta", "2026-12-09T16:50:00Z", { gerando_em: "2026-12-09T16:55:00Z", gerando_por: "bia@exemplo.com" })
@@ -42,8 +42,8 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
         confere("Para gerar: só as que faltam, a mais antiga primeiro", JSON.stringify(await clientes()) === JSON.stringify(["Construtora Alfa", "Beta Ltda", "Zeta"]), await clientes());
         confere("abas com quantas e o título com quantas faltam", JSON.stringify((await abas()).slice(0, 2)) === JSON.stringify(["Para gerar (3)", "Geradas (1)"]) && (await pagina.title()) === "(3) Gerar no Zoho", [await abas(), await pagina.title()]);
         confere("cartão: quem mandou, equipamento com tabela, valor e desconto", (await alfa.innerText()).includes("Mandada por ana@exemplo.com em 09/12/2026 09:00") && (await alfa.locator(".tabela-gerar tbody td").allInnerTexts()).join("|") === "WAE18|1|R$ 1.100,00|R$ 1.000,00|−9,09%", await alfa.locator(".tabela-gerar tbody td").allInnerTexts());
-        confere("cartão: período, frete e total", (await alfa.locator(".resumo-gerar").innerText()) === "Período: 28 dias · Frete: R$ 500,00, saindo de Itajaí · Total: R$ 1.070,00", await alfa.locator(".resumo-gerar").innerText());
-        confere("acréscimo, períodos, bonificada e locação complementar", (await beta.locator(".tabela-gerar tbody td").last().innerText()) === "+5,00% (acréscimo)" && (await beta.locator(".resumo-gerar").innerText()) === "Período: 28 dias (3 períodos) · Frete: R$ 300,00, entrega bonificada, locação complementar +20%, saindo de Joinville · Total: R$ 1.070,00", await beta.locator(".resumo-gerar").innerText());
+        confere("cartão: período, frete e total", (await alfa.locator(".resumo-gerar").innerText()) === "Período: 28 dias · Frete: R$ 500,00, saindo de Itajaí · Total: R$ 1.100,00", await alfa.locator(".resumo-gerar").innerText());
+        confere("acréscimo, períodos, bonificada e locação complementar", (await beta.locator(".tabela-gerar tbody td").last().innerText()) === "+5,00% (acréscimo)" && (await beta.locator(".resumo-gerar").innerText()) === "Período: 28 dias (3 períodos) · Frete: R$ 300,00, entrega bonificada, locação complementar + bitributação, saindo de Joinville · Total: R$ 1.100,00", await beta.locator(".resumo-gerar").innerText());
 
         // ⏳ há quanto tempo espera
         const esperas = await pagina.$$eval(".cartao-gerar", l => l.map(c => [c.querySelector(".espera-gerar")?.innerText, c.querySelector(".espera-gerar")?.className]));
@@ -66,11 +66,11 @@ iniciar(async ({ abrir, confere, esperar, toast, responder, captura }) => {
             .filter(([rotulo]) => /^(Desconto|Acréscimo|Locação complementar)/.test(rotulo)));
         confere("desconto no formato do Zoho (1 máquina, 1 período: o da linha)", JSON.stringify(await valoresZoho(alfa)) === JSON.stringify([["Desconto WAE18", "100.00"]]), await valoresZoho(alfa));
         confere("acréscimo com menos, de 1 período e por máquina, e a locação complementar", JSON.stringify(await valoresZoho(beta)) === JSON.stringify([
-            ["Acréscimo WTE12 (1 período, por máquina)", "-25.00"], ["Locação complementar", "360.00"]
+            ["Acréscimo WTE12 (1 período, por máquina)", "-25.00"], ["Locação complementar", "450.00"]
         ]), await valoresZoho(beta));
         await beta.locator(".texto-gerar", { hasText: "Locação complementar" }).locator("button").click();
         await pagina.waitForTimeout(60);
-        confere("📋 copia a locação complementar", (await pagina.evaluate(() => window.__copiado)) === "360.00" && (await toast(pagina)) === "Copiado: Locação complementar", await pagina.evaluate(() => window.__copiado));
+        confere("📋 copia a locação complementar", (await pagina.evaluate(() => window.__copiado)) === "450.00" && (await toast(pagina)) === "Copiado: Locação complementar", await pagina.evaluate(() => window.__copiado));
         await beta.locator(".texto-gerar", { hasText: "Acréscimo WTE12" }).locator("button").click();
         await pagina.waitForTimeout(60);
         confere("📋 copia o acréscimo (no Zoho, desconto negativo)", (await pagina.evaluate(() => window.__copiado)) === "-25.00", await pagina.evaluate(() => window.__copiado));

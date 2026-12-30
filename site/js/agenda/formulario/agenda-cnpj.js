@@ -6,54 +6,16 @@
 // (viagens-faturamento.js). Ao sair do campo, a máscara (00.000.000/0000-00, ou 000.000.000-00); o
 // CNPJ novo, com letras, também vale. O salvar confere os dois dígitos do fim; vazio (ou no tipo sem
 // o campo: entre unidades e manutenção terceirizada), e sem ter tido antes, nem vai para o banco.
-// Escolhido o cliente, vem o do último agendamento dele que tem (agenda-clientes.js).
+// Escolhido o cliente, vem o do último agendamento dele que tem (agenda-clientes.js); anexada a NF
+// de remessa no 📷, vem o dela (agenda-nf-cnpj.js).
 //
-// O dígito do CNPJ com letras é a conta da Receita: cada caractere vale o código dele menos 48 (de
-// 0 a 9 valem 0 a 9; A vale 17, B vale 18...), com os mesmos pesos do CNPJ só de números. O CPF
-// usa o cpf.js. Carregar depois de agendamento-comum.js e do cpf.js.
+// As contas e a máscara são do cnpj.js (e do cpf.js). Carregar depois de agendamento-comum.js.
 
 
-// só as letras e os números, em maiúsculas ("12.abc.345/01de-35" -> "12ABC34501DE35")
-function documentoSemPontuacao(texto){
+// o tipo tem o campo do CNPJ (entre unidades não tem cliente; a manutenção terceirizada, sem proposta)
+function temCampoCnpj(tipo){
 
-    return String(texto || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
-}
-
-
-// 12 letras ou números e os 2 dígitos do fim certos (todos iguais, como 00.000.000/0000-00, não vale)
-function cnpjValido(texto){
-
-    const cnpj = documentoSemPontuacao(texto);
-
-    if(!/^[0-9A-Z]{12}\d{2}$/.test(cnpj) || /^(.)\1{13}$/.test(cnpj)) return false;
-
-    const digito = (tamanho) => {
-
-        let soma = 0;
-
-        // os pesos de 2 a 9, da direita para a esquerda, e de novo
-        for(let i = 0; i < tamanho; i++) soma += (cnpj.charCodeAt(i) - 48) * (2 + (tamanho - 1 - i) % 8);
-
-        const resto = soma % 11;
-
-        return resto < 2 ? 0 : 11 - resto;
-    };
-
-    return digito(12) === Number(cnpj[12]) && digito(13) === Number(cnpj[13]);
-}
-
-
-// "11222333000181" -> "11.222.333/0001-81"; 11 números: o CPF (000.000.000-00). Outro tamanho fica
-// como veio (o salvar avisa)
-function formatarCnpjOuCpf(texto){
-
-    const limpo = documentoSemPontuacao(texto);
-
-    if(/^\d{11}$/.test(limpo)) return formatarCPF(limpo);
-
-    if(limpo.length !== 14) return String(texto || "").trim();
-
-    return `${limpo.slice(0, 2)}.${limpo.slice(2, 5)}.${limpo.slice(5, 8)}/${limpo.slice(8, 12)}-${limpo.slice(12)}`;
+    return tipo !== TIPO_TRANSFERENCIA_UNIDADES && !TIPOS_SEM_PROPOSTA.includes(tipo);
 }
 
 
@@ -70,7 +32,7 @@ function formatarCampoCnpj(campo){
 function conferirCnpjFaturamento(dados, anterior){
 
     // o tipo esconde o campo: não vale
-    if(dados.tipo === TIPO_TRANSFERENCIA_UNIDADES || TIPOS_SEM_PROPOSTA.includes(dados.tipo)) dados.cnpjFaturamento = "";
+    if(!temCampoCnpj(dados.tipo)) dados.cnpjFaturamento = "";
 
     const limpo = documentoSemPontuacao(dados.cnpjFaturamento);
 
@@ -84,7 +46,7 @@ function conferirCnpjFaturamento(dados, anterior){
         return "";
     }
 
-    if(!(limpo.length === 11 ? cpfValido(limpo) : cnpjValido(limpo))){
+    if(!documentoValido(limpo)){
 
         return "CNPJ do cliente inválido: confira os números (de quem não é empresa, o CPF) ou deixe em branco";
     }

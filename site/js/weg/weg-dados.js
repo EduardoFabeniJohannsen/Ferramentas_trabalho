@@ -4,13 +4,16 @@
 // contratoWEG (inclui origem do frete e unidades WEG: Jaraguá do Sul, Itajaí, Blumenau,
 // Guaramirim), o contrato que vem do banco ao abrir (os termos, tabela contrato_weg: quantos dias
 // tem o período e a partir de quantos períodos o frete é bonificado; os equipamentos e os preços,
-// tabela precos_weg; o repositório é público, então a informação comercial não fica no código; sem
-// ela, a lista e o documento avisam), os termos na tela, lista de equipamentos, unidade da WEG,
-// períodos, datas e grupos.
+// tabela precos_weg; e a bitributação do frete, das regras comerciais, regras-comerciais.js; o
+// repositório é público, então a informação comercial não fica no código; sem ela, a lista e o
+// documento avisam), os termos na tela, lista de equipamentos, unidade da WEG, períodos, datas e
+// grupos.
 //
 // As duas tabelas só deixam ler quem tem a página WEG (tem_acesso('weg') no banco) e ninguém grava
 // pelo site: o termo e o preço mudam pelo editor de tabelas do Supabase (Table Editor). O modelo e a
 // descrição vêm do banco, então entram no HTML (lista, documento e e-mail) pelo escaparHtmlWEG.
+// Sem as regras comerciais, a lista aparece (não precisa delas) e o documento e os botões de copiar
+// avisam.
 
 // ======================================
 // CONTRATO WEG
@@ -53,8 +56,11 @@ let faltaContratoWEG = "carregando";
 // ======================================
 
 // os termos (contrato_weg) e os equipamentos e preços (precos_weg). O documento precisa dos dois:
-// faltando um, a página fica sem nenhum e a lista e o documento avisam. Devolve true se carregou
+// faltando um, a página fica sem nenhum e a lista e o documento avisam. As regras comerciais (a
+// bitributação do frete) vêm junto. Devolve true se carregou tudo
 async function carregarContratoWEG() {
+
+    const regras = carregarRegrasComerciais();
 
     try {
 
@@ -88,7 +94,9 @@ async function carregarContratoWEG() {
         faltaContratoWEG = erroDeRede(erro) ? "rede" : "banco";
     }
 
-    return !faltaContratoWEG;
+    await regras;
+
+    return contratoCarregadoWEG();
 }
 
 
@@ -122,9 +130,16 @@ function aplicarContratoWEG(linhasPrecos, termos) {
 
 
 // true quando os termos e os preços do contrato vieram do banco
-function contratoCarregadoWEG() {
+function termosCarregadosWEG() {
 
     return Boolean(contratoWEG.periodoDias && contratoWEG.periodosFreteBonificado && contratoWEG.itens.length);
+}
+
+
+// true quando o documento tem tudo: o contrato e as regras comerciais (a bitributação do frete)
+function contratoCarregadoWEG() {
+
+    return termosCarregadosWEG() && regrasComerciaisCarregadas();
 }
 
 
@@ -132,6 +147,9 @@ function contratoCarregadoWEG() {
 function avisoSemContratoWEG() {
 
     if (faltaContratoWEG === "carregando") return "Carregando o contrato...";
+
+    // o contrato veio; faltam as regras comerciais
+    if (termosCarregadosWEG()) return avisoSemRegrasComerciais();
 
     return faltaContratoWEG === "rede"
         ? "⚠️ Os termos e os preços do contrato não carregaram (sem conexão com o banco). Confira a internet e recarregue a página."
@@ -142,7 +160,7 @@ function avisoSemContratoWEG() {
 // os termos em cima da lista e no rótulo dos períodos; sem eles, fica só o "Preços fixos em contrato."
 function desenharTermosWEG() {
 
-    if (!contratoCarregadoWEG()) return;
+    if (!termosCarregadosWEG()) return;
 
     const dias = contratoWEG.periodoDias;
 

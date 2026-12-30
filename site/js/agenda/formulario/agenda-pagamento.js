@@ -2,14 +2,14 @@
 // AGENDA - PAGAMENTO (FATURAMENTO)
 // ======================================
 // Faturamento no formulário (só entrega, entrega/coleta e troca de contrato, TIPOS_CONTRATO_NOVO):
-// forma de pagamento (Depósito/Boleto) e prazos em linhas (28 e 56 = 28/56). Botão 🧾 da linha
-// copia "Boleto – 28/56 DD - Enviar para:" com um e-mail por linha (pega só os e-mails do campo;
+// forma de pagamento (Depósito/Boleto) e prazos em linhas (30 e 60 = 30/60). Botão 🧾 da linha
+// copia "Boleto – 30/60 DD - Enviar para:" com um e-mail por linha (pega só os e-mails do campo;
 // nomes, telefones e separadores ficam de fora). Frete frustrado: o faturamento da entrega fica
 // como está no banco (nada vai no salvar, sem perguntar e sem apagar o PDF do pedido). Carrega
 // depois de agenda-coleta.js e antes de agenda-init.js.
 //
 // Forma de pagamento e prazos do formulário (uma linha por vencimento, em
-// dias: 28 numa linha e 56 na outra = 28/56). Só as entregas têm essas
+// dias: 30 numa linha e 60 na outra = 30/60). Só as entregas têm essas
 // informações: é pra quem fatura saber onde procurar. O pedido de compra
 // fica em agenda-pedido.js. Carregar depois de agenda-coleta.js e antes de agenda-init.js.
 
@@ -30,7 +30,7 @@ function prazosDigitados(){
 }
 
 
-// 28/56
+// 30/60
 function atualizarResumoPrazos(){
 
     const dias = prazosDigitados();
@@ -136,7 +136,7 @@ function adicionarPrazo(){
 }
 
 
-// { prazos: [28, 56] } ou { erro }
+// { prazos: [30, 60] } ou { erro }
 function validarPrazos(){
 
     const numeros = prazosDigitados().map(Number);
@@ -282,7 +282,7 @@ function coletarFaturamento(tipo){
 // ======================================
 // COPIAR FATURAMENTO (botão 🧾 da linha)
 // ======================================
-// "Boleto – 28/56 DD - Enviar para:" e um e-mail por linha. Pega só os
+// "Boleto – 30/60 DD - Enviar para:" e um e-mail por linha. Pega só os
 // e-mails do campo: separadores (, ; /), nomes e telefones ficam de fora.
 
 function textoFaturamento(item){

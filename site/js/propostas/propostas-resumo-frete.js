@@ -4,8 +4,10 @@
 // Seções de baixo do Resumo da proposta (propostas-resumo.js): o frete (locação complementar, com o 📋 do formato Zoho, ou terceirizado) e o valor final com a diária da proposta.
 
 // O mesmo frete da Proposta Zap: como locação complementar entra no valor
-// final (frete x 2, +20% com bitributação); terceirizado fica fora dele.
-// Com a entrega ou a retirada bonificada, conta um frete só; com as duas, nenhum.
+// final (frete x 2, mais o acréscimo da bitributação, se ativa); terceirizado
+// fica fora dele. Com a entrega ou a retirada bonificada, conta um frete só;
+// com as duas, nenhum. Os valores das regras vêm de regras-comerciais.js (o
+// Resumo só chega aqui com elas carregadas).
 function secaoFreteResumo(){
 
     const secao = criar("div", "resumo-secao resumo-frete");
@@ -48,21 +50,21 @@ function secaoFreteResumo(){
 
         secao.append(
             linhaResumo("Locação complementar", moedaResumo(complementar.total), "", complementar.total),
-            notaResumo(`${moedaResumo(frete)} ${vezes}${bitributacaoAtiva ? ` + ${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")} bitributação` : ""}`)
+            notaResumo(`${moedaResumo(frete)} ${vezes}${bitributacaoAtiva ? ` + ${textoRegraComercial("ACRESCIMO_BITRIBUTACAO")} bitributação` : ""}`)
         );
 
     }else if(bonificado){
 
         secao.append(
             linhaResumo(`Só a ${cobrado}`, moedaResumo(frete)),
-            notaResumo(`${bonificado === "entrega" ? "Entrega" : "Retirada"} bonificada. Terceirizado: um boleto na ${cobrado} (boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
+            notaResumo(`${bonificado === "entrega" ? "Entrega" : "Retirada"} bonificada. Terceirizado: um boleto na ${cobrado} (boleto com vencimento em ${textoRegraComercial("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
         );
 
     }else{
 
         secao.append(
             linhaResumo("Entrega + retirada", moedaResumo(frete * 2)),
-            notaResumo(`Terceirizado: um boleto na entrega e outro na retirada (boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
+            notaResumo(`Terceirizado: um boleto na entrega e outro na retirada (boleto com vencimento em ${textoRegraComercial("DIAS_VENCIMENTO_BOLETO_FRETE")}), fora do valor final.`)
         );
     }
 
@@ -118,7 +120,7 @@ function secaoTotalResumo(itens, frete){
 
         secao.append(
             linhaResumo("📅 Diária da proposta", moedaResumo(diaria), "resumo-diaria"),
-            notaResumo(`com seguro ${moedaResumo(diaria * (1 + TAXA_SEGURO))}`)
+            notaResumo(`com seguro ${moedaResumo(diaria * (1 + regraComercial("TAXA_SEGURO")))}`)
         );
     }
 

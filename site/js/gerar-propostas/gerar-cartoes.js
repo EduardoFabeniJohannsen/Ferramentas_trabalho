@@ -50,7 +50,7 @@ function descontoGerar(equipamento){
 // os valores dos itens no Zoho, no formato de lá ("840.00": sem o ponto do milhar e com ponto nos
 // centavos), os mesmos dos 📋 do Resumo da proposta (propostas-resumo.js): o desconto de cada
 // equipamento, de 1 período e por máquina (o acréscimo vai como desconto negativo), e a locação
-// complementar (o frete x 2, +20% com a bitributação), como saiu na Proposta Zap
+// complementar (o frete x 2, com o acréscimo da bitributação), como saiu na Proposta Zap
 function valoresZohoGerar(dados){
 
     const valores = (dados.equipamentos || []).map(equipamento => {
@@ -127,7 +127,8 @@ function resumoGerar(proposta){
     const frete = [
         dados.freteBonificado === "ambas" ? "" : moedaGerar(dados.frete),
         FRETE_BONIFICADO_GERAR[dados.freteBonificado] || "",
-        config.locacaoComplementar ? `locação complementar${config.bitributacao ? ` +${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")}` : ""}` : "",
+        // sem o % da bitributação: a regra comercial fica no banco e pode mudar depois da proposta
+        config.locacaoComplementar ? `locação complementar${config.bitributacao ? " + bitributação" : ""}` : "",
         dados.cidadeSaida ? `saindo de ${dados.cidadeSaida}` : ""
     ].filter(Boolean).join(", ");
 

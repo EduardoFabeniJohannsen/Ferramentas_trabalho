@@ -3,7 +3,9 @@
 // aprovação cadastral que liga e desliga (fica salvo com a proposta), o Copiar faturamento, a
 // escolha que continua ao recarregar e o Cliente novo (o prazo pela regra do financeiro, pelo
 // tamanho da locação; e a escolha salva antes dele, que passa uma vez). Banco simulado: nada
-// aqui toca o Supabase de produção.
+// aqui toca o Supabase de produção. Os prazos são as regras de mentira do
+// dados-regras-comerciais.js: o padrão de 35 dias e, no cliente novo, locação de até 10 dias =
+// prazo de 9, até 20 = 18, até 30 = 25 e acima disso = 40.
 const { abrirPropostas } = require("./apoio-propostas.js");
 
 abrirPropostas(async ({ pagina, confere, captura, abrir, abrirConfig, fecharConfig, escolher, prazo, preencher, mensagem, linhaPagamento }) => {
@@ -17,24 +19,24 @@ abrirPropostas(async ({ pagina, confere, captura, abrir, abrirConfig, fecharConf
     confere("padrão com emojis igual a antes", l.endsWith("Forma de pagamento: Mediante aprovação cadastral."), l);
     await pagina.evaluate(() => { emojisAtivo = false; });
     l = linhaPagamento(await mensagem());
-    confere("padrão sem emojis igual a antes", l.endsWith("Forma de pagamento: 28 dias, mediante aprovação cadastral."), l);
+    confere("padrão sem emojis: o prazo padrão da regra", l.endsWith("Forma de pagamento: 35 dias, mediante aprovação cadastral."), l);
     await pagina.evaluate(() => { emojisAtivo = true; });
 
     // ---------- boleto ----------
     await escolher("Boleto");
-    confere("prazo aparece com 28", await pagina.isVisible("#prazoPagamento") && (await pagina.inputValue("#prazoPagamento")) === "28");
+    confere("prazo aparece com o padrão da regra (35)", await pagina.isVisible("#prazoPagamento") && (await pagina.inputValue("#prazoPagamento")) === "35");
     await pagina.screenshot({ path: captura("22-config-boleto.png") });
     l = linhaPagamento(await mensagem());
-    confere("boleto", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 28 dias."), l);
+    confere("boleto", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 35 dias."), l);
     await pagina.screenshot({ path: captura("20-propostas-boleto.png") });
 
     await prazo("45");
     l = linhaPagamento(await mensagem());
     confere("outro prazo", l.includes("prazo de 45 dias."), l);
 
-    await prazo("28 e 56");
+    await prazo("30 e 60");
     l = linhaPagamento(await mensagem());
-    confere("dois vencimentos", l.includes("prazo de 28/56 dias."), l);
+    confere("dois vencimentos", l.includes("prazo de 30/60 dias."), l);
 
     await prazo("");
     l = linhaPagamento(await mensagem());
@@ -42,7 +44,7 @@ abrirPropostas(async ({ pagina, confere, captura, abrir, abrirConfig, fecharConf
 
     // ---------- depósito ----------
     await escolher("Depósito");
-    confere("volta a sugerir 28", (await pagina.inputValue("#prazoPagamento")) === "28");
+    confere("volta a sugerir o padrão (35)", (await pagina.inputValue("#prazoPagamento")) === "35");
     await prazo("30");
     l = linhaPagamento(await mensagem());
     confere("depósito", l.endsWith("Forma de pagamento: Depósito com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 30 dias."), l);
@@ -78,13 +80,14 @@ abrirPropostas(async ({ pagina, confere, captura, abrir, abrirConfig, fecharConf
     await prazo("30");
     await escolher("Cliente novo");
     l = linhaPagamento(await mensagem());
-    confere("desativada: cliente novo também", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, prazo de 28 dias."), l);
+    // locação de 28 dias: até 30 = prazo de 25
+    confere("desativada: cliente novo também", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, prazo de 25 dias."), l);
     await escolher("");
     l = linhaPagamento(await mensagem());
-    confere("desativada: o texto padrão (com emojis ficaria vazio) diz o prazo", l.endsWith("Forma de pagamento: 28 dias."), l);
+    confere("desativada: o texto padrão (com emojis ficaria vazio) diz o prazo padrão", l.endsWith("Forma de pagamento: 35 dias."), l);
     await pagina.evaluate(() => { emojisAtivo = false; });
     l = linhaPagamento(await mensagem());
-    confere("desativada: o texto padrão sem emojis também", l.endsWith("Forma de pagamento: 28 dias."), l);
+    confere("desativada: o texto padrão sem emojis também", l.endsWith("Forma de pagamento: 35 dias."), l);
     await pagina.evaluate(() => { emojisAtivo = true; });
     await escolher("Depósito");
     await pagina.waitForTimeout(100);
@@ -121,26 +124,26 @@ abrirPropostas(async ({ pagina, confere, captura, abrir, abrirConfig, fecharConf
 
     // ---------- cliente novo (regra do financeiro: prazo pelo tamanho da locação) ----------
     await escolher("Cliente novo");
-    confere("cliente novo: sem o campo de prazo, com o prazo da regra na dica", !(await pagina.isVisible("#prazoPagamento")) && (await pagina.innerText("#dicaClienteNovo")).startsWith("Prazo de 28 dias (locação de 28 dias). Na mensagem sai como Boleto."), await pagina.innerText("#dicaClienteNovo"));
+    confere("cliente novo: sem o campo de prazo, com o prazo da regra na dica (e as faixas, com a de acima delas)", !(await pagina.isVisible("#prazoPagamento")) && (await pagina.innerText("#dicaClienteNovo")) === "Prazo de 25 dias (locação de 28 dias). Na mensagem sai como Boleto. Até 10 dias de locação: 9 dias; até 20: 18; até 30: 25; acima disso: 40.", await pagina.innerText("#dicaClienteNovo"));
     await pagina.screenshot({ path: captura("21-config-cliente-novo.png") });
     l = linhaPagamento(await mensagem());
-    confere("cliente novo sai como boleto, com o prazo da regra", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 28 dias."), l);
+    confere("cliente novo sai como boleto, com o prazo da regra", l.endsWith("Forma de pagamento: Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 25 dias."), l);
     const faturamento = await copiarFaturamento();
-    confere("Copiar faturamento: a mesma forma de pagamento da Proposta Zap", faturamento === "Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 28 dias." && l.endsWith(faturamento), faturamento);
+    confere("Copiar faturamento: a mesma forma de pagamento da Proposta Zap", faturamento === "Boleto com emissão no dia seguinte à entrega do equipamento, mediante aprovação cadastral, prazo de 25 dias." && l.endsWith(faturamento), faturamento);
     confere("Copiar faturamento avisa", (await pagina.innerText("#toast")).includes("Faturamento copiado"), await pagina.innerText("#toast"));
     const prazosRegra = [];
-    for(const [dias, periodos] of [["1", ""], ["7", ""], ["8", ""], ["15", ""], ["16", ""], ["21", ""], ["22", ""], ["30", ""], ["60", ""], ["28", "3"], ["7", "2"]]){
+    for(const [dias, periodos] of [["1", ""], ["10", ""], ["11", ""], ["20", ""], ["21", ""], ["30", ""], ["31", ""], ["60", ""], ["28", "3"], ["7", "2"]]){
         await pagina.fill("#periodo", dias);
         await pagina.fill("#periodos", periodos);
         prazosRegra.push(await pagina.evaluate(() => prazoPagamentoTexto()));
     }
-    confere("cliente novo: até 7 dias = 6, até 15 = 14, até 21 = 20, até 30 e acima = 28 (conta os períodos)", prazosRegra.join() === "6,6,14,14,20,20,28,28,28,28,14", prazosRegra);
+    confere("cliente novo: até 10 dias = 9, até 20 = 18, até 30 = 25, acima = 40 (conta os períodos)", prazosRegra.join() === "9,9,18,18,25,25,40,40,40,18", prazosRegra);
     await pagina.fill("#periodo", "15");
     await pagina.fill("#periodos", "");
     l = linhaPagamento(await mensagem());
-    confere("cliente novo: locação de 15 dias = prazo de 14 na mensagem", l.endsWith("prazo de 14 dias."), l);
+    confere("cliente novo: locação de 15 dias = prazo de 18 na mensagem", l.endsWith("prazo de 18 dias."), l);
     await abrirConfig();
-    confere("abrir o ⚙️ atualiza a dica com o período novo", (await pagina.innerText("#dicaClienteNovo")).startsWith("Prazo de 14 dias (locação de 15 dias)."), await pagina.innerText("#dicaClienteNovo"));
+    confere("abrir o ⚙️ atualiza a dica com o período novo", (await pagina.innerText("#dicaClienteNovo")).startsWith("Prazo de 18 dias (locação de 15 dias)."), await pagina.innerText("#dicaClienteNovo"));
     await pagina.fill("#periodo", "");
     confere("cliente novo sem período: sem prazo", (await pagina.evaluate(() => prazoPagamentoTexto())) === "");
     await pagina.fill("#periodo", "28");

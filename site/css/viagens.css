@@ -465,6 +465,12 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     font-style:italic;
 }
 
+/* o CNPJ que a W Rental não pôs no agendamento, lido da NF anexada */
+.origem-faturamento-viagem{
+    color:#94a3b8;
+    font-size:13px;
+}
+
 .card-viagens .btn-copiar-faturamento,
 .card-viagens .btn-nf-viagem{
     width:auto;

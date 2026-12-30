@@ -38,8 +38,8 @@ function linhasExcelViagens(viagens, hoje){
                 : precisaCanhotoViagem(viagem, hoje) ? "Ok"
                     : "";
 
-        // com o frete do cliente: o CNPJ e os e-mails dele (viagens-faturamento.js)
-        const faturamento = faturamentoExcelViagem(viagem);
+        // com o frete do cliente: o CNPJ (ou o que já leu da NF) e os e-mails dele (viagens-faturamento.js)
+        const faturamento = faturamentoExcelViagem(viagem, fotos);
 
         return {
             "Dia": dataBR(viagem.data),

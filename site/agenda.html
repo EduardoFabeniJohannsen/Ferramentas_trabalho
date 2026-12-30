@@ -936,11 +936,12 @@ MODAL (novo / editar)
                     </div>
 
                     <!-- o CNPJ (ou CPF) para faturar: com o frete do cliente, a transportadora vê
-                         na Viagens; a máscara entra ao sair do campo (agenda-cnpj.js). Meia
+                         na Viagens; a máscara entra ao sair do campo (agenda-cnpj.js) e a NF de
+                         remessa em PDF anexada no 📷 preenche (agenda-nf-cnpj.js). Meia
                          largura: na entrega, fica ao lado da NF de remessa -->
                     <div class="esconde-entre-unidades esconde-sem-proposta" id="blocoCnpj">
                         <label for="agCnpj" id="rotuloCnpj">CNPJ do cliente (faturamento)</label>
-                        <input type="text" id="agCnpj" autocomplete="off" placeholder="00.000.000/0000-00 (ou o CPF)" data-mudanca="formatarCampoCnpj" data-elemento>
+                        <input type="text" id="agCnpj" autocomplete="off" placeholder="00.000.000/0000-00 (ou o CPF)" title="Anexada a NF de remessa em PDF no 📷, o CNPJ vem dela" data-mudanca="formatarCampoCnpj" data-elemento>
                     </div>
 
                     <div class="largo esconde-entre-unidades esconde-sem-proposta" id="blocoEmails">
@@ -1817,8 +1818,12 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/folder-plataformas.js" defer></script>
 <script src="js/carga-veiculo.js" defer></script>
 <script src="js/clientes-cadastro.js" defer></script>
-<!-- o CPF do cliente que não é empresa, no CNPJ do faturamento (agenda-cnpj.js) -->
+<!-- o CNPJ do faturamento (agenda-cnpj.js): as contas dele e do CPF, de quem não é empresa; o leitor de
+     PDF e o nf-cnpj.js leem o CNPJ do cliente da NF de remessa anexada no 📷 (agenda-nf-cnpj.js) -->
 <script src="js/cpf.js" defer></script>
+<script src="js/cnpj.js" defer></script>
+<script src="js/leitor-pdf.js" defer></script>
+<script src="js/nf-cnpj.js" defer></script>
 <!-- quando recarregar sozinha: também na Minhas entregas e na Viagens -->
 <script src="js/recarga-viva.js" defer></script>
 <script src="js/agenda/agenda-config.js" defer></script>
@@ -1920,6 +1925,7 @@ escritório põe aqui, para ver, copiar para o Outlook, baixar e apagar (agenda-
 <script src="js/agenda/mensagens/agenda-emails.js" defer></script>
 <script src="js/agenda/paineis/agenda-fotos.js" defer></script>
 <script src="js/agenda/paineis/agenda-fotos-secoes.js" defer></script>
+<script src="js/agenda/paineis/agenda-nf-cnpj.js" defer></script>
 <script src="js/agenda/dados/agenda-tempo-real.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-dados.js" defer></script>
 <script src="js/agenda/offline/agenda-offline-fila.js" defer></script>

@@ -56,6 +56,9 @@ function textoModeloZap(modelo){
 
 function montarPropostaZap(){
 
+    // o seguro, a bitributação, o boleto e o prazo vêm do banco: sem eles, a conta sairia errada
+    if(!regrasComerciaisCarregadas()) return { erro: avisoSemRegrasComerciais() };
+
     const equipamentos =
         obterEquipamentos();
 
@@ -214,18 +217,18 @@ function montarPropostaZap(){
     // LOCAÇÃO COMPLEMENTAR (frete)
     // ==================================
     // Frete x 2 (x 1 com a entrega ou a retirada bonificada; nada com as
-    // duas), com +20% (bitributação) quando ativada.
+    // duas), com o acréscimo da bitributação quando ativada.
 
     const valorComplementar =
         (locacaoComplementarAtiva && !semFrete)
-            ? (valorFreteNumero * fretesCobrados()) * (bitributacaoAtiva ? 1 + ACRESCIMO_BITRIBUTACAO : 1)
+            ? (valorFreteNumero * fretesCobrados()) * (bitributacaoAtiva ? 1 + regraComercial("ACRESCIMO_BITRIBUTACAO") : 1)
             : 0;
 
 
     // sufixo dos rótulos: só aparece com a bitributação ativada
     const sufixoBitributacao =
         bitributacaoAtiva
-            ? `(+${textoConfiguracao("ACRESCIMO_BITRIBUTACAO")})`
+            ? `(+${textoRegraComercial("ACRESCIMO_BITRIBUTACAO")})`
             : "";
 
 
@@ -279,7 +282,7 @@ function montarPropostaZap(){
 
 
             const seguroItem =
-                valorLocacaoItem * TAXA_SEGURO;
+                valorLocacaoItem * regraComercial("TAXA_SEGURO");
 
 
             // Locação complementar só entra na linha de Total
@@ -400,8 +403,8 @@ ${marca("💵")}*${rotuloTotal}: R$ ${formatarMoedaBR(totalItem)}*
             : locacaoComplementarAtiva
             ? `(Frete incluso como "Locação Complementar")`
             : bonificado
-                ? `(Nosso frete é terceirizado, sendo um boleto na ${bonificado === "entrega" ? "retirada" : "entrega"}, boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")})`
-                : `(Nosso frete é terceirizado, sendo um boleto na entrega e outro na retirada, boleto com vencimento em ${textoConfiguracao("DIAS_VENCIMENTO_BOLETO_FRETE")})`;
+                ? `(Nosso frete é terceirizado, sendo um boleto na ${bonificado === "entrega" ? "retirada" : "entrega"}, boleto com vencimento em ${textoRegraComercial("DIAS_VENCIMENTO_BOLETO_FRETE")})`
+                : `(Nosso frete é terceirizado, sendo um boleto na entrega e outro na retirada, boleto com vencimento em ${textoRegraComercial("DIAS_VENCIMENTO_BOLETO_FRETE")})`;
 
     // sem observação, a linha some (não fica uma linha em branco a mais)
     const linhaNotaFrete =

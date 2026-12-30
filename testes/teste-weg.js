@@ -1,11 +1,14 @@
 // Página WEG (WEG.html, contrato WEG) com o banco simulado (apoio-paginas.js): os termos do contrato
 // (tabela contrato_weg) e os equipamentos e preços (tabela precos_weg) vêm do banco (weg-dados.js;
-// sem eles, a lista e o documento avisam e o resto funciona), o que foi preenchido volta ao reabrir
-// (weg-cache.js), o documento (weg-documento.js), o texto do e-mail com negrito (weg-email.js) e o
-// título do orçamento (weg-titulo.js). Saiu do teste-armazenamento.js.
+// sem eles, a lista e o documento avisam e o resto funciona), a bitributação do frete das regras
+// comerciais (as de mentira do dados-regras-comerciais.js; sem elas, só o documento e os botões de
+// copiar avisam), o que foi preenchido volta ao reabrir (weg-cache.js), o documento
+// (weg-documento.js), o texto do e-mail com negrito (weg-email.js) e o título do orçamento
+// (weg-titulo.js). Saiu do teste-armazenamento.js.
 const fs = require("fs");
 const path = require("path");
 const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
+const { LINHAS_REGRAS_COMERCIAIS } = require("./dados-regras-comerciais.js");
 
 fs.mkdirSync(path.join(__dirname, "capturas"), { recursive: true });
 
@@ -27,12 +30,14 @@ const cadastro = fs.readFileSync(path.join(__dirname, "..", "site", "js", "confi
 confere("WEG: nenhum preço no código (vêm da tabela precos_weg)", !/preco\s*:\s*\d/.test(codigoWEG) && codigoWEG.includes('"precos_weg"'));
 confere("WEG: nenhum termo do contrato no código, na página nem no cadastro (vêm da tabela contrato_weg)",
     codigoWEG.includes('"contrato_weg"') && !/\d\s*dias\b|a partir de \d|configuracao(\(|=)"\w*_WEG"/i.test(codigoWEG + paginaWEG) && !/constante:\s*"\w*_WEG"/.test(cadastro));
+confere("WEG: a bitributação vem das regras comerciais do banco, não do cadastro",
+    codigoWEG.includes('regraComercial("ACRESCIMO_BITRIBUTACAO")') && !/configuracao\("ACRESCIMO_BITRIBUTACAO"\)/.test(codigoWEG) && paginaWEG.includes('src="js/regras-comerciais.js"'));
 
 (async () => {
 
     const { navegador, novoContexto, abrir } = await abrirNavegador();
 
-    const { contexto } = await novoContexto({ admin: true, tabelas: { precos_weg: PRECOS_WEG, contrato_weg: CONTRATO_WEG } });
+    const { contexto } = await novoContexto({ admin: true, tabelas: { precos_weg: PRECOS_WEG, contrato_weg: CONTRATO_WEG, regras_comerciais: LINHAS_REGRAS_COMERCIAIS } });
 
     const lerSalvo = (pagina, chave) => pagina.evaluate(c => localStorage.getItem(c), chave);
 
@@ -75,6 +80,9 @@ confere("WEG: nenhum termo do contrato no código, na página nem no cadastro (v
         const tresPeriodos = await pagina.innerText("#documentoProposta");
         confere("WEG documento: o período e o fim saem dos dias do banco", doisPeriodos.includes("31/10/2026 a 25/12/2026 (2 períodos = 56 dias)") && doisPeriodos.includes("Valor por período (28 dias)"), doisPeriodos);
         confere("WEG documento: o frete fica bonificado a partir dos períodos do banco", !doisPeriodos.includes("BONIFICADO") && tresPeriodos.includes("BONIFICADO"), { doisPeriodos, tresPeriodos });
+        // a locação complementar: o frete de 100,00 x 2 com a bitributação de mentira (50%) = 300,00;
+        // o total: 3.234,56 x 2 períodos + 300,00 = 6.769,12
+        confere("WEG documento: o frete com a bitributação das regras comerciais", doisPeriodos.includes("R$ 300,00") && doisPeriodos.includes("R$ 6.769,12"), doisPeriodos);
         await pagina.fill("#periodos", "1");
         await pagina.fill("#valorFrete", "");
         await pagina.fill("#qtd-WME10", "0");
@@ -149,7 +157,7 @@ confere("WEG: nenhum termo do contrato no código, na página nem no cadastro (v
     {
         const { contexto: semTabela } = await novoContexto({
             admin: true,
-            tabelas: { precos_weg: PRECOS_WEG },
+            tabelas: { precos_weg: PRECOS_WEG, regras_comerciais: LINHAS_REGRAS_COMERCIAIS },
             tabelasComErro: { contrato_weg: { code: "PGRST205", message: "Could not find the table 'public.contrato_weg' in the schema cache" } }
         });
 
@@ -202,6 +210,37 @@ confere("WEG: nenhum termo do contrato no código, na página nem no cadastro (v
         confere("WEG sem internet: o aviso pede para conferir a conexão", semInternet.carregou === false && semInternet.aviso.includes("Confira a internet") && semInternet.documento.includes("Confira a internet"), semInternet);
 
         confere("WEG sem os termos: sem erros", erros.length === 0, erros);
+
+        await pagina.close();
+    }
+
+    // sem as regras comerciais (a tabela vazia): a lista e os termos aparecem (não precisam delas);
+    // o documento e os botões de copiar avisam, sem a conta do frete
+    {
+        const { contexto: semRegras } = await novoContexto({ admin: true, tabelas: { precos_weg: PRECOS_WEG, contrato_weg: CONTRATO_WEG } });
+
+        const { pagina, erros } = await abrir(semRegras, "WEG.html");
+
+        await pagina.waitForSelector("#qtd-WME10");
+        await pagina.fill("#qtd-WME10", "1");
+        await pagina.fill("#valorFrete", "100");
+        const tela = await pagina.evaluate(async () => {
+            const copiados = [];
+            Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: async (lista) => { copiados.push(lista); }, writeText: async (texto) => { copiados.push(texto); } } });
+            copiarParaEmail();
+            await new Promise(pronto => setTimeout(pronto, 50));
+            return {
+                lista: document.querySelector("#listaEquipamentosWEG").innerText,
+                termos: document.querySelector("#termosWEG").innerText,
+                documento: document.querySelector("#documentoProposta").innerText,
+                copiados: copiados.length,
+                toast: document.querySelector("#toast").innerText
+            };
+        });
+        confere("WEG sem as regras: a lista e os termos aparecem", tela.lista.includes("R$ 1.000,00") && tela.termos.includes("Cada período = 28 dias"), tela);
+        confere("WEG sem as regras: o documento avisa, sem conta", tela.documento.includes("regras comerciais") && tela.documento.includes("Avise o admin") && !tela.documento.includes("R$"), tela.documento);
+        confere("WEG sem as regras: o e-mail não copia e avisa", tela.copiados === 0 && tela.toast.includes("regras comerciais"), tela);
+        confere("WEG sem as regras: sem erros", erros.length === 0, erros);
 
         await pagina.close();
     }

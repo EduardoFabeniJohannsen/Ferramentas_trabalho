@@ -1,7 +1,7 @@
 // ======================================
 // AGENDA - HISTÓRICO (botão 📜 Histórico, só admin)
 // ======================================
-// Quem criou, editou, mandou para a lixeira, restaurou e apagou de vez cada agendamento, com o que mudou ("Status: Confirmado → Concluído"). Quem grava é o próprio banco (gatilho na tabela agendamentos -> agendamentos_log): pega qualquer mudança, da tela, da fila sem internet ou da lixeira, e o site não consegue apagar nem mudar o histórico. Só o admin lê (RLS). Lista por dia, a mais nova primeiro, de 100 em 100, com filtros de ação, quem, período e busca (cliente, máquina ou nº do agendamento). No formulário do agendamento, o 📜 mostra só o histórico dele. Antes do SQL, avisa que falta criar no banco. A busca no banco fica em agenda-historico-dados.js. Carregar depois dele e de agenda-lixeira.js.
+// Quem criou, editou, mandou para a lixeira, restaurou e apagou de vez cada agendamento, com o que mudou ("Status: Confirmado → Concluído"), e em qual aparelho do login (o nome do 📱 Aparelhos com o código, para quando mais de uma pessoa usa o mesmo login; desde 31/12/2026). Quem grava é o próprio banco (gatilho na tabela agendamentos -> agendamentos_log): pega qualquer mudança, da tela, da fila sem internet ou da lixeira, e o site não consegue apagar nem mudar o histórico. Só o admin lê (RLS). Lista por dia, a mais nova primeiro, de 100 em 100, com filtros de ação, quem, período e busca (cliente, máquina ou nº do agendamento). No formulário do agendamento, o 📜 mostra só o histórico dele. Antes do SQL, avisa que falta criar no banco. A busca no banco fica em agenda-historico-dados.js. Carregar depois dele e de agenda-lixeira.js.
 
 // ---------- desenhar ----------
 
@@ -238,6 +238,9 @@ function abrirHistorico(id){
     $("modalHistorico").classList.add("aberto");
 
     carregarQuemHistorico();
+
+    // os nomes do 📱 Aparelhos (agenda-historico-dados.js): chegam depois e redesenham
+    carregarAparelhosHistorico();
 
     return carregarHistorico();
 }

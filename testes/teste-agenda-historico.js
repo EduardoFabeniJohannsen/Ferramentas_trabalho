@@ -3,7 +3,9 @@
 // ("Status: Confirmado → Concluído"), os campos do criado e do apagado, os filtros (ação, quem,
 // período, busca por cliente, máquina ou nº), o "Carregar mais", o "Só este" e o 📜 do
 // formulário (só o histórico daquele agendamento, por cima do formulário: o Esc fecha só ele).
-// Sem o SQL, avisa o que falta; quem não é admin não vê o botão.
+// Com o código do aparelho no registro (mais de uma pessoa no mesmo login), o nome do 📱 Aparelhos
+// daquele login e o código (sem os nomes, "Aparelho"). Sem o SQL, avisa o que falta; quem não é
+// admin não vê o botão.
 // Banco simulado: nada aqui toca o Supabase de produção.
 const { chromium } = require("playwright-core");
 const fs = require("fs");
@@ -35,7 +37,7 @@ const linhas = [
 
 // o histórico (o mais novo primeiro, como o banco devolve)
 const LOG = [
-    { id: 7, quando: atras(1), acao: "editou", agendamento_id: "1", email: "ana@wrental.com", tipo: "Entrega", cliente: "MG Porto Belo", plataforma: "WAE20R011", data: dia(2),
+    { id: 7, quando: atras(1), acao: "editou", agendamento_id: "1", email: "ana@wrental.com", usuario: "u-ana", codigo_aparelho: "AAA111", tipo: "Entrega", cliente: "MG Porto Belo", plataforma: "WAE20R011", data: dia(2),
         antes: { status: "Confirmado", data: dia(1), horario: "08:00", frete: 1150, updated_at: "x", obs_entrega: null },
         depois: { status: "Concluído", data: dia(2), horario: "", frete: 1200, updated_at: "y", obs_entrega: "" } },
     { id: 6, quando: atras(2), acao: "criou", agendamento_id: "2", email: "bruno@wrental.com", tipo: "Coleta", cliente: "Beta Ltda", plataforma: "WTE12R002", data: dia(2),
@@ -44,7 +46,7 @@ const LOG = [
             pedido_compra: false, prazos_pagamento: [], obs_entrega: "", outros_contratos: [{ cliente: "Beta 2", proposta: "55", periodo: "28 dias", ficha: "4521", referencia: "ORÇAMENTO BETA" }] } },
     { id: 5, quando: atras(3), acao: "editou", agendamento_id: "4", email: "ana@wrental.com", tipo: "Entrega", cliente: "<img src=x onerror=window.__xss=1>Gama", plataforma: "WAE15R004", data: dia(3),
         antes: { obs_expedicao: "<b>velha</b>" }, depois: { obs_expedicao: "<img src=x onerror=window.__xss=1>" } },
-    { id: 4, quando: atras(24 * 60), acao: "lixeira", agendamento_id: "3", email: "ana@wrental.com", tipo: "Entrega", cliente: "Delta", plataforma: "WAE15R003", data: dia(-1),
+    { id: 4, quando: atras(24 * 60), acao: "lixeira", agendamento_id: "3", email: "ana@wrental.com", usuario: "u-ana", codigo_aparelho: "BBB222", tipo: "Entrega", cliente: "Delta", plataforma: "WAE15R003", data: dia(-1),
         antes: { excluido_em: null, excluido_por: null }, depois: { excluido_em: atras(24 * 60), excluido_por: "ana@wrental.com" } },
     { id: 3, quando: atras(3 * 24 * 60), acao: "apagou", agendamento_id: "99", email: "", tipo: "Coleta", cliente: "Antiga", plataforma: "WTE8C15", data: dia(-10),
         antes: { id: 99, tipo: "Coleta", cliente: "Antiga", plataforma: "WTE8C15", data: dia(-10), status: "Concluído", frete: 300, pedido_compra: true }, depois: null },
@@ -89,6 +91,11 @@ window.supabase = { createClient(){
                 if(nome === "then"){
                     let resposta;
                     if(tabela === "agendamentos_log") resposta = window.__responderLog(filtros, faixa);
+                    // os aparelhos do 📱 Aparelhos: o BBB222 é de outro login (não vale para a ana)
+                    else if(tabela === "dispositivos") resposta = window.__falhaDispositivos ? { data: null, error: { code: "42501", message: "sem permissão" } } : { data: [
+                        { usuario: "u-ana", chave_hash: "aaa111" + "0".repeat(58), nome: "Celular do João", aparelho: "Celular: Android (Chrome)" },
+                        { usuario: "u-bruno", chave_hash: "bbb222" + "0".repeat(58), nome: "PC do Bruno", aparelho: "Computador: Windows (Chrome)" }
+                    ], error: null };
                     else if(tabela === "perfis") resposta = { data: [{ email: "bruno@wrental.com" }, { email: "ana@wrental.com" }, { email: "dani@wrental.com" }], error: null };
                     else {
                         const data = faixa && faixa[0] !== 0 ? [] : tabela === "agendamentos" ? linhas : tabela === "transportadoras" ? [{ id: 1, nome: "Trans A" }] : [];
@@ -205,6 +212,8 @@ let navegador = null;
         const consulta = await pagina.evaluate(() => window.__consultasLog.at(-1));
         confere("começa nos últimos 30 dias", consulta.length === 1 && consulta[0].startsWith("gte:quando="), consulta);
 
+        // os nomes dos aparelhos chegam junto (agenda-historico-dados.js)
+        await esperar(pagina, () => document.querySelector("#listaHistorico .historico-quem")?.textContent.includes("Celular"));
         const blocos = await lerHistorico(pagina);
         const ontem = dia(-1);
         confere("um bloco por dia: hoje, ontem e o dia da semana", blocos.length === 3 && blocos[0].dia === `Hoje · ${br(dia(0))}` && blocos[1].dia === `Ontem · ${br(ontem)}` && blocos[2].dia.startsWith(`${br(dia(-3))} · `), blocos.map(b => b.dia));
@@ -215,7 +224,7 @@ let navegador = null;
 
         // editou: o que mudou, na ordem da tela, sem os campos internos
         const editou = itens[0];
-        confere("editou: quem e o agendamento", editou.quem === "ana@wrental.com" && editou.agendamento === `Agendamento #1 · Entrega · ${br(dia(2))} · MG Porto Belo · WAE20R011`, editou);
+        confere("editou: quem (com o aparelho do login: o nome do 📱 Aparelhos e o código) e o agendamento", editou.quem === "ana@wrental.com · Celular do João · AAA111" && editou.agendamento === `Agendamento #1 · Entrega · ${br(dia(2))} · MG Porto Belo · WAE20R011`, editou);
         confere("editou: o antes e o depois de cada campo que mudou", JSON.stringify(editou.mudancas) === JSON.stringify([
             "Status: Confirmado → Concluído",
             `Data: ${br(dia(1))} → ${br(dia(2))}`,
@@ -232,6 +241,9 @@ let navegador = null;
 
         const lixeira = itens[3];
         confere("lixeira: Excluiu (lixeira), com a hora em que foi excluído", lixeira.acao === "🗑️ Excluiu (lixeira)" && /^Excluído em: \(vazio\) → \d\d\/\d\d\/\d{4} \d\d:\d\d$/.test(lixeira.mudancas[0]) && lixeira.mudancas[1] === "Excluído por: (vazio) → ana@wrental.com", lixeira.mudancas);
+
+        confere("aparelho sem nome no login (o mesmo código em outro login não vale): Aparelho e o código", lixeira.quem === "ana@wrental.com · Aparelho · BBB222", lixeira.quem);
+        confere("registro sem o código (de antes, ou sem login): só o login", itens[1].quem === "bruno@wrental.com", itens[1].quem);
 
         const apagou = itens[4];
         confere("apagou de vez: sem login aparece como SQL/servidor, sem Abrir (não está mais na agenda)", apagou.acao === "❌ Apagou de vez" && apagou.quem === "sem login (SQL ou servidor)" && JSON.stringify(apagou.botoes) === JSON.stringify(["📜 Só este"]) && apagou.mudancas.includes("Frete: R$ 300,00") && apagou.mudancas.includes("Pedido de compra: Sim"), apagou);
@@ -256,7 +268,7 @@ let navegador = null;
         await pagina.selectOption("#historicoQuem", "ana@wrental.com");
         await esperar(pagina, carregou);
         lidos = todos(await lerHistorico(pagina));
-        confere("Quem: um login", lidos.length === 3 && lidos.every(i => i.quem === "ana@wrental.com"), lidos.map(i => i.quem));
+        confere("Quem: um login", lidos.length === 3 && lidos.every(i => i.quem.startsWith("ana@wrental.com")), lidos.map(i => i.quem));
         await pagina.selectOption("#historicoQuem", "");
 
         await pagina.fill("#historicoBusca", "beta");
@@ -341,6 +353,18 @@ let navegador = null;
         const texto = await pagina.textContent("#listaHistorico");
         confere("sem a tabela no banco: avisa que falta rodar o SQL", texto.includes("falta rodar o SQL do histórico"), texto);
         confere("sem a tabela: sem erros além do aviso", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // ---------- os nomes dos aparelhos não vieram ----------
+    {
+        const { contexto, pagina, erros } = await abrir(() => { window.__falhaDispositivos = true; });
+        await pagina.click("#btnHistorico");
+        await esperar(pagina, carregou);
+        await esperar(pagina, () => window.__consultasLog.length > 0);
+        const quem = await pagina.evaluate(() => document.querySelector("#listaHistorico .historico-quem").textContent);
+        confere("sem os nomes dos aparelhos: o código, e o histórico aparece", quem === "ana@wrental.com · Aparelho · AAA111", quem);
+        confere("sem os nomes: só o erro deles no console", erros.length === 1 && erros[0].includes("Falha ao carregar os aparelhos do histórico"), erros);
         await contexto.close();
     }
 

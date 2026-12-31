@@ -190,10 +190,17 @@ function resumoAgendamentoHistorico(registro){
 }
 
 
-// quem fez: o e-mail do login ou, sem login, o próprio banco (SQL Editor)
+// quem fez: o e-mail do login ou, sem login, o próprio banco (SQL Editor); com o código do
+// aparelho (mais de uma pessoa no mesmo login), também o aparelho: "ana@... · Celular do João · A3F9C2"
 function quemHistorico(registro){
 
-    return registro.email || "sem login (SQL ou servidor)";
+    const quem = registro.email || "sem login (SQL ou servidor)";
+
+    const codigo = String(registro.codigo_aparelho || "");
+
+    if(!codigo) return quem;
+
+    return `${quem} · ${historico.aparelhos.get(`${registro.usuario}|${codigo}`) || "Aparelho"} · ${codigo}`;
 }
 
 

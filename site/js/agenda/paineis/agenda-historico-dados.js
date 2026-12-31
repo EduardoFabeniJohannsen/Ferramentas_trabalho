@@ -1,7 +1,10 @@
 // ======================================
 // AGENDA - HISTÓRICO: OS DADOS
 // ======================================
-// Busca o 📜 Histórico no banco (tabela agendamentos_log, que o próprio banco grava por um gatilho na tabela agendamentos; só o admin lê) com os filtros da janela: ação, quem (e-mail do login; "-" = sem login), período, busca (nº do agendamento, ou cliente e máquina) e só um agendamento. De 100 em 100 ("Carregar mais"); a resposta de uma busca antiga é ignorada. Também a lista do "Quem" (os logins do Admin). Sem a tabela (SQL não rodado), avisa o que falta. A tela fica em agenda-historico.js. Carregar depois de agenda-historico-texto.js.
+// Busca o 📜 Histórico no banco (tabela agendamentos_log, que o próprio banco grava por um gatilho na tabela agendamentos; só o admin lê) com os filtros da janela: ação, quem (e-mail do login; "-" = sem login), período, busca (nº do agendamento, ou cliente e máquina) e só um agendamento. De 100 em 100 ("Carregar mais"); a resposta de uma busca antiga é ignorada. Também a lista do "Quem" (os logins do Admin) e os nomes dos aparelhos (tabela dispositivos, a do 📱 Aparelhos do Admin), para dizer em qual aparelho do login foi feita cada mudança. Sem a tabela (SQL não rodado), avisa o que falta. A tela fica em agenda-historico.js. Carregar depois de agenda-historico-texto.js.
+//
+// O código do aparelho de cada registro (codigo_aparelho) o banco grava desde 31/12/2026; antes
+// disso, e antes do SQL, o registro não tem e mostra só o login.
 
 const TABELA_HISTORICO = "agendamentos_log";
 
@@ -17,7 +20,10 @@ const historico = {
     periodoAntes: "",
     // conta as buscas: a resposta de uma busca antiga é ignorada
     busca: 0,
-    quemCarregado: false
+    quemCarregado: false,
+    // "usuário|código" -> o nome do aparelho no 📱 Aparelhos (sem nome, o tipo); busca de novo a
+    // cada vez que o 📜 abre (o admin pode ter dado um nome)
+    aparelhos: new Map()
 };
 
 let timerBuscaHistorico = null;
@@ -156,6 +162,29 @@ async function carregarQuemHistorico(){
     }
 
     preencherQuemHistorico(emails);
+}
+
+
+// os nomes dos aparelhos de cada login; na falha, o histórico mostra só o código
+async function carregarAparelhosHistorico(){
+
+    try{
+
+        const { data, error } = await consultarBanco(() => supabaseClient.from("dispositivos").select("usuario, chave_hash, nome, aparelho"));
+
+        if(error) throw error;
+
+        historico.aparelhos = new Map((data || []).map(item => [
+            `${item.usuario}|${String(item.chave_hash || "").slice(0, 6).toUpperCase()}`,
+            item.nome || item.aparelho || ""
+        ]));
+
+    }catch(erro){
+
+        console.error("[agenda] Falha ao carregar os aparelhos do histórico:", detalhesErro(erro));
+    }
+
+    if(historico.registros.length) desenharHistorico();
 }
 
 

@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - OS PASSOS DO SERVIÇO
 // ======================================
-// O que o motorista faz em cada serviço, na ordem: uma foto por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js; na que ele só carrega hoje, só a de carregar), o canhoto assinado (nos tipos com NF de remessa, do dia da entrega em diante) e o ✅ Concluir. O cartão curto da lista diz hora, tipo, máquina, cliente e cidade e mostra os passos marcados (✓ Carregou · Descarregar · Canhoto); o serviço da vez (o 1º do 📋 Hoje que ainda tem o que fazer) ganha o botão grande do próximo passo, que já abre a câmera, a assinatura ou o concluir. Tocar no resto do cartão abre o serviço (motorista-servico.js), com o mesmo botão na barra de baixo. Enquanto uma foto do serviço sobe, o "Enviando..." fica no lugar do botão (tocar de novo mandaria a mesma foto duas vezes).
+// O que o motorista faz em cada serviço, na ordem: uma foto por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), o canhoto assinado (nos tipos com NF de remessa) e o ✅ Concluir, também antes do dia do serviço (ele pode entregar antes). O cartão curto da lista diz hora, tipo, máquina, cliente e cidade e mostra os passos marcados (✓ Carregou · Descarregar · Canhoto); o serviço da vez (o 1º do 📋 Hoje que ainda tem o que fazer) ganha o botão grande do próximo passo, que já abre a câmera, a assinatura ou o concluir. Tocar no resto do cartão abre o serviço (motorista-servico.js), com o mesmo botão na barra de baixo. No serviço de outro dia, o botão chama só para o carregar, até ele fazer outro passo (começou a entrega antes do dia): carregado na véspera, fica o "✓ Feito por hoje", e os outros passos esperam no Passo a passo. Enquanto uma foto do serviço sobe, o "Enviando..." fica no lugar do botão (tocar de novo mandaria a mesma foto duas vezes).
 //
 // O canhoto assinado na tela sem internet (guardado no celular, motorista-pendentes.js) fica
 // esperando: não pede de novo e o concluir espera ele subir. Concluído, cancelado ou com frete
@@ -37,7 +37,7 @@ function passosDoServico(entrega){
 
     const fotos = fotosMotorista.get(id) || [];
 
-    const passos = momentosBotoesMotorista(entrega).map(momento => {
+    const passos = momentosDoAgendamento(entrega).map(momento => {
 
         const doMomento = fotos.filter(foto => foto.tipo === "maquina" && marcaDaFoto(foto) === momento.marca);
 
@@ -46,7 +46,7 @@ function passosDoServico(entrega){
         return { tipo: "foto", momento, nome: momento.rotulo, curto: rotuloCurtoMomento(momento, entrega.tipo, feito), feito, esperando: false, fotos: doMomento };
     });
 
-    if(podeAssinarNaTela(entrega) && diaDaEntregaMotorista(entrega) <= dataISO(0)){
+    if(podeAssinarNaTela(entrega)){
 
         const canhotos = fotos.filter(foto => foto.tipo === "canhoto");
 
@@ -61,8 +61,16 @@ function passosDoServico(entrega){
 }
 
 
+// a 1ª foto da máquina (📷 Carregando...)
+function ehPassoCarregar(passo){
+
+    return passo?.tipo === "foto" && passo.momento?.marca === MOMENTOS_FOTO_MAQUINA[0].marca;
+}
+
+
 // o que ele faz agora: o 1º passo que falta (o que espera a internet, não) ou, com todos feitos, o
-// ✅ Concluir; null = nada a fazer
+// ✅ Concluir; null = nada a fazer. No de outro dia, só o carregar, até ele fazer outro passo (aí
+// está entregando antes do dia, e segue tudo)
 function proximoPassoServico(entrega, hoje = dataISO(0), passos = passosDoServico(entrega)){
 
     if(!entrega) return null;
@@ -73,11 +81,15 @@ function proximoPassoServico(entrega, hoje = dataISO(0), passos = passosDoServic
 
     const falta = passos.find(passo => !passo.feito && !passo.esperando);
 
+    const comecou = passos.some(passo => !ehPassoCarregar(passo) && (passo.feito || passo.esperando));
+
+    if(diaDaEntregaMotorista(entrega) > hoje && !comecou) return ehPassoCarregar(falta) ? falta : null;
+
     if(falta) return falta;
 
     if(passos.some(passo => passo.esperando)) return null;
 
-    return podeFecharServico(entrega, hoje) ? { tipo: "concluir" } : null;
+    return podeFecharServico(entrega) ? { tipo: "concluir" } : null;
 }
 
 

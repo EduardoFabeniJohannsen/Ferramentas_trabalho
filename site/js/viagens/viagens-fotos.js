@@ -7,7 +7,7 @@
 // transportadora põe as da máquina, um 📷 por momento (📷 Carregando na W Rental, 📷 Descarregando no
 // cliente...: fotos-momentos.js), e o 📝 Canhoto assinado (as que o motorista mandou pelo WhatsApp,
 // por exemplo; o canhoto só nos tipos com NF de remessa, a coleta não tem), vê, baixa e apaga só as que ela mesma enviou (o banco também só deixa
-// apagar quem enviou). A de carregar, no dia do serviço, põe a viagem Em rota (fotos-momentos.js).
+// apagar quem enviou). A de carregar, em qualquer dia, põe a viagem Em rota (fotos-momentos.js).
 // Avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si:
 // fotos-entregas.js.
 
@@ -167,7 +167,7 @@ async function enviarFotosViagem(id, tipo, arquivos, momento = null){
             enviadas++;
         }
 
-        // a de carregar, no dia do serviço, põe a viagem Em rota (fotos-momentos.js); o desenho do
+        // a de carregar, em qualquer dia, põe a viagem Em rota (fotos-momentos.js); o desenho do
         // fim mostra o status novo
         const viagem = (dadosViagens?.viagens || []).find(outra => Number(outra.id) === id);
 

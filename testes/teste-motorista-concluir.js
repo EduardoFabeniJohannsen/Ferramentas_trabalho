@@ -1,6 +1,7 @@
 // Minhas entregas: o fim do serviço pelo motorista (motorista-concluir.js). O ✅ Concluir serviço (o
-// último passo do Passo a passo e, com tudo feito, o botão da barra) e o 🚫 Frete frustrado (no ⋯ do
-// serviço aberto) nos dele do dia sem concluir nem cancelar; faltando foto de algum momento da máquina
+// último passo do Passo a passo e, com tudo feito, o botão da barra; no de amanhã também, que ele
+// pode entregar antes) e o 🚫 Frete frustrado (no ⋯ do serviço aberto, só do dia em diante) nos dele
+// sem concluir nem cancelar; faltando foto de algum momento da máquina
 // ou o canhoto, o Concluir diz o que falta e não chama o banco; com tudo, pergunta, chama a
 // concluir_servico_motorista, volta para a lista e recarrega. O 🚫: a foto no local (sobe como
 // frustrado, sem momento) e o motivo, os dois obrigatórios; o Cancelar fecha e esquece o motivo, que
@@ -85,6 +86,16 @@ abrirPagina("motorista.html", { fotos_entregas: FOTOS, "rpc:entregas_motorista":
     const comMenu = await pagina.$$eval(".cartao-servico", l => l.filter(c => c.querySelector(".menu-mais-servico .btn-frustrado-motorista")).map(c => c.dataset.id));
     confere("o ✅ Concluir e o 🚫 Frete frustrado nos do dia sem concluir (não no concluído nem no que já tem frete frustrado)",
         JSON.stringify(comBloco) === '["1","2","3"]' && JSON.stringify(comMenu) === '["1","2","3"]', [comBloco, comMenu]);
+    // o de amanhã (fica no 📅 Próximos): entregar antes do dia pode; o frete frustrado, só do dia em diante
+    const antesDoDia = await pagina.evaluate(([hoje, amanha]) => {
+        const servico = { id: 98, data: amanha, horario: "08:00", tipo: "Entrega", status: "Confirmado", plataforma: "WAE18R009", cliente: "Cliente 9",
+            destino_nome: "Obra 9", frustrado_motivo: null, frustrado_em: null };
+        const cartao = cartaoEntregaMotorista(servico, hoje);
+        const frustrado = (dia) => !!menuMaisServico({ ...servico, data: dia }, hoje, cartao)?.querySelector(".btn-frustrado-motorista");
+        return { concluir: cartao.querySelector(".btn-concluir-motorista")?.textContent || "", frustradoAmanha: frustrado(amanha), frustradoHoje: frustrado(hoje) };
+    }, [dia(0), dia(1)]);
+    confere("o de amanhã: tem o ✅ Concluir (entregar antes do dia pode), e o 🚫 Frete frustrado só do dia em diante",
+        antesDoDia.concluir === "✅ Concluir serviço" && !antesDoDia.frustradoAmanha && antesDoDia.frustradoHoje, antesDoDia);
     const botoes1 = await bloco(1).locator(".botoes-fechar-servico button").allTextContents();
     const passo1 = await bloco(1).locator(".passo-concluir .nome-passo").textContent();
     confere("o ✅ é o último passo do Passo a passo (o 🚫 fica no ⋯)", JSON.stringify(botoes1) === JSON.stringify(["✅ Concluir serviço"]) && passo1 === "Concluir o serviço", [botoes1, passo1]);

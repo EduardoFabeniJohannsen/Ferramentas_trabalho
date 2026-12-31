@@ -9,7 +9,7 @@
 // antes; o motorista fora do cadastro dela), o 🚫 frete frustrado que o motorista registrou (o motivo e
 // quando), texto de fora nunca vira HTML, as
 // fotos (só baixam ao abrir; a transportadora põe 📷 e 📝, não a NF, e apaga só as dela; a coleta
-// não tem o 📝; a de carregar no dia da viagem a põe Em rota), o 📥 Excel,
+// não tem o 📝; a de carregar a põe Em rota, em qualquer dia), o 📥 Excel,
 // a recarga pelo aviso da agenda, os avisos (sem o SQL, sem internet, login sem transportadora), o
 // "Ver como" do admin e o celular (a 1ª carga do mês de agora abre no dia de hoje; a recarga não
 // rola de novo). Banco simulado: nada aqui toca o Supabase de produção.

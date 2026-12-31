@@ -362,13 +362,13 @@ const confere = (nome, ok, extra) => {
 
         const carrega = await cartao(7);
         confere("carrega hoje, entrega amanhã: o topo é o horário do carregamento, e embaixo o que fazer hoje e o dia e a hora da entrega",
-            carrega.curto === "16:00 | Entrega | › | 🚜 WAD16012 | 🏢 Zeta | 📦 Hoje: carregar na W Rental · Entrega: Amanhã, 07:00 | Carregar" &&
+            carrega.curto === "16:00 | Entrega | › | 🚜 WAD16012 | 🏢 Zeta | 📦 Hoje: carregar na W Rental · Entrega: Amanhã, 07:00 | Carregar | Descarregar | Canhoto" &&
             carrega.topo.startsWith("‹ Hoje | 16:00 · Entrega | Hoje · ") &&
             carrega.texto.startsWith(`📦 Hoje: carregar na W Rental | 📅 Entrega: Amanhã · ${ddmm(dia(1))} · ${semana(dia(1))} · 07:00 | 🚜 Equipamento: WAD16012`) &&
             !carrega.texto.includes("Carrega na W Rental:"), [carrega.curto, carrega.topo, carrega.texto]);
         const botoesDoCarrega = await passosDo(7);
-        confere("carrega hoje, entrega amanhã: o descarregar e o canhoto são no dia da entrega (hoje, só o 📷 de carregar)",
-            JSON.stringify(botoesDoCarrega) === JSON.stringify(["Carregando na W Rental: 📷 Tirar foto"]), botoesDoCarrega);
+        confere("carrega hoje, entrega amanhã: todos os passos, nenhum botão some (ele pode entregar antes do dia)",
+            JSON.stringify(botoesDoCarrega) === JSON.stringify(["Carregando na W Rental: 📷 Tirar foto", "Descarregando no cliente: 📷 Tirar foto", "Canhoto assinado: 📝 Foto do canhoto"]), botoesDoCarrega);
         confere("a de hoje não repete o dia", !entrega.texto.includes("📅 Entrega"), entrega.texto);
         const linhaCarregamento = await pagina.evaluate((dias) => [
             { id: 1, data: dias[0], tipo: "Entrega", data_carregamento: dias[0], horario_carregamento: "07:00" },
@@ -388,7 +388,22 @@ const confere = (nome, ok, extra) => {
             daVez.length === 1 && daVez[0].id === "3" && daVez[0].daVez === "📷 Foto carregando no cliente" && daVez[0].borda && curtos.filter(c => c.borda).length === 1, curtos);
         confere("os passos no cartão curto, o próximo aceso: na troca, os da máquina nova, os da antiga e o canhoto",
             JSON.stringify(curtos.find(c => c.id === "2").passos) === JSON.stringify(["Carregar a nova*", "Descarregar a nova", "Carregar a antiga", "Descarregar a antiga", "Canhoto"]), curtos.find(c => c.id === "2"));
-        confere("a que só carrega hoje: só o carregar (o descarregar e o canhoto são no dia da entrega)", JSON.stringify(curtos.find(c => c.id === "7").passos) === '["Carregar*"]', curtos.find(c => c.id === "7"));
+        confere("a que carrega hoje para entregar amanhã: todos os passos, o carregar aceso", JSON.stringify(curtos.find(c => c.id === "7").passos) === '["Carregar*","Descarregar","Canhoto"]', curtos.find(c => c.id === "7"));
+        // carregou na véspera: o resto não chama (✓ Feito por hoje) até ele fazer outro passo (aí está
+        // entregando antes do dia, e segue)
+        const vespera = await pagina.evaluate(() => {
+            const guardadas = fotosMotorista.get(7);
+            const entrega = entregaDoMotorista(7);
+            const foto = (marca) => ({ id: marca, agendamento_id: 7, tipo: "maquina", caminho: `7/maquina-${marca}-1735000000000-a1.jpg` });
+            fotosMotorista.set(7, [foto("carga")]);
+            const carregou = { proximo: proximoPassoServico(entrega), situacao: situacaoSemPasso(entrega) };
+            fotosMotorista.set(7, [foto("carga"), foto("descarga")]);
+            const descarregou = proximoPassoServico(entrega)?.tipo || null;
+            if(guardadas) fotosMotorista.set(7, guardadas); else fotosMotorista.delete(7);
+            return { ...carregou, descarregou };
+        });
+        confere("carregou na véspera: o botão não chama para entregar (✓ Feito por hoje); descarregou antes do dia, chama o canhoto",
+            vespera.proximo === null && vespera.situacao === "✓ Feito por hoje" && vespera.descarregou === "canhoto", vespera);
         const [camera] = await Promise.all([pagina.waitForEvent("filechooser"), pagina.click(".proximo-passo-lista")]);
         const campoCamera = await camera.element().evaluate(c => c.getAttribute("capture"));
         await camera.setFiles([]);

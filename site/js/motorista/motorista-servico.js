@@ -110,7 +110,7 @@ function menuMaisServico(entrega, hoje, cartao){
 
     const opcoes = [];
 
-    if(podeFecharServico(entrega, hoje)){
+    if(podeFrustrarServico(entrega, hoje)){
 
         opcoes.push(botaoMaisServico("🚫 Frete frustrado", "btn-frustrado-motorista", () => {
 

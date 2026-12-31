@@ -266,15 +266,15 @@ function detalheServicoMotorista(entrega, hoje, carregaHoje){
 
     if(observacao) detalhe.appendChild(linhaMotorista("📝 Observação", observacao, "linha-observacao"));
 
-    // um passo por foto da máquina e o do canhoto (motorista-fotos.js) e o ✅ Concluir, do dia ou de
-    // antes (motorista-concluir.js)
+    // um passo por foto da máquina e o do canhoto (motorista-fotos.js) e o ✅ Concluir, de qualquer
+    // dia (motorista-concluir.js)
     detalhe.appendChild(criar("h4", "titulo-passos", "Passo a passo"));
 
     const passos = criar("div", "passos-servico");
 
     passos.appendChild(blocoFotosMotorista(entrega));
 
-    const fechar = blocoFecharServico(entrega, hoje);
+    const fechar = blocoFecharServico(entrega);
 
     if(fechar) passos.appendChild(fechar);
 

@@ -1,8 +1,8 @@
 // Minhas entregas: o Em rota automático (ficarEmRotaPelaFoto, fotos-momentos.js). A foto do 1º
-// momento da máquina (📷 Carregando na W Rental), no dia do serviço, chama a servico_em_rota do banco:
-// o toast diz que o serviço está Em rota e o selo do A confirmar sai do cartão. Não chama: na que ele
-// carrega hoje para entregar amanhã, na foto de descarregar, no concluído, no cancelado e no que tem
-// frete frustrado. Sem o SQL (o banco recusa), a foto fica enviada e só o aviso no console. Banco
+// momento da máquina (📷 Carregando na W Rental), em qualquer dia (no do serviço, na que ele carrega
+// hoje para entregar amanhã e na de daqui a dois dias, que ele entrega antes), chama a servico_em_rota
+// do banco: o toast diz que o serviço está Em rota e o selo do A confirmar sai do cartão. Não chama:
+// na foto de descarregar, no concluído, no cancelado, no sem data e no que tem frete frustrado. Sem o SQL (o banco recusa), a foto fica enviada e só o aviso no console. Banco
 // simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia } = require("./apoio-agenda.js");
 
@@ -74,11 +74,21 @@ abrirPagina("motorista.html", { "rpc:entregas_motorista": RESPOSTA, "rpc:servico
     confere("A confirmar também vira Em rota: o selo do A confirmar sai do cartão",
         JSON.stringify(await chamadas()) === "[1,2]" && JSON.stringify(seloAntes) === '["A confirmar"]' && seloDepois.length === 0, [await chamadas(), seloAntes, seloDepois]);
 
-    // ---------- não chama ----------
+    // ---------- antes do dia do serviço: também (carregou, saiu) ----------
     await tirar(3, "carga");
-    confere("carregando hoje para entregar amanhã: não chama (só no dia do serviço)", JSON.stringify(await chamadas()) === "[1,2]" && !(await toast()).includes("Em rota"), [await chamadas(), await toast()]);
+    confere("carregando hoje para entregar amanhã: também chama e fica Em rota",
+        JSON.stringify(await chamadas()) === "[1,2,3]" && (await toast()).includes("Foto enviada · 🚚 serviço Em rota") && await pagina.evaluate(() => entregaDoMotorista(3).status) === "Em rota",
+        [await chamadas(), await toast()]);
+    const antesDoDia = await pagina.evaluate(async (depois) => {
+        const item = { id: 17, status: "Confirmado", data: depois };
+        return { mudou: await ficarEmRotaPelaFoto(item, "carga"), status: item.status };
+    }, dia(2));
+    confere("a de daqui a dois dias, sem carregamento marcado (ele entrega antes): também fica Em rota",
+        antesDoDia.mudou === true && antesDoDia.status === "Em rota" && JSON.stringify(await chamadas()) === "[1,2,3,17]", [antesDoDia, await chamadas()]);
+
+    // ---------- não chama ----------
     await tirar(4, "descarga");
-    confere("a foto de descarregar não chama", JSON.stringify(await chamadas()) === "[1,2]" && !(await toast()).includes("Em rota"), [await chamadas(), await toast()]);
+    confere("a foto de descarregar não chama", JSON.stringify(await chamadas()) === "[1,2,3,17]" && !(await toast()).includes("Em rota"), [await chamadas(), await toast()]);
 
     const semChamar = await pagina.evaluate(async (hoje) => {
         const casos = {
@@ -94,7 +104,7 @@ abrirPagina("motorista.html", { "rpc:entregas_motorista": RESPOSTA, "rpc:servico
         return resultado;
     }, dia(0));
     confere("concluído, cancelado, já Em rota, com frete frustrado ou sem data: não chama",
-        Object.values(semChamar).every(mudou => mudou === false) && JSON.stringify(await chamadas()) === "[1,2]", [semChamar, await chamadas()]);
+        Object.values(semChamar).every(mudou => mudou === false) && JSON.stringify(await chamadas()) === "[1,2,3,17]", [semChamar, await chamadas()]);
 
     // ---------- sem o SQL: a foto fica, sem o Em rota ----------
     const semSql = await pagina.evaluate(async (hoje) => {

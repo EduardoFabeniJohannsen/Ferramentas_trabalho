@@ -1,14 +1,15 @@
 // ======================================
 // MINHAS ENTREGAS - CONCLUIR E FRETE FRUSTRADO
 // ======================================
-// O fim do serviço pelo motorista, nos dele do dia e nos que ficaram para trás (sem os concluídos e
-// os cancelados): o ✅ Concluir serviço, o último passo do Passo a passo, depois das fotos de cada
-// momento da máquina e, nos tipos com canhoto, do canhoto assinado (faltando algo, diz o quê), e o
-// 🚫 Frete frustrado, no ⋯ do serviço aberto (motorista-servico.js), quando não deu para fazer: a 📷
-// foto no local (com o carimbo do dia, da hora e do local) e o motivo escrito; o escritório vê na
-// agenda e remarca. Registrado, o cartão mostra o motivo e o ↩️ Desfazer. Pergunta antes e passa
-// pelas funções concluir_servico_motorista e registrar_frete_frustrado do banco, que conferem de novo
-// (passar-servico.js); depois volta para a lista e recarrega.
+// O fim do serviço pelo motorista, nos dele sem concluir nem cancelar: o ✅ Concluir serviço, o
+// último passo do Passo a passo, em qualquer dia (entregar antes do dia pode), depois das fotos de
+// cada momento da máquina e, nos tipos com canhoto, do canhoto assinado (faltando algo, diz o quê), e
+// o 🚫 Frete frustrado, no ⋯ do serviço aberto (motorista-servico.js), do dia do serviço em diante
+// (ir antes e não achar o cliente não é frete frustrado: ele volta no dia), quando não deu para
+// fazer: a 📷 foto no local (com o carimbo do dia, da hora e do local) e o motivo escrito; o
+// escritório vê na agenda e remarca. Registrado, o cartão mostra o motivo e o ↩️ Desfazer. Pergunta
+// antes e passa pelas funções concluir_servico_motorista e registrar_frete_frustrado do banco, que
+// conferem de novo (passar-servico.js); depois volta para a lista e recarrega.
 //
 // Antes do SQL (a entrega vem sem a chave frustrado_motivo), nada disso aparece. O motivo digitado
 // fica guardado enquanto a lista recarrega (a foto sobe e redesenha o cartão).
@@ -41,13 +42,20 @@ function motivoFrustrado(entrega){
 }
 
 
-// do dia ou de antes, sem concluir nem cancelar, e sem frete frustrado registrado
-function podeFecharServico(entrega, hoje){
+// sem concluir nem cancelar e sem frete frustrado registrado, de qualquer dia (entregar antes do dia
+// pode): o ✅ Concluir
+function podeFecharServico(entrega){
 
     const status = statusMotorista(entrega);
 
-    return sqlConcluirMotorista(entrega) && status !== STATUS_CONCLUIDO && status !== "Cancelado" &&
-        diaDaEntregaMotorista(entrega) <= hoje && !motivoFrustrado(entrega);
+    return sqlConcluirMotorista(entrega) && status !== STATUS_CONCLUIDO && status !== "Cancelado" && !motivoFrustrado(entrega);
+}
+
+
+// o 🚫 Frete frustrado: do dia do serviço em diante (o registrar_frete_frustrado do banco confere)
+function podeFrustrarServico(entrega, hoje){
+
+    return podeFecharServico(entrega) && diaDaEntregaMotorista(entrega) <= hoje;
 }
 
 
@@ -113,9 +121,9 @@ function preencherFecharServico(bloco, entrega){
 
 
 // no cartão do motorista-tela.js; null = não vale para este serviço
-function blocoFecharServico(entrega, hoje){
+function blocoFecharServico(entrega){
 
-    if(!podeFecharServico(entrega, hoje)) return null;
+    if(!podeFecharServico(entrega)) return null;
 
     const bloco = criar("div", "fechar-servico");
 

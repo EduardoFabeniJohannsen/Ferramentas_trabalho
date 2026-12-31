@@ -1,7 +1,7 @@
 // ======================================
 // FOTOS DAS ENTREGAS - OS MOMENTOS DA MÁQUINA
 // ======================================
-// O motorista tira duas fotos da máquina em cada viagem: ao carregar no caminhão e depois de descarregar. Na entrega, carregando na W Rental e descarregando no cliente; na coleta, carregando no cliente e descarregando na W Rental; na troca técnica, as quatro da máquina nova e da antiga (carregando a máquina nova na W Rental, descarregando a máquina nova no cliente, carregando a máquina antiga no cliente e descarregando a máquina antiga na W Rental); na entrega/coleta, as mesmas quatro, da máquina que vai e da que volta. O lugar de cada lado sai do agendamento: a W Rental pelo nome ou pelo lado do pátio do tipo, a oficina na manutenção, o local de coleta e o de entrega na transferência entre obras e na troca de contrato, as unidades na transferência entre unidades. O momento vai no nome do arquivo (1/maquina-carga-...jpg), sem coluna nova no banco; a foto de antes, sem momento, fica em "Fotos da máquina". A galeria (fotos-entregas.js) mostra um bloco por momento, na agenda, na Minhas entregas e na Viagens. A foto do 1º momento (📷 Carregando...), mandada pela Minhas entregas ou pela Viagens no dia do serviço ou depois, põe o serviço Em rota, de A confirmar ou Confirmado (a função servico_em_rota do banco confere de novo; carregar na véspera não muda).
+// O motorista tira duas fotos da máquina em cada viagem: ao carregar no caminhão e depois de descarregar. Na entrega, carregando na W Rental e descarregando no cliente; na coleta, carregando no cliente e descarregando na W Rental; na troca técnica, as quatro da máquina nova e da antiga (carregando a máquina nova na W Rental, descarregando a máquina nova no cliente, carregando a máquina antiga no cliente e descarregando a máquina antiga na W Rental); na entrega/coleta, as mesmas quatro, da máquina que vai e da que volta. O lugar de cada lado sai do agendamento: a W Rental pelo nome ou pelo lado do pátio do tipo, a oficina na manutenção, o local de coleta e o de entrega na transferência entre obras e na troca de contrato, as unidades na transferência entre unidades. O momento vai no nome do arquivo (1/maquina-carga-...jpg), sem coluna nova no banco; a foto de antes, sem momento, fica em "Fotos da máquina". A galeria (fotos-entregas.js) mostra um bloco por momento, na agenda, na Minhas entregas e na Viagens. A foto do 1º momento (📷 Carregando...), mandada pela Minhas entregas ou pela Viagens em qualquer dia (no carregamento em outro dia e na entrega antes do dia também), põe o serviço Em rota, de A confirmar ou Confirmado (a função servico_em_rota do banco confere de novo).
 
 
 // na ordem da viagem: a marca no nome do arquivo, o lado onde acontece e se é da máquina que volta
@@ -83,19 +83,18 @@ function marcaDaFoto(foto){
 }
 
 
-// subiu a foto de um momento da máquina (marca, a dele): sendo a do 1º (📷 Carregando...), no dia do
-// serviço ou depois, o agendamento (como a página tem: id, status, data, frustrado_motivo) vira Em
-// rota. Devolve true se mudou (e muda o status dele na página). Sem o SQL ou sem internet, fica como
-// estava: a foto já subiu, só o aviso no console
+// subiu a foto de um momento da máquina (marca, a dele): sendo a do 1º (📷 Carregando...), em
+// qualquer dia (carregou, saiu: na véspera e antes do dia do serviço também), o agendamento (como a
+// página tem: id, status, data, frustrado_motivo) vira Em rota. Devolve true se mudou (e muda o
+// status dele na página). Sem o SQL ou sem internet, fica como estava: a foto já subiu, só o aviso
+// no console
 async function ficarEmRotaPelaFoto(agendamento, marca){
 
     if(!agendamento || marca !== MOMENTOS_FOTO_MAQUINA[0].marca) return false;
 
-    const dia = String(agendamento.data || "").slice(0, 10);
-
     const naoSaiu = STATUS_ANTES_DA_ROTA.includes(String(agendamento.status || "").trim());
 
-    if(!naoSaiu || !dia || dia > dataISO(0) || String(agendamento.frustrado_motivo || "").trim()) return false;
+    if(!naoSaiu || !String(agendamento.data || "").trim() || String(agendamento.frustrado_motivo || "").trim()) return false;
 
     try{
 

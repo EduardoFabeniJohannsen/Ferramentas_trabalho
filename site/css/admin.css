@@ -500,3 +500,61 @@
     font-family:monospace;
     color:#93c5fd;
 }
+/* os aparelhos juntos por login (admin-aparelhos-lista.js): a linha do login abre e fecha os dele */
+#buscaAparelhos{
+    flex:1 1 300px;
+    max-width:380px;
+}
+.tabela-aparelhos th.col-nome-aparelho{
+    text-align:left;
+    padding-left:34px;
+}
+.tabela-aparelhos tr.grupo-aparelhos td{
+    padding:0;
+    background:#0f172a;
+    text-align:left;
+}
+.tabela-aparelhos tr.grupo-aguardando td{
+    background:rgba(234,179,8,.08);
+}
+.botao-grupo-aparelhos{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+    padding:10px 12px;
+    border-radius:0;
+    background:none;
+    color:#e2e8f0;
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
+}
+.botao-grupo-aparelhos:hover{
+    background:none;
+    color:#bfdbfe;
+}
+.seta-grupo-aparelhos{
+    display:inline-block;
+    width:12px;
+    color:#93c5fd;
+}
+.resumo-grupo-aparelhos{
+    color:#94a3b8;
+    font-size:13px;
+}
+.aguardando-grupo-aparelhos{
+    color:#fbbf24;
+    font-weight:bold;
+}
+.tabela-aparelhos tr.linha-aparelho td:first-child{
+    padding-left:34px;
+}
+.tabela-aparelhos .sem-nome-aparelho{
+    color:#94a3b8;
+    font-style:italic;
+}
+.tabela-aparelhos .aviso-aparelhos{
+    padding:18px 10px;
+    color:#94a3b8;
+}

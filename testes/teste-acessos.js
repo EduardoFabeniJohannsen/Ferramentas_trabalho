@@ -5,7 +5,7 @@
 // aparelhos (liberado, o liberado lembrado que abre sem esperar o banco, pendente, sem
 // internet, desconectado, a conferência de 10 em 10 min com a aba à vista e ao voltar para
 // ela, e a seção do Admin).
-// Liga a: auth-guard.js, menu.js, dispositivo.js, admin-config.js, admin-aparelhos.js.
+// Liga a: auth-guard.js, menu.js, dispositivo.js, admin-config.js, admin-aparelhos.js, admin-aparelhos-lista.js.
 // Saiu do teste-paginas.js.
 const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
 
@@ -453,16 +453,16 @@ const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
         const linksAdmin = await pagina.$$eval(".topbar a", l => l.filter(a => a.style.display !== "none").map(a => a.getAttribute("href")));
         confere("admin: o link 📈 Análise de fretes aparece no menu", linksAdmin.includes("analise-fretes.html"), linksAdmin);
         confere("admin: o link 🔄 Análise de movimentações aparece no menu", linksAdmin.includes("analise-movimentacoes.html"), linksAdmin);
-        confere("admin aparelhos: aguardando vem primeiro, com o e-mail", /filial@empresa\.com/.test(linhas[0]) && /Aguardando/.test(linhas[0]) && /Liberado/.test(linhas[1]), linhas);
-        confere("admin aparelhos: mostra o código do aparelho", linhas[0].includes("Código A3F9C2"), linhas[0]);
-        confere("admin aparelhos: mostra a cidade e o IP de onde acessou", linhas[0].includes("Itajaí/Santa Catarina") && linhas[0].includes("IP 189.4.5.6"), linhas[0]);
-        confere("admin aparelhos: nome entra como texto (não HTML)", (await pagina.locator("#corpoAparelhos b").count()) === 0 && linhas[0].includes("<b>Maria</b>"));
+        confere("admin aparelhos: o login (com o que aguarda, aberto) e embaixo o aguardando primeiro", /filial@empresa\.com/.test(linhas[0]) && /2 aparelhos · ⏳ 1 aguardando/.test(linhas[0]) && /Aguardando/.test(linhas[1]) && /Liberado/.test(linhas[2]), linhas);
+        confere("admin aparelhos: mostra o código do aparelho", linhas[1].includes("Código A3F9C2"), linhas[1]);
+        confere("admin aparelhos: mostra a cidade e o IP de onde acessou", linhas[1].includes("Itajaí/Santa Catarina") && linhas[1].includes("IP 189.4.5.6"), linhas[1]);
+        confere("admin aparelhos: nome entra como texto (não HTML)", (await pagina.locator("#corpoAparelhos b").count()) === 0 && linhas[1].includes("<b>Maria</b>"));
         confere("admin aparelhos: título conta quem aguarda", (await pagina.innerText("#tituloAparelhos")) === "Aparelhos (1 aguardando)");
         confere("admin aparelhos: botão da trava desligada", /desligada/.test(await pagina.innerText("#btnTrava")));
 
         // as perguntas (confirm) o abrir() já aceita
         await pagina.evaluate(() => { window.__chamadas = []; });
-        await pagina.click("#corpoAparelhos tr:first-child .btn-liberar-aparelho");
+        await pagina.click("#corpoAparelhos tr.aparelho-pendente .btn-liberar-aparelho");
         await pagina.waitForTimeout(100);
         const liberou = await pagina.evaluate(() => window.__chamadas.filter(([tabela, nome]) => tabela === "dispositivos" && (nome === "update" || nome === "eq")));
         confere("admin aparelhos: liberar grava a situação do aparelho certo", liberou.some(([, nome, args]) => nome === "update" && args[0].situacao === "liberado" && args[0].liberado_em) && liberou.some(([, nome, args]) => nome === "eq" && args[0] === "id" && args[1] === 2), liberou);

@@ -1,18 +1,16 @@
 // ======================================
 // ADMIN - APARELHOS (trava de aparelhos)
 // ======================================
-// Seção "Aparelhos" do admin (trava de aparelhos): lista os aparelhos de cada login (tabela
-// `dispositivos`, só admin lê e altera pelo RLS) com aguardando primeiro, o nome que o admin deu, o
-// e-mail, o código do aparelho (6 letras do `chave_hash`, o mesmo que aparece no topo da tela da
-// pessoa) e o Local (cidade aproximada e IP do último acesso) (de `perfisAdmin`, por isso carrega
-// depois dos perfis); Liberar, Desconectar, ✏️ nome e 🗑️ excluir; botão que liga e desliga a trava
-// (`trava_dispositivos`). Atualiza sozinho a cada 30 s com a aba à vista. O nome e o código de
-// cada aparelho servem também ao filtro de aparelho do 📊 Histórico de uso (admin-uso-aparelhos.js).
+// Seção "Aparelhos" do admin (trava de aparelhos), sem a lista (admin-aparelhos-lista.js): busca os
+// aparelhos de cada login (tabela `dispositivos`, só admin lê e altera pelo RLS), com o e-mail de
+// cada um (de `perfisAdmin`, por isso carrega depois dos perfis) e o código do aparelho (6 letras do
+// `chave_hash`, o mesmo que aparece no topo da tela da pessoa); Liberar, Desconectar, ✏️ nome e
+// 🗑️ excluir; botão que liga e desliga a trava (`trava_dispositivos`). Atualiza sozinho a cada 30 s
+// com a aba à vista. O nome e o código de cada aparelho servem também ao filtro de aparelho do
+// 📊 Histórico de uso (admin-uso-aparelhos.js).
 //
-// Lista os aparelhos de cada login (tabela "dispositivos", só admin lê e altera
-// pelo RLS): liberar, desconectar, trocar o nome e excluir. Liga e desliga a
-// trava (tabela "trava_dispositivos"). Quem confere o aparelho em cada página é
-// o dispositivo.js; quem bloqueia os dados é o banco (tem_acesso).
+// Quem confere o aparelho em cada página é o dispositivo.js; quem bloqueia os
+// dados é o banco (tem_acesso).
 
 const TABELA_DISPOSITIVOS = "dispositivos";
 
@@ -115,32 +113,6 @@ function codigoAparelhoAdmin(aparelho){
 }
 
 
-// "Computador · Windows · Chrome" e embaixo "Código A3F9C2": o mesmo código
-// aparece no topo da tela da pessoa (dispositivo.js), para saber qual é qual
-function celulaAparelho(aparelho){
-
-    const celula = criar("td", "", aparelho.aparelho || "—");
-
-    const codigo = codigoAparelhoAdmin(aparelho);
-
-    if(codigo) celula.appendChild(criar("span", "codigo-aparelho-admin", `Código ${codigo}`));
-
-    return celula;
-}
-
-
-// "Itajaí/Santa Catarina" e embaixo "IP 189.4.5.6" (de onde acessou por último).
-// A cidade vem pelo IP: é aproximada (internet de celular e VPN mostram outra).
-function celulaLocalAparelho(aparelho){
-
-    const celula = criar("td", "col-local-aparelho", aparelho.cidade || "—");
-
-    if(aparelho.ip) celula.appendChild(criar("span", "ip-aparelho", `IP ${aparelho.ip}`));
-
-    return celula;
-}
-
-
 function desenharBotaoTrava(){
 
     const botao = $("btnTrava");
@@ -153,105 +125,6 @@ function desenharBotaoTrava(){
         travaAparelhosLigada === null ? "🔒 Trava: indisponível"
             : travaAparelhosLigada ? "🔒 Trava ligada (clique para desligar)"
             : "🔓 Trava desligada (clique para ligar)";
-}
-
-
-function botaoAparelho(texto, titulo, acao, classe){
-
-    const botao = criar("button", classe || "", texto);
-
-    botao.type = "button";
-
-    botao.title = titulo;
-
-    botao.addEventListener("click", acao);
-
-    return botao;
-}
-
-
-function linhaAparelho(aparelho){
-
-    const linha = criar("tr", `aparelho-${aparelho.situacao}`);
-
-    linha.appendChild(criar("td", "col-usuario", emailDoAparelho(aparelho)));
-
-    linha.appendChild(criar("td", "col-nome-aparelho", aparelho.nome || "—"));
-
-    linha.appendChild(celulaAparelho(aparelho));
-
-    linha.appendChild(celulaLocalAparelho(aparelho));
-
-    linha.appendChild(criar("td", "", ROTULOS_SITUACAO_APARELHO[aparelho.situacao] || aparelho.situacao));
-
-    linha.appendChild(criar("td", "", dataHoraBR(aparelho.criado_em)));
-
-    linha.appendChild(criar("td", "", dataHoraBR(aparelho.ultimo_acesso)));
-
-    const acoes = criar("td", "acoes-aparelho");
-
-    if(aparelho.situacao !== "liberado"){
-
-        acoes.appendChild(botaoAparelho("Liberar", "Liberar este aparelho", () => mudarSituacaoAparelho(aparelho, "liberado"), "btn-liberar-aparelho"));
-    }
-
-    if(aparelho.situacao !== "bloqueado"){
-
-        acoes.appendChild(botaoAparelho("Desconectar", "Tirar este aparelho do sistema agora", () => mudarSituacaoAparelho(aparelho, "bloqueado"), "btn-desconectar-aparelho"));
-    }
-
-    acoes.appendChild(botaoAparelho("✏️", "Dar um nome (só o admin vê)", () => renomearAparelho(aparelho)));
-
-    acoes.appendChild(botaoAparelho("🗑️", "Excluir da lista (se voltar, vira um pedido novo)", () => excluirAparelho(aparelho)));
-
-    linha.appendChild(acoes);
-
-    return linha;
-}
-
-
-function desenharAparelhos(){
-
-    desenharBotaoTrava();
-
-    const corpo = $("corpoAparelhos");
-
-    corpo.replaceChildren();
-
-    const pendentes =
-        aparelhosAdmin.filter(item => item.situacao === "pendente").length;
-
-    $("tituloAparelhos").innerText =
-        pendentes ? `Aparelhos (${pendentes} aguardando)` : "Aparelhos";
-
-    contarAbaAdmin("contaAbaAparelhos", pendentes);
-
-    if(falhaAparelhos){
-
-        $("contagemAparelhos").innerText = "";
-
-        const linha = criar("tr");
-
-        const celula = criar("td", "", falhaAparelhos);
-
-        celula.colSpan = 8;
-
-        linha.appendChild(celula);
-
-        corpo.appendChild(linha);
-
-        return;
-    }
-
-    $("contagemAparelhos").innerText =
-        `${aparelhosAdmin.length} aparelho${aparelhosAdmin.length === 1 ? "" : "s"}`;
-
-    [...aparelhosAdmin]
-        .sort((a, b) =>
-            ORDEM_SITUACAO_APARELHO.indexOf(a.situacao) - ORDEM_SITUACAO_APARELHO.indexOf(b.situacao) ||
-            emailDoAparelho(a).localeCompare(emailDoAparelho(b), "pt-BR")
-        )
-        .forEach(aparelho => corpo.appendChild(linhaAparelho(aparelho)));
 }
 
 

@@ -200,10 +200,28 @@ CONTAINER
                 logado quando a trava foi criada entra liberado.
             </p>
 
+            <p class="dica-admin">
+                Os aparelhos ficam juntos por login: clique no login para abrir ou fechar os
+                aparelhos dele. O login com aparelho aguardando vem primeiro e já aberto.
+            </p>
+
             <div class="barra-admin">
 
                 <button type="button" id="btnTrava" data-clique="alternarTravaAparelhos">
                     🔒 Trava: carregando...
+                </button>
+
+                <input type="search" id="buscaAparelhos" placeholder="Buscar login, nome, código ou cidade" autocomplete="off" data-entrada="filtrarAparelhos">
+
+                <select id="filtroSituacaoAparelhos" data-mudanca="filtrarAparelhos" title="Situação">
+                    <option value="">Todas as situações</option>
+                    <option value="pendente">⏳ Aguardando</option>
+                    <option value="liberado">✅ Liberados</option>
+                    <option value="bloqueado">⛔ Desconectados</option>
+                </select>
+
+                <button type="button" id="btnAbrirAparelhos" data-clique="abrirFecharAparelhos">
+                    ▾ Abrir todos
                 </button>
 
                 <button type="button" data-clique="carregarAparelhos">
@@ -221,8 +239,7 @@ CONTAINER
                     <thead>
 
                         <tr>
-                            <th class="col-usuario">Login</th>
-                            <th>Nome</th>
+                            <th class="col-nome-aparelho">Nome</th>
                             <th>Aparelho</th>
                             <th>Local</th>
                             <th>Situação</th>
@@ -774,6 +791,7 @@ CONTAINER
 <script src="js/admin/admin-logins.js" defer></script>
 <script src="js/admin/admin-online.js" defer></script>
 <script src="js/admin/admin-aparelhos.js" defer></script>
+<script src="js/admin/admin-aparelhos-lista.js" defer></script>
 <script src="js/admin/admin-uso-dados.js" defer></script>
 <script src="js/admin/admin-uso-aparelhos.js" defer></script>
 <script src="js/admin/admin-uso-tempos.js" defer></script>

@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - APARELHOS (LISTA POR LOGIN)
 // ======================================
-// A lista do 📱 Aparelhos agrupada por login: uma linha por login (quantos aparelhos, quantos aguardam, quantos estão sem nome e o último acesso) que abre e fecha os aparelhos dele. Os logins com aparelho aguardando vêm primeiro e já abertos; os outros ficam fechados, em ordem alfabética. Dentro, o aguardando primeiro, depois os liberados e os desconectados, cada grupo do usado há menos tempo para o mais antigo. Busca (login, nome, aparelho, código, cidade ou IP), filtro de situação e Abrir todos/Fechar todos. Cada aparelho: o nome que o admin deu, o tipo com o código, o local, a situação, as datas e Liberar, Desconectar, ✏️ nome e 🗑️ excluir (admin-aparelhos.js).
+// A lista do 📱 Aparelhos agrupada por login: uma linha por login (quantos aparelhos, quantos aguardam, quantos estão sem nome e o último acesso) que abre e fecha os aparelhos dele. Os logins com aparelho aguardando vêm primeiro e já abertos; os outros ficam fechados, em ordem alfabética. Dentro, o aguardando primeiro, depois os liberados e os desconectados, cada grupo do usado há menos tempo para o mais antigo. Busca (login, nome, aparelho, código, cidade ou IP), filtro de situação e Abrir todos/Fechar todos. Cada aparelho: o nome que o admin deu, o tipo com o código, o local, a situação, as datas e Liberar, Desconectar, 📊 o que foi feito nele (abre o 📊 Histórico de uso só com ele: admin-uso-aparelhos.js), ✏️ nome e 🗑️ excluir (admin-aparelhos.js).
 //
 // O que o admin abriu e fechou fica guardado enquanto a página está aberta (a lista atualiza
 // sozinha a cada 30 s e não fecha o que ele abriu); mexer na busca ou na situação recomeça.
@@ -219,6 +219,8 @@ function linhaAparelho(aparelho){
 
         acoes.appendChild(botaoAparelho("Desconectar", "Tirar este aparelho do sistema agora", () => mudarSituacaoAparelho(aparelho, "bloqueado"), "btn-desconectar-aparelho"));
     }
+
+    acoes.appendChild(botaoAparelho("📊", "Ver o que foi feito neste aparelho (📊 Histórico de uso)", () => verUsoDoAparelho(aparelho), "btn-uso-aparelho"));
 
     acoes.appendChild(botaoAparelho("✏️", "Dar um nome (só o admin vê)", () => renomearAparelho(aparelho)));
 

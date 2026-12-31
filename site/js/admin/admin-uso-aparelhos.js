@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (APARELHOS)
 // ======================================
-// O filtro de aparelho do 📊 Histórico de uso, para separar quem usa o mesmo login: cada página aberta guarda o código do aparelho (o mesmo "Código A3F9C2" do 📱 Aparelhos; o banco tira do aparelho que mandou), e a caixa mostra o nome que o admin deu ali (sem nome, o tipo do aparelho) com o código. Com todos os usuários, a caixa lista os aparelhos com o login na frente, e escolher um abre a pessoa só com ele; a tabela diz quantos aparelhos cada login usou no período (os nomes ao parar o mouse). Num usuário, a tabela Por aparelho mostra o que foi feito em cada um (páginas abertas, tempo, cliques e o último uso) e clicar num aparelho filtra só ele (de novo, volta a todos); as páginas abertas antes de o histórico guardar o aparelho ficam em "Sem código do aparelho". O dia a dia mostra o aparelho de cada página aberta. Sem a coluna no banco (SQL não rodado), a caixa fica desligada e avisa, e a tabela Por aparelho some.
+// O filtro de aparelho do 📊 Histórico de uso, para separar quem usa o mesmo login: cada página aberta guarda o código do aparelho (o mesmo "Código A3F9C2" do 📱 Aparelhos; o banco tira do aparelho que mandou), e a caixa mostra o nome que o admin deu ali (sem nome, o tipo do aparelho) com o código. Com todos os usuários, a caixa lista os aparelhos com o login na frente, e escolher um abre a pessoa só com ele; a tabela diz quantos aparelhos cada login usou no período (os nomes ao parar o mouse). Num usuário, a tabela Por aparelho mostra o que foi feito em cada um (páginas abertas, tempo, cliques e o último uso) e clicar num aparelho filtra só ele (de novo, volta a todos); as páginas abertas antes de o histórico guardar o aparelho ficam em "Sem código do aparelho". O dia a dia mostra o aparelho de cada página aberta. O 📊 de cada aparelho no 📱 Aparelhos abre a pessoa só com ele, num período que chega ao último acesso dele. Sem a coluna no banco (SQL não rodado), a caixa fica desligada e avisa, e a tabela Por aparelho some.
 //
 // O valor da caixa é "usuário|código": o mesmo aparelho em dois logins são dois itens, como no
 // 📱 Aparelhos, que dá um nome para cada um. "usuário|" é o Sem código. Os nomes vêm do
@@ -265,6 +265,59 @@ function escolherAparelhoUso(valor){
     caixa.value = caixa.value === valor ? "" : valor;
 
     desenharUsoSite();
+}
+
+
+// ======================================
+// O 📊 DO 📱 APARELHOS
+// ======================================
+
+// o período escolhido, se já chega ao último acesso do aparelho; senão o menor que chega (os
+// botões de período, do menor ao maior; nenhum chega: o maior)
+function periodoQueChegaUso(ultimoAcesso){
+
+    const ultimo = new Date(ultimoAcesso || "");
+
+    if(Number.isNaN(ultimo.getTime())) return periodoUso;
+
+    const chega = (periodo) => ultimo >= new Date(inicioPeriodoUso(periodo));
+
+    if(chega(periodoUso)) return periodoUso;
+
+    const periodos = [...document.querySelectorAll("[data-clique='escolherPeriodoUso']")].map(botao => String(botao.dataset.arg));
+
+    return periodos.find(chega) || periodos[periodos.length - 1] || periodoUso;
+}
+
+
+// o 📊 de cada aparelho no 📱 Aparelhos: abre a pessoa no 📊 Histórico de uso só com ele (sem
+// código ou sem a coluna no banco, a pessoa toda)
+function verUsoDoAparelho(aparelho){
+
+    const usuario = String(aparelho.usuario);
+
+    const codigo = codigoAparelhoAdmin(aparelho);
+
+    $("filtroUsoUsuario").value = usuario;
+
+    if(!$("filtroUsoUsuario").value) return;
+
+    const caixa = $(CAIXA_APARELHO_USO);
+
+    const valor = `${usuario}|${codigo}`;
+
+    if(codigo && !aparelhoUsoFaltando){
+
+        if(![...caixa.options].some(opcao => opcao.value === valor)) caixa.add(new Option(nomeAparelhoUso(usuario, codigo), valor));
+
+        caixa.value = valor;
+    }
+
+    periodoUso = periodoQueChegaUso(aparelho.ultimo_acesso);
+
+    marcarPeriodoUso();
+
+    verUsoDoUsuario(usuario);
 }
 
 

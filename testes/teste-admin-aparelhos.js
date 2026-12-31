@@ -4,9 +4,10 @@
 // alfabética, abrir e fechar um login (o aberto continua depois de a lista atualizar sozinha),
 // dentro do login o aguardando primeiro e o usado há menos tempo antes, a busca (login, nome sem
 // acento, código, cidade), a situação, o Abrir todos/Fechar todos, a lista vazia e a falha. A
-// seção com o aguardando, o Liberar e a trava fica no teste-acessos.js. Banco simulado
+// seção com o aguardando, o Liberar e a trava fica no teste-acessos.js. O 📊 de cada aparelho abre
+// o 📊 Histórico de uso só com ele, no período que chega ao último acesso. Banco simulado
 // (apoio-paginas.js) e dados inventados: nada aqui toca o Supabase de produção.
-// Liga a: admin-aparelhos.js, admin-aparelhos-lista.js.
+// Liga a: admin-aparelhos.js, admin-aparelhos-lista.js, admin-uso-aparelhos.js.
 const path = require("path");
 const { confere, terminar, abrirNavegador } = require("./apoio-paginas.js");
 
@@ -126,6 +127,59 @@ const DISPOSITIVOS = [
         confere("na falha: a mensagem no lugar da lista e o Abrir todos desligado", falha.texto === "Não foi possível carregar os aparelhos (verifique a conexão)." && falha.desligado, falha);
 
         confere("aparelhos: sem erros", erros.length === 0, erros);
+        await contexto.close();
+    }
+
+    // ---------- o 📊 do aparelho abre o 📊 Histórico de uso só com ele ----------
+    {
+        // o último acesso conta a partir de agora: o período escolhido não depende do dia do teste
+        const agora = Date.now();
+        const diasAtras = (dias) => new Date(agora - dias * 86400000).toISOString();
+        const LISTA = [
+            aparelho(1, "ana", "AAA111", "liberado", "Celular do João", "Celular · Android · Chrome", null, diasAtras(3)),
+            aparelho(2, "ana", "BBB222", "liberado", null, "Computador · Windows · Chrome", null, diasAtras(0)),
+            aparelho(3, "bia", "ABC777", "liberado", "Notebook da Bia", "Computador · macOS · Safari", null, diasAtras(200))
+        ];
+        const { contexto } = await novoContexto({ admin: true, tabelas: { perfis: PERFIS, dispositivos: LISTA, uso_site: [] } });
+        const { pagina, erros } = await abrir(contexto, "admin.html");
+        await pagina.waitForSelector("#corpoAparelhos tr.grupo-aparelhos", { state: "attached" });
+        await pagina.click("#abasAdmin button[data-arg=aparelhos]");
+        await pagina.click("#btnAbrirAparelhos");
+        confere("📊 em todo aparelho", (await pagina.locator("#corpoAparelhos tr.linha-aparelho .btn-uso-aparelho").count()) === 3);
+
+        const estado = () => pagina.evaluate(() => ({
+            aba: !$("secaoUso").hidden && $("secaoAparelhos").hidden,
+            usuario: $("filtroUsoUsuario").value,
+            aparelho: $("filtroUsoAparelho").value,
+            nome: $("filtroUsoAparelho").selectedOptions[0]?.text,
+            periodo: document.querySelector("[data-clique='escolherPeriodoUso'].ativo")?.dataset.arg,
+            resumo: $("resumoUsoUsuario").innerText
+        }));
+        const clicarUso = async (codigo) => {
+            await pagina.click("#abasAdmin button[data-arg=aparelhos]");
+            await pagina.locator("#corpoAparelhos tr.linha-aparelho", { hasText: codigo }).locator(".btn-uso-aparelho").click();
+            await pagina.waitForFunction(() => !carregandoUso);
+        };
+
+        await clicarUso("AAA111");
+        let uso = await estado();
+        confere("📊 do aparelho: abre o 📊 Histórico de uso na pessoa só com ele, no período que chega ao último acesso (3 dias atrás: 7 dias)",
+            uso.aba && uso.usuario === "ana" && uso.aparelho === "ana|AAA111" && uso.nome === "Celular do João · AAA111" && uso.periodo === "7" &&
+            uso.resumo === "ana@exemplo.com · Celular do João · AAA111: nenhum uso no período", uso);
+        await clicarUso("BBB222");
+        uso = await estado();
+        confere("📊 de outro aparelho: o período escolhido já chega ao último acesso (hoje), fica; sem nome, o tipo",
+            uso.aparelho === "ana|BBB222" && uso.nome === "Computador · Windows · Chrome · BBB222" && uso.periodo === "7", uso);
+        await clicarUso("ABC777");
+        uso = await estado();
+        confere("📊 de aparelho sem acesso nos últimos 90 dias: abre no maior período (90 dias), na pessoa dele",
+            uso.usuario === "bia" && uso.aparelho === "bia|ABC777" && uso.periodo === "90", uso);
+        await pagina.click('[data-clique="escolherPeriodoUso"][data-arg="hoje"]');
+        await clicarUso("BBB222");
+        uso = await estado();
+        confere("📊 com Hoje escolhido e o aparelho usado hoje: fica em Hoje", uso.usuario === "ana" && uso.aparelho === "ana|BBB222" && uso.periodo === "hoje", uso);
+
+        confere("📊 do aparelho: sem erros", erros.length === 0, erros);
         await contexto.close();
     }
 

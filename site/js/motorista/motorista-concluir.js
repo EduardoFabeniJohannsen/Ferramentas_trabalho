@@ -12,7 +12,9 @@
 // conferem de novo (passar-servico.js); depois volta para a lista e recarrega.
 //
 // Antes do SQL (a entrega vem sem a chave frustrado_motivo), nada disso aparece. O motivo digitado
-// fica guardado enquanto a lista recarrega (a foto sobe e redesenha o cartão).
+// fica guardado enquanto a lista recarrega (a foto sobe e redesenha o cartão). A foto tirada sem
+// internet (salva no celular, motorista-fotos-salvas.js) conta para o passo, mas o concluir e o frete
+// frustrado esperam ela subir.
 
 
 const FUNCAO_CONCLUIR_MOTORISTA = "concluir_servico_motorista";
@@ -65,16 +67,24 @@ function fotosDaEntregaMotorista(entrega){
 }
 
 
-// o que ainda falta para concluir: ["📷 Descarregando no cliente", "📝 o canhoto assinado"]
+// o que ainda falta para concluir: ["📷 Descarregando no cliente", "📝 o canhoto assinado"]; com
+// foto salva no celular, que ela suba (o passo dela não entra)
 function faltaParaConcluir(entrega){
 
     const fotos = fotosDaEntregaMotorista(entrega);
 
+    const salvas = fotosSalvasDaEntrega(entrega.id);
+
+    const temFoto = (tipo, marca) => fotos.some(foto => foto.tipo === tipo && (marca === undefined || marcaDaFoto(foto) === marca)) ||
+        salvas.some(salva => salva.tipo === tipo && (marca === undefined || salva.marca === marca));
+
     const falta = momentosDoAgendamento(entrega)
-        .filter(momento => !fotos.some(foto => foto.tipo === "maquina" && marcaDaFoto(foto) === momento.marca))
+        .filter(momento => !temFoto("maquina", momento.marca))
         .map(momento => `📷 ${momento.rotulo}`);
 
-    if(podeAssinarNaTela(entrega) && !fotos.some(foto => foto.tipo === "canhoto")) falta.push("📝 o canhoto assinado");
+    if(podeAssinarNaTela(entrega) && !temFoto("canhoto")) falta.push("📝 o canhoto assinado");
+
+    if(salvas.length) falta.push("⏳ as fotos salvas no celular subirem (precisa de conexão)");
 
     return falta;
 }
@@ -188,7 +198,16 @@ function textoFotoFrustrado(entrega){
 
     if(fotosDaEntregaMotorista(entrega).some(foto => foto.tipo === "frustrado")) return "✅ Foto no local enviada";
 
+    if(fotoFrustradoSalva(entrega)) return "📴 Foto no local salva, esperando conexão para enviar";
+
     return enviosFotosMotorista.has(Number(entrega.id)) ? "⏳ A foto está subindo..." : "Ainda sem a foto no local";
+}
+
+
+// a foto no local tirada sem internet, salva no celular (motorista-fotos-salvas.js)
+function fotoFrustradoSalva(entrega){
+
+    return fotosSalvasDaEntrega(entrega.id).some(salva => salva.tipo === "frustrado");
 }
 
 
@@ -271,7 +290,11 @@ async function enviarFreteFrustrado(entrega){
 
     if(!fotosDaEntregaMotorista(entrega).some(foto => foto.tipo === "frustrado")){
 
-        mostrarToast(enviosFotosMotorista.has(id) ? "Espere a foto terminar de subir" : "Falta a foto no local", true);
+        mostrarToast(
+            enviosFotosMotorista.has(id) ? "Espere a foto terminar de subir"
+                : fotoFrustradoSalva(entrega) ? "A foto no local está salva no celular: espere ela subir (precisa de conexão)"
+                    : "Falta a foto no local",
+            true);
 
         return;
     }

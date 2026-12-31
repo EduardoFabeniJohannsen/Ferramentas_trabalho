@@ -7,6 +7,10 @@
 
     desenharMotorista();
 
+    // as fotos tiradas sem internet, salvas no celular (motorista-fotos-salvas.js): sem esperar, os
+    // passos ganham elas quando o aparelho responder
+    carregarFotosSalvasMotorista();
+
     // o 📍 Ligar a localização, se ainda não tem a permissão (motorista-localizacao.js)
     prepararLocalizacaoMotorista();
 

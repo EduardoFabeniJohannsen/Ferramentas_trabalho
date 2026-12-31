@@ -1,6 +1,6 @@
 /* As fotos das entregas (js/fotos-entregas.js): a galeria (um bloco por tipo, as miniaturas com quem
    enviou e quando, o quadro da NF em PDF e os botões), os botões de pôr foto e o ✍️ Assinar na tela
-   da Minhas entregas (grandes, para o dedo), as assinaturas guardadas sem internet, o painel da
+   da Minhas entregas (grandes, para o dedo), as assinaturas guardadas e as fotos salvas sem internet, o painel da
    assinatura e a janela do 📷 da agenda (com as fotos também na confirmação do ✉️). Carregado pela
    agenda e pela Minhas entregas; o fundo claro da agenda fica no fim deste arquivo. */
 
@@ -230,6 +230,54 @@ button.btn-foto-motorista{
 }
 .pendentes-assinatura .btn-baixar-pendente{
     background:#334155;
+}
+
+/* ===== Minhas entregas: as fotos salvas sem internet (motorista-fotos-salvas.js) =====
+   No passo da foto e em cima da lista (o total e as de serviço que saiu da lista do motorista) */
+.fotos-salvas,
+.aviso-fotos-salvas{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:8px;
+    padding:8px 10px;
+    border:1px solid #b45309;
+    border-radius:8px;
+    background:rgba(180, 83, 9, .15);
+}
+.aviso-fotos-salvas{
+    margin:0 0 12px;
+}
+/* (o display acima ganharia do hidden) */
+.aviso-fotos-salvas[hidden]{
+    display:none;
+}
+.aviso-foto-salva,
+.aviso-fotos-salvas .fora-da-lista{
+    margin:0;
+    font-size:14px;
+    color:#fbbf24;
+}
+.aviso-foto-salva{
+    font-weight:600;
+}
+.fotos-salvas .lista-fotos,
+.aviso-fotos-salvas .lista-fotos{
+    grid-template-columns:repeat(auto-fill, minmax(110px, 1fr));
+}
+.foto-entrega.foto-salva{
+    border-color:#b45309;
+}
+.erro-foto-salva{
+    margin:0;
+    font-size:12px;
+    color:#fca5a5;
+}
+.btn-enviar-salvas{
+    align-self:flex-start;
+    margin:0;
+    padding:8px 12px;
+    font-size:13px;
 }
 
 /* ===== Minhas entregas: o painel da assinatura (tela cheia) =====

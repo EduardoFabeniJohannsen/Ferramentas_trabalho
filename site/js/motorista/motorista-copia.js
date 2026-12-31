@@ -11,7 +11,8 @@
 // a hora da cópia que está na tela (0 = a lista veio do servidor)
 let listaMotoristaDaCopiaEm = 0;
 
-// o login deste aparelho (usuarioDoAparelho, dispositivo.js), lido uma vez
+// o login deste aparelho (usuarioDoAparelho, dispositivo.js), lido uma vez (as fotos salvas sem
+// internet também são dele: motorista-fotos-salvas.js)
 let usuarioCopiaMotorista = null;
 
 // as NF são guardadas uma leva por vez (duas cargas seguidas não baixam a mesma NF duas vezes)

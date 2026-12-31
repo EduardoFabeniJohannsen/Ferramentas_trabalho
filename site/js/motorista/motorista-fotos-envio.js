@@ -5,9 +5,11 @@
 // lado, a galeria (várias de uma vez; sem sinal na obra, tira a foto normal e manda depois por
 // ela). As fotos entram numa fila e sobem uma de cada vez, sem segurar os botões: o motorista tira
 // a próxima enquanto a de antes espera o GPS ou sobe, e o cartão diz quantas esperam a vez. Cada
-// vez pega o GPS uma vez (com a contagem dos segundos que ele ainda pode levar) e cada foto sai com
-// o carimbo (motorista-carimbo.js). A de carregar, em qualquer dia, põe o serviço Em rota
-// (fotos-momentos.js). Carregar antes de motorista-init.js.
+// vez pega o GPS uma vez (com a contagem dos segundos que ele ainda pode levar) e cada foto sai
+// pronta na hora, reduzida e com o carimbo (motorista-carimbo.js): sem internet (ou sem resposta),
+// ela fica salva no celular e sobe quando a conexão voltar (motorista-fotos-salvas.js). A de
+// carregar, em qualquer dia, põe o serviço Em rota (fotos-momentos.js). Carregar antes de
+// motorista-init.js.
 //
 // Os dois campos de arquivo ficam fixos na página, fora dos cartões: o redesenho da lista (a
 // recarga, o fim do envio de outra foto) não perde a foto que o motorista está tirando.
@@ -150,10 +152,26 @@ function contagemGpsFotosMotorista(id, segundos){
 }
 
 
+// "Foto enviada", "📴 Foto salva, esperando conexão para enviar" ou, as duas, "Foto enviada · 📴 1
+// salva, esperando conexão para enviar"
+function textoFotosDaVez(enviadas, salvas){
+
+    const foram = enviadas > 1 ? `${enviadas} fotos enviadas` : enviadas ? "Foto enviada" : "";
+
+    if(!salvas) return foram;
+
+    const ficaram = foram ? (salvas > 1 ? `${salvas} salvas` : "1 salva") : (salvas > 1 ? `${salvas} fotos salvas` : "Foto salva");
+
+    return [foram, `📴 ${ficaram}, esperando conexão para enviar`].filter(Boolean).join(" · ");
+}
+
+
 // uma vez da fila: o GPS uma vez para as fotos dela e cada foto, uma de cada vez
 async function subirFotosMotorista({ id, tipo, arquivos, momento }){
 
     let enviadas = 0;
+
+    let salvas = 0;
 
     try{
 
@@ -179,23 +197,33 @@ async function subirFotosMotorista({ id, tipo, arquivos, momento }){
 
             redesenharFotosMotorista(id);
 
-            const foto = await enviarFotoEntrega(id, tipo, arquivo, { desenhar: await carimboDaFoto(arquivo, local, momento?.rotulo), marca: momento?.marca });
+            // pronta na hora (reduzida, com o carimbo de agora): sem internet, é ela que fica salva
+            const pronta = await reduzirFoto(arquivo, await carimboDaFoto(arquivo, local, momento?.rotulo), TIPOS_FOTO[tipo]?.papel === true);
 
-            fotosMotorista.set(id, [...(fotosMotorista.get(id) || []), foto]);
+            const foto = await enviarOuSalvarFotoMotorista(id, tipo, pronta, momento);
 
-            enviadas++;
+            if(foto){
+
+                fotosMotorista.set(id, [...(fotosMotorista.get(id) || []), foto]);
+
+                enviadas++;
+
+            }else{
+
+                salvas++;
+            }
         }
 
         // a de carregar, em qualquer dia, põe o serviço Em rota (fotos-momentos.js): o selo do
-        // A confirmar sai do cartão
-        const emRota = await ficarEmRotaPelaFoto(entregaDoMotorista(id), momento?.marca);
+        // A confirmar sai do cartão (a salva no celular, quando subir)
+        const emRota = enviadas ? await ficarEmRotaPelaFoto(entregaDoMotorista(id), momento?.marca) : false;
 
         if(emRota) desenharMotorista();
 
         // sem o local, o carimbo diz o motivo; o motorista fica sabendo para ligar o GPS
         const semLocal = local?.erro ? ` (sem o local: ${local.erro})` : "";
 
-        mostrarToast((enviadas > 1 ? `${enviadas} fotos enviadas` : "Foto enviada") + (emRota ? " · 🚚 serviço Em rota" : "") + semLocal, !!semLocal);
+        mostrarToast(textoFotosDaVez(enviadas, salvas) + (emRota ? " · 🚚 serviço Em rota" : "") + semLocal, !!semLocal);
 
     }catch(erro){
 
@@ -203,9 +231,12 @@ async function subirFotosMotorista({ id, tipo, arquivos, momento }){
 
         if(faltaSqlFotos(erro)) semSqlFotosMotorista = true;
 
-        const antes = enviadas ? ` (${enviadas} de ${arquivos.length} já tinham ido)` : "";
+        const ficaram = [
+            enviadas ? `${enviadas} de ${arquivos.length} já tinham ido` : "",
+            salvas > 1 ? `${salvas} ficaram salvas no celular` : salvas ? "1 ficou salva no celular" : ""
+        ].filter(Boolean).join(", ");
 
-        mostrarToast(mensagemErroFoto(erro) + antes, true);
+        mostrarToast(mensagemErroFoto(erro) + (ficaram ? ` (${ficaram})` : ""), true);
 
     }finally{
 

@@ -4,7 +4,8 @@
 // A assinatura do cliente feita sem internet (motorista-assinatura.js) não se perde: a imagem pronta (com o carimbo da hora e do local em que foi assinada) fica guardada no celular e sobe sozinha quando a internet volta (o aviso do navegador e cada carga das entregas). Enquanto espera, o cartão da entrega mostra o aviso, com o Enviar agora e o ⬇️ Baixar (para mandar pelo WhatsApp se nada der certo). O canhoto assinado na tela sobe com "tela" no nome do arquivo: com ele (ou com a assinatura guardada), o cartão não pede mais o canhoto (motorista-fotos.js).
 //
 // Fica no localStorage (uns 150 KB por assinatura). Não coube: a imagem baixa no celular,
-// para mandar depois pelo 📝 Canhoto assinado. O Sair avisa quantas ainda esperam (avisoAntesDeSair).
+// para mandar depois pelo 📝 Canhoto assinado. O Sair avisa quantas ainda esperam, e quantas fotos
+// salvas sem internet (avisoAntesDeSair).
 
 
 const CHAVE_ASSINATURAS_PENDENTES = "motoristaAssinaturasPendentes";
@@ -47,16 +48,17 @@ function pendentesDaEntrega(id){
 }
 
 
-// o que o Sair junta à pergunta (fazerLogout, auth-guard.js): a assinatura guardada que ainda não subiu
+// o que o Sair junta à pergunta (fazerLogout, auth-guard.js): a assinatura guardada e a foto salva
+// (motorista-fotos-salvas.js) que ainda não subiram
 function avisoAntesDeSair(){
 
     const quantas = assinaturasPendentes().length;
 
-    if(!quantas) return "";
-
-    return quantas === 1
+    const assinaturas = !quantas ? "" : quantas === 1
         ? "1 assinatura feita sem internet ainda não subiu: ela fica guardada neste celular e sobe quando você entrar de novo."
         : `${quantas} assinaturas feitas sem internet ainda não subiram: elas ficam guardadas neste celular e sobem quando você entrar de novo.`;
+
+    return [assinaturas, avisoFotosSalvasAoSair()].filter(Boolean).join("\n\n");
 }
 
 

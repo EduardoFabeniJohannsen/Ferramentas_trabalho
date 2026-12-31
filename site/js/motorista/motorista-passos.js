@@ -3,9 +3,9 @@
 // ======================================
 // O que o motorista faz em cada serviço, na ordem: uma foto por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), o canhoto assinado (nos tipos com NF de remessa) e o ✅ Concluir, também antes do dia do serviço (ele pode entregar antes). O cartão curto da lista diz hora, tipo, máquina, cliente e cidade e mostra os passos marcados (✓ Carregou · Descarregar · Canhoto); o serviço da vez (o 1º do 📋 Hoje que ainda tem o que fazer) ganha o botão grande do próximo passo, que já abre a câmera, a assinatura ou o concluir. Tocar no resto do cartão abre o serviço (motorista-servico.js), com o mesmo botão na barra de baixo. No serviço de outro dia, o botão chama só para o carregar, até ele fazer outro passo (começou a entrega antes do dia): carregado na véspera, fica o "✓ Feito por hoje", e os outros passos esperam no Passo a passo. Enquanto uma foto do serviço sobe, o "Enviando..." fica no lugar do botão (tocar de novo mandaria a mesma foto duas vezes).
 //
-// O canhoto assinado na tela sem internet (guardado no celular, motorista-pendentes.js) fica
-// esperando: não pede de novo e o concluir espera ele subir. Concluído, cancelado ou com frete
-// frustrado, não tem próximo passo.
+// O canhoto assinado na tela e a foto tirada sem internet (guardados no celular, motorista-pendentes.js
+// e motorista-fotos-salvas.js) ficam esperando: o passo conta como feito (não pede de novo) e o
+// concluir espera eles subirem. Concluído, cancelado ou com frete frustrado, não tem próximo passo.
 
 
 const NOME_PASSO_CANHOTO = "Canhoto assinado";
@@ -28,7 +28,7 @@ function rotuloCurtoMomento(momento, tipo, feito){
 
 
 // os passos das fotos e do canhoto, na ordem: [{ tipo: "foto" | "canhoto", momento, nome, curto,
-// feito, esperando, fotos }]
+// feito, esperando, fotos, salvas (as tiradas sem internet, motorista-fotos-salvas.js) }]
 function passosDoServico(entrega){
 
     if(!entrega) return [];
@@ -37,24 +37,31 @@ function passosDoServico(entrega){
 
     const fotos = fotosMotorista.get(id) || [];
 
+    const salvasDaEntrega = fotosSalvasDaEntrega(id);
+
     const passos = momentosDoAgendamento(entrega).map(momento => {
 
         const doMomento = fotos.filter(foto => foto.tipo === "maquina" && marcaDaFoto(foto) === momento.marca);
 
+        const salvas = salvasDaEntrega.filter(salva => salva.tipo === "maquina" && salva.marca === momento.marca);
+
         const feito = doMomento.length > 0;
 
-        return { tipo: "foto", momento, nome: momento.rotulo, curto: rotuloCurtoMomento(momento, entrega.tipo, feito), feito, esperando: false, fotos: doMomento };
+        return { tipo: "foto", momento, nome: momento.rotulo, curto: rotuloCurtoMomento(momento, entrega.tipo, feito || salvas.length > 0),
+            feito, esperando: salvas.length > 0, fotos: doMomento, salvas };
     });
 
     if(podeAssinarNaTela(entrega)){
 
         const canhotos = fotos.filter(foto => foto.tipo === "canhoto");
 
+        const salvas = salvasDaEntrega.filter(salva => salva.tipo === "canhoto");
+
         const feito = canhotos.length > 0;
 
-        const esperando = !feito && assinaturaNaTelaDaEntrega(id) === "guardado";
+        const esperando = salvas.length > 0 || (!feito && assinaturaNaTelaDaEntrega(id) === "guardado");
 
-        passos.push({ tipo: "canhoto", momento: null, nome: NOME_PASSO_CANHOTO, curto: "Canhoto", feito, esperando, fotos: canhotos });
+        passos.push({ tipo: "canhoto", momento: null, nome: NOME_PASSO_CANHOTO, curto: "Canhoto", feito, esperando, fotos: canhotos, salvas });
     }
 
     return passos;
@@ -141,6 +148,11 @@ function situacaoSemPasso(entrega, hoje = dataISO(0)){
     if(statusMotorista(entrega) === STATUS_CONCLUIDO) return "✅ Serviço concluído";
 
     if(motivoFrustrado(entrega)) return "🚫 Frete frustrado registrado";
+
+    // "📴 Foto salva, esperando conexão para enviar" (motorista-fotos-salvas.js)
+    const salvas = fotosSalvasDaEntrega(entrega.id).length;
+
+    if(salvas) return textoFotosSalvas(salvas);
 
     if(passosDoServico(entrega).some(passo => passo.esperando)) return "⏳ O canhoto sobe quando tiver internet";
 

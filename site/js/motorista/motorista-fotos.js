@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// O Passo a passo do serviço aberto (menos o cancelado), um passo por linha, com o número (✓ quando feito), quantas fotos e a hora da última, e os botões ditos pelo que o motorista faz: um passo por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), com o 📷 que abre a câmera direto e o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto), o do canhoto assinado: a 📄 NF de remessa que o escritório pôs (abre no leitor de PDF), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF já anexada (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Os passos são os mesmos antes do dia do serviço (a que ele carrega hoje para entregar outro dia também): ele pode entregar antes, e nenhum botão some. O passo com foto ganha o ✓ e o 📷 Tirar foto dele vira 📷 Mais uma foto. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura no passo delas, com o 🗑️ nas que ele mesmo mandou (as de fora dos passos, no fim). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam; sem internet, as da cópia do aparelho, com as NF: motorista-copia.js), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// O Passo a passo do serviço aberto (menos o cancelado), um passo por linha, com o número (✓ quando feito), quantas fotos e a hora da última, e os botões ditos pelo que o motorista faz: um passo por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), com o 📷 que abre a câmera direto e o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto), o do canhoto assinado: a 📄 NF de remessa que o escritório pôs (abre no leitor de PDF), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF já anexada (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Os passos são os mesmos antes do dia do serviço (a que ele carrega hoje para entregar outro dia também): ele pode entregar antes, e nenhum botão some. O passo com foto ganha o ✓ e o 📷 Tirar foto dele vira 📷 Mais uma foto. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura no passo delas, com o 🗑️ nas que ele mesmo mandou (as de fora dos passos, no fim), e a tirada sem internet, com o "📴 Foto salva, esperando conexão para enviar" (motorista-fotos-salvas.js). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam; sem internet, as da cópia do aparelho, com as NF: motorista-copia.js), tenta de novo as assinaturas guardadas e as fotos salvas sem internet (motorista-pendentes.js e motorista-fotos-salvas.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // o texto do botão do canhoto: o que o motorista faz, com as palavras dele (a agenda e as Viagens
@@ -48,8 +48,13 @@ async function atualizarFotosMotorista(entregas){
 
         semSqlFotosMotorista = false;
 
-        // leu do banco: tem internet (as guardadas sobem sem a lista esperar)
-        if(!copiaEm) enviarAssinaturasPendentes();
+        // leu do banco: tem internet (as guardadas e as salvas sobem sem a lista esperar)
+        if(!copiaEm){
+
+            enviarAssinaturasPendentes();
+
+            enviarFotosSalvasMotorista();
+        }
 
     }catch(erro){
 
@@ -60,13 +65,22 @@ async function atualizarFotosMotorista(entregas){
         if(!semSqlFotosMotorista) console.error("[motorista] Falha ao carregar as fotos:", erro);
     }
 
+    redesenharTodasFotosMotorista();
+}
+
+
+// as fotos de todos os cartões de novo, e o que muda com elas: o que falta para concluir
+// (motorista-concluir.js), os passos do cartão curto e da barra (motorista-passos.js) e o aviso das
+// fotos salvas em cima da lista (motorista-fotos-salvas.js)
+function redesenharTodasFotosMotorista(){
+
     document.querySelectorAll(".fotos-motorista").forEach(bloco => preencherFotosMotorista(bloco, Number(bloco.dataset.agendamento)));
 
-    // o que falta para concluir muda com as fotos (motorista-concluir.js), e os passos do cartão curto
-    // e da barra também (motorista-passos.js)
     document.querySelectorAll(".fechar-servico").forEach(bloco => redesenharFecharServico(Number(bloco.dataset.agendamento)));
 
     atualizarResumosMotorista();
+
+    desenharAvisoFotosSalvas();
 }
 
 
@@ -133,18 +147,23 @@ function temNfMotorista(id){
 }
 
 
-// "2 fotos · 06:52" (a hora da última); o canhoto guardado sem internet espera
+// "2 fotos · 06:52" (a hora da última), e as salvas sem internet: "1 foto · 06:52 · 📴 1 salva no
+// celular" ou "📴 1 foto salva no celular"; a assinatura guardada sem internet espera
 function estadoPassoMotorista(passo){
 
-    if(passo.esperando) return "⏳ guardado no celular";
+    const salvas = passo.salvas?.length || 0;
 
-    if(!passo.fotos.length) return "";
+    if(passo.esperando && !salvas) return "⏳ guardado no celular";
 
     const ultima = passo.fotos.map(foto => foto.criado_em).filter(Boolean).sort().pop();
 
     const hora = ultima ? new Date(ultima).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
 
-    return [passo.fotos.length === 1 ? "1 foto" : `${passo.fotos.length} fotos`, hora].filter(Boolean).join(" · ");
+    const enviadas = passo.fotos.length ? [passo.fotos.length === 1 ? "1 foto" : `${passo.fotos.length} fotos`, hora] : [];
+
+    const quantasSalvas = passo.fotos.length ? (salvas === 1 ? "1 salva" : `${salvas} salvas`) : (salvas === 1 ? "1 foto salva" : `${salvas} fotos salvas`);
+
+    return [...enviadas, salvas ? `📴 ${quantasSalvas} no celular` : ""].filter(Boolean).join(" · ");
 }
 
 
@@ -215,6 +234,9 @@ function passoCanhotoMotorista(id, passo, nfs, aoApagar){
 
     if(passo.fotos.length) linha.appendChild(galeriaFotosEntrega(passo.fotos, { aoApagar }));
 
+    // a foto do canhoto de papel tirada sem internet (motorista-fotos-salvas.js)
+    if(passo.salvas.length) linha.appendChild(blocoFotosSalvasMotorista(passo.salvas));
+
     return linha;
 }
 
@@ -237,6 +259,8 @@ function preencherFotosMotorista(bloco, id){
 
         passo.fotos.forEach(foto => mostradas.add(foto));
 
+        passo.salvas.forEach(salva => mostradas.add(salva));
+
         if(passo.tipo === "canhoto"){
 
             const nfs = fotos.filter(foto => foto.tipo === "nf");
@@ -252,11 +276,13 @@ function preencherFotosMotorista(bloco, id){
 
         const botoes = criar("div", "botoes-fotos-motorista");
 
-        botoes.appendChild(botaoEnviarFotoMotorista(id, "maquina", passo.feito ? "📷 Mais uma foto" : "📷 Tirar foto", passo.momento));
+        botoes.appendChild(botaoEnviarFotoMotorista(id, "maquina", passo.feito || passo.salvas.length ? "📷 Mais uma foto" : "📷 Tirar foto", passo.momento));
 
         linha.appendChild(botoes);
 
         if(passo.fotos.length) linha.appendChild(galeriaFotosEntrega(passo.fotos, { aoApagar, momentos: [passo.momento] }));
+
+        if(passo.salvas.length) linha.appendChild(blocoFotosSalvasMotorista(passo.salvas));
 
         partes.push(linha);
     });
@@ -264,6 +290,11 @@ function preencherFotosMotorista(bloco, id){
     const outras = fotos.filter(foto => !mostradas.has(foto));
 
     if(outras.length) partes.push(galeriaFotosEntrega(outras, { aoApagar, momentos: momentosDoAgendamento(entrega) }));
+
+    // as salvas de fora dos passos (a do frete frustrado)
+    const outrasSalvas = fotosSalvasDaEntrega(id).filter(salva => !mostradas.has(salva));
+
+    if(outrasSalvas.length) partes.push(blocoFotosSalvasMotorista(outrasSalvas));
 
     bloco.replaceChildren(...partes);
 }
@@ -290,11 +321,13 @@ function redesenharFotosMotorista(id){
         if(Number(bloco.dataset.agendamento) === id) preencherFotosMotorista(bloco, id);
     });
 
-    // o que falta para concluir e a foto do frete frustrado (motorista-concluir.js), e os passos do
-    // cartão curto e da barra (motorista-passos.js)
+    // o que falta para concluir e a foto do frete frustrado (motorista-concluir.js), os passos do
+    // cartão curto e da barra (motorista-passos.js) e o aviso das fotos salvas (motorista-fotos-salvas.js)
     redesenharFecharServico(id);
 
     atualizarResumosMotorista();
+
+    desenharAvisoFotosSalvas();
 }
 
 

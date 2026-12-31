@@ -130,9 +130,9 @@ testarUso(async ({ abrir, esperar, ocultarAba, confere, saida }) => {
 
         let linhas = await tabela("corpoUsoUsuarios");
         confere("hoje: uma linha por usuário, mais tempo primeiro; quem não usou no fim (o desativado não aparece)", JSON.stringify(linhas) === JSON.stringify([
-            ["ana@exemplo.com", "1", "40 min", "2", "8", "Agenda", "14/12/2026 10:10"],
-            ["<b>bia</b>@exemplo.com", "1", "4 min", "1", "0", "Estoque", "14/12/2026 11:05"],
-            ["caio@exemplo.com", "—", "sem uso no período", "—", "—", "—", "—"]
+            ["ana@exemplo.com", "—", "1", "40 min", "2", "8", "Agenda", "14/12/2026 10:10"],
+            ["<b>bia</b>@exemplo.com", "—", "1", "4 min", "1", "0", "Estoque", "14/12/2026 11:05"],
+            ["caio@exemplo.com", "—", "—", "sem uso no período", "—", "—", "—", "—"]
         ]), linhas);
         let busca = await ultimaBusca();
         const select = busca.find(c => c[0] === "select")[1];
@@ -143,10 +143,10 @@ testarUso(async ({ abrir, esperar, ocultarAba, confere, saida }) => {
 
         await pagina.click('[data-clique="escolherPeriodoUso"][data-arg="7"]');
         await carregado();
-        confere("7 dias: entra o uso de quinta", JSON.stringify((await tabela("corpoUsoUsuarios"))[0]) === JSON.stringify(["ana@exemplo.com", "2", "55 min", "3", "9", "Agenda", "14/12/2026 10:10"]) && await pagina.evaluate(() => document.querySelector('[data-arg="7"]').classList.contains("ativo") && !document.querySelector('[data-arg="hoje"]').classList.contains("ativo")), (await tabela("corpoUsoUsuarios"))[0]);
+        confere("7 dias: entra o uso de quinta", JSON.stringify((await tabela("corpoUsoUsuarios"))[0]) === JSON.stringify(["ana@exemplo.com", "—", "2", "55 min", "3", "9", "Agenda", "14/12/2026 10:10"]) && await pagina.evaluate(() => document.querySelector('[data-arg="7"]').classList.contains("ativo") && !document.querySelector('[data-arg="hoje"]').classList.contains("ativo")), (await tabela("corpoUsoUsuarios"))[0]);
         await pagina.click('[data-clique="escolherPeriodoUso"][data-arg="30"]');
         await carregado();
-        confere("30 dias: hora e minuto quando passa de 1 h", (await tabela("corpoUsoUsuarios"))[0][2] === "1 h 00 min" && (await tabela("corpoUsoUsuarios"))[0][1] === "3", (await tabela("corpoUsoUsuarios"))[0]);
+        confere("30 dias: hora e minuto quando passa de 1 h", (await tabela("corpoUsoUsuarios"))[0][3] === "1 h 00 min" && (await tabela("corpoUsoUsuarios"))[0][2] === "3", (await tabela("corpoUsoUsuarios"))[0]);
 
         await pagina.click('#corpoUsoUsuarios button[data-arg="ana"]');
         await carregado();

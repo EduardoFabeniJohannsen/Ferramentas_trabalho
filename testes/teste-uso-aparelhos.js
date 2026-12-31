@@ -1,10 +1,11 @@
 // Histórico de uso por aparelho (admin-uso-aparelhos.js): quem usa o mesmo login. A caixa do
 // aparelho com o nome do 📱 Aparelhos e o código (todos os usuários: com o login na frente, e
-// escolher abre a pessoa; um usuário: os dele e o Sem código), o filtro no resumo, no tempo por
-// página e no dia a dia, o nome novo do 📱 Aparelhos sem buscar de novo, trocar de usuário
-// limpa o aparelho de outro login, e antes do SQL (sem a coluna codigo_aparelho) a caixa
-// desligada. Banco simulado (apoio-uso.js) e dados inventados: nada aqui toca o Supabase de
-// produção.
+// escolher abre a pessoa; um usuário: os dele e o Sem código), quantos aparelhos cada login
+// usou (com os nomes ao parar o mouse), a tabela Por aparelho da pessoa (clicar filtra, de novo
+// volta a todos), o filtro no resumo, no tempo por página e no dia a dia, o nome novo do
+// 📱 Aparelhos sem buscar de novo, trocar de usuário limpa o aparelho de outro login, e antes
+// do SQL (sem a coluna codigo_aparelho) a caixa desligada e o Por aparelho escondido. Banco
+// simulado (apoio-uso.js) e dados inventados: nada aqui toca o Supabase de produção.
 const path = require("path");
 const { testarUso } = require("./apoio-uso.js");
 
@@ -67,6 +68,11 @@ testarUso(async ({ abrir, esperar, confere, saida }) => {
             ["bia|CCC333", "bia@exemplo.com · Notebook da Bia · CCC333"],
             ["caio|DDD444", "caio@exemplo.com · Aparelho · DDD444"]
         ]), lista);
+        const todos = await tabela("corpoUsoUsuarios");
+        const nomesAparelhos = await pagina.$$eval("#corpoUsoUsuarios tr", linhas => linhas.map(linha => linha.cells[1].title));
+        confere("todos os usuários: quantos aparelhos cada login usou no período (o Sem código não conta), com os nomes ao parar o mouse",
+            JSON.stringify(todos.map(linha => linha.slice(0, 2))) === JSON.stringify([["ana@exemplo.com", "2"], ["bia@exemplo.com", "1"], ["caio@exemplo.com", "1"]]) &&
+            nomesAparelhos[0] === "Celular do João · AAA111\nComputador: Windows (Chrome) · BBB222" && nomesAparelhos[2] === "Aparelho · DDD444", { todos, nomesAparelhos });
 
         await pagina.selectOption("#filtroUsoAparelho", "ana|AAA111");
         await carregado();
@@ -84,6 +90,14 @@ testarUso(async ({ abrir, esperar, confere, saida }) => {
         const resumo = await pagina.innerText("#resumoUsoUsuario");
         confere("o resumo é do aparelho escolhido", resumo === "ana@exemplo.com · Celular do João · AAA111: 1 dia com uso · 35 min usando · 2 páginas abertas · 2 cliques · último uso 14/12/2026 11:05", resumo);
         confere("a contagem é do aparelho", (await pagina.innerText("#contagemUso")) === "2 páginas abertas", await pagina.innerText("#contagemUso"));
+        const porAparelho = await tabela("corpoUsoAparelhos");
+        const marcados = await pagina.$$eval("#corpoUsoAparelhos tr", linhas => linhas.map(linha => linha.classList.contains("aparelho-escolhido-uso")));
+        confere("Por aparelho: todos os aparelhos dela (o filtro não vale aqui), mais tempo primeiro, o Sem código no fim e o escolhido marcado",
+            JSON.stringify(porAparelho) === JSON.stringify([
+                ["Celular do João · AAA111", "2", "35 min", "2", "14/12/2026 11:05"],
+                ["Computador: Windows (Chrome) · BBB222", "1", "10 min", "1", "14/12/2026 10:10"],
+                ["Sem código do aparelho", "1", "2 min", "0", "14/12/2026 08:02"]
+            ]) && JSON.stringify(marcados) === JSON.stringify([true, false, false]), { porAparelho, marcados });
         let linhas = await tabela("corpoUsoPaginas");
         confere("tempo por página: só o do aparelho", JSON.stringify(linhas) === JSON.stringify([["Agenda", "2", "35 min", "100%", "2"]]), linhas);
         linhas = await tabela("corpoUsoDias");
@@ -101,6 +115,23 @@ testarUso(async ({ abrir, esperar, confere, saida }) => {
             (await pagina.evaluate(() => window.__consultas.filter(c => c.tabela === "uso_site").length)) === buscas, linhas);
         await pagina.selectOption("#filtroUsoAparelho", "");
         confere("Todos os aparelhos: as 4 páginas dela", (await pagina.innerText("#contagemUso")) === "4 páginas abertas" && (await pagina.innerText("#resumoUsoUsuario")).startsWith("ana@exemplo.com: 1 dia com uso"), await pagina.innerText("#resumoUsoUsuario"));
+
+        await pagina.click('#corpoUsoAparelhos button[data-arg="ana|BBB222"]');
+        const soUm = {
+            valor: await pagina.inputValue("#filtroUsoAparelho"),
+            contagem: await pagina.innerText("#contagemUso"),
+            marcado: await pagina.$eval("#corpoUsoAparelhos tr.aparelho-escolhido-uso button", botao => [botao.dataset.arg, botao.getAttribute("aria-pressed")]),
+            buscas: await pagina.evaluate(() => window.__consultas.filter(c => c.tabela === "uso_site").length)
+        };
+        confere("Por aparelho: clicar no aparelho filtra só ele (a caixa acompanha), sem buscar de novo",
+            soUm.valor === "ana|BBB222" && soUm.contagem === "1 página aberta" && JSON.stringify(soUm.marcado) === JSON.stringify(["ana|BBB222", "true"]) && soUm.buscas === buscas, soUm);
+        await pagina.click('#corpoUsoAparelhos button[data-arg="ana|BBB222"]');
+        confere("Por aparelho: clicar de novo no escolhido volta a todos os aparelhos",
+            (await pagina.inputValue("#filtroUsoAparelho")) === "" && (await pagina.innerText("#contagemUso")) === "4 páginas abertas" && (await pagina.locator("#corpoUsoAparelhos tr.aparelho-escolhido-uso").count()) === 0);
+        await pagina.selectOption("#filtroUsoPagina", "propostas");
+        confere("Por aparelho: o filtro de página vale (só os aparelhos que abriram a página)",
+            JSON.stringify((await tabela("corpoUsoAparelhos")).map(linha => linha[0])) === JSON.stringify(["Computador: Windows (Chrome) · BBB222"]), await tabela("corpoUsoAparelhos"));
+        await pagina.selectOption("#filtroUsoPagina", "");
 
         // ---------- o nome novo no 📱 Aparelhos ----------
         await pagina.evaluate(async () => {
@@ -149,6 +180,11 @@ testarUso(async ({ abrir, esperar, confere, saida }) => {
         const caixa = await pagina.$eval("#filtroUsoAparelho", c => ({ desligada: c.disabled, textos: [...c.options].map(o => o.text) }));
         confere("a caixa do aparelho fica desligada e avisa", caixa.desligada && JSON.stringify(caixa.textos) === JSON.stringify(["Aparelho: falta o SQL no Supabase"]), caixa);
         confere("e o resto do histórico continua", (await pagina.innerText("#corpoUsoUsuarios")).includes("ana@exemplo.com"));
+        const quantos = await pagina.$$eval("#corpoUsoUsuarios tr", linhas => linhas.map(linha => [linha.cells[1].innerText.trim(), linha.cells[1].title]));
+        confere("sem a coluna: a coluna Aparelhos fica com — (sem nomes)", quantos.length === 3 && quantos.every(([texto, nomes]) => texto === "—" && !nomes), quantos);
+        await pagina.evaluate(() => verUsoDoUsuario("ana"));
+        await esperar(() => pagina.evaluate(() => !carregandoUso));
+        confere("sem a coluna: a tabela Por aparelho some", await pagina.isVisible("#usoUsuario") && await pagina.isHidden("#usoPorAparelho"));
         confere("sem a coluna: não registra erro (é o esperado até o SQL rodar)", erros.length === 0 && !(await pagina.evaluate(() => window.__rpcs.includes("registrar_erro_site"))), erros);
         await contexto.close();
     }

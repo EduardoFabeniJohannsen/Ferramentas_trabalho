@@ -1,4 +1,4 @@
-/* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário, tempo por página, botões e dia a dia (com o nome do aparelho, admin-uso-aparelhos.js); o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
+/* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário (com quantos aparelhos), o que foi feito em cada aparelho, tempo por página, botões e dia a dia (com o nome do aparelho, admin-uso-aparelhos.js); o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
 
 .secao-uso h3{
     margin:18px 0 6px;
@@ -120,4 +120,15 @@
 /* o nome do aparelho com o login na frente não estica a barra */
 #filtroUsoAparelho{
     max-width:320px;
+}
+/* Por aparelho: some sem a coluna no banco; o aparelho escolhido fica marcado */
+#usoPorAparelho[hidden]{
+    display:none;
+}
+.tabela-uso tr.aparelho-escolhido-uso td{
+    background:#1e3a5f;
+}
+.tabela-uso tr.aparelho-escolhido-uso .link-uso{
+    color:#e2e8f0;
+    text-decoration:none;
 }

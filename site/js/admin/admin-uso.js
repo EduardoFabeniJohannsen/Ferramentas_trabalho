@@ -1,12 +1,12 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (TELA)
 // ======================================
-// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário, aparelho (quem usa o mesmo login: admin-uso-aparelhos.js) e página. Todos os usuários: uma linha por pessoa (dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): tempo por página, os botões mais usados e o dia a dia. Nos dois, embaixo, o ⏱️ Tempo para abrir (admin-uso-tempos.js). As contas ficam em admin-uso-dados.js. Nada entra como HTML.
+// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário, aparelho (quem usa o mesmo login: admin-uso-aparelhos.js) e página. Todos os usuários: uma linha por pessoa (quantos aparelhos, dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): o que foi feito em cada aparelho, tempo por página, os botões mais usados e o dia a dia. Nos dois, embaixo, o ⏱️ Tempo para abrir (admin-uso-tempos.js). As contas ficam em admin-uso-dados.js. Nada entra como HTML.
 //
 // Trocar o período ou o usuário busca de novo no banco; a página e o aparelho só refazem as
 // contas (o aparelho escolhido com todos os usuários abre a pessoa dele, e aí busca).
 
-const COLUNAS_USO_USUARIOS = 7;
+const COLUNAS_USO_USUARIOS = 8;
 
 // dia a dia: no máximo isso de páginas abertas na tela (as mais recentes)
 const LIMITE_VISITAS_USO_TELA = 300;
@@ -206,6 +206,7 @@ function desenharUsoPorUsuario(visitas){
 
         linha.append(
             nome,
+            celulaQuantosAparelhosUso(item),
             criar("td", "", item.visitas ? String(item.dias) : "—"),
             criar("td", "", item.visitas ? duracaoUso(item.segundos) : "sem uso no período"),
             criar("td", "", item.visitas ? item.visitas.toLocaleString("pt-BR") : "—"),
@@ -405,9 +406,12 @@ function desenharDiasUso(visitas){
 }
 
 
-function desenharUsoDoUsuario(visitas, usuario){
+// visitas: as do aparelho escolhido; daPagina: as de todos os aparelhos (a tabela Por aparelho)
+function desenharUsoDoUsuario(visitas, usuario, daPagina){
 
     desenharResumoUsuarioUso(visitas, usuario);
+
+    desenharAparelhosDoUsuarioUso(daPagina);
 
     desenharPaginasUso(visitas);
 
@@ -430,8 +434,9 @@ function desenharUsoSite(){
 
     const usuario = $("filtroUsoUsuario").value;
 
-    const visitas =
-        carregandoUso || falhaUso ? [] : visitasDoAparelhoUso(usoSite.filter(visita => !pagina || visita.pagina === pagina));
+    const daPagina = carregandoUso || falhaUso ? [] : usoSite.filter(visita => !pagina || visita.pagina === pagina);
+
+    const visitas = visitasDoAparelhoUso(daPagina);
 
     $("contagemUso").innerText =
         carregandoUso || falhaUso ? "" : pluralUso(visitas.length, "página aberta", "páginas abertas");
@@ -443,7 +448,7 @@ function desenharUsoSite(){
 
     $("usoUsuario").hidden = !usuario;
 
-    if(usuario) desenharUsoDoUsuario(visitas, usuario);
+    if(usuario) desenharUsoDoUsuario(visitas, usuario, daPagina);
 
     else desenharUsoPorUsuario(visitas);
 

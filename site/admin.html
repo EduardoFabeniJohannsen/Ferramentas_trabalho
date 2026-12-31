@@ -316,6 +316,7 @@ CONTAINER
 
                         <tr>
                             <th class="col-usuario">Usuário</th>
+                            <th title="Os aparelhos que a pessoa usou no período (pare o mouse no número para ver os nomes)">Aparelhos</th>
                             <th>Dias com uso</th>
                             <th>Tempo usando</th>
                             <th>Páginas abertas</th>
@@ -336,6 +337,30 @@ CONTAINER
             <div class="uso-usuario" id="usoUsuario" hidden>
 
                 <p class="resumo-uso" id="resumoUsoUsuario"></p>
+
+                <!-- o que foi feito em cada aparelho do login (admin-uso-aparelhos.js) -->
+                <div id="usoPorAparelho">
+
+                    <h3>Por aparelho</h3>
+
+                    <p class="dica-admin">Clique no aparelho para ver só o que foi feito nele; clique de novo para voltar a todos.</p>
+
+                    <div class="area-admin">
+                        <table class="tabela-admin tabela-uso">
+                            <thead>
+                                <tr>
+                                    <th class="col-usuario">Aparelho</th>
+                                    <th>Páginas abertas</th>
+                                    <th>Tempo usando</th>
+                                    <th>Cliques</th>
+                                    <th>Último uso</th>
+                                </tr>
+                            </thead>
+                            <tbody id="corpoUsoAparelhos"></tbody>
+                        </table>
+                    </div>
+
+                </div>
 
                 <h3>Tempo por página</h3>
 

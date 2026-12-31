@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (DADOS E CONTAS)
 // ======================================
-// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada e o último uso), por página, os botões mais usados, o dia a dia e o tempo para abrir de cada página (a mediana e o tempo em que 9 de 10 abrem). Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele. Nos dois, o código do aparelho de cada página aberta (o filtro de aparelho, admin-uso-aparelhos.js).
+// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada, o último uso e os aparelhos usados), por página, os botões mais usados, o dia a dia e o tempo para abrir de cada página (a mediana e o tempo em que 9 de 10 abrem). Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele. Nos dois, o código do aparelho de cada página aberta (o filtro de aparelho, admin-uso-aparelhos.js).
 //
 // Sem a tabela (SQL não rodado), a seção avisa e não registra erro: é o
 // esperado até o SQL rodar. Sem as colunas do tempo para abrir (SQL
@@ -80,7 +80,8 @@ function visitaDaLinha(linha){
         cliques: Number(linha.total_cliques) || 0,
         botoes: Array.isArray(linha.cliques) ? linha.cliques : [],
         aparelho: linha.aparelho || "",
-        codigoAparelho: String(linha.codigo_aparelho || ""),
+        // sem a coluna no banco, nenhuma página tem o código
+        codigoAparelho: aparelhoUsoFaltando ? "" : String(linha.codigo_aparelho || ""),
         msMostrou: Number(linha.ms_mostrou) || 0,
         msPronta: Number(linha.ms_pronta) || 0
     };
@@ -267,7 +268,9 @@ function usoPorUsuario(visitas){
                 id,
                 nome: nomeUsuarioUso(id, deles[0]?.email),
                 ...somarUso(deles),
-                maisUsada: paginaMaisUsada(deles)
+                maisUsada: paginaMaisUsada(deles),
+                // admin-uso-aparelhos.js: os aparelhos que a pessoa usou no período
+                codigos: codigosAparelhosUso(deles)
             };
         })
         .sort((a, b) =>

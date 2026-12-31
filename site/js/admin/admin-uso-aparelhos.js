@@ -1,7 +1,7 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (APARELHOS)
 // ======================================
-// O filtro de aparelho do 📊 Histórico de uso, para separar quem usa o mesmo login: cada página aberta guarda o código do aparelho (o mesmo "Código A3F9C2" do 📱 Aparelhos; o banco tira do aparelho que mandou), e a caixa mostra o nome que o admin deu ali (sem nome, o tipo do aparelho) com o código. Com todos os usuários, a caixa lista os aparelhos com o login na frente, e escolher um abre a pessoa só com ele; num usuário, as páginas abertas antes de o histórico guardar o aparelho ficam em "Sem código do aparelho". O dia a dia mostra o aparelho de cada página aberta. Sem a coluna no banco (SQL não rodado), a caixa fica desligada e avisa.
+// O filtro de aparelho do 📊 Histórico de uso, para separar quem usa o mesmo login: cada página aberta guarda o código do aparelho (o mesmo "Código A3F9C2" do 📱 Aparelhos; o banco tira do aparelho que mandou), e a caixa mostra o nome que o admin deu ali (sem nome, o tipo do aparelho) com o código. Com todos os usuários, a caixa lista os aparelhos com o login na frente, e escolher um abre a pessoa só com ele; a tabela diz quantos aparelhos cada login usou no período (os nomes ao parar o mouse). Num usuário, a tabela Por aparelho mostra o que foi feito em cada um (páginas abertas, tempo, cliques e o último uso) e clicar num aparelho filtra só ele (de novo, volta a todos); as páginas abertas antes de o histórico guardar o aparelho ficam em "Sem código do aparelho". O dia a dia mostra o aparelho de cada página aberta. Sem a coluna no banco (SQL não rodado), a caixa fica desligada e avisa, e a tabela Por aparelho some.
 //
 // O valor da caixa é "usuário|código": o mesmo aparelho em dois logins são dois itens, como no
 // 📱 Aparelhos, que dá um nome para cada um. "usuário|" é o Sem código. Os nomes vêm do
@@ -163,6 +163,108 @@ function celulaAparelhoUso(visita){
     if(visita.aparelho) celula.append(visita.aparelho);
 
     return celula;
+}
+
+
+// ======================================
+// QUANTOS E POR APARELHO
+// ======================================
+
+// os códigos das páginas abertas, do usado por último ao mais antigo (sem o Sem código)
+function codigosAparelhosUso(visitas){
+
+    return [...new Set(visitas.map(visita => visita.codigoAparelho).filter(Boolean))];
+}
+
+
+// a coluna Aparelhos de todos os usuários: quantos no período, com os nomes ao parar o mouse
+function celulaQuantosAparelhosUso(item){
+
+    const celula = criar("td", "", item.codigos.length ? String(item.codigos.length) : "—");
+
+    if(item.codigos.length) celula.title = item.codigos.map(codigo => nomeAparelhoUso(item.id, codigo)).join("\n");
+
+    return celula;
+}
+
+
+// um item por aparelho ("usuário|código"): mais tempo primeiro, o Sem código no fim
+function usoPorAparelho(visitas){
+
+    const semCodigo = (item) => item.codigo ? 0 : 1;
+
+    return [...agruparUso(visitas, chaveAparelhoUso)]
+        .map(([valor, delas]) => ({ valor, ...partesAparelhoUso(valor), ...somarUso(delas) }))
+        .sort((a, b) => semCodigo(a) - semCodigo(b) || b.segundos - a.segundos || b.visitas - a.visitas);
+}
+
+
+function botaoAparelhoUso(item, escolhido){
+
+    const botao = criar("button", "link-uso", nomeAparelhoUso(item.usuario, item.codigo));
+
+    botao.type = "button";
+
+    botao.dataset.clique = "escolherAparelhoUso";
+
+    botao.dataset.arg = item.valor;
+
+    botao.title = escolhido ? "Ver todos os aparelhos" : "Ver só o que foi feito neste aparelho";
+
+    botao.setAttribute("aria-pressed", String(escolhido));
+
+    return botao;
+}
+
+
+// a tabela Por aparelho da pessoa: todos os aparelhos dela no período e na página (o filtro de
+// aparelho não vale aqui), com o escolhido marcado. Sem a coluna no banco, a tabela some
+function desenharAparelhosDoUsuarioUso(visitas){
+
+    $("usoPorAparelho").hidden = aparelhoUsoFaltando;
+
+    const corpo = $("corpoUsoAparelhos");
+
+    const aparelhos = usoPorAparelho(visitas);
+
+    if(!aparelhos.length){
+
+        linhaVaziaUso(corpo, 5, textoVazioUso("Nenhuma página aberta no período"));
+
+        return;
+    }
+
+    const escolhido = $(CAIXA_APARELHO_USO).value;
+
+    corpo.replaceChildren(...aparelhos.map(item => {
+
+        const linha = criar("tr", item.valor === escolhido ? "aparelho-escolhido-uso" : "");
+
+        const nome = criar("td", "col-usuario");
+
+        nome.appendChild(botaoAparelhoUso(item, item.valor === escolhido));
+
+        linha.append(
+            nome,
+            criar("td", "", item.visitas.toLocaleString("pt-BR")),
+            criar("td", "", duracaoUso(item.segundos)),
+            criar("td", "", item.cliques.toLocaleString("pt-BR")),
+            criar("td", "", dataHoraBR(item.ultimo))
+        );
+
+        return linha;
+    }));
+}
+
+
+// data-clique do aparelho na tabela Por aparelho: só ele; o escolhido de novo volta a todos
+function escolherAparelhoUso(valor){
+
+    const caixa = $(CAIXA_APARELHO_USO);
+
+    caixa.value = caixa.value === valor ? "" : valor;
+
+    desenharUsoSite();
 }
 
 

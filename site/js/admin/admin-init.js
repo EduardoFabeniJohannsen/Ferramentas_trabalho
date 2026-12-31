@@ -6,8 +6,14 @@
 
 (async function init(){
 
-    // a última aba aberta (admin-abas.js)
+    // a última aba aberta, ou a do endereço (admin-abas.js)
     abrirAbaAdminGuardada();
+
+    // o 🔔 aviso de aparelho novo neste navegador (admin-avisos.js): o já inscrito fica guardado; o
+    // toque na notificação com o Admin aberto abre o 📱 Aparelhos
+    prepararAvisosAdmin();
+
+    navigator.serviceWorker?.addEventListener("message", abrirAvisoAdmin);
 
     // as decisões do sistema (configuracoes.js) já; o valor das que o admin muda chega do banco
     desenharConfiguracoes();

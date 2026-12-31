@@ -3,7 +3,8 @@
 // ======================================
 // O Admin mostra uma seção por vez, pelos botões do alto: 👥 Usuários (com o Online agora), 📱
 // Aparelhos, 📊 Histórico de uso, 🏷️ Nomes dos clientes, 📇 Cadastro dos clientes, ⚠️ Erros, 💾
-// Armazenamento e ⚙️ Configurações. A última aba aberta volta aberta (neste navegador). O botão dos 📱 Aparelhos mostra
+// Armazenamento e ⚙️ Configurações. A última aba aberta volta aberta (neste navegador); o endereço
+// com a aba (admin.html#aparelhos, o toque no 🔔 aviso de aparelho novo) abre nela. O botão dos 📱 Aparelhos mostra
 // quantos estão aguardando liberação, o dos ⚠️ Erros, quantos erros há na lista, e o do 💾
 // Armazenamento, quantos medidores passaram do limiar da aba (LIMIAR_ABA_ARMAZENAMENTO). Abrir o 📇 Cadastro já carrega os clientes e
 // abrir o 💾 Armazenamento desenha o gráfico (escondido, ele não tem largura).
@@ -47,10 +48,32 @@ function abrirAbaAdmin(aba){
 }
 
 
-// a aba guardada (ou a dos usuários)
+// a aba que o endereço pede (admin.html#aparelhos: o toque no aviso de aparelho novo, sw-admin.js);
+// "" = nenhuma (sem #, ou um # que não é aba)
+function abaAdminDoEndereco(endereco){
+
+    try{
+
+        const aba = new URL(endereco, location.href).hash.slice(1);
+
+        return secoesAbasAdmin().some(secao => secao.dataset.aba === aba) ? aba : "";
+
+    }catch(erro){
+
+        return "";
+    }
+}
+
+
+// a aba do endereço, ou a guardada (ou a dos usuários). O # sai do endereço: recarregar volta à
+// aba guardada
 function abrirAbaAdminGuardada(){
 
-    abrirAbaAdmin(lerLocal(CHAVE_ADMIN_ABA) || ABA_ADMIN_PADRAO);
+    const pedida = abaAdminDoEndereco(location.href);
+
+    if(pedida) history.replaceState(null, "", location.pathname + location.search);
+
+    abrirAbaAdmin(pedida || lerLocal(CHAVE_ADMIN_ABA) || ABA_ADMIN_PADRAO);
 }
 
 

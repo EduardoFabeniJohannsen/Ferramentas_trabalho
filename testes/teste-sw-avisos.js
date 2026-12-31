@@ -8,13 +8,16 @@
 // que chega vira notificação (o texto da Edge Function, o texto solto ou o padrão, nunca nada), com o
 // ícone e a tag do agendamento (troca a de antes: a mudança do mesmo serviço fica no lugar do serviço
 // novo); o endereço de outro site vira a Minhas entregas; o toque traz a aba aberta da Minhas entregas
-// para a frente ou abre uma.
+// para a frente (e conta para ela qual aviso foi tocado) ou abre uma. O sw-admin.js (os avisos do
+// Admin, o 📱 Aparelho novo aguardando), com a mesma notificação e o mesmo toque (sw-notificacoes.js):
+// só ouve a instalação (assume na hora), o aviso e o toque, sem cópia; o padrão e o toque vão para o
+// 📱 Aparelhos do Admin (a aba aberta lê a lista de novo pela mensagem).
+// Liga a: sw-avisos.js, sw-notificacoes.js, sw-admin.js, sw-copia.js.
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
 
 const pasta = path.join(__dirname, "..", "site");
-const codigo = fs.readFileSync(path.join(pasta, "sw-avisos.js"), "utf8");
 
 let falhas = 0;
 const confere = (nome, ok, extra) => {
@@ -31,20 +34,24 @@ const resposta = (url, corpo, status = 200) => ({
 });
 
 // o service worker num self de mentira; janelas = os endereços das abas abertas; rede.fora = sem
-// internet (o fetch falha e o navegador diz offline); guardado = as cópias (nome -> endereço -> resposta)
-function carregar(janelas = [], guardado = new Map()){
+// internet (o fetch falha e o navegador diz offline); guardado = as cópias (nome -> endereço -> resposta);
+// arquivo e escopo: o service worker (o da Minhas entregas ou o do Admin)
+function carregar(janelas = [], guardado = new Map(), arquivo = "sw-avisos.js", escopo = "motorista.html"){
     const ouvintes = {};
     const rede = { fora: false, pedidos: [] };
-    const feito = { mostradas: [], abertas: [], focadas: [], fechadas: 0, pulou: false, assumiu: false, filtro: null };
+    const feito = { mostradas: [], abertas: [], focadas: [], mensagens: [], fechadas: 0, pulou: false, assumiu: false, filtro: null };
     const self = {
-        location: new URL(SITE + "sw-avisos.js"),
+        location: new URL(SITE + arquivo),
         navigator: { get onLine(){ return !rede.fora; } },
         addEventListener: (tipo, funcao) => { ouvintes[tipo] = funcao; },
         skipWaiting: () => { feito.pulou = true; },
-        registration: { scope: SITE + "motorista.html", showNotification: async (titulo, opcoes) => { feito.mostradas.push({ titulo, opcoes }); } },
+        registration: { scope: SITE + escopo, showNotification: async (titulo, opcoes) => { feito.mostradas.push({ titulo, opcoes }); } },
         clients: {
             claim: async () => { feito.assumiu = true; },
-            matchAll: async (filtro) => { feito.filtro = filtro; return janelas.map(url => ({ url, focus: async () => { feito.focadas.push(url); } })); },
+            matchAll: async (filtro) => {
+                feito.filtro = filtro;
+                return janelas.map(url => ({ url, focus: async () => { feito.focadas.push(url); }, postMessage: (dado) => { feito.mensagens.push([url, dado]); } }));
+            },
             openWindow: async (url) => { feito.abertas.push(url); }
         }
     };
@@ -72,7 +79,7 @@ function carregar(janelas = [], guardado = new Map()){
     class Response { constructor(corpo){ this.corpo = corpo; } async json(){ return JSON.parse(this.corpo); } async text(){ return this.corpo; } }
     const contexto = vm.createContext({ self, URL, console, setTimeout, caches, fetch, Response });
     contexto.importScripts = (...nomes) => nomes.forEach(nome => vm.runInContext(fs.readFileSync(path.join(pasta, nome), "utf8"), contexto, { filename: nome }));
-    vm.runInContext(codigo, contexto, { filename: "sw-avisos.js" });
+    vm.runInContext(fs.readFileSync(path.join(pasta, arquivo), "utf8"), contexto, { filename: arquivo });
     // devolve a promessa do respondWith (undefined: o pedido vai direto, sem passar por aqui)
     const disparar = async (tipo, evento = {}) => {
         const esperas = [];
@@ -171,6 +178,8 @@ const pedido = (caminho, extra = {}) => ({ request: { url: new URL(caminho, SITE
     await sw.disparar("notificationclick", { notification: tocada });
     confere("com a Minhas entregas aberta: fecha a notificação e traz a aba para a frente, sem abrir outra",
         tocada.fechada && JSON.stringify(sw.feito.focadas) === JSON.stringify(["https://site.test/app/motorista.html#topo"]) && sw.feito.abertas.length === 0, sw.feito);
+    confere("e conta só para ela qual aviso foi tocado",
+        JSON.stringify(sw.feito.mensagens) === JSON.stringify([["https://site.test/app/motorista.html#topo", { aviso: SITE + "motorista.html" }]]), sw.feito.mensagens);
     confere("procura também as abas abertas antes do sw-avisos.js", sw.feito.filtro?.type === "window" && sw.feito.filtro?.includeUncontrolled === true, sw.feito.filtro);
 
     sw = carregar(["https://site.test/app/agenda.html"]);
@@ -179,6 +188,35 @@ const pedido = (caminho, extra = {}) => ({ request: { url: new URL(caminho, SITE
     sw = carregar();
     await sw.disparar("notificationclick", { notification: notificacao(null) });
     confere("notificação sem endereço: abre a Minhas entregas", JSON.stringify(sw.feito.abertas) === JSON.stringify([SITE + "motorista.html"]), sw.feito);
+
+    // ---------- o sw-admin.js (os avisos do Admin) ----------
+    const ADMIN = SITE + "admin.html#aparelhos";
+    const doAdmin = (janelas = []) => carregar(janelas, new Map(), "sw-admin.js", "admin.html");
+    sw = doAdmin();
+    confere("o do Admin só ouve a instalação, o aviso e o toque (sem cópia: o Admin precisa da internet)",
+        JSON.stringify(Object.keys(sw.ouvintes).sort()) === JSON.stringify(["install", "notificationclick", "push"]), Object.keys(sw.ouvintes));
+    await sw.disparar("install");
+    confere("a versão nova do service worker do Admin assume na hora", sw.feito.pulou);
+    await sw.disparar("push", { data: dado(JSON.stringify({ titulo: "📱 Aparelho novo aguardando liberação", corpo: "ana@exemplo.com\nCelular · Android · Chrome", tag: "aparelhos-aguardando", url: "admin.html#aparelhos" })) });
+    mostrada = sw.feito.mostradas.pop();
+    confere("o aviso de aparelho novo vira a notificação, com a tag única (o novo fica no lugar do de antes) e o 📱 Aparelhos",
+        mostrada.titulo === "📱 Aparelho novo aguardando liberação" && mostrada.opcoes.body === "ana@exemplo.com\nCelular · Android · Chrome" &&
+        mostrada.opcoes.tag === "aparelhos-aguardando" && mostrada.opcoes.renotify === true && mostrada.opcoes.data.url === ADMIN, mostrada);
+    await sw.disparar("push", {});
+    mostrada = sw.feito.mostradas.pop();
+    confere("aviso sem nada: o padrão do Admin (nunca fica sem notificação)",
+        mostrada.titulo === "📱 Aviso do Admin" && mostrada.opcoes.body === "Abra o 📱 Aparelhos do Admin para ver." && mostrada.opcoes.data.url === ADMIN, mostrada);
+    await sw.disparar("push", { data: dado(JSON.stringify({ titulo: "x", url: "https://outro.test/golpe" })) });
+    confere("endereço de outro site: vira o 📱 Aparelhos", sw.feito.mostradas.pop().opcoes.data.url === ADMIN);
+
+    sw = doAdmin(["https://site.test/app/agenda.html", "https://site.test/app/admin.html"]);
+    await sw.disparar("notificationclick", { notification: notificacao(ADMIN) });
+    confere("com o Admin aberto: traz para a frente e conta o aviso (a aba abre o 📱 Aparelhos e lê de novo), sem abrir outro",
+        JSON.stringify(sw.feito.focadas) === JSON.stringify(["https://site.test/app/admin.html"]) && sw.feito.abertas.length === 0 &&
+        JSON.stringify(sw.feito.mensagens) === JSON.stringify([["https://site.test/app/admin.html", { aviso: ADMIN }]]), sw.feito);
+    sw = doAdmin(["https://site.test/app/agenda.html"]);
+    await sw.disparar("notificationclick", { notification: notificacao(null) });
+    confere("sem o Admin aberto: abre o Admin no 📱 Aparelhos", JSON.stringify(sw.feito.abertas) === JSON.stringify([ADMIN]) && sw.feito.mensagens.length === 0, sw.feito);
 
     console.log(falhas ? `\n${falhas} FALHA(S)` : "\nTudo certo");
     process.exit(falhas ? 1 : 0);

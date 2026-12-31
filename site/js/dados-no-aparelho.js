@@ -1,7 +1,7 @@
 // ======================================
 // O QUE FICA NO APARELHO E O QUE O SAIR APAGA
 // ======================================
-// O banco do aparelho (IndexedDB "agendaOffline"; sem ele, o localStorage), onde a agenda guarda as cópias para usar sem internet e a fila do que foi feito sem internet (agenda-offline-dados.js e agenda-offline-fila.js), e a Minhas entregas, as dela (motorista-copia.js), e a limpeza do Sair em qualquer página (fazerLogout, auth-guard.js): a fila de quem sai (antes, com alteração que ainda não subiu, pergunta: confirmarFilaAoSair), as cópias da agenda e da Minhas entregas de todos os logins deste aparelho e, do localStorage, o que veio do banco e o que foi digitado e não salvo (DADOS_APAGADOS_AO_SAIR; com rascunho, a pergunta do Sair avisa: avisoRascunhosAoSair). Ficam as escolhas de tela, a chave do aparelho (supabase-config.js) e a assinatura e as fotos do motorista que ainda não subiram (sobem no próximo login dele: motorista-pendentes.js e motorista-fotos-salvas.js). Carrega antes do auth-guard.js.
+// O banco do aparelho (IndexedDB "agendaOffline"; sem ele, o localStorage), onde a agenda guarda as cópias para usar sem internet e a fila do que foi feito sem internet (agenda-offline-dados.js e agenda-offline-fila.js), e a Minhas entregas, as dela (motorista-copia.js), e a limpeza do Sair em qualquer página (fazerLogout, auth-guard.js): a fila de quem sai (antes, com alteração que ainda não subiu, pergunta: confirmarFilaAoSair), as cópias da agenda e da Minhas entregas de todos os logins deste aparelho e, do localStorage, o que veio do banco e o que foi digitado e não salvo (DADOS_APAGADOS_AO_SAIR; com rascunho, a pergunta do Sair avisa: avisoRascunhosAoSair); e o 🔔 aviso de aparelho novo do Admin sai deste navegador (a inscrição do sw-admin.js: tirarAvisosAdminAoSair). Ficam as escolhas de tela, a chave do aparelho (supabase-config.js) e a assinatura e as fotos do motorista que ainda não subiram (sobem no próximo login dele: motorista-pendentes.js e motorista-fotos-salvas.js). Carrega antes do auth-guard.js.
 //
 // A fila dos outros logins fica: é o que eles fizeram sem internet e ainda não subiu (sobe quando
 // eles entrarem de novo neste aparelho). As cópias, não: voltam na próxima carga com internet.
@@ -35,6 +35,9 @@ const DADOS_APAGADOS_AO_SAIR = [
 
 // dos de cima, os rascunhos: a pergunta do Sair avisa que eles saem
 const RASCUNHOS_APAGADOS_AO_SAIR = ["agendaRascunhos", "propostaCache", "wegCache"];
+
+// o navegador que não responde ao tirar a inscrição do aviso do admin não segura o Sair
+const ESPERA_TIRAR_AVISOS_MS = 2000;
 
 let promessaBancoLocal = null;
 
@@ -249,6 +252,28 @@ async function confirmarFilaAoSair(usuario){
 }
 
 
+// o 🔔 aviso de aparelho novo do Admin (admin-avisos.js) sai deste navegador: quem entrar depois
+// nele não recebe. Só a inscrição do sw-admin.js (a do escopo admin.html; a do motorista fica). O
+// banco apaga a inscrição no próximo aviso (o serviço de notificações diz que ela não existe mais)
+async function tirarAvisosAdminAoSair(){
+
+    try{
+
+        const registro = await navigator.serviceWorker?.getRegistration("admin.html");
+
+        if(!registro?.scope?.endsWith("/admin.html")) return;
+
+        const inscricao = await registro.pushManager?.getSubscription();
+
+        if(inscricao) await Promise.race([inscricao.unsubscribe(), new Promise(pronto => setTimeout(pronto, ESPERA_TIRAR_AVISOS_MS))]);
+
+    }catch(erro){
+
+        console.warn("[aparelho] Não deu para tirar o aviso do admin deste navegador:", erro?.message || erro);
+    }
+}
+
+
 // o próximo login neste aparelho não vê nada de quem saiu
 async function limparAparelhoAoSair(usuario){
 
@@ -257,6 +282,8 @@ async function limparAparelhoAoSair(usuario){
     if(usuario) await gravarNoAparelho(chaveFilaDoUsuario(usuario), null);
 
     await apagarNoAparelhoPorPrefixo(PREFIXO_COPIA_APARELHO);
+
+    await tirarAvisosAdminAoSair();
 
     DADOS_APAGADOS_AO_SAIR.forEach(chave => {
 

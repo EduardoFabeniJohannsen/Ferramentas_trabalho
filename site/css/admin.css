@@ -105,6 +105,39 @@
     color:#94a3b8;
     font-size:13px;
 }
+/* o 🔔 aviso de aparelho novo neste navegador (admin-avisos.js): a frase e o botão numa linha */
+.avisos-admin{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:10px;
+    margin:8px 0 4px;
+    padding:8px 12px;
+    border:1px solid #334155;
+    border-radius:8px;
+    background:#0f172a;
+    color:#cbd5e1;
+    font-size:13px;
+}
+.avisos-admin[hidden]{
+    display:none;
+}
+.avisos-admin span{
+    flex:1;
+    min-width:220px;
+}
+.avisos-admin button{
+    margin:0;
+    padding:6px 12px;
+    font-size:13px;
+}
+/* ligado: a borda verde e o Desligar sem chamar a atenção */
+.avisos-admin[data-situacao="ligado"]{
+    border-color:#166534;
+}
+.avisos-admin[data-situacao="ligado"] button{
+    background:#334155;
+}
 .barra-admin{
     display:flex;
     flex-wrap:wrap;

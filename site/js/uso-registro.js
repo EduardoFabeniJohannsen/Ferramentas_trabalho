@@ -3,6 +3,11 @@
 // ======================================
 // Em toda página menos o login, logo depois de presenca.js: soma o tempo usando a página (aba à vista e mexendo nos últimos 2 min, a mesma regra do "parado" da presença) e os botões clicados, e manda pela função `registrar_uso_site` (tabela uso_site, que o admin vê no Histórico de uso, admin-uso.js). Uma linha por página aberta, atualizada a cada minuto e ao sair da aba; página aberta sem uso nem clique não vai. Manda também quanto a página levou para abrir: até aparecer (msPaginaMostrada, do auth-guard.js) e até os dados estarem na tela (marcarPaginaPronta(), que o *-init.js chama depois da 1ª carga). Sem a função no banco (SQL não rodado), sem login ou sem internet, não registra e não atrapalha.
 //
+// Aparelho: o cabeçalho x-dispositivo (a chave do aparelho, dispositivo.js) vai em todo
+// envio que tem a chave, e o banco grava em cada página aberta o código do aparelho (os 6
+// primeiros do hash da chave, o mesmo do 📱 Aparelhos): é o filtro de aparelho do Histórico
+// de uso. Nada muda no envio: o banco tira o código do cabeçalho.
+//
 // Tempo para abrir: em ms desde o clique no link (performance.now()). Com a aba
 // escondida no meio da abertura (aberta em segundo plano, ou trocou de aba antes de
 // carregar), o navegador segura a página e o tempo não vai. Sem o SQL dos tempos

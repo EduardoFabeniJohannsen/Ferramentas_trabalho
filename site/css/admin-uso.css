@@ -1,4 +1,4 @@
-/* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário, tempo por página, botões e dia a dia; o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
+/* ===== Histórico de uso do Admin (admin-uso.js): períodos, tabela por usuário, tempo por página, botões e dia a dia (com o nome do aparelho, admin-uso-aparelhos.js); o nome que abre a pessoa também no Online agora. As tabelas usam o visual do admin.css. ===== */
 
 .secao-uso h3{
     margin:18px 0 6px;
@@ -111,4 +111,13 @@
     color:#94a3b8;
     font-size:12px;
     white-space:normal;
+}
+/* o nome do 📱 Aparelhos e o código, em cima do tipo e da cidade */
+.uso-nome-aparelho{
+    display:block;
+    color:#e2e8f0;
+}
+/* o nome do aparelho com o login na frente não estica a barra */
+#filtroUsoAparelho{
+    max-width:320px;
 }

@@ -1,11 +1,12 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (DADOS E CONTAS)
 // ======================================
-// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada e o último uso), por página, os botões mais usados, o dia a dia e o tempo para abrir de cada página (a mediana e o tempo em que 9 de 10 abrem). Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele.
+// Busca o histórico de uso (tabela uso_site, gravada por uso-registro.js em toda página; só o admin lê) e faz as contas, sem tela: por usuário (dias com uso, tempo usando, páginas abertas, cliques, a página mais usada e o último uso), por página, os botões mais usados, o dia a dia e o tempo para abrir de cada página (a mediana e o tempo em que 9 de 10 abrem). Todos os usuários: só as colunas leves (sem os botões); um usuário escolhido: tudo dele. Nos dois, o código do aparelho de cada página aberta (o filtro de aparelho, admin-uso-aparelhos.js).
 //
 // Sem a tabela (SQL não rodado), a seção avisa e não registra erro: é o
 // esperado até o SQL rodar. Sem as colunas do tempo para abrir (SQL
-// tempo-abertura), busca sem elas e a tabela do tempo avisa.
+// tempo-abertura) ou sem a do código do aparelho (SQL uso-aparelho), busca
+// sem elas e a tabela do tempo ou a caixa do aparelho avisa.
 
 const TABELA_USO_SITE = "uso_site";
 
@@ -15,6 +16,9 @@ const COLUNAS_USO_TUDO = `${COLUNAS_USO_LEVES}, cliques, aparelho`;
 
 // o tempo para abrir (ms desde o clique no link): até aparecer e até os dados na tela
 const COLUNAS_USO_TEMPOS = "ms_mostrou, ms_pronta";
+
+// o código do aparelho ("A3F9C2", o mesmo do 📱 Aparelhos): o banco grava em cada página aberta
+const COLUNA_USO_APARELHO = "codigo_aparelho";
 
 const LIMITE_USO_SITE = configuracao("LIMITE_USO_SITE");
 
@@ -32,6 +36,9 @@ let buscaUsoAtual = 0;
 
 // o banco ainda não tem as colunas do tempo para abrir (SQL tempo-abertura não rodado)
 let temposUsoFaltando = false;
+
+// o banco ainda não tem a coluna do código do aparelho (SQL uso-aparelho não rodado)
+let aparelhoUsoFaltando = false;
 
 // "hoje" ou o número de dias ("7", "30", "90"), contando hoje
 let periodoUso = "hoje";
@@ -73,27 +80,42 @@ function visitaDaLinha(linha){
         cliques: Number(linha.total_cliques) || 0,
         botoes: Array.isArray(linha.cliques) ? linha.cliques : [],
         aparelho: linha.aparelho || "",
+        codigoAparelho: String(linha.codigo_aparelho || ""),
         msMostrou: Number(linha.ms_mostrou) || 0,
         msPronta: Number(linha.ms_pronta) || 0
     };
 }
 
 
-function colunaTempoFaltando(erro){
+// o erro é de uma coluna que depende de SQL novo e ainda não estava marcada: marca (a próxima
+// busca vai sem ela) e diz true
+function marcarColunaUsoFaltando(erro){
 
-    return erro?.code === "42703" && /ms_(mostrou|pronta)/.test(String(erro?.message || ""));
+    if(erro?.code !== "42703") return false;
+
+    const mensagem = String(erro?.message || "");
+
+    if(!temposUsoFaltando && /ms_(mostrou|pronta)/.test(mensagem)) return (temposUsoFaltando = true);
+
+    if(!aparelhoUsoFaltando && mensagem.includes(COLUNA_USO_APARELHO)) return (aparelhoUsoFaltando = true);
+
+    return false;
 }
 
 
 // o período (e o usuário escolhido), do mais recente para o mais antigo
 function consultaUso(usuario){
 
-    const colunas = usuario ? COLUNAS_USO_TUDO : COLUNAS_USO_LEVES;
+    const colunas = [
+        usuario ? COLUNAS_USO_TUDO : COLUNAS_USO_LEVES,
+        temposUsoFaltando ? "" : COLUNAS_USO_TEMPOS,
+        aparelhoUsoFaltando ? "" : COLUNA_USO_APARELHO
+    ];
 
     let consulta =
         supabaseClient
             .from(TABELA_USO_SITE)
-            .select(temposUsoFaltando ? colunas : `${colunas}, ${COLUNAS_USO_TEMPOS}`)
+            .select(colunas.filter(Boolean).join(", "))
             .gte("aberta_em", inicioPeriodoUso(periodoUso));
 
     if(usuario) consulta = consulta.eq("usuario", usuario);
@@ -105,22 +127,19 @@ function consultaUso(usuario){
 
 
 // de 1000 em 1000 (lerTodasAsLinhas, banco.js), até LIMITE_USO_SITE; sem as colunas do tempo para
-// abrir no banco, de novo sem elas
+// abrir ou sem a do aparelho no banco, de novo sem elas (cada volta marca uma: no máximo 3 buscas)
 async function lerUsoSite(usuario){
 
-    const ler = () => lerTodasAsLinhas(() => consultaUso(usuario), { limite: LIMITE_USO_SITE });
+    for(;;){
 
-    try{
+        try{
 
-        return await ler();
+            return await lerTodasAsLinhas(() => consultaUso(usuario), { limite: LIMITE_USO_SITE });
 
-    }catch(erro){
+        }catch(erro){
 
-        if(temposUsoFaltando || !colunaTempoFaltando(erro)) throw erro;
-
-        temposUsoFaltando = true;
-
-        return ler();
+            if(!marcarColunaUsoFaltando(erro)) throw erro;
+        }
     }
 }
 

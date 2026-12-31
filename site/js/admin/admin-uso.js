@@ -1,9 +1,10 @@
 // ======================================
 // ADMIN - HISTÓRICO DE USO (TELA)
 // ======================================
-// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário e página. Todos os usuários: uma linha por pessoa (dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): tempo por página, os botões mais usados e o dia a dia. Nos dois, embaixo, o ⏱️ Tempo para abrir (admin-uso-tempos.js). As contas ficam em admin-uso-dados.js. Nada entra como HTML.
+// Seção "Histórico de uso": período (hoje, 7, 30 e 90 dias), usuário, aparelho (quem usa o mesmo login: admin-uso-aparelhos.js) e página. Todos os usuários: uma linha por pessoa (dias com uso, tempo usando, páginas abertas, cliques, a mais usada e o último uso; quem não usou fica no fim). Um usuário (o nome na tabela ou no Online agora): tempo por página, os botões mais usados e o dia a dia. Nos dois, embaixo, o ⏱️ Tempo para abrir (admin-uso-tempos.js). As contas ficam em admin-uso-dados.js. Nada entra como HTML.
 //
-// Trocar o período ou o usuário busca de novo no banco; a página só refaz as contas.
+// Trocar o período ou o usuário busca de novo no banco; a página e o aparelho só refazem as
+// contas (o aparelho escolhido com todos os usuários abre a pessoa dele, e aí busca).
 
 const COLUNAS_USO_USUARIOS = 7;
 
@@ -36,6 +37,8 @@ function marcarPeriodoUso(){
 // data-mudanca do usuário: busca de novo (um usuário vem com os botões dele)
 function trocarUsuarioUso(){
 
+    conferirAparelhoDoUsuarioUso();
+
     carregarUsoSite();
 }
 
@@ -46,6 +49,8 @@ function verUsoDoUsuario(id){
     $("filtroUsoUsuario").value = String(id);
 
     if(!$("filtroUsoUsuario").value) return;
+
+    conferirAparelhoDoUsuarioUso();
 
     carregarUsoSite();
 
@@ -152,6 +157,9 @@ function preencherCaixasUso(){
     const paginas = new Set(usoSite.map(visita => visita.pagina));
 
     preencherCaixaUso("filtroUsoPagina", "Todas as páginas", [...paginas].map(pagina => [pagina, nomePaginaOnline(pagina)]));
+
+    // admin-uso-aparelhos.js: os do usuário escolhido, ou de todos com o login na frente
+    preencherAparelhosUso();
 }
 
 
@@ -221,7 +229,8 @@ function desenharResumoUsuarioUso(visitas, usuario){
 
     const resumo = $("resumoUsoUsuario");
 
-    const nome = nomeUsuarioUso(usuario, visitas[0]?.email);
+    // com o aparelho escolhido, o dele: "ana · Celular do João · 3F2A1B"
+    const nome = nomeUsuarioUso(usuario, visitas[0]?.email) + textoAparelhoEscolhidoUso();
 
     if(!soma.visitas){
 
@@ -380,7 +389,7 @@ function desenharDiasUso(visitas){
                 criar("td", "col-usuario", nomePaginaOnline(visita.pagina)),
                 criar("td", "", duracaoUso(visita.segundos)),
                 celulaCliquesUso(visita),
-                criar("td", "uso-aparelho", visita.aparelho)
+                celulaAparelhoUso(visita)
             );
 
             linhas.push(linha);
@@ -422,13 +431,13 @@ function desenharUsoSite(){
     const usuario = $("filtroUsoUsuario").value;
 
     const visitas =
-        carregandoUso || falhaUso ? [] : usoSite.filter(visita => !pagina || visita.pagina === pagina);
+        carregandoUso || falhaUso ? [] : visitasDoAparelhoUso(usoSite.filter(visita => !pagina || visita.pagina === pagina));
 
     $("contagemUso").innerText =
         carregandoUso || falhaUso ? "" : pluralUso(visitas.length, "página aberta", "páginas abertas");
 
     $("avisoUso").innerText =
-        usoCortado ? "Mostrando só os 20.000 registros mais recentes: escolha um período menor ou um usuário." : "";
+        usoCortado ? `Mostrando só as ${textoConfiguracao("LIMITE_USO_SITE")} mais recentes: escolha um período menor ou um usuário.` : "";
 
     $("usoTodos").hidden = !!usuario;
 

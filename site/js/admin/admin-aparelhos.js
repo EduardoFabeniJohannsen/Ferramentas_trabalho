@@ -6,7 +6,8 @@
 // e-mail, o código do aparelho (6 letras do `chave_hash`, o mesmo que aparece no topo da tela da
 // pessoa) e o Local (cidade aproximada e IP do último acesso) (de `perfisAdmin`, por isso carrega
 // depois dos perfis); Liberar, Desconectar, ✏️ nome e 🗑️ excluir; botão que liga e desliga a trava
-// (`trava_dispositivos`). Atualiza sozinho a cada 30 s com a aba à vista.
+// (`trava_dispositivos`). Atualiza sozinho a cada 30 s com a aba à vista. O nome e o código de
+// cada aparelho servem também ao filtro de aparelho do 📊 Histórico de uso (admin-uso-aparelhos.js).
 //
 // Lista os aparelhos de cada login (tabela "dispositivos", só admin lê e altera
 // pelo RLS): liberar, desconectar, trocar o nome e excluir. Liga e desliga a
@@ -92,6 +93,9 @@ async function carregarAparelhos(){
     }
 
     desenharAparelhos();
+
+    // o nome de cada aparelho também no 📊 Histórico de uso (admin-uso-aparelhos.js)
+    atualizarAparelhosUso();
 }
 
 
@@ -103,13 +107,21 @@ function emailDoAparelho(aparelho){
 }
 
 
+// "A3F9C2": as 6 primeiras letras do chave_hash, como no topo da tela da pessoa (dispositivo.js)
+// e no 📊 Histórico de uso (o banco grava o mesmo código em cada página aberta)
+function codigoAparelhoAdmin(aparelho){
+
+    return String(aparelho?.chave_hash || "").slice(0, 6).toUpperCase();
+}
+
+
 // "Computador · Windows · Chrome" e embaixo "Código A3F9C2": o mesmo código
 // aparece no topo da tela da pessoa (dispositivo.js), para saber qual é qual
 function celulaAparelho(aparelho){
 
     const celula = criar("td", "", aparelho.aparelho || "—");
 
-    const codigo = String(aparelho.chave_hash || "").slice(0, 6).toUpperCase();
+    const codigo = codigoAparelhoAdmin(aparelho);
 
     if(codigo) celula.appendChild(criar("span", "codigo-aparelho-admin", `Código ${codigo}`));
 

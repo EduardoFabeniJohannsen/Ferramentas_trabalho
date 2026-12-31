@@ -1,16 +1,18 @@
 // ======================================
-// SERVICE WORKER: AVISOS DE SERVIÇO NOVO DO MOTORISTA
+// SERVICE WORKER: AVISOS DOS SERVIÇOS DO MOTORISTA
 // ======================================
 // Registrado pela Minhas entregas (motorista-avisos.js) só para a motorista.html (o escopo), para não
 // se misturar com o sw.js da agenda sem internet. Recebe o aviso que a Edge Function avisar-motorista
-// manda e mostra a notificação, mesmo com o site fechado e a tela apagada; o toque nela traz a Minhas
-// entregas para a frente (ou abre). Não guarda nada e não passa pelas páginas (sem fetch).
+// manda (o serviço novo, o que mudou, o cancelado e o que passou para outro motorista) e mostra a
+// notificação, mesmo com o site fechado e a tela apagada; o toque nela traz a Minhas entregas para a
+// frente (ou abre). Não guarda nada e não passa pelas páginas (sem fetch).
 //
 // O aviso chega em JSON: { titulo, corpo, tag, url }. A mesma tag (o mesmo agendamento) troca a
-// notificação de antes em vez de empilhar. Aviso sem texto mostra o padrão: todo aviso que chega vira
-// notificação (o iPhone para de entregar avisos ao site que recebe um e não mostra nada).
+// notificação de antes em vez de empilhar (o serviço novo que depois mudou fica só com a mudança).
+// Aviso sem texto mostra o padrão: todo aviso que chega vira notificação (o iPhone para de entregar
+// avisos ao site que recebe um e não mostra nada).
 
-const AVISO_PADRAO = { titulo: "🚛 Serviço novo", corpo: "Abra a Minhas entregas para ver.", url: "motorista.html" };
+const AVISO_PADRAO = { titulo: "🚛 Aviso de serviço", corpo: "Abra a Minhas entregas para ver.", url: "motorista.html" };
 
 
 self.addEventListener("install", () => self.skipWaiting());

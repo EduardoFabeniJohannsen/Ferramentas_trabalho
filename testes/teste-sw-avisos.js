@@ -1,6 +1,7 @@
-// O sw-avisos.js (o service worker dos 🔔 avisos de serviço novo do motorista), no vm do Node, sem
+// O sw-avisos.js (o service worker dos 🔔 avisos dos serviços do motorista), no vm do Node, sem
 // navegador: instala e assume na hora; o aviso que chega vira notificação (o texto da Edge Function, o
-// texto solto ou o padrão, nunca nada), com o ícone e a tag do agendamento (troca a de antes); o
+// texto solto ou o padrão, nunca nada), com o ícone e a tag do agendamento (troca a de antes: a
+// mudança do mesmo serviço fica no lugar do serviço novo); o
 // endereço de outro site vira a Minhas entregas; o toque traz a aba aberta da Minhas entregas para a
 // frente ou abre uma.
 const fs = require("fs");
@@ -60,14 +61,20 @@ const dado = (texto) => ({ text: () => texto, json: () => JSON.parse(texto) });
         mostrada.titulo === "🚛 Serviço novo: Entrega" && mostrada.opcoes.body === "Hoje às 08:00\nDelta · WAD16010" && mostrada.opcoes.icon === "icon-192.png" &&
         mostrada.opcoes.tag === "servico-9" && mostrada.opcoes.renotify === true && mostrada.opcoes.data.url === SITE + "motorista.html", mostrada);
 
+    await sw.disparar("push", { data: dado(JSON.stringify({ titulo: "🔄 Serviço mudou: Entrega", corpo: "🕒 Hoje: 08:00 → 13:00\nDelta · WAD16010", tag: "servico-9", url: "motorista.html" })) });
+    mostrada = sw.feito.mostradas.pop();
+    confere("a mudança do mesmo serviço vem com a mesma tag (fica no lugar da notificação de antes e toca de novo)",
+        mostrada.titulo === "🔄 Serviço mudou: Entrega" && mostrada.opcoes.body === "🕒 Hoje: 08:00 → 13:00\nDelta · WAD16010" &&
+        mostrada.opcoes.tag === "servico-9" && mostrada.opcoes.renotify === true, mostrada);
+
     await sw.disparar("push", { data: dado("Serviço novo para amanhã") });
     mostrada = sw.feito.mostradas.pop();
-    confere("texto solto (não JSON): o título padrão com o texto", mostrada.titulo === "🚛 Serviço novo" && mostrada.opcoes.body === "Serviço novo para amanhã", mostrada);
+    confere("texto solto (não JSON): o título padrão com o texto", mostrada.titulo === "🚛 Aviso de serviço" && mostrada.opcoes.body === "Serviço novo para amanhã", mostrada);
 
     await sw.disparar("push", {});
     mostrada = sw.feito.mostradas.pop();
     confere("aviso sem nada: mostra o padrão (nunca fica sem notificação), sem tag",
-        mostrada.titulo === "🚛 Serviço novo" && mostrada.opcoes.body === "Abra a Minhas entregas para ver." && mostrada.opcoes.tag === undefined &&
+        mostrada.titulo === "🚛 Aviso de serviço" && mostrada.opcoes.body === "Abra a Minhas entregas para ver." && mostrada.opcoes.tag === undefined &&
         mostrada.opcoes.renotify === false && mostrada.opcoes.data.url === SITE + "motorista.html", mostrada);
 
     await sw.disparar("push", { data: dado(JSON.stringify({ titulo: "x", url: "https://outro.test/golpe" })) });

@@ -1,8 +1,10 @@
 // ======================================
-// MINHAS ENTREGAS - AVISOS DE SERVIÇO NOVO
+// MINHAS ENTREGAS - AVISOS DOS SERVIÇOS
 // ======================================
 // O 🔔 Ligar os avisos, em cima da lista: com ele, o celular avisa (notificação, mesmo com a tela
-// apagada e o site fechado) quando cai um serviço novo para o motorista do login. O celular pergunta
+// apagada e o site fechado) quando cai um serviço novo para o motorista do login e quando um serviço
+// dele muda (o dia, o horário, o carregamento, um local, a máquina ou a observação), é cancelado ou
+// passa para outro motorista. O celular pergunta
 // se pode só no toque; ligado, o aviso some e, a cada abertura, o celular é guardado de novo sem
 // perguntar (o login pode ter mudado nele; a inscrição de outra chave é refeita). O aviso é curto,
 // como o da localização: a frase e o Ligar do lado; bloqueado, o Tentar de novo e o Como liberar ›,
@@ -10,11 +12,14 @@
 // Início (iOS 16.4 ou mais novo): no Safari, o aviso diz para pôr, com os passos no Como pôr ›.
 // Só o login de motorista vê (o admin não). Carregar antes de motorista-init.js.
 //
-// Quem avisa é o banco: o agendamento de hoje em diante que ganha um motorista chama a Edge Function
-// avisar-motorista, que manda para os celulares guardados pela ligar_avisos_motorista (tabela
-// avisos_motorista; o SQL e a função ficam fora do repositório). O sw-avisos.js, na raiz do site e só
-// para a motorista.html, mostra a notificação e abre a página no toque. Sem o SQL, o toque avisa que
-// ainda não dá e nada quebra.
+// Quem avisa é o banco: o agendamento de hoje em diante que ganha um motorista (o gatilho
+// avisar_motorista_servico_novo) e o que muda, é cancelado ou sai do motorista (o gatilho
+// avisar_motorista_servico_mudou, que diz o antes; não avisa o contato, os valores, o que o próprio
+// motorista fez nem o serviço que já passou ou foi concluído) chamam a Edge Function avisar-motorista,
+// que manda para os celulares guardados pela ligar_avisos_motorista (tabela avisos_motorista; o SQL e
+// a função ficam fora do repositório). Os avisos do mesmo serviço trocam um pelo outro no celular. O
+// sw-avisos.js, na raiz do site e só para a motorista.html, mostra a notificação e abre a página no
+// toque. Sem o SQL, o toque avisa que ainda não dá e nada quebra.
 
 
 // a chave pública dos avisos (VAPID); a privada fica só nos segredos da Edge Function
@@ -212,7 +217,7 @@ async function ligarAvisosMotorista(){
 
         avisosLigados = resultado === "ligado";
 
-        if(avisosLigados) mostrarToast("🔔 Avisos ligados: o celular avisa quando cair um serviço novo");
+        if(avisosLigados) mostrarToast("🔔 Avisos ligados: o celular avisa do serviço novo, do que mudar e do cancelado");
 
         if(TEXTOS_LIGAR_AVISOS[resultado]) mostrarToast(TEXTOS_LIGAR_AVISOS[resultado], true);
 
@@ -255,7 +260,7 @@ function desenharAvisosServico(){
     // curto, como o da localização (avisoComoLiberar, motorista-localizacao.js): os passos no "Como pôr ›"
     if(situacao === "iphone"){
 
-        return aviso.replaceChildren(...avisoComoLiberar("tela-de-inicio", "🔔 Para o celular avisar dos serviços novos, ponha o site na Tela de Início.", [
+        return aviso.replaceChildren(...avisoComoLiberar("tela-de-inicio", "🔔 Para o celular avisar dos serviços novos e das mudanças, ponha o site na Tela de Início.", [
             ["", "No Safari, toque em Compartilhar (o quadrado com a seta ⬆️) › Adicionar à Tela de Início. Depois, abra pelo ícone novo e entre com o seu usuário."]
         ], null, "Como pôr"));
     }
@@ -275,8 +280,8 @@ function desenharAvisosServico(){
 
     if(situacao === "ligar"){
 
-        return aviso.replaceChildren(linhaAvisoMotorista("🔔 Ligue os avisos de serviço novo: chegam mesmo com a tela apagada.", botao));
+        return aviso.replaceChildren(linhaAvisoMotorista("🔔 Ligue os avisos de serviço novo e de mudança: chegam mesmo com a tela apagada.", botao));
     }
 
-    aviso.replaceChildren(...avisoComoLiberar("avisos", "🔔 Os avisos estão bloqueados: o celular não avisa dos serviços novos.", COMO_LIBERAR_AVISOS, botao));
+    aviso.replaceChildren(...avisoComoLiberar("avisos", "🔔 Os avisos estão bloqueados: o celular não avisa dos serviços novos nem das mudanças.", COMO_LIBERAR_AVISOS, botao));
 }

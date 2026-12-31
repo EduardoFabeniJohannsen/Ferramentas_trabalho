@@ -358,7 +358,7 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border:1px solid #7f1d1d;
 }
 
-/* 📍 ligar a localização (motorista-localizacao.js) e 🔔 ligar os avisos de serviço novo
+/* 📍 ligar a localização (motorista-localizacao.js) e 🔔 ligar os avisos dos serviços
    (motorista-avisos.js, em azul): em cima da lista, curtos (a frase e o botão do lado; bloqueado,
    o "Como liberar ›" abre os passos só do celular dele) */
 .aviso-localizacao,

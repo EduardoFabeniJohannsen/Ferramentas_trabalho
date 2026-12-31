@@ -3,16 +3,17 @@
 // ======================================
 // Em toda página menos o login: informa pelo canal de presença do Supabase em qual página a pessoa
 // está e se está usando, parada (2 min sem mexer) ou com a aba em segundo plano. Vai o id, a
-// página, o estado, o aparelho (pelo navegador; no Android o modelo vem do Chrome) e a cidade
-// aproximada pelo IP (get.geojs.io, guardada 6 h no navegador); não grava nada no banco. Também tem
+// página, o estado, o aparelho (pelo navegador; no Android o modelo vem do Chrome), o código do
+// aparelho (o mesmo do 📱 Aparelhos, dispositivo.js: o Online agora mostra o nome que o admin deu)
+// e a cidade aproximada pelo IP (get.geojs.io, guardada 6 h no navegador); não grava nada no banco. Também tem
 // o texto do aparelho para as telas do admin (TEXTO_TIPO_APARELHO, textoAparelhoOnline). Carregar
 // depois de helpers.js e auth-guard.js.
 //
 // Cada página aberta informa em qual página a pessoa está e se está usando,
 // parada ou com a aba em segundo plano. O painel do admin (admin-online.js) lê
 // isso. Não fica nada gravado: fechou a página, some. Vai o id do usuário, a
-// página, o estado, o aparelho (celular/computador, marca, navegador) e a cidade
-// aproximada pelo IP (o e-mail o admin busca na tabela perfis).
+// página, o estado, o aparelho (celular/computador, marca, navegador), o código do
+// aparelho e a cidade aproximada pelo IP (o e-mail o admin busca na tabela perfis).
 // Carregar depois de helpers.js e auth-guard.js.
 
 const LIMITE_PARADO_MS = configuracao("LIMITE_PARADO_MS");
@@ -44,6 +45,9 @@ let canalPresenca = null;
 
 // { tipo, aparelho, navegador, cidade }
 let aparelhoPresenca = null;
+
+// "A3F9C2" (dispositivo.js); fica fora do aparelhoPresenca, que as Propostas Zap guardam
+let codigoAparelhoPresenca = "";
 
 // "usando", "parado" ou "oculto"
 let estadoPresenca = "";
@@ -85,7 +89,8 @@ function enviarPresenca(forcar){
         pagina: recursoDaPagina(nomeArquivoAtual()) || "index",
         estado,
         desde: estadoPresencaDesde,
-        ...(aparelhoPresenca || {})
+        ...(aparelhoPresenca || {}),
+        ...(codigoAparelhoPresenca ? { codigoAparelho: codigoAparelhoPresenca } : {})
     });
 }
 
@@ -246,8 +251,10 @@ function reenviarComAparelho(){
 }
 
 
-// o aparelho sai na hora; a cidade chega depois e reenvia a presença
+// o aparelho sai na hora (com o código); a cidade chega depois e reenvia a presença
 async function identificarAparelho(){
+
+    if(typeof codigoDoDispositivo === "function") codigoAparelhoPresenca = await codigoDoDispositivo();
 
     aparelhoPresenca =
         descreverAparelho(

@@ -7,7 +7,7 @@
 // `chave_hash`, o mesmo que aparece no topo da tela da pessoa); Liberar, Desconectar, ✏️ nome e
 // 🗑️ excluir; botão que liga e desliga a trava (`trava_dispositivos`). Atualiza sozinho a cada 30 s
 // com a aba à vista. O nome e o código de cada aparelho servem também ao filtro de aparelho do
-// 📊 Histórico de uso (admin-uso-aparelhos.js).
+// 📊 Histórico de uso (admin-uso-aparelhos.js) e ao Online agora (admin-online.js).
 //
 // Quem confere o aparelho em cada página é o dispositivo.js; quem bloqueia os
 // dados é o banco (tem_acesso).
@@ -92,8 +92,11 @@ async function carregarAparelhos(){
 
     desenharAparelhos();
 
-    // o nome de cada aparelho também no 📊 Histórico de uso (admin-uso-aparelhos.js)
+    // o nome de cada aparelho também no 📊 Histórico de uso (admin-uso-aparelhos.js) e no Online
+    // agora (admin-online.js)
     atualizarAparelhosUso();
+
+    desenharUsuariosOnline();
 }
 
 

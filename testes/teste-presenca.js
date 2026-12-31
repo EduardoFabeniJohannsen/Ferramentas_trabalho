@@ -115,6 +115,7 @@ function nomeArquivoAtual(){ return location.pathname.split("/").pop() || "index
             if(url.pathname.endsWith("auth-guard.js")) return rota.fulfill({ contentType: "text/javascript", body: authFalso });
             if(url.pathname.endsWith("supabase-config.js")){
                 return rota.fulfill({ contentType: "text/javascript", body: `const SUPABASE_URL = "${base}"; const SUPABASE_ANON_KEY = "chave-falsa"; const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+                    const CHAVE_DISPOSITIVO = "aparelho-de-teste-${usuario || "anonimo"}-0123456789abcdef0123456789";
                     supabaseClient.auth.getSession = async () => ({ data: { session: ${usuario ? `{ user: { id: "${usuario}", email: "${usuario}@x" } }` : "null"} } });` });
             }
             const arquivo = path.join(raiz, decodeURIComponent(url.pathname));
@@ -229,14 +230,26 @@ function nomeArquivoAtual(){ return location.pathname.split("/").pop() || "index
     confere("sem login não informa nada", rastreados.length === antes);
 
     // ---------- o que trafega ----------
-    const permitidas = ["aparelho", "cidade", "desde", "estado", "navegador", "pagina", "tipo"];
+    const permitidas = ["aparelho", "cidade", "codigoAparelho", "desde", "estado", "navegador", "pagina", "tipo"];
     const chaves = [...new Set(rastreados.flatMap(p => Object.keys(p)))].sort();
-    confere("só vai página, estado, horário, aparelho e cidade", chaves.every(c => permitidas.includes(c)) && chaves.includes("tipo"), chaves);
+    confere("só vai página, estado, horário, aparelho (com o código) e cidade", chaves.every(c => permitidas.includes(c)) && chaves.includes("tipo"), chaves);
     confere("nenhum e-mail no canal", !JSON.stringify(rastreados).includes("@"));
 
     // ---------- aparelho ----------
     l = await linhaDe("admin@exemplo.com");
     confere("mostra o aparelho", l.texto.includes("💻 Computador") && l.texto.includes("Chrome"), l);
+    // o código do aparelho (o mesmo do 📱 Aparelhos): o Online agora diz qual aparelho do login é
+    const codigoAdmin = await admin.evaluate(() => codigoDoDispositivo());
+    confere("cada aba manda o código do aparelho (6 letras, o do 📱 Aparelhos)",
+        /^[0-9A-F]{6}$/.test(codigoAdmin) && rastreados.some(p => p.codigoAparelho === codigoAdmin) && rastreados.every(p => !p.codigoAparelho || /^[0-9A-F]{6}$/.test(p.codigoAparelho)), codigoAdmin);
+    confere("Online agora: o código na frente do aparelho (sem nome no 📱 Aparelhos)", l.texto.includes(`Aparelho ${codigoAdmin} · 💻 Computador`), l);
+    const comNome = await admin.evaluate((codigo) => {
+        aparelhosAdmin = [{ usuario: "admin1", chave_hash: codigo.toLowerCase() + "0".repeat(58), nome: "PC da recepção" }];
+        desenharUsuariosOnline();
+        return [...document.querySelectorAll("#listaOnline li")].map(li => li.innerText.replace(/\n/g, " ")).find(texto => texto.includes("admin@exemplo.com"));
+    }, codigoAdmin);
+    confere("Online agora: com o nome que o admin deu no 📱 Aparelhos", comNome.includes(`PC da recepção · ${codigoAdmin} · 💻 Computador`), comNome);
+    confere("o nome é do aparelho daquele login (o da bia, outro aparelho, fica sem)", !(await linhaDe("bia")).texto.includes("PC da recepção") && /Aparelho [0-9A-F]{6} · /.test((await linhaDe("bia")).texto), await linhaDe("bia"));
     const aparelhos = await admin.evaluate(() => ({
         iphone: descreverAparelho("Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", "", 5),
         ipad: descreverAparelho("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15", "", 5),

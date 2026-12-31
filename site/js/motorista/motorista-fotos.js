@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - FOTOS
 // ======================================
-// O Passo a passo do serviço aberto (menos o cancelado), um passo por linha, com o número (✓ quando feito), quantas fotos e a hora da última, e os botões ditos pelo que o motorista faz: um passo por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), com o 📷 que abre a câmera direto e o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto), o do canhoto assinado: a 📄 NF de remessa que o escritório pôs (abre no leitor de PDF), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF já anexada (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Os passos são os mesmos antes do dia do serviço (a que ele carrega hoje para entregar outro dia também): ele pode entregar antes, e nenhum botão some. O passo com foto ganha o ✓ e o 📷 Tirar foto dele vira 📷 Mais uma foto. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura no passo delas, com o 🗑️ nas que ele mesmo mandou (as de fora dos passos, no fim). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
+// O Passo a passo do serviço aberto (menos o cancelado), um passo por linha, com o número (✓ quando feito), quantas fotos e a hora da última, e os botões ditos pelo que o motorista faz: um passo por momento da máquina (📷 Carregando na W Rental, 📷 Descarregando no cliente...: fotos-momentos.js), com o 📷 que abre a câmera direto e o 🖼️ da galeria do lado (motorista-fotos-envio.js), e, só nos tipos com NF de remessa (a coleta não tem canhoto), o do canhoto assinado: a 📄 NF de remessa que o escritório pôs (abre no leitor de PDF), o 📝 Foto do canhoto (o de papel, assinado; no sistema é o 📝 Canhoto assinado) e, só com a NF já anexada (o cliente confere a nota antes de assinar), o ✍️ Assinar na tela (motorista-assinatura.js). Assinado na tela, os dois somem: o canhoto já está no sistema (para assinar de novo, apaga-se o canhoto no 🗑️). Os passos são os mesmos antes do dia do serviço (a que ele carrega hoje para entregar outro dia também): ele pode entregar antes, e nenhum botão some. O passo com foto ganha o ✓ e o 📷 Tirar foto dele vira 📷 Mais uma foto. Cada foto sai com o carimbo do momento, do dia, da hora e do local (motorista-carimbo.js) e sobe na fila do motorista-fotos-envio.js, sem segurar os botões; as enviadas aparecem em miniatura no passo delas, com o 🗑️ nas que ele mesmo mandou (as de fora dos passos, no fim). Lê as fotos das entregas da lista a cada carga, sem a lista esperar (entram no cartão quando chegam; sem internet, as da cópia do aparelho, com as NF: motorista-copia.js), tenta de novo as assinaturas guardadas sem internet (motorista-pendentes.js) e avisa a agenda quando manda ou apaga uma (o 📷 da linha conta de novo). As fotos em si: fotos-entregas.js.
 
 
 // o texto do botão do canhoto: o que o motorista faz, com as palavras dele (a agenda e as Viagens
@@ -27,18 +27,29 @@ async function atualizarFotosMotorista(entregas){
 
     try{
 
-        await prepararQuemFotos();
+        // sem internet, não pergunta quem está no login (o login vencido levaria até 30 s para
+        // responder): sem isso, só some o 🗑️ das fotos dele, que volta com a internet
+        if(navigator.onLine !== false) await prepararQuemFotos();
 
-        const fotos = fotosPorAgendamento(await lerFotosEntregas({ ids: entregas.map(entrega => entrega.id) }));
+        // sem internet, as da cópia do aparelho (motorista-copia.js): o ✓ dos passos fica
+        const { valor: lidas, copiaEm } =
+            await lerComCopiaMotorista("fotos", () => lerFotosEntregas({ ids: entregas.map(entrega => entrega.id) }));
+
+        // as NF de remessa no aparelho, para abrir sem internet (motorista-copia.js). Da cópia, as
+        // fotos só entram depois de as NF voltarem para a memória das fotos (é só ler do aparelho: a
+        // NF na tela não tenta baixar sem internet); com internet, a lista não espera baixar as novas
+        const nfs = prepararNfsMotorista(entregas, lidas, !copiaEm);
+
+        if(copiaEm) await nfs;
 
         if(esta !== leituraFotosMotorista) return;
 
-        fotosMotorista = fotos;
+        fotosMotorista = fotosPorAgendamento(lidas);
 
         semSqlFotosMotorista = false;
 
-        // leu: tem internet (as guardadas sobem sem a lista esperar)
-        enviarAssinaturasPendentes();
+        // leu do banco: tem internet (as guardadas sobem sem a lista esperar)
+        if(!copiaEm) enviarAssinaturasPendentes();
 
     }catch(erro){
 

@@ -19,7 +19,8 @@
 // que manda para os celulares guardados pela ligar_avisos_motorista (tabela avisos_motorista; o SQL e
 // a função ficam fora do repositório). Os avisos do mesmo serviço trocam um pelo outro no celular. O
 // sw-avisos.js, na raiz do site e só para a motorista.html, mostra a notificação e abre a página no
-// toque. Sem o SQL, o toque avisa que ainda não dá e nada quebra.
+// toque (e guarda a cópia da página para abrir sem internet). Sem o SQL, o toque avisa que ainda não
+// dá e nada quebra.
 
 
 // a chave pública dos avisos (VAPID); a privada fica só nos segredos da Edge Function
@@ -27,7 +28,8 @@ const CHAVE_PUBLICA_AVISOS = "BJ3Qiv8LAT8ZK05q4GVW4lBKERSkeeqXaBM4u1JKP3QKPP_Aev
 
 const FUNCAO_LIGAR_AVISOS = "ligar_avisos_motorista";
 
-// o service worker dos avisos, só para a Minhas entregas (o sw.js da agenda fica com o resto do site)
+// o service worker da Minhas entregas, só para ela: os avisos e a cópia para abrir sem internet
+// (registrado a cada abertura: motorista-copia.js; o sw.js da agenda fica com o resto do site)
 const SW_AVISOS = "sw-avisos.js";
 
 const ESCOPO_AVISOS = "motorista.html";

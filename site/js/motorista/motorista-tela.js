@@ -418,6 +418,9 @@ function desenharMotorista(){
                 ? `Atualizado às ${new Date(ultimaCargaMotorista).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                 : "";
 
+    // o 📴 da lista guardada no celular (motorista-copia.js)
+    desenharAvisoSemInternet();
+
     // digitando o motivo do frete frustrado, a lista nova espera ele sair do campo; o serviço aberto
     // abre de novo, na mesma rolagem (motorista-servico.js)
     if(esperarDigitacaoMotorista()) return;

@@ -101,6 +101,9 @@ CONTAINER (login de motorista: acesso "motorista" no Admin, e o admin)
             <button type="button" class="vista-motorista vista-sem-motorista" id="vistaSemMotorista" data-clique="verEntregasMotorista" data-arg="sem-motorista" aria-pressed="false" hidden>📥 Sem motorista</button>
         </div>
 
+        <!-- 📴 sem internet: a lista é a guardada no celular, de tal hora (motorista-copia.js) -->
+        <p id="avisoSemInternet" class="aviso-sem-internet" role="status" hidden></p>
+
         <!-- 📍 ligar a localização, para o local sair nas fotos (motorista-localizacao.js) -->
         <div id="avisoLocalizacao" class="aviso-localizacao" role="status" hidden></div>
 
@@ -262,6 +265,7 @@ assinado, com o carimbo do dia, da hora e do local (motorista-assinatura.js)
 <script src="js/cpf.js" defer></script>
 <script src="js/leitor-pdf.js" defer></script>
 <script src="js/motorista/motorista-dados.js" defer></script>
+<script src="js/motorista/motorista-copia.js" defer></script>
 <script src="js/motorista/motorista-tela.js" defer></script>
 <script src="js/motorista/motorista-passos.js" defer></script>
 <script src="js/motorista/motorista-servico.js" defer></script>

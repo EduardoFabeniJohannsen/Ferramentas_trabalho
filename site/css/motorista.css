@@ -358,6 +358,18 @@ MINHAS ENTREGAS (motorista.html): feita para o celular
     border:1px solid #7f1d1d;
 }
 
+/* 📴 sem internet: a lista guardada no celular (motorista-copia.js), em cima da lista */
+.aviso-sem-internet{
+    margin:0 0 12px;
+    padding:10px 12px;
+    border:1px solid #475569;
+    border-radius:10px;
+    background:#0f172a;
+    color:#e2e8f0;
+    font-size:15px;
+    line-height:1.4;
+}
+
 /* 📍 ligar a localização (motorista-localizacao.js) e 🔔 ligar os avisos dos serviços
    (motorista-avisos.js, em azul): em cima da lista, curtos (a frase e o botão do lado; bloqueado,
    o "Como liberar ›" abre os passos só do celular dele) */

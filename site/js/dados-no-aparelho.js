@@ -1,7 +1,7 @@
 // ======================================
 // O QUE FICA NO APARELHO E O QUE O SAIR APAGA
 // ======================================
-// O banco do aparelho (IndexedDB "agendaOffline"; sem ele, o localStorage), onde a agenda guarda as cópias para usar sem internet e a fila do que foi feito sem internet (agenda-offline-dados.js e agenda-offline-fila.js), e a limpeza do Sair em qualquer página (fazerLogout, auth-guard.js): a fila de quem sai (antes, com alteração que ainda não subiu, pergunta: confirmarFilaAoSair), as cópias da agenda de todos os logins deste aparelho e, do localStorage, o que veio do banco e o que foi digitado e não salvo (DADOS_APAGADOS_AO_SAIR; com rascunho, a pergunta do Sair avisa: avisoRascunhosAoSair). Ficam as escolhas de tela, a chave do aparelho (supabase-config.js) e a assinatura do motorista que ainda não subiu (sobe no próximo login, motorista-pendentes.js). Carrega antes do auth-guard.js.
+// O banco do aparelho (IndexedDB "agendaOffline"; sem ele, o localStorage), onde a agenda guarda as cópias para usar sem internet e a fila do que foi feito sem internet (agenda-offline-dados.js e agenda-offline-fila.js), e a Minhas entregas, as dela (motorista-copia.js), e a limpeza do Sair em qualquer página (fazerLogout, auth-guard.js): a fila de quem sai (antes, com alteração que ainda não subiu, pergunta: confirmarFilaAoSair), as cópias da agenda e da Minhas entregas de todos os logins deste aparelho e, do localStorage, o que veio do banco e o que foi digitado e não salvo (DADOS_APAGADOS_AO_SAIR; com rascunho, a pergunta do Sair avisa: avisoRascunhosAoSair). Ficam as escolhas de tela, a chave do aparelho (supabase-config.js) e a assinatura do motorista que ainda não subiu (sobe no próximo login, motorista-pendentes.js). Carrega antes do auth-guard.js.
 //
 // A fila dos outros logins fica: é o que eles fizeram sem internet e ainda não subiu (sobe quando
 // eles entrarem de novo neste aparelho). As cópias, não: voltam na próxima carga com internet.
@@ -10,7 +10,7 @@ const BANCO_LOCAL_NOME = "agendaOffline";
 
 const BANCO_LOCAL_TABELA = "dados";
 
-// o começo da chave das cópias: copia-<nome>:<usuário> (agenda-offline-dados.js)
+// o começo da chave das cópias: copia-<nome>:<usuário> (agenda-offline-dados.js e motorista-copia.js)
 const PREFIXO_COPIA_APARELHO = "copia-";
 
 // as chaves do localStorage que o Sair apaga, com o nome da constante do arquivo que usa (o

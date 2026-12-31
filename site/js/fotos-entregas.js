@@ -489,7 +489,10 @@ function cartaoFoto(foto, opcoes){
 
     arquivoDaFoto(foto.caminho)
         .then(({ url }) => { if(!ehPdf(foto)) imagem.src = url; link.href = url; })
-        .catch(() => { cartao.classList.add("foto-falhou"); imagem.alt = "Não deu para abrir a foto"; });
+        .catch(() => {
+            cartao.classList.add("foto-falhou");
+            imagem.alt = navigator.onLine === false ? "📴 Sem internet: a foto aparece quando a conexão voltar" : "Não deu para abrir a foto";
+        });
 
     const legenda = criar("figcaption", "legenda-foto", legendaFoto(foto));
 

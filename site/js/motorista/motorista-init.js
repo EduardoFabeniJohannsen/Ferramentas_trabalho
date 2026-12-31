@@ -21,6 +21,10 @@
     // as entregas na tela: o tempo para abrir do Histórico de uso (uso-registro.js)
     marcarPaginaPronta();
 
+    // a página passa a abrir sem internet (motorista-copia.js): depois da carga, para a cópia dos
+    // arquivos não disputar a internet com ela
+    prepararPaginaSemInternet();
+
     // o 🔔 Ligar os avisos dos serviços (motorista-avisos.js): depois da carga, que diz se o
     // login é de um motorista
     prepararAvisosMotorista();

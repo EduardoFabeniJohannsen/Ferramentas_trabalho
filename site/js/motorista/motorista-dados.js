@@ -1,7 +1,7 @@
 // ======================================
 // MINHAS ENTREGAS - DADOS
 // ======================================
-// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). A recarga sozinha é a da recarga-viva.js (recargaMotorista): quando a agenda avisa que mudou, quando o canal volta depois de cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de 30 s) e de tempo em tempo com a tela ligada, mesmo sem ele mexer (RECARGA_MOTORISTA_MINUTOS, mais curto que o das outras páginas; o admin muda). A leitura tem tempo limite e tenta de novo na falha passageira (consultarBanco, banco.js). Falhou com uma lista na tela: ela fica e aparece o aviso.
+// Lê as entregas do motorista do login pela função entregas_motorista (o motorista não lê a tabela agendamentos: a função devolve só os agendamentos com o nome dele, dos últimos 7 dias em diante, sem frete, card, e-mails, pagamento nem proposta) e, junto, as fotos delas (motorista-fotos.js). O admin escolhe de qual motorista ver (lista da tabela motoristas, guardada no aparelho). A recarga sozinha é a da recarga-viva.js (recargaMotorista): quando a agenda avisa que mudou, quando o canal volta depois de cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de 30 s) e de tempo em tempo com a tela ligada, mesmo sem ele mexer (RECARGA_MOTORISTA_MINUTOS, mais curto que o das outras páginas; o admin muda). A leitura tem tempo limite e tenta de novo na falha passageira (consultarBanco, banco.js). Sem internet (ou sem resposta), a lista sai da cópia do aparelho, com o 📴 em cima (motorista-copia.js). Falhou sem cópia com uma lista na tela: ela fica e aparece o aviso.
 
 
 const FUNCAO_ENTREGAS_MOTORISTA = "entregas_motorista";
@@ -71,18 +71,28 @@ async function carregarEntregasMotorista(){
 
                 dadosMotorista = { motorista: null, entregas: [] };
 
+                listaMotoristaDaCopiaEm = 0;
+
             }else{
 
                 // com tempo limite e nova tentativa na falha passageira (banco.js): o sinal do
-                // celular na rua cai e volta
-                const { data, error } =
-                    await consultarBanco(() =>
-                        supabaseClient.rpc(
-                            FUNCAO_ENTREGAS_MOTORISTA,
-                            adminNaPaginaMotorista ? { p_motorista_id: verComoMotorista() } : {}
-                        ));
+                // celular na rua cai e volta. Sem internet, a cópia do aparelho (motorista-copia.js)
+                const { valor: data, copiaEm } =
+                    await lerComCopiaMotorista("entregas", async () => {
 
-                if(error) throw error;
+                        const { data, error } =
+                            await consultarBanco(() =>
+                                supabaseClient.rpc(
+                                    FUNCAO_ENTREGAS_MOTORISTA,
+                                    adminNaPaginaMotorista ? { p_motorista_id: verComoMotorista() } : {}
+                                ));
+
+                        if(error) throw error;
+
+                        return data;
+                    });
+
+                listaMotoristaDaCopiaEm = copiaEm;
 
                 const entregas = Array.isArray(data?.entregas) ? data.entregas : [];
 
@@ -102,7 +112,8 @@ async function carregarEntregasMotorista(){
 
             situacaoMotorista = "";
 
-            ultimaCargaMotorista = Date.now();
+            // a da cópia: o "Atualizado às" diz de quando é a lista
+            ultimaCargaMotorista = listaMotoristaDaCopiaEm || Date.now();
 
         }catch(erro){
 

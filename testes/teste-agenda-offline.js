@@ -1,4 +1,4 @@
-// Agenda sem internet (agenda-offline-dados/fila/tela.js e site/sw.js): a página abre sem
+// Agenda sem internet (agenda-offline-dados/fila/tela.js e site/sw.js, com o sw-copia.js): a página abre sem
 // internet pelo service worker, mostra a cópia guardada no aparelho (a leitura que falhou não tenta
 // de novo antes: a agenda, os motoristas, as transportadoras, as preferências, as sugestões de
 // cliente e o cadastro), guarda numa fila o que foi salvo, trocado e excluído, e sobe tudo quando a

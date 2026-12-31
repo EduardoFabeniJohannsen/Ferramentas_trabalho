@@ -138,7 +138,9 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     let estado = await aviso();
     confere("sem a permissão: o aviso pede para ligar, sem perguntar nem inscrever sozinho",
         estado.visivel && estado.situacao === "ligar" && estado.texto.includes("🔔 Ligue os avisos") &&
-        estado.pedidos === 0 && estado.registros.length === 0 && estado.guardados.length === 0, estado);
+        estado.pedidos === 0 && estado.inscricoes.length === 0 && estado.guardados.length === 0, estado);
+    confere("a cada abertura, registra o sw-avisos.js só da motorista.html (a página abre sem internet), mesmo sem os avisos",
+        JSON.stringify(estado.registros) === JSON.stringify([["sw-avisos.js", "motorista.html"]]), estado.registros);
     confere("o aviso curto: a frase e o Ligar numa linha (o leitor de tela ouve Ligar os avisos)",
         estado.numaLinha && estado.botao === "Ligar" && estado.rotulo === "Ligar os avisos" && !estado.comoLiberar, estado);
     await pagina.screenshot({ path: captura("motorista-ligar-avisos.png") });
@@ -146,7 +148,7 @@ abrirPagina("motorista.html", { fotos_entregas: [], "rpc:entregas_motorista": en
     confere("🔔 Ligar: o celular pergunta, inscreve e guarda; o aviso some e avisa", await tocar("🔔 Avisos ligados"));
     estado = await aviso();
     confere("inscrito no sw-avisos.js só da motorista.html, visível, com a chave pública (65 bytes, a 1ª 4)",
-        estado.pedidos === 1 && JSON.stringify(estado.registros) === JSON.stringify([["sw-avisos.js", "motorista.html"]]) &&
+        estado.pedidos === 1 && estado.registros.length === 2 && estado.registros.every(registro => JSON.stringify(registro) === JSON.stringify(["sw-avisos.js", "motorista.html"])) &&
         estado.inscricoes.length === 1 && estado.inscricoes[0].visivel === true && estado.inscricoes[0].bytes === 65 && estado.inscricoes[0].primeiro === 4, estado);
     confere("guardado no banco: o endereço e as chaves do celular", !estado.visivel && estado.guardados.length === 1 &&
         JSON.stringify(estado.guardados[0]) === JSON.stringify({ p_endpoint: "https://fcm.googleapis.com/fcm/send/celular-1", p_p256dh: "B".repeat(87), p_auth: "a".repeat(22) }), estado.guardados);

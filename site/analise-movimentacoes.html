@@ -76,9 +76,14 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
                 <button type="button" data-clique="escolherPeriodoMovimentos" data-arg="ano">Este ano</button>
             </div>
 
-            <select id="movimentosModelo" data-mudanca="desenharAnaliseMovimentos" title="Modelo de máquina">
-                <option value="">Todos os modelos</option>
-            </select>
+            <!-- a lista traz os clientes do período (movimentos-filtros.js) -->
+            <input type="search" id="movimentosCliente" class="busca-cliente-movimentos" list="clientesMovimentos"
+                placeholder="🔎 Cliente" aria-label="Buscar cliente" autocomplete="off" data-entrada="pesquisarClienteMovimentos">
+            <datalist id="clientesMovimentos"></datalist>
+
+            <!-- tipo de máquina, motor, modelo, tipo de agendamento, vendedor e cidade (movimentos-painel.js) -->
+            <button type="button" id="btnFiltrosMovimentos" class="btn-filtros-movimentos" data-clique="alternarFiltrosMovimentos"
+                aria-expanded="false" aria-controls="painelFiltrosMovimentos">⚙️ Filtros ▾</button>
 
             <label class="so-concluidos">
                 <input type="checkbox" id="movimentosConcluidos" data-mudanca="desenharAnaliseMovimentos">
@@ -88,6 +93,15 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
             <span class="contagem" id="contagemMovimentos"></span>
 
         </div>
+
+        <!-- os grupos do ⚙️ Filtros, montados pelo movimentos-painel.js -->
+        <div class="painel-filtros-movimentos" id="painelFiltrosMovimentos" hidden></div>
+
+        <!-- o que está filtrando -->
+        <p class="movimentos-filtrando" id="movimentosFiltrando" hidden>
+            <span id="textoFiltrandoMovimentos"></span>
+            <button type="button" class="btn-limpar-filtros-movimentos" data-clique="limparFiltrosMovimentos">× Limpar filtros</button>
+        </p>
 
         <!-- os números grandes (movimentos-tela.js) -->
         <div class="resumo-fretes" id="resumoMovimentos"></div>
@@ -137,20 +151,66 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
 
         <section class="secao-analise">
 
+            <h3>Curva das saídas e dos retornos</h3>
+
+            <p class="dica-admin">
+                As máquinas que saíram e as que voltaram, somadas desde o começo do período. A distância
+                entre as linhas é o saldo; a linha mais inclinada mostra quando saiu ou voltou mais.
+                Passe o mouse (ou toque, ou use as setas do teclado) para ver o somado até cada dia.
+            </p>
+
+            <div class="legenda-movimentos">
+                <span><span class="chave-linha-movimentos chave-saida"></span>Saídas</span>
+                <span><span class="chave-linha-movimentos chave-retorno"></span>Retornos</span>
+            </div>
+
+            <!-- movimentos-curva.js -->
+            <div class="grafico-viagens" id="curvaMovimentos">
+                <div class="dica-grafico" id="dicaCurvaMovimentos" hidden></div>
+            </div>
+
+            <details class="numeros-viagens">
+
+                <summary>Ver os números</summary>
+
+                <div class="area-admin">
+                    <table class="tabela-admin tabela-analise">
+                        <thead>
+                            <tr>
+                                <th>Até</th>
+                                <th>Saídas</th>
+                                <th>Retornos</th>
+                                <th>Saldo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpoCurvaMovimentos"></tbody>
+                    </table>
+                </div>
+
+            </details>
+
+        </section>
+
+
+        <section class="secao-analise">
+
             <h3>Por modelo de máquina</h3>
 
             <p class="dica-admin">
-                Saldo positivo: saíram mais máquinas desse modelo do que voltaram.
+                Saldo positivo: saíram mais máquinas desse modelo do que voltaram. Total: saídas +
+                retornos. Clique no título de uma coluna para ordenar por ela (de novo, inverte).
             </p>
 
+            <!-- os títulos ordenam a tabela (movimentos-ordem.js) -->
             <div class="area-admin">
                 <table class="tabela-admin tabela-analise">
                     <thead>
                         <tr>
-                            <th class="col-nome">Modelo</th>
-                            <th>Saídas</th>
-                            <th>Retornos</th>
-                            <th>Saldo</th>
+                            <th class="col-nome" aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="modelos:nome" data-nome="modelo">Modelo<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="modelos:saidas" data-nome="saídas">Saídas<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="modelos:retornos" data-nome="retornos">Retornos<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="modelos:saldo" data-nome="saldo">Saldo<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="modelos:total" data-nome="total">Total<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
                         </tr>
                     </thead>
                     <tbody id="corpoModelosMovimentos"></tbody>
@@ -165,18 +225,19 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
             <h3>Por cliente</h3>
 
             <p class="dica-admin">
-                Mais movimento primeiro. Coleta com mais de um contrato fica com o cliente
-                principal do agendamento.
+                Começa pelo de mais movimento; o título de cada coluna ordena por ela. Coleta com mais
+                de um contrato fica com o cliente principal do agendamento.
             </p>
 
             <div class="area-admin">
                 <table class="tabela-admin tabela-analise">
                     <thead>
                         <tr>
-                            <th class="col-nome">Cliente</th>
-                            <th>Saídas</th>
-                            <th>Retornos</th>
-                            <th>Saldo</th>
+                            <th class="col-nome" aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="clientes:nome" data-nome="cliente">Cliente<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="clientes:saidas" data-nome="saídas">Saídas<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="clientes:retornos" data-nome="retornos">Retornos<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="clientes:saldo" data-nome="saldo">Saldo<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
+                            <th aria-sort="none"><button type="button" class="ordenar-movimentos" data-clique="ordenarMovimentos" data-arg="clientes:total" data-nome="total">Total<span class="seta-ordem" aria-hidden="true">↕</span></button></th>
                         </tr>
                     </thead>
                     <tbody id="corpoClientesMovimentos"></tbody>
@@ -221,7 +282,10 @@ CONTAINER (admin ou acesso "analise-movimentacoes": quantas máquinas saíram e 
 <script src="js/analise-movimentacoes/movimentos-dados.js" defer></script>
 <script src="js/analise-movimentacoes/movimentos-calculo.js" defer></script>
 <script src="js/analise-movimentacoes/movimentos-filtros.js" defer></script>
+<script src="js/analise-movimentacoes/movimentos-painel.js" defer></script>
+<script src="js/analise-movimentacoes/movimentos-ordem.js" defer></script>
 <script src="js/analise-movimentacoes/movimentos-grafico.js" defer></script>
+<script src="js/analise-movimentacoes/movimentos-curva.js" defer></script>
 <script src="js/analise-movimentacoes/movimentos-tela.js" defer></script>
 <script src="js/analise-movimentacoes/movimentos-init.js" defer></script>
 

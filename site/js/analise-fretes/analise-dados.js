@@ -69,11 +69,8 @@ function freteDaLinha(linha){
             modelo: modeloDaPlataforma(parte.patrimonio),
             quantidade: parte.quantidade
         })),
-        // a do local do cliente; entrega na W Rental (a volta da manutenção
-        // terceirizada): a da retirada, a oficina
-        cidade: cidadeDoEndereco(
-            ladoDoPatio(linha.tipo) === "destino" || ehLocalWR(linha.destino_nome) ? linha.origem_endereco : linha.destino_endereco
-        ),
+        // a do local do cliente (a mesma da Análise de movimentações)
+        cidade: cidadeDoCliente(linha),
         // só para o 📥 Excel (analise-excel.js)
         detalhe: {
             horario: linha.horario || "",

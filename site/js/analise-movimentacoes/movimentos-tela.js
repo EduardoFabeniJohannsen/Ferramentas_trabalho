@@ -1,7 +1,11 @@
 // ======================================
 // ANÁLISE DE MOVIMENTAÇÕES - TELA
 // ======================================
-// Desenha tudo a partir das máquinas carregadas e dos filtros: o resumo (saídas, retornos, saldo, média por dia, transferências, manutenções terceirizadas e fretes frustrados), o gráfico com os números em tabela, a tabela por modelo e a por cliente (os primeiros, com "Mostrar todos").
+// Desenha tudo a partir das máquinas carregadas e dos filtros: o resumo (saídas, retornos, saldo,
+// média por dia, transferências, manutenções terceirizadas e fretes frustrados), o gráfico de barras
+// e a curva, cada um com os números em tabela, a tabela por modelo e a por cliente (os primeiros,
+// com "Mostrar todos"), as duas com Total e na ordem da coluna escolhida (movimentos-ordem.js), e o
+// botão do ⚙️ Filtros com o que está filtrando.
 
 // a tabela por cliente começa com estes; o resto aparece no "Mostrar todos"
 const CLIENTES_VISIVEIS_MOVIMENTOS = 15;
@@ -86,8 +90,8 @@ function desenharResumoMovimentos(lista){
 }
 
 
-// Modelo/Cliente | Saídas | Retornos | Saldo
-function linhaMovimentos(item, classeNome){
+// Nome | Saídas | Retornos | Saldo (e o Total, nas tabelas por modelo e por cliente)
+function linhaMovimentos(item, classeNome, comTotal = false){
 
     const linha = criar("tr", item.nome === SEM_MAQUINA_MOVIMENTOS || item.nome === SEM_CLIENTE_MOVIMENTOS ? "sem-transportadora" : "");
 
@@ -98,19 +102,30 @@ function linhaMovimentos(item, classeNome){
         celula(textoSaldo(item.saldo), "col-saldo")
     );
 
+    if(comTotal) linha.appendChild(celula(numeroBR(item.total)));
+
     return linha;
 }
 
 
+// o gráfico de barras e a curva, cada um com a tabela dos números
 function desenharDiasMovimentos(lista){
 
     const { de, ate } = periodoMovimentos();
 
     const dados = textoVazioMovimentos("") ? null : barrasDeMovimentos(lista, de, ate);
 
+    const vazio = textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período");
+
     $("tituloMovimentos").innerText = dados?.porSemana ? "Saídas e retornos por semana" : "Saídas e retornos por dia";
 
-    desenharGraficoMovimentos(dados, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
+    desenharGraficoMovimentos(dados, vazio);
+
+    const curva = dados ? { porSemana: dados.porSemana, pontos: curvaDeMovimentos(dados.barras) } : null;
+
+    desenharCurvaMovimentos(curva, vazio);
+
+    desenharNumerosCurvaMovimentos(curva, vazio);
 
     const corpo = $("corpoDiasMovimentos");
 
@@ -118,7 +133,7 @@ function desenharDiasMovimentos(lista){
 
     if(!comMovimento.length){
 
-        linhaVaziaAnalise(corpo, 4, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
+        linhaVaziaAnalise(corpo, 4, vazio);
 
         return;
     }
@@ -136,26 +151,31 @@ function desenharModelosMovimentos(lista){
 
     const corpo = $("corpoModelosMovimentos");
 
-    const modelos = porModeloMovimentos(lista);
+    const modelos = ordenarGrupoMovimentos(porModeloMovimentos(lista), ordemMovimentos.modelos, SEM_MAQUINA_MOVIMENTOS);
+
+    marcarOrdemMovimentos("modelos");
 
     if(!modelos.length){
 
-        linhaVaziaAnalise(corpo, 4, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
+        linhaVaziaAnalise(corpo, 5, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
 
         return;
     }
 
-    corpo.replaceChildren(...modelos.map(item => linhaMovimentos(item, "col-nome")));
+    corpo.replaceChildren(...modelos.map(item => linhaMovimentos(item, "col-nome", true)));
 }
 
 
+// ordena antes de cortar: os primeiros são os da coluna escolhida
 function desenharClientesMovimentos(lista){
 
     const corpo = $("corpoClientesMovimentos");
 
     const botao = $("btnTodosClientes");
 
-    const clientes = porClienteMovimentos(lista);
+    const clientes = ordenarGrupoMovimentos(porClienteMovimentos(lista), ordemMovimentos.clientes, SEM_CLIENTE_MOVIMENTOS);
+
+    marcarOrdemMovimentos("clientes");
 
     botao.hidden = clientes.length <= CLIENTES_VISIVEIS_MOVIMENTOS;
 
@@ -165,14 +185,14 @@ function desenharClientesMovimentos(lista){
 
     if(!clientes.length){
 
-        linhaVaziaAnalise(corpo, 4, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
+        linhaVaziaAnalise(corpo, 5, textoVazioMovimentos("Nenhuma máquina saiu ou voltou no período"));
 
         return;
     }
 
     const visiveis = todosClientesMovimentos ? clientes : clientes.slice(0, CLIENTES_VISIVEIS_MOVIMENTOS);
 
-    corpo.replaceChildren(...visiveis.map(item => linhaMovimentos(item, "col-nome")));
+    corpo.replaceChildren(...visiveis.map(item => linhaMovimentos(item, "col-nome", true)));
 }
 
 
@@ -199,6 +219,8 @@ function desenharAnaliseMovimentos(){
         carregandoMovimentos || falhaMovimentos
             ? ""
             : plural(new Set(lista.map(movimento => movimento.id)).size, "agendamento", "agendamentos");
+
+    atualizarFiltrosMovimentos();
 
     desenharResumoMovimentos(lista);
 

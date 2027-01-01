@@ -1,7 +1,10 @@
 // ======================================
 // ANÁLISE DE MOVIMENTAÇÕES - FILTROS
 // ======================================
-// Período (De/Até e os atalhos de analise-comum.js: este mês, mês passado, 30 e 90 dias, este ano), modelo de máquina e "Só concluídos". Trocar o período busca de novo no banco; modelo e concluídos só refazem as contas.
+// A barra de cima: o período (De/Até e os atalhos de analise-comum.js: este mês, mês passado, 30 e
+// 90 dias, este ano), a busca do cliente (com os clientes do período na lista) e "Só concluídos".
+// Trocar o período busca de novo no banco; o resto só refaz as contas. Os grupos do ⚙️ Filtros
+// ficam no movimentos-painel.js.
 
 const ATALHO_PADRAO_MOVIMENTOS = "30";
 
@@ -12,12 +15,14 @@ function periodoMovimentos(){
 }
 
 
+// tudo o que filtra (movimentosDoFiltro, em movimentos-calculo.js)
 function filtroMovimentos(){
 
     return {
         ...periodoMovimentos(),
-        modelo: $("movimentosModelo").value,
-        soConcluidos: $("movimentosConcluidos").checked
+        soConcluidos: $("movimentosConcluidos").checked,
+        cliente: $("movimentosCliente").value,
+        marcados: filtrosMovimentos
     };
 }
 
@@ -45,27 +50,29 @@ function trocarPeriodoMovimentos(){
 }
 
 
-// os modelos que saíram ou voltaram no período. O escolhido continua na lista
-// mesmo sem movimento no período novo (senão a tela trocaria para "todos" sem
-// a pessoa ver)
-function atualizarModelosMovimentos(){
+// data-entrada da busca do cliente: as máquinas já estão na página, só refaz as contas
+function pesquisarClienteMovimentos(){
 
-    const caixa = $("movimentosModelo");
+    desenharAnaliseMovimentos();
+}
 
-    const escolhido = caixa.value;
 
-    const modelos = new Set(saidasERetornos(movimentosAnalise).map(movimento => movimento.modelo));
+// a lista da busca: os clientes do período, um nome por cliente (o primeiro jeito escrito, como na
+// tabela por cliente), em ordem
+function atualizarSugestoesClientes(){
 
-    if(escolhido) modelos.add(escolhido);
+    const nomes = new Map();
 
-    const ordenados = [...modelos].sort((a, b) =>
-        (a === SEM_MAQUINA_MOVIMENTOS) - (b === SEM_MAQUINA_MOVIMENTOS) ||
-        a.localeCompare(b, "pt-BR", { numeric: true })
-    );
+    movimentosAnalise.forEach(movimento => {
 
-    caixa.replaceChildren(new Option("Todos os modelos", ""), ...ordenados.map(modelo => new Option(modelo, modelo)));
+        const chave = chaveEmpresa(movimento.cliente);
 
-    caixa.value = escolhido;
+        if(movimento.cliente !== SEM_CLIENTE_MOVIMENTOS && !nomes.has(chave)) nomes.set(chave, movimento.cliente);
+    });
+
+    const ordenados = [...nomes.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+    $("clientesMovimentos").replaceChildren(...ordenados.map(nome => new Option(nome, nome)));
 }
 
 

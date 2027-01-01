@@ -1,4 +1,4 @@
-/* ===== Análise de movimentações: as cores de saída e retorno (legenda, colunas do gráfico e a dica) e o botão "Mostrar todos" dos clientes. Filtros, resumo, tabelas e a caixa do gráfico vêm do analise-fretes.css e do admin.css. ===== */
+/* ===== Análise de movimentações: as cores de saída e retorno (legenda, colunas do gráfico, linhas da curva e a dica), a busca do cliente e o ⚙️ Filtros (o mesmo jeito do da Viagens), os títulos que ordenam as tabelas e o botão "Mostrar todos" dos clientes. A barra, o resumo, as tabelas e a caixa do gráfico vêm do analise-fretes.css e do admin.css. ===== */
 
 /* azul e laranja: distintos também para quem não enxerga cores (conferido) */
 .card-movimentos{
@@ -6,6 +6,132 @@
     --cor-saida-destaque:#7fb2f0;
     --cor-retorno:#d95926;
     --cor-retorno-destaque:#ec9670;
+}
+
+/* ===== Barra: a busca do cliente e o ⚙️ Filtros (movimentos-painel.js) ===== */
+.barra-analise .busca-cliente-movimentos{
+    flex:1 1 170px;
+    max-width:280px;
+    padding:8px 10px;
+}
+.barra-analise .btn-filtros-movimentos{
+    padding:8px 12px;
+    background:#334155;
+}
+.barra-analise .btn-filtros-movimentos:hover{
+    background:#475569;
+}
+/* filtrando: âmbar (não some máquina sem ninguém ver) */
+.barra-analise .btn-filtros-movimentos.filtrando{
+    background:#f59e0b;
+    color:#0f172a;
+    font-weight:700;
+}
+.painel-filtros-movimentos:not([hidden]){
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+    align-items:start;
+    gap:12px;
+    margin:-4px 0 14px;
+    padding:12px;
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+.grupo-filtro-movimentos{
+    min-width:0;
+    margin:0;
+    padding:6px 8px 8px;
+    border:1px solid #334155;
+    border-radius:8px;
+}
+.grupo-filtro-movimentos legend{
+    padding:0 6px;
+    font-size:12px;
+    font-weight:700;
+    text-transform:uppercase;
+    color:#94a3b8;
+}
+/* o tipo de agendamento tem a lista mais comprida: ocupa duas linhas da grade e os outros grupos se
+   arrumam ao lado dele, sem deixar um buraco embaixo dos curtos */
+.grupo-filtro-movimentos[data-grupo="tipo"]{
+    grid-row:span 2;
+}
+/* as listas que crescem com o período (modelos, vendedores, cidades) rolam */
+.grupo-filtro-movimentos[data-grupo="modelo"],
+.grupo-filtro-movimentos[data-grupo="vendedor"],
+.grupo-filtro-movimentos[data-grupo="cidade"]{
+    max-height:300px;
+    overflow-y:auto;
+}
+.opcao-filtro-movimentos{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:6px;
+    border-radius:6px;
+    color:#e2e8f0;
+    font-size:14px;
+    cursor:pointer;
+}
+.opcao-filtro-movimentos:hover{
+    background:#334155;
+}
+.opcao-filtro-movimentos input{
+    flex:none;
+    width:18px;
+    height:18px;
+    margin:0;
+    padding:0;
+}
+.opcao-todas-movimentos{
+    font-weight:700;
+    border-bottom:1px solid #334155;
+    border-radius:6px 6px 0 0;
+}
+.quantas-filtro-movimentos{
+    margin-left:auto;
+    font-size:12px;
+    color:#94a3b8;
+}
+/* sem vendedor, sem cidade, fora do padrão: em cinza */
+.opcao-vazia-movimentos > span:nth-child(2){
+    font-style:italic;
+    color:#94a3b8;
+}
+.movimentos-filtrando:not([hidden]){
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px 12px;
+    margin:-4px 0 12px;
+    font-size:14px;
+    color:#fbbf24;
+}
+.btn-limpar-filtros-movimentos{
+    width:auto;
+    margin:0;
+    padding:6px 12px;
+    border:1px solid #475569;
+    border-radius:8px;
+    background:transparent;
+    color:#e2e8f0;
+    font-size:13px;
+    cursor:pointer;
+}
+.btn-limpar-filtros-movimentos:hover{
+    background:#334155;
+}
+/* no dedo: opções mais altas e caixinhas maiores (como na Viagens) */
+@media(pointer:coarse){
+    .opcao-filtro-movimentos{
+        min-height:44px;
+        font-size:15px;
+    }
+    .opcao-filtro-movimentos input{
+        width:22px;
+        height:22px;
+    }
 }
 
 /* ===== Legenda ===== */
@@ -34,6 +160,19 @@
 .chave-legenda.chave-retorno{
     background:var(--cor-retorno);
 }
+/* a chave da curva é um traço, como a linha */
+.chave-linha-movimentos{
+    display:inline-block;
+    width:16px;
+    height:2px;
+    border-radius:1px;
+}
+.chave-linha-movimentos.chave-saida{
+    background:var(--cor-saida);
+}
+.chave-linha-movimentos.chave-retorno{
+    background:var(--cor-retorno);
+}
 
 /* ===== Gráfico ===== */
 /* grade fina e contínua, discreta; a linha do zero (base-grafico) é mais forte */
@@ -52,6 +191,42 @@
 }
 .barra-retorno.destacada{
     fill:var(--cor-retorno-destaque);
+}
+
+/* ===== Curva (movimentos-curva.js): linhas de 2px, pontos com o anel da cor do fundo ===== */
+.linha-curva{
+    fill:none;
+    stroke-width:2;
+    stroke-linejoin:round;
+    stroke-linecap:round;
+}
+.linha-curva.curva-saida{
+    stroke:var(--cor-saida);
+}
+.linha-curva.curva-retorno{
+    stroke:var(--cor-retorno);
+}
+.ponto-curva{
+    stroke:#1e293b;
+    stroke-width:2;
+}
+.ponto-curva.curva-saida{
+    fill:var(--cor-saida);
+}
+.ponto-curva.curva-retorno{
+    fill:var(--cor-retorno);
+}
+.regua-curva{
+    stroke:#94a3b8;
+    stroke-width:1;
+}
+.grafico-viagens text.rotulo-fim-curva{
+    fill:#e5e7eb;
+    font-size:12px;
+}
+#curvaMovimentos svg:focus-visible{
+    outline:2px solid #93c5fd;
+    outline-offset:2px;
 }
 
 /* dica: o número em destaque, com um traço da cor na frente */
@@ -87,6 +262,44 @@
 /* ===== Tabelas ===== */
 .tabela-analise td.col-saldo{
     font-weight:bold;
+}
+/* o título que ordena (movimentos-ordem.js): parece título, é botão (teclado); a seta mostra o sentido */
+.ordenar-movimentos{
+    display:inline-flex;
+    gap:4px;
+    align-items:center;
+    width:auto;
+    margin:0;
+    padding:2px 0;
+    border:none;
+    border-radius:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    white-space:nowrap;
+    cursor:pointer;
+}
+.ordenar-movimentos:hover{
+    background:none;
+    text-decoration:underline;
+}
+.seta-ordem{
+    font-size:10px;
+    opacity:.45;
+}
+.ordenar-movimentos.ativa{
+    color:#93c5fd;
+}
+.ordenar-movimentos.ativa .seta-ordem{
+    opacity:1;
+}
+/* tela estreita: as cinco colunas cabem sem rolar de lado */
+@media (max-width:600px){
+    .card-movimentos .tabela-analise th,
+    .card-movimentos .tabela-analise td{
+        padding-left:5px;
+        padding-right:5px;
+    }
 }
 .btn-todos-clientes{
     margin:10px 0 0;

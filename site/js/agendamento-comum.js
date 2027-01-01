@@ -7,9 +7,10 @@
 // Concluído, o local "W Rental" (ehLocalWR: o pátio), o que sai do nosso bolso no frete
 // (nossoCustoDoFrete: a Análise de fretes e as Viagens), a cor de cada dia da semana (CORES_DIAS,
 // corDoDia: a agenda pinta os dias e o mapa, os pinos), o mesmo cliente escrito de outro jeito
-// (chaveEmpresa: com ou sem LTDA, ME, S/A, acento e espaço), a cidade do endereço e as máquinas da
-// plataforma (vários equipamentos e o modelo de cada um). Tipo novo começa pelo cadastro daqui.
-// Carregar antes de agenda-config.js.
+// (chaveEmpresa: com ou sem LTDA, ME, S/A, acento e espaço), a cidade do endereço (e a do cliente
+// no agendamento: cidadeDoCliente, nas duas Análises) e as máquinas da plataforma (vários
+// equipamentos, o modelo de cada um e, pelo modelo, a família e o motor: familiaDoModelo). Tipo
+// novo começa pelo cadastro daqui. Carregar antes de agenda-config.js.
 //
 // Fica direto em js/ porque mais de uma página usa (cidadeDoEndereco:
 // cidade/UF tirada do texto do endereço; modeloDaPlataforma: WAE18R001 -> WAE18). Tipo "Frete
@@ -376,6 +377,17 @@ function cidadeDoEndereco(endereco){
 }
 
 
+// a cidade do local do cliente (a linha do banco, com o tipo, os dois endereços e o destino_nome):
+// o lado que não é o pátio (ladoDoPatio). A coleta volta para o pátio, então o cliente é a
+// origem; a entrega na W Rental (a volta da manutenção terceirizada), a retirada, que é a oficina
+function cidadeDoCliente(linha){
+
+    const naOrigem = ladoDoPatio(linha.tipo) === "destino" || ehLocalWR(linha.destino_nome);
+
+    return cidadeDoEndereco(naOrigem ? linha.origem_endereco : linha.destino_endereco);
+}
+
+
 // ======================================
 // MÁQUINAS DA PLATAFORMA
 // ======================================
@@ -421,4 +433,18 @@ function modeloDaPlataforma(plataforma){
             ? digitos.slice(0, 2)
             : digitos
     );
+}
+
+
+// a família e o motor pelo modelo, no padrão do estoque (estoque-config.js): W + família (A
+// articulada, T tesoura, TL telescópica, M mastro, Q quick up) + motor (E elétrico, D diesel; a
+// quick up pode vir sem) + altura. "WTE14" -> { familia: "T", motor: "E" }, "WTLD25" -> { familia:
+// "TL", motor: "D" }; fora do padrão (SUBWAD20, texto digitado, sem máquina): os dois vazios
+function familiaDoModelo(modelo){
+
+    const partes = String(modelo || "").trim().toUpperCase().match(/^W(TL|A|T|M|Q)([ED]?)\d/);
+
+    if(!partes || (!partes[2] && partes[1] !== "Q")) return { familia: "", motor: "" };
+
+    return { familia: partes[1], motor: partes[2] };
 }

@@ -14,8 +14,6 @@ const NOMES_TABELAS_ARMAZENAMENTO = {
     "public.resumo_estoque": "Estoque das filiais",
     "public.tabela_precos": "Tabela de preços",
     "public.tabela_fretes": "Tabela de fretes",
-    "public.frete_magnus": "Fretes Magnus",
-    "public.frete_dionizio": "Fretes Dionizio",
     "public.leads": "Leads",
     "public.fotos_entregas": "Fotos das entregas (a lista)",
     "public.clientes_cadastro": "📇 Cadastro dos clientes",

@@ -116,9 +116,6 @@
     "site/js/motorista/motorista-pendentes.js": [
       "baixarImagemCanhoto"
     ],
-    "site/js/propostas/busca-fretes.js": [
-      "buscarLinhasFretes"
-    ],
     "site/js/propostas/propostas-config.js": [
       "alternarCidadeSaida",
       "alternarEmojis",

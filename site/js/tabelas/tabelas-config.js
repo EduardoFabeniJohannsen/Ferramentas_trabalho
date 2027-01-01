@@ -52,38 +52,6 @@ const TABELAS = {
 
         // consulta: linhas = transportadora + modelo, colunas = cidade
         matriz: { linha: ["transportadora", "modelo"], coluna: "cidade" }
-    },
-
-    frete_dionizio: {
-
-        nome: "Frete Dionizio (frete_dionizio)",
-
-        recurso: "fretes",
-
-        colunas: [
-            { campo: "modelo", tipo: "text", obrigatorio: true },
-            { campo: "cidade", tipo: "text", obrigatorio: true },
-            { campo: "valor", tipo: "text", obrigatorio: false }
-        ],
-
-        // consulta: linhas = modelo, colunas = cidade, valor no meio
-        matriz: { linha: ["modelo"], coluna: "cidade" }
-    },
-
-    frete_magnus: {
-
-        nome: "Frete Magnus (frete_magnus)",
-
-        recurso: "fretes",
-
-        colunas: [
-            { campo: "modelo", tipo: "text", obrigatorio: true },
-            { campo: "cidade", tipo: "text", obrigatorio: true },
-            { campo: "valor", tipo: "text", obrigatorio: false }
-        ],
-
-        // consulta: linhas = modelo, colunas = cidade, valor no meio
-        matriz: { linha: ["modelo"], coluna: "cidade" }
     }
 };
 

@@ -15,6 +15,7 @@
 <link rel="icon" href="icon.png">
 
 <link rel="stylesheet" href="css/viagens.css">
+<link rel="stylesheet" href="css/viagens-oc.css">
 <link rel="stylesheet" href="css/fotos.css">
 
 </head>
@@ -55,9 +56,11 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
             <select id="viagensVerComoSelect" data-mudanca="trocarVerComoViagens"></select>
         </label>
 
-        <!-- as duas partes: as viagens do mês e a tabela de fretes dela (viagens-fretes-tela.js) -->
+        <!-- as três partes: as viagens do mês, as ordens de compra (viagens-oc-tela.js) e a tabela de
+             fretes dela (viagens-fretes-tela.js) -->
         <nav class="abas-viagens" aria-label="Partes da Viagens">
             <button type="button" class="aba-viagens ativa" data-clique="mostrarAbaViagens" data-arg="viagens" aria-pressed="true">🛣️ Viagens do mês</button>
+            <button type="button" class="aba-viagens" data-clique="mostrarAbaViagens" data-arg="ocs" aria-pressed="false">📄 Ordens de compra</button>
             <button type="button" class="aba-viagens" data-clique="mostrarAbaViagens" data-arg="fretes" aria-pressed="false">💲 Tabela de fretes</button>
         </nav>
 
@@ -75,7 +78,7 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 
                 </div>
 
-                <!-- os filtros com caixinhas: motorista, de quem é o frete, card e canhoto (viagens-filtros.js) -->
+                <!-- os filtros com caixinhas: motorista, de quem é o frete, card, cobrança e canhoto (viagens-filtros.js) -->
                 <button type="button" id="btnFiltrosViagens" class="btn-filtros-viagens" data-clique="alternarFiltrosViagens"
                     aria-expanded="false" aria-controls="painelFiltrosViagens">⚙️ Filtros ▾</button>
 
@@ -107,6 +110,37 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
             <div id="listaViagens" class="lista-viagens"></div>
 
         </div>
+
+        <!-- 📄 as ordens de compra da W Rental, os fretes de cada uma e os que ficaram sem (viagens-oc-*.js) -->
+        <section id="parteOcs" aria-label="Ordens de compra" hidden>
+
+            <p class="dica-fretes">Anexe a ordem de compra (OC) que a W Rental mandou: o site lê os fretes, procura cada um na agenda e confere se a soma bate com o total. Depois, informe o número da NF que você emitiu para ela.</p>
+
+            <label class="btn-anexar-oc" id="btnAnexarOc">
+                📎 Anexar OC (PDF, até <span data-configuracao="LIMITE_PDF_BYTES">5 MB</span>)
+                <input type="file" id="arquivoOc" accept="application/pdf" data-mudanca="anexarOc">
+            </label>
+
+            <!-- a conferência da OC anexada (viagens-oc-conferir.js) -->
+            <div class="conferencia-oc" id="conferenciaOc" hidden></div>
+
+            <!-- carregando, falha, falta o SQL, sem transportadora, admin sem escolher -->
+            <div id="avisoOcs"></div>
+
+            <div id="conteudoOcs" hidden>
+
+                <div class="resumo-viagens" id="resumoOcs"></div>
+
+                <div id="listaOcs"></div>
+
+                <details class="sem-oc" open>
+                    <summary>Fretes da W Rental sem OC (os feitos nos últimos <span data-configuracao="DIAS_FRETES_SEM_OC">90 dias</span>)</summary>
+                    <div id="listaSemOc"></div>
+                </details>
+
+            </div>
+
+        </section>
 
         <!-- 💲 a tabela de fretes da transportadora: ela mesma muda e salva, e a W Rental usa a nova na
              hora (viagens-fretes-*.js) -->
@@ -223,10 +257,15 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 <script src="js/viagens/viagens-calculo.js" defer></script>
 <script src="js/viagens/viagens-dados.js" defer></script>
 <script src="js/viagens/viagens-faturamento.js" defer></script>
+<script src="js/viagens/viagens-cobranca.js" defer></script>
 <script src="js/viagens/viagens-tela.js" defer></script>
 <script src="js/viagens/viagens-filtros.js" defer></script>
 <script src="js/viagens/viagens-passar.js" defer></script>
 <script src="js/viagens/viagens-fotos.js" defer></script>
+<script src="js/viagens/viagens-oc-leitura.js" defer></script>
+<script src="js/viagens/viagens-oc-dados.js" defer></script>
+<script src="js/viagens/viagens-oc-tela.js" defer></script>
+<script src="js/viagens/viagens-oc-conferir.js" defer></script>
 <script src="js/folder-plataformas.js" defer></script>
 <script src="js/carga-veiculo.js" defer></script>
 <script src="js/viagens/viagens-fretes-calculo.js" defer></script>

@@ -369,7 +369,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
     const vezesSemRede = await pagina.evaluate(async () => {
         window.__rpcDeVerdade = supabaseClient.rpc;
         let vezes = 0;
-        supabaseClient.rpc = async () => { vezes++; return { data: null, error: { message: "Failed to fetch" } }; };
+        // (as OCs vão junto e têm as tentativas delas)
+        supabaseClient.rpc = async (nome) => { if(nome === "viagens_transportadora") vezes++; return { data: null, error: { message: "Failed to fetch" } }; };
         await carregarViagens();
         return vezes;
     });
@@ -377,7 +378,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         (await pagina.innerText("#toast")).includes("Não deu para atualizar as viagens"), await pagina.innerText("#toast"));
     confere("sem internet: tenta mais duas vezes antes de avisar (banco.js)", vezesSemRede === 3, vezesSemRede);
     // (a falha vai para o console de propósito: não conta como erro da página)
-    erros.splice(0, erros.length, ...erros.filter(texto => !texto.includes("[viagens] Falha ao carregar as viagens")));
+    erros.splice(0, erros.length, ...erros.filter(texto => !/\[viagens\] Falha ao carregar as (viagens|OCs)/.test(texto)));
 
     await pagina.evaluate(async () => {
         supabaseClient.rpc = async () => ({ data: null, error: { code: "PGRST202", message: "Could not find the function public.viagens_transportadora" } });

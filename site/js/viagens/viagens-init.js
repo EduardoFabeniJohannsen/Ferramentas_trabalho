@@ -2,8 +2,8 @@
 // VIAGENS DA TRANSPORTADORA - INIT
 // ======================================
 // Sempre o ÚLTIMO script da página. Quem não tem o acesso "viagens" (nem é admin) já foi mandado
-// embora pelo auth-guard.js. Abre no mês de hoje (com #fretes no endereço, na 💲 Tabela de fretes); o
-// admin ganha o "Ver como a transportadora".
+// embora pelo auth-guard.js. Abre no mês de hoje (com #fretes no endereço, na 💲 Tabela de fretes; com
+// #ocs, nas 📄 Ordens de compra); o admin ganha o "Ver como a transportadora".
 
 (async function init(){
 

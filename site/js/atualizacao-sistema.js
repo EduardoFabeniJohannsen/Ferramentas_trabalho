@@ -96,6 +96,8 @@ function temTrabalhoAberto(){
         (!!$("texto") && !!$("texto").value.trim()) ||
         // viagens: valor da 💲 Tabela de fretes digitado e ainda não salvo
         (typeof temMudancasFretes === "function" && temMudancasFretes()) ||
+        // viagens: conferência de uma ordem de compra aberta
+        (typeof temConferenciaOc === "function" && temConferenciaOc()) ||
         // tabelas: linha nova digitada e ainda não adicionada
         Array.from(document.querySelectorAll(".linha-nova input"))
             .some(campo => campo.value.trim())

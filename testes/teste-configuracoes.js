@@ -44,7 +44,7 @@ const TECNICAS = {
 
     // contas e formatos: unidades, folgas de arredondamento, desempates, o formato de um arquivo, códigos
     contas: [
-        "BYTES_EXIF", "DESEMPATE_FOLDER", "FILIAL_JOINVILLE_DEMANDA", "FILIAL_PADRAO_DEMANDA", "FOLGA_CARGA",
+        "BYTES_EXIF", "DESEMPATE_FOLDER", "FILIAL_JOINVILLE_DEMANDA", "FILIAL_PADRAO_DEMANDA", "FOLGA_CARGA", "FOLGA_LINHA_OC",
         "LINHA_CABECALHO_EXCEL", "MAX_PALAVRAS_MUNICIPIO", "PARTE_CORTE_NF", "PARTE_LINHA_NF", "PROPORCAO_PAGINA_NF",
         "TOM_CORTE_NF", "TOM_LINHA_NF", "UM_DIA_MS"
     ]

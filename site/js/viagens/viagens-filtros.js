@@ -2,7 +2,7 @@
 // VIAGENS DA TRANSPORTADORA - FILTROS
 // ======================================
 // O ⚙️ Filtros da barra, como o da agenda: abre um painel com as caixinhas de cada grupo (o tipo
-// de viagem, o motorista, de quem é o frete, o 💳 card e o 📝 canhoto assinado; os grupos e as
+// de viagem, o motorista, de quem é o frete, o 💳 card, a 🧾 cobrança e o 📝 canhoto assinado; os grupos e as
 // regras estão em viagens-calculo.js), cada opção com quantas viagens tem (contando os filtros dos
 // outros grupos) e o "(Selecionar tudo)" de cada grupo. Tudo marcado = o grupo não filtra. O botão
 // diz quantos grupos estão filtrando e a linha embaixo, o quê, com o × Limpar filtros. A lista, o
@@ -11,20 +11,21 @@
 // Não fica salvo: abrir a página mostra todas as viagens. Clicar fora do painel fecha.
 
 
-// { tipo, motorista, conta, card, canhoto }: null (ou sem a chave) = todas; Set = só as opções marcadas
+// { tipo, motorista, conta, card, cobranca, canhoto }: null (ou sem a chave) = todas; Set = só as opções marcadas
 let filtrosViagens = {};
 
 
 function contextoFiltrosViagens(){
 
-    return { marcados: filtrosViagens, fotos: fotosViagens, hoje: dataISO(0) };
+    return { marcados: filtrosViagens, fotos: fotosViagens, hoje: dataISO(0), cobranca: ocsViagens };
 }
 
 
-// o card só tem filtro com o SQL do card rodado (a viagem vem com a chave card)
+// o card só tem filtro com o SQL do card rodado (a viagem vem com a chave card), e a cobrança, depois
+// de as OCs chegarem
 function gruposFiltroVisiveis(viagens){
 
-    return GRUPOS_FILTRO_VIAGENS.filter(grupo => grupo.id !== "card" || viagens.some(cardNaViagem));
+    return GRUPOS_FILTRO_VIAGENS.filter(grupo => grupo.id === "card" ? viagens.some(cardNaViagem) : grupo.id !== "cobranca" || !!ocsViagens);
 }
 
 

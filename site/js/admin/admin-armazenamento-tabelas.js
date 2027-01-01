@@ -14,6 +14,9 @@ const NOMES_TABELAS_ARMAZENAMENTO = {
     "public.resumo_estoque": "Estoque das filiais",
     "public.tabela_precos": "Tabela de preços",
     "public.tabela_fretes": "Tabela de fretes",
+    "public.ocs_transportadora": "📄 Ordens de compra (OCs)",
+    "public.ocs_fretes": "Fretes de cada OC",
+    "public.fretes_cobrados": "Fretes já cobrados do cliente",
     "public.leads": "Leads",
     "public.fotos_entregas": "Fotos das entregas (a lista)",
     "public.clientes_cadastro": "📇 Cadastro dos clientes",
@@ -32,7 +35,8 @@ const NOMES_TABELAS_ARMAZENAMENTO = {
 const NOMES_BUCKETS_ARMAZENAMENTO = {
     "fotos-entregas": "📷 Fotos das entregas",
     "pedidos-compra": "🧾 Pedidos de compra",
-    "docs-transportadoras": "🚚 Documentos das transportadoras"
+    "docs-transportadoras": "🚚 Documentos das transportadoras",
+    "ocs-transportadoras": "📄 Ordens de compra"
 };
 
 

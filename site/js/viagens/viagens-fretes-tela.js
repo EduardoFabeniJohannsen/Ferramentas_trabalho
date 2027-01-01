@@ -1,8 +1,8 @@
 // ======================================
 // VIAGENS DA TRANSPORTADORA - TABELA DE FRETES (TELA)
 // ======================================
-// As duas abas da Viagens (🛣️ Viagens do mês e 💲 Tabela de fretes; o #fretes no endereço abre na
-// segunda) e a tabela de fretes da transportadora: as máquinas nas linhas (só as ligadas no 🚚
+// As três abas da Viagens (🛣️ Viagens do mês, 📄 Ordens de compra e 💲 Tabela de fretes; o #ocs e o
+// #fretes no endereço abrem nas delas) e a tabela de fretes da transportadora: as máquinas nas linhas (só as ligadas no 🚚
 // Equipamentos, viagens-fretes-equipamentos.js), as cidades nas colunas (o cabeçalho e a 1ª coluna
 // ficam parados ao rolar) e cada valor num campo. Digitar muda (350, 350,50 ou
 // R$ 1.234,5; NC = não carrega; vazio tira o valor): o que mudou fica amarelo, com o valor de antes no
@@ -14,7 +14,10 @@
 // Nada entra como HTML.
 
 
-// "viagens" | "fretes"
+// aba (o data-arg do botão) -> a parte da página
+const PARTES_ABAS_VIAGENS = { viagens: "parteViagens", ocs: "parteOcs", fretes: "parteFretes" };
+
+// "viagens" | "ocs" | "fretes"
 let abaViagens = "viagens";
 
 // a cidade da Cidade ("" = todas); null = ainda não escolheu (o celular abre na 1ª)
@@ -23,11 +26,9 @@ let cidadeFretes = null;
 
 function mostrarAbaViagens(aba){
 
-    abaViagens = aba === "fretes" ? "fretes" : "viagens";
+    abaViagens = PARTES_ABAS_VIAGENS[aba] ? aba : "viagens";
 
-    $("parteViagens").hidden = abaViagens !== "viagens";
-
-    $("parteFretes").hidden = abaViagens !== "fretes";
+    Object.entries(PARTES_ABAS_VIAGENS).forEach(([qual, parte]) => { $(parte).hidden = qual !== abaViagens; });
 
     document.querySelectorAll(".aba-viagens").forEach(botao => {
 
@@ -39,7 +40,10 @@ function mostrarAbaViagens(aba){
     });
 
     // o endereço lembra a aba: recarregar a página volta nela
-    history.replaceState(null, "", abaViagens === "fretes" ? "#fretes" : location.pathname + location.search);
+    history.replaceState(null, "", abaViagens !== "viagens" ? `#${abaViagens}` : location.pathname + location.search);
+
+    // as OCs vêm junto com as viagens: aqui, só de novo depois de uma falha
+    if(abaViagens === "ocs" && situacaoOcs === "erro") carregarOcsViagens();
 
     // a 1ª vez (ou de novo, depois de uma falha)
     if(abaViagens === "fretes" && !fretesViagens && situacaoFretes !== "carregando") carregarFretesViagens();
@@ -445,15 +449,15 @@ function prepararFretesViagens(){
         if(evento.key === "Escape") fecharFormFretes();
     });
 
-    // sair ou recarregar a página com valor não salvo: o navegador pergunta
+    // sair ou recarregar a página com valor não salvo ou conferindo uma OC: o navegador pergunta
     window.addEventListener("beforeunload", evento => {
 
-        if(!temMudancasFretes()) return;
+        if(!temMudancasFretes() && !temConferenciaOc()) return;
 
         evento.preventDefault();
 
         evento.returnValue = "";
     });
 
-    if(location.hash === "#fretes") mostrarAbaViagens("fretes");
+    if(["#fretes", "#ocs"].includes(location.hash)) mostrarAbaViagens(location.hash.slice(1));
 }

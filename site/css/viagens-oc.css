@@ -1,0 +1,268 @@
+/* =========================
+VIAGENS: 📄 ORDENS DE COMPRA E A COBRANÇA (viagens-oc-*.js e viagens-cobranca.js)
+========================= */
+
+/* no cartão da viagem: o ✅ Já cobrei e a OC */
+.card-viagens .linha-cobranca-viagem{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:6px;
+}
+
+.linha-cobranca-viagem.cobrada > span:nth-child(2){
+    color:#bbf7d0;
+}
+
+.linha-cobranca-viagem.a-cobrar > span:nth-child(2),
+.sem-oc-viagem > span:last-child,
+.sem-nf-oc > span:last-child{
+    color:#fbbf24;
+    font-style:italic;
+}
+
+.linha-oc-viagem:not(.sem-oc-viagem) > span:last-child{
+    font-weight:700;
+}
+
+.card-viagens .btn-cobranca-viagem,
+.card-viagens .btn-oc{
+    width:auto;
+    margin:0;
+    padding:8px 12px;
+    border:none;
+    border-radius:8px;
+    background:#334155;
+    color:#e2e8f0;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.card-viagens .btn-cobranca-viagem:hover,
+.card-viagens .btn-oc:hover{
+    background:#475569;
+}
+
+.linha-cobranca-viagem.a-cobrar .btn-cobranca-viagem,
+.card-viagens .btn-oc.salvar-oc{
+    background:#15803d;
+    color:#fff;
+}
+
+.card-viagens .btn-oc.apagar-oc{
+    background:#7f1d1d;
+    color:#fecaca;
+}
+
+.card-viagens .btn-oc[hidden]{
+    display:none;
+}
+
+
+/* a aba */
+.btn-anexar-oc{
+    display:inline-block;
+    margin:10px 0 14px;
+    padding:12px 18px;
+    border-radius:8px;
+    background:#2563eb;
+    color:#fff;
+    font-size:15px;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.btn-anexar-oc.desligado{
+    opacity:.6;
+    pointer-events:none;
+}
+
+/* o campo de arquivo fica escondido, mas o teclado chega nele */
+.btn-anexar-oc input{
+    position:absolute;
+    width:1px;
+    height:1px;
+    opacity:0;
+}
+
+.btn-anexar-oc:focus-within{
+    outline:2px solid #93c5fd;
+    outline-offset:2px;
+}
+
+.oc-viagens{
+    margin:0 0 10px;
+    padding:12px;
+    border-left:4px solid #f59e0b;
+    border-radius:10px;
+    background:#0f172a;
+}
+
+.oc-viagens.bate{
+    border-left-color:#22c55e;
+}
+
+.topo-oc{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:baseline;
+    gap:6px 10px;
+}
+
+.numero-oc{
+    font-size:18px;
+}
+
+.total-oc{
+    margin-left:auto;
+    font-size:18px;
+    font-weight:700;
+}
+
+.card-viagens .conta-oc{
+    margin:6px 0;
+    color:#fbbf24;
+    font-weight:600;
+}
+
+.oc-viagens.bate .conta-oc{
+    color:#bbf7d0;
+}
+
+.botoes-oc{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:10px;
+}
+
+.fretes-oc summary,
+.outros-oc summary,
+.sem-oc summary{
+    padding:8px 0;
+    color:#93c5fd;
+    font-weight:600;
+    cursor:pointer;
+}
+
+.card-viagens .frete-oc{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin:0;
+    padding:8px 4px;
+    border-top:1px solid #334155;
+    font-size:14px;
+}
+
+.card-viagens label.frete-oc{
+    cursor:pointer;
+}
+
+.frete-oc input{
+    flex:none;
+    width:22px;
+    height:22px;
+    margin:0;
+    padding:0;
+}
+
+.texto-frete-oc{
+    min-width:0;
+    overflow-wrap:anywhere;
+}
+
+.valor-frete-oc{
+    margin-left:auto;
+    white-space:nowrap;
+}
+
+.alerta-frete-oc{
+    color:#fecaca;
+    white-space:nowrap;
+}
+
+
+/* o painel da conferência */
+.conferencia-oc:not([hidden]){
+    /* o título não fica atrás da barra do topo no celular */
+    scroll-margin-top:70px;
+    display:block;
+    margin:0 0 18px;
+    padding:12px;
+    border:1px solid #3b82f6;
+    border-radius:10px;
+    background:#1e293b;
+}
+
+.campos-oc{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:10px;
+}
+
+.campo-oc{
+    font-size:13px;
+    color:#cbd5e1;
+}
+
+.campo-oc input{
+    margin:4px 0 0;
+}
+
+.item-oc{
+    margin:0 0 8px;
+    padding:8px 10px;
+    border-left:4px solid #f59e0b;
+    border-radius:8px;
+    background:#0f172a;
+}
+
+.item-oc.situacao-certo{
+    border-left-color:#22c55e;
+}
+
+.item-oc.situacao-repetido,
+.item-oc.situacao-nao-achou{
+    border-left-color:#ef4444;
+}
+
+.card-viagens .lido-oc{
+    margin:0;
+    font-size:13px;
+    color:#94a3b8;
+    overflow-wrap:anywhere;
+}
+
+.card-viagens .situacao-oc{
+    margin:2px 0 4px;
+    font-size:14px;
+}
+
+/* a soma fica à vista enquanto marca */
+.barra-conta-oc{
+    position:sticky;
+    bottom:0;
+    z-index:5;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-top:12px;
+    padding:10px 12px;
+    border:1px solid #f59e0b;
+    border-radius:10px;
+    background:#422006;
+}
+
+.conferencia-oc.bate .barra-conta-oc{
+    border-color:#22c55e;
+    background:#14532d;
+}
+
+.card-viagens .texto-conta-oc{
+    flex:1 1 260px;
+    margin:0;
+    font-weight:600;
+}

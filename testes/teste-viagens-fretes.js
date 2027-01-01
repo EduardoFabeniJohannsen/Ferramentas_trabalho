@@ -142,7 +142,7 @@ abrirPagina("viagens.html", {
 
     // ---------- abre nas viagens; a tabela só ao tocar na aba ----------
     const abas = await pagina.$$eval(".aba-viagens", botoes => botoes.map(botao => [botao.textContent, botao.getAttribute("aria-pressed")]));
-    confere("as duas abas, nas viagens do mês", JSON.stringify(abas) === JSON.stringify([["🛣️ Viagens do mês", "true"], ["💲 Tabela de fretes", "false"]]), abas);
+    confere("as três abas, nas viagens do mês", JSON.stringify(abas) === JSON.stringify([["🛣️ Viagens do mês", "true"], ["📄 Ordens de compra", "false"], ["💲 Tabela de fretes", "false"]]), abas);
     confere("a tabela nem é pedida antes de abrir a aba", (await pedidos("fretes_da_transportadora")).length === 0 && !(await pagina.isVisible("#parteFretes")) && await pagina.isVisible("#parteViagens"));
 
     await pagina.click('.aba-viagens[data-arg="fretes"]');

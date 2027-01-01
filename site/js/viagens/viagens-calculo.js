@@ -6,7 +6,7 @@
 // nossoCustoDoFrete, agendamento-comum.js), as viagens que precisam do canhoto assinado (as que
 // levam máquina para o cliente, já feitas, e ainda sem o 📝), as que precisam do 💳 card (frete por
 // conta da W Rental ou dividido, a mesma regra do Só sem card da agenda) e ainda estão sem, os grupos
-// do ⚙️ Filtros (o tipo de viagem, o motorista, de quem é o frete, o card e o canhoto: cada viagem cai
+// do ⚙️ Filtros (o tipo de viagem, o motorista, de quem é o frete, o card, a cobrança e o canhoto: cada viagem cai
 // numa opção de cada um; o que passa, quantas tem cada opção e o texto do que está filtrando), o resumo
 // do período e o mês (o primeiro e o último dia, o anterior e o próximo).
 //
@@ -161,6 +161,12 @@ const GRUPOS_FILTRO_VIAGENS = [
         valor: (viagem) => !cardNaViagem(viagem) ? null : !precisaCardViagem(viagem) ? "nao-precisa" : cardDaViagem(viagem) ? "com" : "sem"
     },
     {
+        id: "cobranca", nome: "cobrança", titulo: "🧾 Cobrança",
+        // o ✅ Já cobrei e as ordens de compra (viagens-cobranca.js)
+        opcoes: [["cobrar", "A cobrar do cliente"], ["cobrado", "Já cobrado do cliente"], ["sem-oc", "W Rental sem OC"], ["com-oc", "W Rental com OC"], ["nao-precisa", "Não precisa (cancelada ou ainda não feita)"]],
+        valor: (viagem, { cobranca, hoje }) => situacaoCobrancaViagem(viagem, cobranca, hoje)
+    },
+    {
         id: "canhoto", nome: "canhoto", titulo: "📝 Canhoto assinado",
         opcoes: [["sem", "⚠️ Sem canhoto"], ["com", "Com canhoto"], ["nao-precisa", "Não precisa (coleta, cancelada ou ainda não feita)"]],
         valor: (viagem, { fotos, hoje }) => !precisaCanhotoViagem(viagem, hoje) ? "nao-precisa"
@@ -169,11 +175,12 @@ const GRUPOS_FILTRO_VIAGENS = [
 ];
 
 
-// as viagens que passam nos filtros: { marcados: { grupo: null | Set }, fotos (Map), hoje }.
+// as viagens que passam nos filtros: { marcados: { grupo: null | Set }, fotos (Map), hoje,
+// cobranca (viagens-oc-dados.js) }.
 // exceto: o grupo que não entra (a contagem das opções dele segue só os outros)
-function viagensFiltradas(viagens, { marcados = {}, fotos, hoje }, exceto = ""){
+function viagensFiltradas(viagens, { marcados = {}, fotos, hoje, cobranca = null }, exceto = ""){
 
-    const contexto = { fotos, hoje };
+    const contexto = { fotos, hoje, cobranca };
 
     return viagens.filter(viagem => GRUPOS_FILTRO_VIAGENS.every(grupo => {
 

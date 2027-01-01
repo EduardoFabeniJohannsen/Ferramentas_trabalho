@@ -89,6 +89,9 @@ async function carregarViagens(tudo = false){
 
         desenharViagens();
 
+        // as OCs e o que já foi cobrado (viagens-oc-dados.js): sem esperar, como as fotos
+        carregarOcsViagens();
+
         const mes = mesViagens;
 
         try{
@@ -351,6 +354,14 @@ function trocarVerComoViagens(){
         return;
     }
 
+    // a conferência da OC aberta também (viagens-oc-conferir.js)
+    if(temConferenciaOc() && !confirm("A conferência da OC aberta será fechada sem salvar. Trocar de transportadora?")){
+
+        $("viagensVerComoSelect").value = String(verComoViagens() || "");
+
+        return;
+    }
+
     const valor = $("viagensVerComoSelect").value;
 
     if(valor) gravarLocal(CHAVE_VER_COMO_VIAGENS, valor);
@@ -362,6 +373,13 @@ function trocarVerComoViagens(){
     fotosViagens = new Map();
 
     reiniciarFretesViagens();
+
+    fecharConferenciaOc();
+
+    // (a leitura das OCs da outra que ainda não chegou não vale mais)
+    leituraOcs++;
+
+    ocsViagens = null;
 
     carregarViagens();
 }

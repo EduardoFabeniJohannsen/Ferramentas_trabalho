@@ -6,7 +6,7 @@
 // dela (quem já tem login para pôr as fotos) e, em cada viagem: horário, tipo, status, o ⚠️ Sem
 // canhoto, o frete e quem paga, o 💳 card (com o frete da W Rental ou dividido: o número, ou "ainda
 // sem card"), o 🧾 Faturar o frete para o cliente (com o frete do cliente: o CNPJ e os e-mails, para
-// copiar; viagens-faturamento.js), o 🚫 frete frustrado que o motorista registrou (o motivo e quando),
+// copiar; viagens-faturamento.js), o ✅ Já cobrei e a ordem de compra (viagens-cobranca.js), o 🚫 frete frustrado que o motorista registrou (o motivo e quando),
 // máquina (e a que volta), carregamento em outro dia, cliente, motorista, saída e entrega com o mapa,
 // contato com Ligar e WhatsApp, observação, NFs (com o 📄 de cada uma anexada), referência e as fotos
 // (viagens-fotos.js).
@@ -167,6 +167,9 @@ function cartaoViagem(viagem, hoje){
     const faturamento = blocoFaturamentoViagem(viagem, fotos);
 
     if(faturamento) cartao.appendChild(faturamento);
+
+    // o ✅ Já cobrei do cliente e a ordem de compra da W Rental (viagens-cobranca.js)
+    cartao.append(...linhasCobrancaViagem(viagem, hoje));
 
     if(viagem.plataforma) cartao.appendChild(linhaViagem("🚜 Equipamento", viagem.plataforma, "linha-equipamento-viagem"));
 

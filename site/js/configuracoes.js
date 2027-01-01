@@ -152,7 +152,10 @@ const AREAS_CONFIGURACOES = [
 
         { constante: "DIAS_PERIODO_MAXIMO_VIAGENS", valor: 400, unidade: "dias", nome: "Período máximo da Viagens",
           explica: "O maior período que a Viagens pode pedir de uma vez (a página pede um mês).",
-          banco: "a função viagens_transportadora (recusa um período maior)" }
+          banco: "a função viagens_transportadora (recusa um período maior)" },
+
+        { constante: "DIAS_FRETES_SEM_OC", valor: 90, unidade: "dias", nome: "Fretes sem ordem de compra na Viagens",
+          explica: "A aba 📄 Ordens de compra da Viagens mostra os fretes da W Rental já feitos há até tantos dias que não estão em nenhuma OC. A OC costuma sair na semana seguinte: 90 dias dão folga para cobrar o que ficou de fora, sem encher a lista com os fretes pagos antes de as OCs entrarem no site." }
     ] },
 
     { area: "Fotos e arquivos", itens: [
@@ -182,8 +185,8 @@ const AREAS_CONFIGURACOES = [
           explica: "A foto em pé fica no máximo com essa altura no email, para duas ou três fotos não deixarem o email comprido demais." },
 
         { constante: "LIMITE_PDF_BYTES", valor: 5242880, unidade: "bytes", nome: "Tamanho máximo do PDF",
-          explica: "O PDF sobe como está: a NF de remessa, o pedido de compra e os documentos da transportadora.",
-          banco: "o limite de cada bucket (fotos-entregas, pedidos-compra e docs-transportadoras)" },
+          explica: "O PDF sobe como está: a NF de remessa, o pedido de compra, os documentos da transportadora e a ordem de compra (OC) que ela anexa na Viagens.",
+          banco: "o limite de cada bucket (fotos-entregas, pedidos-compra, docs-transportadoras e ocs-transportadoras)" },
 
         { constante: "MINUTOS_FOTO_NA_HORA", valor: 10, unidade: "minutos", nome: "Foto na hora",
           explica: "Tirada até tanto antes de enviar, a foto é \"na hora\" (o carimbo tem a hora dela e o local); mais antiga, o carimbo diz quando foi tirada e, à parte, o envio." },

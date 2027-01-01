@@ -788,6 +788,80 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     color:#fbbf24;
 }
 
+/* o 🚚 Equipamentos (viagens-fretes-equipamentos.js): uma caixa por máquina, com o que a conta dos
+   veículos deu embaixo; a ligada que tem valor mas não cabe, em amarelo */
+.barra-fretes .btn-equipamentos-fretes[aria-expanded="true"]{
+    background:#475569;
+}
+
+.painel-equipamentos-fretes:not([hidden]){
+    display:block;
+    margin:0 0 12px;
+    padding:12px;
+    background:#1e293b;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.card-viagens .nota-equipamentos-fretes{
+    margin:0 0 10px;
+    font-size:13px;
+    color:#94a3b8;
+}
+
+.lista-equipamentos-fretes{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(170px, 1fr));
+    gap:4px 8px;
+}
+
+.opcao-equipamento-fretes{
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    padding:6px;
+    border-radius:6px;
+    font-size:14px;
+    cursor:pointer;
+}
+
+.opcao-equipamento-fretes:hover{
+    background:#334155;
+}
+
+.opcao-equipamento-fretes input{
+    flex:none;
+    width:18px;
+    height:18px;
+    margin:1px 0 0;
+    padding:0;
+}
+
+.textos-equipamento-fretes{
+    display:flex;
+    flex-direction:column;
+    min-width:0;
+}
+
+.nome-equipamento-fretes{
+    font-weight:600;
+}
+
+/* desligada: o nome apagado */
+.opcao-equipamento-fretes:has(input:not(:checked)) .nome-equipamento-fretes{
+    font-weight:400;
+    color:#94a3b8;
+}
+
+.dica-equipamento-fretes{
+    font-size:12px;
+    color:#94a3b8;
+}
+
+.confere-equipamento-fretes .dica-equipamento-fretes{
+    color:#fbbf24;
+}
+
 /* a tabela rola dentro da caixa, com o cabeçalho (as cidades) e a 1ª coluna (as máquinas) parados */
 .rola-fretes:not([hidden]){
     display:block;
@@ -1001,12 +1075,26 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     }
 
     .tabela-fretes th,
-    .nota-form-fretes{
+    .nota-form-fretes,
+    .card-viagens .nota-equipamentos-fretes,
+    .dica-equipamento-fretes{
         font-size:14px;
     }
 
-    .nota-form-fretes{
+    .nota-form-fretes,
+    .card-viagens .nota-equipamentos-fretes,
+    .dica-equipamento-fretes{
         color:#cbd5e1;
+    }
+
+    .opcao-equipamento-fretes{
+        min-height:44px;
+        font-size:15px;
+    }
+
+    .opcao-equipamento-fretes input{
+        width:22px;
+        height:22px;
     }
 
     .viagens-atualizado,
@@ -1064,5 +1152,10 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
 
     .rola-fretes:not([hidden]){
         max-height:65vh;
+    }
+
+    /* o 🚚 Equipamentos em duas colunas */
+    .lista-equipamentos-fretes{
+        grid-template-columns:repeat(2, minmax(0, 1fr));
     }
 }

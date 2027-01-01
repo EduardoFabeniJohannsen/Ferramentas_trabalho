@@ -5,11 +5,13 @@
 // "não carrega"; vazio tira o valor) virando o que vai para o banco (reais sem o ponto do milhar, como
 // o resto da tabela: 1234,50), o modelo e a cidade como o banco guarda (maiúsculas, sem acento), a
 // tabela montada das linhas do banco (as máquinas nas linhas, as cidades nas colunas; a que ainda não
-// tem nenhuma começa com os modelos e as cidades das tabelas das outras), o que mudou e o 📈 reajuste
-// (arredonda para o real).
+// tem nenhuma começa com os modelos e as cidades das tabelas das outras), o que mudou, o 📈 reajuste
+// (arredonda para o real) e o 🚚 Equipamentos: se a máquina vem ligada (pela tabela e, sem nada nela,
+// por caber em algum veículo da transportadora, versão por versão do folder).
 //
 // O banco confere tudo de novo (salvar_fretes_transportadora): as regras do modelo e da cidade daqui
-// são as de lá.
+// são as de lá. A conta de caber é a do carga-veiculo.js (com o folder-plataformas.js, que carregam
+// antes).
 
 
 // o valor que não é número (as Propostas mostram como está)
@@ -210,4 +212,103 @@ function reajustarValorFrete(valor, percentual){
     const novo = brToNumber(lido.valor) * (1 + percentual / 100);
 
     return formatarValorFrete(Math.round(novo) || novo);
+}
+
+
+function naoCarregaFrete(valor){
+
+    return lerValorFrete(valor).valor === NAO_CARREGA_FRETE;
+}
+
+
+// 🚚 o que a conta dos veículos precisa: { cadastrados (quantos veículos a transportadora tem),
+// veiculos (só os com alguma medida), folder, contas (Map: a conta de cada modelo, feita uma vez) } ou
+// null (o banco não mandou: o SQL da v16.210.0 não rodou)
+function montarCargaFretes(dados){
+
+    if(!Array.isArray(dados?.veiculos) || !Array.isArray(dados?.folder)) return null;
+
+    const cadastrados = dados.veiculos.filter(Boolean);
+
+    return {
+        cadastrados: cadastrados.length,
+        veiculos: cadastrados.filter(veiculoComMedidas),
+        folder: dados.folder.filter(maquina => maquina?.modelo),
+        contas: new Map()
+    };
+}
+
+
+// { versoes, cabem }: quantas versões do modelo o folder tem e quantas cabem em algum veículo, cada
+// uma com as medidas dela (e não com a maior de todas, como a agenda: o modelo com uma versão que
+// cabe, carrega). null: não dá para saber (sem veículo com medida, o modelo fora do folder ou
+// nenhuma medida dos dois para comparar)
+function cargaDoModeloFretes(modelo, folder, veiculos){
+
+    const versoes = versoesParaCarga(modelo, folder);
+
+    if(!veiculos.length || !versoes.length) return null;
+
+    let comparou = false;
+
+    const cabem = versoes.filter(versao => veiculos.some(veiculo => {
+
+        const medidas = medidasDaConta(veiculo, [medidasParaCarga(modelo, [versao])]);
+
+        if(!medidas.some(item => item.confere)) return false;
+
+        comparou = true;
+
+        return !medidas.some(item => item.passa);
+    })).length;
+
+    return comparou ? { versoes: versoes.length, cabem } : null;
+}
+
+
+// a conta do modelo (carga: montarCargaFretes) ou null
+function contaCargaFretes(carga, modelo){
+
+    if(!carga) return null;
+
+    if(!carga.contas.has(modelo)) carga.contas.set(modelo, cargaDoModeloFretes(modelo, carga.folder, carga.veiculos));
+
+    return carga.contas.get(modelo);
+}
+
+
+// os valores do banco de um modelo, das cidades que têm
+function valoresDoModeloFretes(tabela, modelo){
+
+    const comeco = `${modelo}|`;
+
+    return [...tabela.valores].filter(([chave]) => chave.startsWith(comeco)).map(([, valor]) => valor);
+}
+
+
+// ligado no 🚚 Equipamentos enquanto ninguém escolheu: com valor na tabela, ligado (o que está na
+// tabela vale mais que a conta); só NÃO CARREGA, desligado; sem nada na tabela, o que a conta dos
+// veículos diz; sem como saber, ligado
+function padraoModeloFretes(tabela, carga, modelo){
+
+    const valores = valoresDoModeloFretes(tabela, modelo);
+
+    if(valores.some(valor => !naoCarregaFrete(valor))) return true;
+
+    if(valores.length) return false;
+
+    const conta = contaCargaFretes(carga, modelo);
+
+    return conta ? conta.cabem > 0 : true;
+}
+
+
+// o que o 🚚 Equipamentos diz da conta ("" sem como saber)
+function textoCargaFretes(conta){
+
+    if(!conta) return "";
+
+    if(!conta.cabem) return "🚚 não carrega";
+
+    return conta.cabem === conta.versoes ? "🚚 carrega" : `🚚 carrega ${conta.cabem} de ${conta.versoes} versões`;
 }

@@ -3,10 +3,11 @@
 // ======================================
 // Os botões da barra da 💲 Tabela de fretes: a Cidade (uma só ou todas), ＋ Cidade e ＋ Modelo (com as
 // sugestões das tabelas das outras transportadoras que faltam nesta; o nome fica como o banco guarda,
-// e a coluna ou a linha nova só fica se ganhar valor e for salva), 📈 Reajustar (um percentual em
-// todos os valores da tabela, de todas as cidades, arredondando para o real; NÃO CARREGA e vazio
-// ficam), ↻ Recarregar (pede para salvar ou descartar antes) e o Descartar da barra do 💾 Salvar (que
-// pergunta antes). Um formulário só, embaixo da barra, para o botão tocado; Enter confirma e Esc fecha.
+// e a coluna ou a linha nova só fica se ganhar valor e for salva; o ＋ Modelo também liga a máquina
+// desligada no 🚚 Equipamentos), 📈 Reajustar (um percentual em todos os valores da tabela, de todas
+// as cidades, arredondando para o real; NÃO CARREGA e vazio ficam), ↻ Recarregar (pede para salvar ou
+// descartar antes) e o Descartar da barra do 💾 Salvar (que pergunta antes e volta o 🚚 Equipamentos
+// ao padrão). Um formulário só, embaixo da barra, para o botão tocado; Enter confirma e Esc fecha.
 
 
 // o que o formulário faz: "" (fechado) | "cidade" | "modelo" | "reajuste"
@@ -22,7 +23,7 @@ const FORMULARIOS_FRETES = {
     modelo: {
         rotulo: "Modelo novo",
         exemplo: "Ex.: WAE14",
-        nota: "A linha nova fica na tabela quando ganhar valor e você salvar.",
+        nota: "A linha nova fica na tabela quando ganhar valor e você salvar. As máquinas desligadas no 🚚 Equipamentos também estão na lista: escolher liga de novo.",
         botao: "＋ Pôr o modelo"
     },
     reajuste: {
@@ -154,11 +155,14 @@ function porModeloFretes(texto){
 
     const novo = !modelosFretes().includes(modelo);
 
-    if(novo) extrasFretes.modelos.push(modelo);
+    if(!candidatosFretes().includes(modelo)) extrasFretes.modelos.push(modelo);
+
+    // a desligada no 🚚 Equipamentos liga de novo
+    if(novo) ligarModeloFretes(modelo, true);
 
     fecharFormFretes();
 
-    desenharTabelaFretes();
+    desenharFretesViagens();
 
     const primeira = cidadesNaTelaFretes()[0];
 
@@ -231,6 +235,8 @@ function descartarFretes(){
     rascunhoFretes = new Map();
 
     extrasFretes = { modelos: [], cidades: [] };
+
+    escolhasFretes = new Map();
 
     fecharFormFretes();
 

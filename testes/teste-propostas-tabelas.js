@@ -1,6 +1,8 @@
 // Propostas: as tabelas de preços e de fretes vêm inteiras do Supabase, mesmo com mais de 1000 linhas
 // (o Supabase entrega no máximo 1000 por consulta e o resto some sem erro): lerTodasAsLinhas, do
-// banco.js, lê de 1000 em 1000, na ordem do id. Banco simulado, sem página: só os scripts.
+// banco.js, lê de 1000 em 1000, na ordem do id. E o painel de fretes: o maior valor primeiro, e o NÃO
+// CARREGA (a máquina desligada no 🚚 Equipamentos da Viagens) e o que falta no fim, sem o ✅. Banco
+// simulado, sem página: só os scripts; transportadoras e valores inventados.
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
@@ -62,7 +64,7 @@ const supabaseFalso = {
         preencherListaEquipamentos: () => {}
     };
     vm.createContext(ctx);
-    for(const arquivo of ["configuracoes.js", "helpers.js", "banco.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js"]){
+    for(const arquivo of ["configuracoes.js", "helpers.js", "banco.js", "propostas/propostas-estado.js", "propostas/propostas-tabelas-precos.js", "propostas/propostas-tabelas-fretes.js", "propostas/propostas-fretes-painel.js"]){
         vm.runInContext(fs.readFileSync(path.join(raiz, arquivo), "utf8"), ctx, { filename: arquivo });
     }
 
@@ -91,6 +93,26 @@ const supabaseFalso = {
     ctx.__falha = () => ({ range: () => Promise.resolve({ data: null, error: { message: "sem rede" } }) });
     const erro = await vm.runInContext("lerTodasAsLinhas(__falha).then(() => '', e => e.message)", ctx);
     confere("o erro do banco não vira lista vazia", erro === "sem rede", erro);
+
+    // o painel de fretes de uma máquina numa cidade
+    const painel = { innerHTML: "" };
+    ctx.document.getElementById = (id) => id === "cidade" ? { value: " Cidade Ûm " } : id === "resultadoFretes" ? painel : null;
+    ctx.obterEquipamentos = () => [{ modelo: "WTE1", quantidade: 2 }];
+    vm.runInContext(`erroTabelaFretes = "";
+        tabelasFrete = {
+            "Trans A": { WTE1: { "CIDADE UM": "NÃO CARREGA" } },
+            "Trans B": { WTE1: { "CIDADE UM": "250" } },
+            "Trans C": { WTE2: { "CIDADE UM": "900" } },
+            "Trans D": { WTE1: { "CIDADE UM": "1300,50" } },
+            "Trans E": { WTE1: { "CIDADE DOIS": "100" } },
+            "Trans F": { WTE1: { "CIDADE UM": "nao carrega" } }
+        };
+        mostrarFretes();`, ctx);
+    const linhasPainel = painel.innerHTML.split("<br>").map(parte => parte.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+    confere("painel de fretes: o maior valor primeiro; o NÃO CARREGA (com e sem acento) e o que falta no fim, sem o ✅", JSON.stringify(linhasPainel) === JSON.stringify([
+        "2 WTE1", "✅ Trans D: R$ 1300,50", "✅ Trans B: R$ 250", "🚫 Trans A: não carrega", "⚠️ Trans C: modelo não encontrado",
+        "⚠️ Trans E: cidade não encontrada", "🚫 Trans F: não carrega"
+    ]), linhasPainel);
 
     console.log(falhas ? `${falhas} falha(s)` : "todos ok");
     process.exitCode = falhas ? 1 : 0;

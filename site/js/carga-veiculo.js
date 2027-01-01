@@ -1,12 +1,13 @@
 // ======================================
-// O VEÍCULO CARREGA? (AGENDA E ESTOQUE)
+// O VEÍCULO CARREGA? (AGENDA, ESTOQUE E VIAGENS)
 // ======================================
 // A conta de se um veículo das transportadoras (prancha ou carreta, cadastrado em Transportadoras)
 // leva as máquinas, pelas medidas do folder das plataformas: o peso somado contra a capacidade de
 // carga, a largura e o comprimento contra os do veículo (máquinas estreitas vão lado a lado) e a
 // altura: a da prancha (a maior das duas, com e sem patola) mais a altura retraída da máquina não
-// pode passar de 4,40 m. Usada pelo aviso do formulário da agenda (agenda-carga-veiculo.js) e pelo
-// 🚚 Quem carrega do estoque (estoque-carga.js).
+// pode passar de 4,40 m. Usada pelo aviso do formulário da agenda (agenda-carga-veiculo.js), pelo
+// 🚚 Quem carrega do estoque (estoque-carga.js) e pelo 🚚 Equipamentos da tabela de fretes da Viagens
+// (viagens-fretes-calculo.js: cada versão do modelo com as medidas dela).
 //
 // Com a versão da máquina, as medidas dela; só com o modelo (ou sem saber a versão), as maiores das
 // versões do modelo no folder ("até"). medidasDaConta dá cada medida (a do veículo, a das máquinas

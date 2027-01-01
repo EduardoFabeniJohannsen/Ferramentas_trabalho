@@ -3,7 +3,8 @@
 // ======================================
 // A tabela de fretes da transportadora do login pela função fretes_da_transportadora (a
 // transportadora não lê a tabela_fretes: a função devolve só as linhas dela, mais os modelos e as
-// cidades das tabelas de todas, sem valor) e o 💾 Salvar pela salvar_fretes_transportadora (só o que
+// cidades das tabelas de todas, sem valor; e, para o 🚚 Equipamentos, as medidas dos veículos dela,
+// sem as placas, e as do folder) e o 💾 Salvar pela salvar_fretes_transportadora (só o que
 // mudou, tudo ou nada: o banco confere cada valor e avisa o admin no 🔔). As Propostas usam a tabela
 // nova na hora. Lê ao abrir a aba 💲 Tabela de fretes pela 1ª vez e no ↻ Recarregar; o admin vê e
 // muda a da transportadora do "Ver como" (trocar descarta o que não foi salvo). O digitado e ainda
@@ -17,7 +18,8 @@ const FUNCAO_FRETES_TRANSPORTADORA = "fretes_da_transportadora";
 const FUNCAO_SALVAR_FRETES = "salvar_fretes_transportadora";
 
 
-// { transportadora: { id, nome } | null, tabela (montarTabelaFretes) } da última carga boa
+// { transportadora: { id, nome } | null, tabela (montarTabelaFretes), carga (montarCargaFretes) } da
+// última carga boa
 let fretesViagens = null;
 
 // "" | "carregando" | "erro" | "sem-sql"
@@ -28,6 +30,10 @@ let rascunhoFretes = new Map();
 
 // as cidades e os modelos postos pelo ＋ (somem se ficarem sem nenhum valor salvo)
 let extrasFretes = { modelos: [], cidades: [] };
+
+// o 🚚 Equipamentos: modelo -> ligado (true/false), o que foi escolhido nesta visita (sem escolha,
+// o padrão: padraoModeloFretes)
+let escolhasFretes = new Map();
 
 let salvandoFretes = false;
 
@@ -93,7 +99,7 @@ async function lerFretesViagens(esta){
         // admin sem transportadora escolhida: nada para pedir ao banco
         if(adminNaPaginaViagens && !verComoViagens()){
 
-            fretesViagens = { transportadora: null, tabela: montarTabelaFretes(null) };
+            fretesViagens = { transportadora: null, tabela: montarTabelaFretes(null), carga: null };
 
         }else{
 
@@ -104,7 +110,7 @@ async function lerFretesViagens(esta){
 
             if(error) throw error;
 
-            fretesViagens = { transportadora: data?.transportadora || null, tabela: montarTabelaFretes(data) };
+            fretesViagens = { transportadora: data?.transportadora || null, tabela: montarTabelaFretes(data), carga: montarCargaFretes(data) };
         }
 
         situacaoFretes = "";
@@ -272,6 +278,8 @@ function reiniciarFretesViagens(){
     rascunhoFretes = new Map();
 
     extrasFretes = { modelos: [], cidades: [] };
+
+    escolhasFretes = new Map();
 
     situacaoFretes = "";
 

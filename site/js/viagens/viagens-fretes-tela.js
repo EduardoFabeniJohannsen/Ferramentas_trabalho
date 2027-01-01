@@ -2,13 +2,15 @@
 // VIAGENS DA TRANSPORTADORA - TABELA DE FRETES (TELA)
 // ======================================
 // As duas abas da Viagens (🛣️ Viagens do mês e 💲 Tabela de fretes; o #fretes no endereço abre na
-// segunda) e a tabela de fretes da transportadora: as máquinas nas linhas, as cidades nas colunas (o
-// cabeçalho e a 1ª coluna ficam parados ao rolar) e cada valor num campo. Digitar muda (350, 350,50 ou
+// segunda) e a tabela de fretes da transportadora: as máquinas nas linhas (só as ligadas no 🚚
+// Equipamentos, viagens-fretes-equipamentos.js), as cidades nas colunas (o cabeçalho e a 1ª coluna
+// ficam parados ao rolar) e cada valor num campo. Digitar muda (350, 350,50 ou
 // R$ 1.234,5; NC = não carrega; vazio tira o valor): o que mudou fica amarelo, com o valor de antes no
 // título, e o inválido, vermelho; Enter e as setas para cima e para baixo andam entre as máquinas. A
 // Cidade mostra uma só (no celular abre na 1ª), com o botão NC em cada máquina (o teclado de número do
 // celular não tem letra). Embaixo, a barra do 💾 Salvar (quantos mudaram) com o Descartar. Os avisos:
-// carregando, falha, falta o SQL, login sem transportadora, admin sem escolher e a tabela ainda vazia.
+// carregando, falha, falta o SQL, login sem transportadora, admin sem escolher, nenhuma máquina
+// ligada e a tabela ainda vazia.
 // Nada entra como HTML.
 
 
@@ -52,9 +54,10 @@ function cidadesFretes(){
 }
 
 
+// as máquinas da tabela: as ligadas no 🚚 Equipamentos
 function modelosFretes(){
 
-    return ordenarModelosFrete([...fretesViagens.tabela.modelos, ...extrasFretes.modelos]);
+    return candidatosFretes().filter(modeloLigadoFretes);
 }
 
 
@@ -89,10 +92,24 @@ function avisoFretes(){
         ];
     }
 
-    if(fretesViagens.tabela.vazia){
+    const nome = fretesViagens.transportadora.nome;
+
+    if(!modelosFretes().length){
 
         return [
-            `A tabela de fretes da ${fretesViagens.transportadora.nome} ainda está vazia: preencha o valor de cada máquina para cada cidade e toque em 💾 Salvar. As máquinas e as cidades são as das tabelas das outras transportadoras (＋ Cidade e ＋ Modelo põem outras).`,
+            candidatosFretes().length
+                ? `Nenhuma máquina ligada: ligue no 🚚 Equipamentos as que a ${nome} carrega.`
+                : "Nenhuma máquina na tabela ainda: ponha com ＋ Modelo.",
+            "aviso-vazia-fretes"
+        ];
+    }
+
+    if(fretesViagens.tabela.vazia){
+
+        const pelosVeiculos = !!fretesViagens.carga?.veiculos.length;
+
+        return [
+            `A tabela de fretes da ${nome} ainda está vazia: preencha o valor de cada máquina para cada cidade e toque em 💾 Salvar. ${pelosVeiculos ? "As cidades são as das tabelas das outras transportadoras, e as máquinas, as que cabem nos veículos dela" : "As máquinas e as cidades são as das tabelas das outras transportadoras"} (o 🚚 Equipamentos liga e desliga as máquinas; ＋ Cidade e ＋ Modelo põem outras).`,
             "aviso-vazia-fretes"
         ];
     }
@@ -119,6 +136,8 @@ function desenharFretesViagens(){
 
         fecharFormFretes();
 
+        fecharEquipamentosFretes();
+
         $("tabelaFretes").replaceChildren();
 
     }else{
@@ -126,6 +145,8 @@ function desenharFretesViagens(){
         desenharCidadesFretes();
 
         desenharTabelaFretes();
+
+        desenharEquipamentosFretes();
     }
 
     desenharBarraSalvarFretes();

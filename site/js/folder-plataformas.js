@@ -1,11 +1,11 @@
 // ======================================
-// FOLDER DAS PLATAFORMAS (ESTOQUE E AGENDA)
+// FOLDER DAS PLATAFORMAS (ESTOQUE, AGENDA E VIAGENS)
 // ======================================
 // As máquinas do folder publicado no Estoque (tabela folder_plataformas): qual modelo do folder é
 // um patrimônio, qual versão dele é a máquina (pela marca e pelo modelo de fábrica do estoque) e
 // os números do jeito do folder (8,50 m e 12.000 kg). Usado pela ficha do patrimônio (estoque) e
-// pela conta de se o veículo carrega (carga-veiculo.js: o aviso da agenda e o 🚚 Quem carrega do
-// estoque).
+// pela conta de se o veículo carrega (carga-veiculo.js: o aviso da agenda, o 🚚 Quem carrega do
+// estoque e o 🚚 Equipamentos da tabela de fretes da Viagens).
 //
 // O modelo do folder sai do próprio patrimônio: o maior modelo do folder que começa o código
 // (WTE8O079 -> WTE8O, WTE10N012 -> WTE10N, WAE16L022 -> WAE16; SUB e INUTI no começo não contam).

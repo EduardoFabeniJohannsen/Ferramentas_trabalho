@@ -1,11 +1,20 @@
 // ======================================
 // PROPOSTAS - PAINEL DE FRETES
 // ======================================
-// mostrarFretes(): fretes encontrados por transportadora.
+// mostrarFretes(): fretes encontrados por transportadora (o maior valor primeiro; o NÃO CARREGA e o
+// que falta na tabela vão para o fim).
 
 // ======================================
 // FRETES
 // ======================================
+
+// "NÃO CARREGA" (também sem acento, em minúsculas ou "NC")
+function freteNaoCarrega(valor){
+
+    const letras = semAcento(String(valor ?? "")).toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+    return letras === "NAOCARREGA" || letras === "NC";
+}
 
 function mostrarFretes(){
 
@@ -105,6 +114,15 @@ function mostrarFretes(){
                 resultadosFrete.push({
                     valorNumerico: null,
                     html: `⚠️ ${transportador}: cidade não encontrada<br>`
+                });
+
+            }else if(freteNaoCarrega(valor)){
+
+                // a transportadora não leva o modelo (o NC da tabela dela, ou a máquina desligada no 🚚
+                // Equipamentos da Viagens): não é valor, vai para o fim
+                resultadosFrete.push({
+                    valorNumerico: null,
+                    html: `🚫 ${transportador}: não carrega<br>`
                 });
 
             }else{

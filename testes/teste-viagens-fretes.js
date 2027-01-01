@@ -9,8 +9,12 @@
 // números, arredonda para o real), ↻ Recarregar com valor não salvo, Descartar (pergunta), trocar de
 // aba sem perder, o aviso da atualização do sistema esperar, os erros ao salvar, os avisos (falta o
 // SQL, login sem transportadora, tabela vazia), o admin no "Ver como" (sem escolher, nem pede; trocar
-// com valor não salvo pergunta) e o celular. Nada entra como HTML. Dados inventados; banco simulado:
-// nada aqui toca o Supabase de produção.
+// com valor não salvo pergunta) e o celular. O 🚚 Equipamentos: sem escolha, ligada a máquina com valor
+// e desligada a só com NÃO CARREGA; sem nada na tabela, ligada a que cabe em algum veículo (versão por
+// versão: 1 de 3 basta) ou sem como saber; desligar põe NÃO CARREGA (vai no 💾), ligar volta, o ＋
+// Modelo liga, o Descartar volta ao padrão, a escolha fica depois de salvar, o aviso sem nenhuma
+// ligada, os veículos sem medida, o banco sem o SQL novo e o celular. Nada entra como HTML. Dados
+// inventados; banco simulado: nada aqui toca o Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const VIAGENS = { transportadora: { id: 1, nome: "Trans A" }, motoristas: [], viagens: [
@@ -27,7 +31,47 @@ const FRETES = {
         { modelo: "WTE10", cidade: "CIDADE ALFA", valor: "250,50" }
     ],
     modelos: ["WAE8", "WAE14", "WTE10", "WME12"],
-    cidades: ["CIDADE ALFA", "CIDADE BETA", "CIDADE GAMA"]
+    cidades: ["CIDADE ALFA", "CIDADE BETA", "CIDADE GAMA"],
+    // as medidas do veículo (sem as placas) e as do folder: o WME12, sem valor na tabela, é largo demais e
+    // fica desligado
+    veiculos: [{ tipo: "Prancha", capacidade_carga: 8000, largura: 2.5, comprimento: 9, altura_com_patola: 1.2, altura_sem_patola: 1.1 }],
+    folder: [
+        { modelo: "WAE8", peso: 1500, comprimento: 2.5, largura: 1.2, alturaRetraida: 2 },
+        { modelo: "WAE14", peso: 3000, comprimento: 3, largura: 1.5, alturaRetraida: 2.5 },
+        { modelo: "WTE10", peso: 2000, comprimento: 2.5, largura: 0.8, alturaRetraida: 2.2 },
+        { modelo: "WME12", peso: 4000, comprimento: 4, largura: 3, alturaRetraida: 2.5 }
+    ]
+};
+
+// o 🚚 Equipamentos: o WAD16 sem valor, com 1 das 3 versões que cabe (ligado); o WAE8 só com NÃO CARREGA
+// (desligado); o WAE14 com valor, mas comprido demais (ligado, em amarelo); o WME12 sem valor e largo
+// demais (desligado); o WTE10 com valor, que cabe; e o WZZ9, fora do folder (sem como saber: ligado)
+const EQUIPAMENTOS = {
+    transportadora: { id: 1, nome: "Trans A" },
+    linhas: [
+        { modelo: "WAE8", cidade: "CIDADE ALFA", valor: "NÃO CARREGA" },
+        { modelo: "WAE8", cidade: "CIDADE BETA", valor: "NÃO CARREGA" },
+        { modelo: "WAE14", cidade: "CIDADE ALFA", valor: "300" },
+        { modelo: "WAE14", cidade: "CIDADE BETA", valor: "NÃO CARREGA" },
+        { modelo: "WTE10", cidade: "CIDADE ALFA", valor: "250,50" }
+    ],
+    modelos: ["WAD16", "WAE8", "WAE14", "WME12", "WTE10", "WZZ9"],
+    cidades: ["CIDADE ALFA", "CIDADE BETA"],
+    veiculos: [
+        // sem nenhuma medida: fora da conta
+        { tipo: "Carreta", capacidade_carga: null, largura: null, comprimento: null, altura_com_patola: null, altura_sem_patola: null },
+        { tipo: "Prancha", capacidade_carga: 8000, largura: 2.5, comprimento: 9, altura_com_patola: 1.2, altura_sem_patola: 1.1 }
+    ],
+    folder: [
+        { modelo: "WAD16", peso: 7000, comprimento: 5, largura: 2.2, alturaRetraida: 2.5 },
+        // pesada demais e alta demais (1,20 da prancha + 3,40 passa de 4,40)
+        { modelo: "WAD16", peso: 9000, comprimento: 5, largura: 2.2, alturaRetraida: 2.5 },
+        { modelo: "WAD16", peso: 7500, comprimento: 5, largura: 2.2, alturaRetraida: 3.4 },
+        { modelo: "WAE8", peso: 1500, comprimento: 2.5, largura: 1.2, alturaRetraida: 2 },
+        { modelo: "WAE14", peso: 3000, comprimento: 9.5, largura: 1.5, alturaRetraida: 2.5 },
+        { modelo: "WME12", peso: 4000, comprimento: 4, largura: 3, alturaRetraida: 2.5 },
+        { modelo: "WTE10", peso: 2000, comprimento: 2.5, largura: 0.8, alturaRetraida: 2.2 }
+    ]
 };
 
 // (a CSP barra o waitForFunction: confere de tempo em tempo)
@@ -87,6 +131,14 @@ abrirPagina("viagens.html", {
         return pagina.evaluate(() => ({ nome: fretesViagens?.transportadora?.nome, andando: !!cargaFretesAndando }));
     };
     const aviso = () => pagina.innerText("#avisoFretes");
+    // o 🚚 Equipamentos: cada máquina (✓ ligada, · desligada), o que a conta deu e ! em amarelo
+    const equipamentos = () => pagina.$$eval("#listaEquipamentosFretes .opcao-equipamento-fretes", opcoes => opcoes.map(opcao => {
+        const dica = opcao.querySelector(".dica-equipamento-fretes")?.textContent;
+        return `${opcao.querySelector("input").checked ? "✓" : "·"} ${opcao.querySelector(".nome-equipamento-fretes").textContent}${dica ? ` (${dica})` : ""}${opcao.classList.contains("confere-equipamento-fretes") ? " !" : ""}`;
+    }));
+    const marcar = (modelo) => pagina.click(`#listaEquipamentosFretes input[data-modelo="${modelo}"]`);
+    const botaoEquipamentos = () => pagina.innerText("#btnEquipamentosFretes");
+    const nota = () => pagina.innerText("#notaEquipamentosFretes");
 
     // ---------- abre nas viagens; a tabela só ao tocar na aba ----------
     const abas = await pagina.$$eval(".aba-viagens", botoes => botoes.map(botao => [botao.textContent, botao.getAttribute("aria-pressed")]));
@@ -258,6 +310,111 @@ abrirPagina("viagens.html", {
     confere("sem o SQL: avisa que falta rodar", (await toast()).includes("Falta rodar no Supabase o SQL da tabela de fretes"), await toast());
     await bancoDevolve("salvar_fretes_transportadora", null);
     await pagina.evaluate(() => { rascunhoFretes = new Map(); desenharFretesViagens(); });
+
+    // ---------- 🚚 Equipamentos ----------
+    confere("a tabela diz quantas máquinas estão ligadas (o WME12 não cabe: desligado)", (await botaoEquipamentos()) === "🚚 Equipamentos (3 de 4) ▾" &&
+        !(await pagina.isVisible("#painelEquipamentosFretes")), await botaoEquipamentos());
+    await bancoDevolve("fretes_da_transportadora", { data: EQUIPAMENTOS, error: null });
+    await recarregarTabela();
+    confere("sem escolha: com valor, ligada (mesmo sem caber); só NC, desligada; sem nada, a que cabe (1 de 3 versões basta) e a sem como saber",
+        JSON.stringify(await grade()) === JSON.stringify([["WAD16", "", ""], ["WAE14", "300", "NC"], ["WTE10", "250,50", ""], ["WZZ9", "", ""]]) &&
+        (await botaoEquipamentos()) === "🚚 Equipamentos (4 de 6) ▾", [await grade(), await botaoEquipamentos()]);
+
+    await pagina.click("#btnEquipamentosFretes");
+    confere("o painel: cada máquina, com o que a conta dos veículos deu (em amarelo a que tem valor e não cabe)", await pagina.isVisible("#painelEquipamentosFretes") &&
+        (await pagina.getAttribute("#btnEquipamentosFretes", "aria-expanded")) === "true" && JSON.stringify(await equipamentos()) === JSON.stringify([
+            "✓ WAD16 (🚚 carrega 1 de 3 versões)", "· WAE8 (🚚 carrega · só NC na tabela)", "✓ WAE14 (🚚 não carrega) !", "· WME12 (🚚 não carrega)", "✓ WTE10 (🚚 carrega)", "✓ WZZ9"
+        ]) && (await nota()).includes("O 🚚 diz se a máquina cabe em algum veículo da Trans A") && (await nota()).includes("Em amarelo: tem valor na tabela, mas não cabe") &&
+        (await nota()).includes("Só 1 dos 2 veículos tem as medidas, e a conta vai só com ele. Peça à W Rental para cadastrar as dos outros."),
+        [await equipamentos(), await nota()]);
+    await pagina.screenshot({ path: captura("viagens-fretes-equipamentos.png") });
+
+    await marcar("WAE14");
+    confere("desligar a que tem valor: some da tabela e o NÃO CARREGA vai no 💾 (onde o banco já diz NC, nada muda)",
+        JSON.stringify((await grade()).map(linha => linha[0])) === '["WAD16","WTE10","WZZ9"]' && (await barra()) === "1 valor ainda sem salvar" &&
+        (await toast()).includes("WAE14 desligado: NÃO CARREGA em 1 cidade") && (await botaoEquipamentos()) === "🚚 Equipamentos (3 de 6) ▾" &&
+        (await pagina.evaluate(() => document.activeElement?.dataset?.modelo)) === "WAE14", [await grade(), await barra(), await toast()]);
+    await marcar("WAE14");
+    confere("ligar de novo: volta o valor do banco e não sobra nada para salvar", (await grade())[1].join() === "WAE14,300,NC" && (await barra()) === "", [await grade(), await barra()]);
+
+    await marcar("WAE14");
+    await marcar("WZZ9");
+    await marcar("WME12");
+    await marcar("WAE8");
+    confere("ligar a desligada: aparece com o que o banco tem (o NC), sem nada para salvar; desligar a sem valor põe NC em todas as cidades",
+        JSON.stringify(await grade()) === JSON.stringify([["WAD16", "", ""], ["WAE8", "NC", "NC"], ["WME12", "", ""], ["WTE10", "250,50", ""]]) &&
+        (await barra()) === "3 valores ainda sem salvar", [await grade(), await barra()]);
+    const salvos = (await pedidos("salvar_fretes_transportadora")).length;
+    await pagina.click("#btnSalvarFretes");
+    await esperar(pagina, () => !salvandoFretes && $("salvarFretes").hidden && !cargaFretesAndando);
+    confere("💾: os NÃO CARREGA das desligadas; e, lida a tabela de novo, a escolha continua", JSON.stringify((await pedidos("salvar_fretes_transportadora")).slice(salvos)) === JSON.stringify([{ p_mudancas: [
+        { modelo: "WAE14", cidade: "CIDADE ALFA", valor: "NÃO CARREGA" },
+        { modelo: "WZZ9", cidade: "CIDADE ALFA", valor: "NÃO CARREGA" },
+        { modelo: "WZZ9", cidade: "CIDADE BETA", valor: "NÃO CARREGA" }
+    ] }]) && JSON.stringify((await grade()).map(linha => linha[0])) === '["WAD16","WAE8","WME12","WTE10"]', [(await pedidos("salvar_fretes_transportadora")).slice(salvos), await grade()]);
+
+    await pagina.click('[data-clique="abrirFormFretes"][data-arg="modelo"]');
+    const desligadas = await pagina.$$eval("#sugestoesFretes option", lista => lista.map(opcao => opcao.value));
+    await pagina.fill("#campoFormFretes", "wzz9");
+    await pagina.press("#campoFormFretes", "Enter");
+    confere("＋ Modelo: as desligadas na lista; escolher liga de novo", JSON.stringify(desligadas) === '["WAE14","WZZ9"]' &&
+        JSON.stringify((await grade()).map(linha => linha[0])) === '["WAD16","WAE8","WME12","WTE10","WZZ9"]' &&
+        (await pagina.isChecked('#listaEquipamentosFretes input[data-modelo="WZZ9"]')) && (await toast()).includes("WZZ9 na tabela"), [desligadas, await grade()]);
+
+    await digitar("WAD16|CIDADE ALFA", "500");
+    await pagina.click(".btn-descartar-fretes");
+    confere("Descartar: o digitado sai e as máquinas voltam ao padrão",
+        JSON.stringify(await grade()) === JSON.stringify([["WAD16", "", ""], ["WAE14", "300", "NC"], ["WTE10", "250,50", ""], ["WZZ9", "", ""]]) &&
+        (await botaoEquipamentos()) === "🚚 Equipamentos (4 de 6) ▾", await grade());
+
+    await pagina.evaluate(() => { candidatosFretes().forEach(modelo => escolhasFretes.set(modelo, false)); desenharFretesViagens(); });
+    confere("nenhuma ligada: o aviso diz para ligar no 🚚 Equipamentos", (await aviso()).includes("Nenhuma máquina ligada: ligue no 🚚 Equipamentos as que a Trans A carrega") &&
+        (await grade()).length === 0, await aviso());
+
+    await bancoDevolve("fretes_da_transportadora", { data: { ...EQUIPAMENTOS, veiculos: [EQUIPAMENTOS.veiculos[0]] }, error: null });
+    await recarregarTabela();
+    await pagina.click("#btnEquipamentosFretes");
+    confere("veículos sem as medidas: sem como saber, a sem valor vem ligada; o painel avisa", (await botaoEquipamentos()) === "🚚 Equipamentos (5 de 6) ▾" &&
+        JSON.stringify(await equipamentos()) === JSON.stringify(["✓ WAD16", "· WAE8 (só NC na tabela)", "✓ WAE14", "✓ WME12", "✓ WTE10", "✓ WZZ9"]) &&
+        (await nota()).includes("Os veículos da Trans A estão sem as medidas no cadastro: não dá para saber quais máquinas ela carrega. Peça à W Rental para cadastrar as medidas."),
+        [await equipamentos(), await nota()]);
+
+    await bancoDevolve("fretes_da_transportadora", { data: { ...EQUIPAMENTOS, veiculos: [] }, error: null });
+    await recarregarTabela();
+    await pagina.click("#btnEquipamentosFretes");
+    const paraAdmin = await pagina.evaluate(() => {
+        adminNaPaginaViagens = true;
+        const texto = notaEquipamentosFretes(candidatosFretes(), new Set());
+        adminNaPaginaViagens = false;
+        return texto;
+    });
+    confere("sem veículo no cadastro: o painel diz (e, ao admin, onde cadastrar)", (await botaoEquipamentos()) === "🚚 Equipamentos (5 de 6) ▾" &&
+        (await nota()).includes("A Trans A não tem veículo no cadastro: não dá para saber quais máquinas ela carrega. Peça à W Rental para cadastrar os veículos e as medidas.") &&
+        paraAdmin.includes("Cadastre os veículos e as medidas na página Transportadoras."), [await nota(), paraAdmin]);
+
+    const { veiculos, folder, ...semSqlNovo } = EQUIPAMENTOS;
+    await bancoDevolve("fretes_da_transportadora", { data: semSqlNovo, error: null });
+    await recarregarTabela();
+    await pagina.click("#btnEquipamentosFretes");
+    confere("o banco sem o SQL novo (sem os veículos e o folder): funciona, sem a conta", (await botaoEquipamentos()) === "🚚 Equipamentos (5 de 6) ▾" &&
+        (await nota()) === "Só as ligadas aparecem na tabela. Desligar põe NÃO CARREGA em todas as cidades (vale depois do 💾 Salvar)." &&
+        (await pagina.evaluate(() => fretesViagens.carga)) === null, await nota());
+
+    await bancoDevolve("fretes_da_transportadora", { data: EQUIPAMENTOS, error: null });
+    await recarregarTabela();
+    await pagina.setViewportSize({ width: 390, height: 844 });
+    await pagina.click("#btnEquipamentosFretes");
+    const painelCelular = await pagina.evaluate(() => ({
+        rola: document.documentElement.scrollWidth > window.innerWidth,
+        colunas: getComputedStyle($("listaEquipamentosFretes")).gridTemplateColumns.split(" ").length
+    }));
+    confere("celular: o painel em duas colunas, e nada rola para o lado", !painelCelular.rola && painelCelular.colunas === 2, painelCelular);
+    await pagina.locator("#painelEquipamentosFretes").screenshot({ path: captura("viagens-fretes-equipamentos-celular.png") });
+    await pagina.setViewportSize({ width: 1500, height: 1000 });
+    await pagina.click("#btnEquipamentosFretes");
+    confere("o 🚚 de novo fecha o painel", !(await pagina.isVisible("#painelEquipamentosFretes")) && (await pagina.getAttribute("#btnEquipamentosFretes", "aria-expanded")) === "false");
+    await bancoDevolve("fretes_da_transportadora", null);
+    await recarregarTabela();
 
     // ---------- os avisos ----------
     await bancoDevolve("fretes_da_transportadora", { data: null, error: { code: "PGRST202", message: "Could not find the function public.fretes_da_transportadora" } });

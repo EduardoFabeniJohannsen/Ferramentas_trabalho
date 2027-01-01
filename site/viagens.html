@@ -112,7 +112,7 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
              hora (viagens-fretes-*.js) -->
         <section class="parte-fretes" id="parteFretes" aria-label="Tabela de fretes" hidden>
 
-            <p class="dica-fretes">O frete de cada máquina (linha) para cada cidade (coluna), em reais. Toque no valor para mudar: <strong>NC</strong> = não carrega; vazio tira o valor. A W Rental usa a tabela nova assim que você salvar.</p>
+            <p class="dica-fretes">O frete de cada máquina (linha) para cada cidade (coluna), em reais. Toque no valor para mudar: <strong>NC</strong> = não carrega; vazio tira o valor. No 🚚 Equipamentos, deixe ligadas só as máquinas que você carrega. A W Rental usa a tabela nova assim que você salvar.</p>
 
             <div class="barra-fretes" id="barraFretes" hidden>
 
@@ -120,6 +120,9 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
                     Cidade
                     <select id="cidadeFretes" data-mudanca="escolherCidadeFretes"></select>
                 </label>
+
+                <button type="button" id="btnEquipamentosFretes" class="btn-equipamentos-fretes" data-clique="alternarEquipamentosFretes"
+                    aria-expanded="false" aria-controls="painelEquipamentosFretes">🚚 Equipamentos ▾</button>
 
                 <button type="button" data-clique="abrirFormFretes" data-arg="cidade">＋ Cidade</button>
 
@@ -148,7 +151,17 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 
             </div>
 
-            <!-- carregando, falha, falta o SQL, sem transportadora, admin sem escolher, tabela vazia -->
+            <!-- o 🚚 Equipamentos: as máquinas que aparecem na tabela (viagens-fretes-equipamentos.js) -->
+            <div class="painel-equipamentos-fretes" id="painelEquipamentosFretes" hidden>
+
+                <p class="nota-equipamentos-fretes" id="notaEquipamentosFretes"></p>
+
+                <div class="lista-equipamentos-fretes" id="listaEquipamentosFretes" role="group" aria-label="As máquinas da tabela de fretes"></div>
+
+            </div>
+
+            <!-- carregando, falha, falta o SQL, sem transportadora, admin sem escolher, nenhuma máquina
+                 ligada, tabela vazia -->
             <div id="avisoFretes"></div>
 
             <!-- as máquinas nas linhas, as cidades nas colunas (o cabeçalho e a 1ª coluna ficam parados) -->
@@ -214,10 +227,13 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 <script src="js/viagens/viagens-filtros.js" defer></script>
 <script src="js/viagens/viagens-passar.js" defer></script>
 <script src="js/viagens/viagens-fotos.js" defer></script>
+<script src="js/folder-plataformas.js" defer></script>
+<script src="js/carga-veiculo.js" defer></script>
 <script src="js/viagens/viagens-fretes-calculo.js" defer></script>
 <script src="js/viagens/viagens-fretes-dados.js" defer></script>
 <script src="js/viagens/viagens-fretes-tela.js" defer></script>
 <script src="js/viagens/viagens-fretes-acoes.js" defer></script>
+<script src="js/viagens/viagens-fretes-equipamentos.js" defer></script>
 <!-- a biblioteca de planilha (js/vendor/xlsx) só é baixada no clique do 📥 Excel (excel-comum.js) -->
 <script src="js/excel-comum.js" defer></script>
 <script src="js/viagens/viagens-excel.js" defer></script>

@@ -9,7 +9,7 @@ const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const linhas = [
     // a entrega em que a lupa abre (modelo WTE14)
-    { id: 1, tipo: "Entrega", status: "Agendado", data: dia(0), horario: "08:00", plataforma: "WTE14", cliente: "Toyama do Brasil" },
+    { id: 1, tipo: "Entrega", status: "Agendado", data: dia(0), horario: "08:00", plataforma: "WTE14", cliente: "Maquinas Ficticias" },
     // coleta de uma locada do estoque (que também tem previsão): fica só como coleta agendada
     { id: 2, tipo: "Coleta", status: "Agendado", data: dia(1), plataforma: "WTE14R005", cliente: "Cliente Coleta" },
     // a máquina que volta na entrega/coleta, para Joinville; o estoque não tem ela como locada

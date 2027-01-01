@@ -8,12 +8,15 @@
 // dados): quem cria e quem resolve são as funções do banco, e a resolvida sai para todos. O 1º tipo,
 // 📦 Entrega pronta para ser confirmada (e a 📸 coleta e a 🔄 troca): o motorista concluiu o serviço
 // (concluir_servico_motorista) e ela sai quando o 🗂️ Administrativo marca a confirmação; o ✉️ Abrir
-// confirmação abre o email na agenda (nas outras páginas, vai para a agenda com ele aberto). Lê de
-// novo no aviso da agenda (o de outra tela, a volta do canal e o que esta página manda:
-// ouvirAgendaMudou, helpers.js), ao abrir o painel e ao voltar para a aba. Carregar depois de menu.js.
+// confirmação abre o email na agenda (nas outras páginas, vai para a agenda com ele aberto). O 💲
+// Tabela de fretes atualizada, só para o admin (tem os valores): a transportadora mudou a tabela dela
+// na Viagens (salvar_fretes_transportadora junta as mudanças seguidas numa só), com cada valor de
+// antes e de agora no Ver as mudanças, e o ✓ Ciente tira (resolver_notificacao_fretes). Lê de novo no
+// aviso da agenda (o de outra tela, a volta do canal e o que esta página manda: ouvirAgendaMudou,
+// helpers.js), ao abrir o painel e ao voltar para a aba. Carregar depois de menu.js.
 //
-// Tipo novo: um item em NOTIFICACOES_INFO (o título, as linhas, se ainda vale e o botão) e, no banco,
-// quem cria e quem resolve (SQL fora do repositório).
+// Tipo novo: um item em NOTIFICACOES_INFO (o título, as linhas, os detalhes, se ainda vale e o botão)
+// e, no banco, quem cria, quem vê e quem resolve (SQL fora do repositório).
 
 
 const TABELA_NOTIFICACOES = "notificacoes";
@@ -32,8 +35,12 @@ const TITULOS_CONFIRMACAO_PRONTA = {
     troca: "🔄 Troca pronta para ser confirmada"
 };
 
-// cada tipo: o título e as linhas do cartão, se ainda vale (o agendamento pode ter mudado depois: o
-// que não vale não aparece nem conta) e o botão (o texto e o que faz)
+// o valor da tabela de fretes como a Propostas mostra (o vazio é o que não tinha ou saiu)
+const NAO_CARREGA_NOTIFICACAO = "NÃO CARREGA";
+
+// cada tipo: o título e as linhas do cartão, os detalhes (a lista do Ver, se tem), se ainda vale (o
+// agendamento pode ter mudado depois: o que não vale não aparece nem conta) e o botão (o texto e o
+// que faz)
 const NOTIFICACOES_INFO = {
     confirmacao_pronta: {
         titulo: (notificacao) => TITULOS_CONFIRMACAO_PRONTA[notificacao.dados?.qual] || TITULOS_CONFIRMACAO_PRONTA.entrega,
@@ -44,6 +51,18 @@ const NOTIFICACOES_INFO = {
         vale: (notificacao) => !!notificacao.agendamento && !notificacao.agendamento.excluido_em && notificacao.agendamento.status === STATUS_PRONTO_CONFIRMAR,
         botao: "✉️ Abrir confirmação",
         abrir: (notificacao) => abrirConfirmacaoNotificacao(notificacao)
+    },
+    fretes_atualizados: {
+        titulo: () => "💲 Tabela de fretes atualizada",
+        linhas: (notificacao) => [
+            `${notificacao.dados.transportadora || "Transportadora"} · ${quantasMudancasNotificacao(notificacao.dados.mudancas.length)}`,
+            `✏️ ${notificacao.dados.por ? `Por ${String(notificacao.dados.por).split("@")[0]} em` : "Em"} ${dataHoraBR(notificacao.criada_em)}`
+        ],
+        detalhes: (notificacao) => notificacao.dados.mudancas.map(mudanca =>
+            `${mudanca.modelo} · ${mudanca.cidade}: ${textoValorFreteNotificacao(mudanca.antes)} → ${textoValorFreteNotificacao(mudanca.depois)}`),
+        vale: (notificacao) => Array.isArray(notificacao.dados?.mudancas) && notificacao.dados.mudancas.length > 0,
+        botao: "✓ Ciente",
+        abrir: (notificacao) => cienteFretesNotificacao(notificacao)
     }
 };
 
@@ -153,6 +172,23 @@ function cartaoNotificacao(notificacao){
 
     info.linhas(notificacao).filter(Boolean).forEach(linha => cartao.appendChild(criar("p", "linha-notificacao", linha)));
 
+    const detalhes = info.detalhes ? info.detalhes(notificacao) : [];
+
+    if(detalhes.length){
+
+        const caixa = criar("details", "detalhes-notificacao");
+
+        caixa.appendChild(criar("summary", "", detalhes.length === 1 ? "Ver a mudança" : `Ver as ${detalhes.length} mudanças`));
+
+        const lista = criar("ul");
+
+        detalhes.forEach(texto => lista.appendChild(criar("li", "", texto)));
+
+        caixa.appendChild(lista);
+
+        cartao.appendChild(caixa);
+    }
+
     const botao = criar("button", "acao-notificacao", info.botao);
 
     botao.type = "button";
@@ -167,9 +203,21 @@ function cartaoNotificacao(notificacao){
 
 function desenharPainelNotificacoes(){
 
-    painelNotificacoes.querySelector(".lista-notificacoes").replaceChildren(
+    const lista = painelNotificacoes.querySelector(".lista-notificacoes");
+
+    // o Ver aberto continua aberto quando a lista é lida de novo
+    const abertos = new Set([...lista.querySelectorAll("details[open]")].map(caixa => caixa.closest(".notificacao")?.dataset.id));
+
+    lista.replaceChildren(
         ...(notificacoes.length ? notificacoes.map(cartaoNotificacao) : [criar("p", "notificacoes-vazio", "Nenhuma notificação agora ✅")])
     );
+
+    lista.querySelectorAll(".notificacao").forEach(cartao => {
+
+        const caixa = cartao.querySelector("details");
+
+        if(caixa && abertos.has(cartao.dataset.id)) caixa.open = true;
+    });
 }
 
 
@@ -209,6 +257,44 @@ function abrirConfirmacaoNotificacao(notificacao){
     if(typeof abrirConfirmacaoPorId === "function") return abrirConfirmacaoPorId(id, qual);
 
     window.location.href = `agenda.html?${new URLSearchParams({ confirmar: id, qual })}`;
+}
+
+
+function quantasMudancasNotificacao(quantas){
+
+    return quantas === 1 ? "1 valor mudou" : `${quantas} valores mudaram`;
+}
+
+
+function textoValorFreteNotificacao(valor){
+
+    if(valor === null || valor === undefined || valor === "") return "sem valor";
+
+    return valor === NAO_CARREGA_NOTIFICACAO ? valor : `R$ ${valor}`;
+}
+
+
+// ✓ Ciente na 💲 Tabela de fretes atualizada: sai para todos (só o admin a vê e marca)
+async function cienteFretesNotificacao(notificacao){
+
+    try{
+
+        const { error } = await consultarBanco(() => supabaseClient.rpc("resolver_notificacao_fretes", { p_id: notificacao.id }));
+
+        if(error) throw error;
+
+    }catch(erro){
+
+        console.warn("[notificações] Não deu para marcar a tabela de fretes como vista:", erro);
+
+        mostrarToast("Não deu para marcar como visto: confira a internet e tente de novo", true);
+
+        return;
+    }
+
+    notificacoes = notificacoes.filter(outra => outra.id !== notificacao.id);
+
+    desenharNotificacoes();
 }
 
 

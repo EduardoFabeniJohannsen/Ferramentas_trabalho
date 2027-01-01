@@ -55,48 +55,119 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
             <select id="viagensVerComoSelect" data-mudanca="trocarVerComoViagens"></select>
         </label>
 
-        <div class="viagens-barra">
+        <!-- as duas partes: as viagens do mês e a tabela de fretes dela (viagens-fretes-tela.js) -->
+        <nav class="abas-viagens" aria-label="Partes da Viagens">
+            <button type="button" class="aba-viagens ativa" data-clique="mostrarAbaViagens" data-arg="viagens" aria-pressed="true">🛣️ Viagens do mês</button>
+            <button type="button" class="aba-viagens" data-clique="mostrarAbaViagens" data-arg="fretes" aria-pressed="false">💲 Tabela de fretes</button>
+        </nav>
 
-            <div class="viagens-mes">
+        <div id="parteViagens">
 
-                <button type="button" data-clique="mudarMesViagens" data-arg="-1" title="Mês anterior" aria-label="Mês anterior">◀</button>
+            <div class="viagens-barra">
 
-                <input type="month" id="viagensMes" data-mudanca="escolherMesViagens" aria-label="Mês">
+                <div class="viagens-mes">
 
-                <button type="button" data-clique="mudarMesViagens" data-arg="1" title="Próximo mês" aria-label="Próximo mês">▶</button>
+                    <button type="button" data-clique="mudarMesViagens" data-arg="-1" title="Mês anterior" aria-label="Mês anterior">◀</button>
+
+                    <input type="month" id="viagensMes" data-mudanca="escolherMesViagens" aria-label="Mês">
+
+                    <button type="button" data-clique="mudarMesViagens" data-arg="1" title="Próximo mês" aria-label="Próximo mês">▶</button>
+
+                </div>
+
+                <!-- os filtros com caixinhas: motorista, de quem é o frete, card e canhoto (viagens-filtros.js) -->
+                <button type="button" id="btnFiltrosViagens" class="btn-filtros-viagens" data-clique="alternarFiltrosViagens"
+                    aria-expanded="false" aria-controls="painelFiltrosViagens">⚙️ Filtros ▾</button>
+
+                <button type="button" id="btnAtualizarViagens" data-clique="carregarViagens" data-arg="true">↻ Atualizar</button>
+
+                <!-- a planilha das viagens da tela, para fechar o mês (viagens-excel.js) -->
+                <button type="button" id="btnExcelViagens" data-clique="baixarExcelViagens">📥 Excel</button>
+
+                <span class="viagens-atualizado" id="viagensAtualizado"></span>
 
             </div>
 
-            <!-- os filtros com caixinhas: motorista, de quem é o frete, card e canhoto (viagens-filtros.js) -->
-            <button type="button" id="btnFiltrosViagens" class="btn-filtros-viagens" data-clique="alternarFiltrosViagens"
-                aria-expanded="false" aria-controls="painelFiltrosViagens">⚙️ Filtros ▾</button>
+            <!-- os grupos do ⚙️ Filtros, montados pelo viagens-filtros.js -->
+            <div class="painel-filtros-viagens" id="painelFiltrosViagens" hidden></div>
 
-            <button type="button" id="btnAtualizarViagens" data-clique="carregarViagens" data-arg="true">↻ Atualizar</button>
+            <!-- o que está filtrando -->
+            <p class="viagens-filtrando" id="viagensFiltrando" hidden>
+                <span id="textoFiltrandoViagens"></span>
+                <button type="button" class="btn-limpar-filtros-viagens" data-clique="limparFiltrosViagens">× Limpar filtros</button>
+            </p>
 
-            <!-- a planilha das viagens da tela, para fechar o mês (viagens-excel.js) -->
-            <button type="button" id="btnExcelViagens" data-clique="baixarExcelViagens">📥 Excel</button>
+            <!-- quantas viagens, o frete de cada lado e quantas sem o canhoto -->
+            <div id="resumoViagens" class="resumo-viagens"></div>
 
-            <span class="viagens-atualizado" id="viagensAtualizado"></span>
+            <!-- os motoristas dela e quem já tem login -->
+            <div id="motoristasViagens" class="motoristas-viagens"></div>
+
+            <!-- as viagens por dia (viagens-tela.js) -->
+            <div id="listaViagens" class="lista-viagens"></div>
 
         </div>
 
-        <!-- os grupos do ⚙️ Filtros, montados pelo viagens-filtros.js -->
-        <div class="painel-filtros-viagens" id="painelFiltrosViagens" hidden></div>
+        <!-- 💲 a tabela de fretes da transportadora: ela mesma muda e salva, e a W Rental usa a nova na
+             hora (viagens-fretes-*.js) -->
+        <section class="parte-fretes" id="parteFretes" aria-label="Tabela de fretes" hidden>
 
-        <!-- o que está filtrando -->
-        <p class="viagens-filtrando" id="viagensFiltrando" hidden>
-            <span id="textoFiltrandoViagens"></span>
-            <button type="button" class="btn-limpar-filtros-viagens" data-clique="limparFiltrosViagens">× Limpar filtros</button>
-        </p>
+            <p class="dica-fretes">O frete de cada máquina (linha) para cada cidade (coluna), em reais. Toque no valor para mudar: <strong>NC</strong> = não carrega; vazio tira o valor. A W Rental usa a tabela nova assim que você salvar.</p>
 
-        <!-- quantas viagens, o frete de cada lado e quantas sem o canhoto -->
-        <div id="resumoViagens" class="resumo-viagens"></div>
+            <div class="barra-fretes" id="barraFretes" hidden>
 
-        <!-- os motoristas dela e quem já tem login -->
-        <div id="motoristasViagens" class="motoristas-viagens"></div>
+                <label class="escolher-cidade-fretes">
+                    Cidade
+                    <select id="cidadeFretes" data-mudanca="escolherCidadeFretes"></select>
+                </label>
 
-        <!-- as viagens por dia (viagens-tela.js) -->
-        <div id="listaViagens" class="lista-viagens"></div>
+                <button type="button" data-clique="abrirFormFretes" data-arg="cidade">＋ Cidade</button>
+
+                <button type="button" data-clique="abrirFormFretes" data-arg="modelo">＋ Modelo</button>
+
+                <button type="button" data-clique="abrirFormFretes" data-arg="reajuste">📈 Reajustar</button>
+
+                <button type="button" class="btn-recarregar-fretes" data-clique="recarregarFretesViagens">↻ Recarregar</button>
+
+            </div>
+
+            <!-- o ＋ Cidade, o ＋ Modelo ou o 📈 Reajustar (viagens-fretes-acoes.js) -->
+            <div class="form-fretes" id="formFretes" hidden>
+
+                <label for="campoFormFretes" id="rotuloFormFretes"></label>
+
+                <input type="text" id="campoFormFretes" autocomplete="off">
+
+                <datalist id="sugestoesFretes"></datalist>
+
+                <button type="button" id="btnConfirmarFormFretes" data-clique="confirmarFormFretes"></button>
+
+                <button type="button" class="btn-cancelar-fretes" data-clique="fecharFormFretes">Cancelar</button>
+
+                <p class="nota-form-fretes" id="notaFormFretes"></p>
+
+            </div>
+
+            <!-- carregando, falha, falta o SQL, sem transportadora, admin sem escolher, tabela vazia -->
+            <div id="avisoFretes"></div>
+
+            <!-- as máquinas nas linhas, as cidades nas colunas (o cabeçalho e a 1ª coluna ficam parados) -->
+            <div class="rola-fretes" id="rolaFretes" hidden>
+                <table class="tabela-fretes" id="tabelaFretes" aria-label="Fretes: as máquinas nas linhas e as cidades nas colunas"></table>
+            </div>
+
+            <!-- o que ainda não foi salvo -->
+            <div class="salvar-fretes" id="salvarFretes" hidden>
+
+                <span class="texto-salvar-fretes" id="textoSalvarFretes"></span>
+
+                <button type="button" id="btnSalvarFretes" data-clique="salvarFretesViagens">💾 Salvar</button>
+
+                <button type="button" class="btn-descartar-fretes" data-clique="descartarFretes">Descartar</button>
+
+            </div>
+
+        </section>
 
     </div>
 
@@ -143,6 +214,10 @@ CONTAINER (login da transportadora: acesso "viagens" no Admin, e o admin)
 <script src="js/viagens/viagens-filtros.js" defer></script>
 <script src="js/viagens/viagens-passar.js" defer></script>
 <script src="js/viagens/viagens-fotos.js" defer></script>
+<script src="js/viagens/viagens-fretes-calculo.js" defer></script>
+<script src="js/viagens/viagens-fretes-dados.js" defer></script>
+<script src="js/viagens/viagens-fretes-tela.js" defer></script>
+<script src="js/viagens/viagens-fretes-acoes.js" defer></script>
 <!-- a biblioteca de planilha (js/vendor/xlsx) só é baixada no clique do 📥 Excel (excel-comum.js) -->
 <script src="js/excel-comum.js" defer></script>
 <script src="js/viagens/viagens-excel.js" defer></script>

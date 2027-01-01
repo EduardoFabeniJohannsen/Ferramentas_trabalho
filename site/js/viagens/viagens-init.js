@@ -2,7 +2,8 @@
 // VIAGENS DA TRANSPORTADORA - INIT
 // ======================================
 // Sempre o ÚLTIMO script da página. Quem não tem o acesso "viagens" (nem é admin) já foi mandado
-// embora pelo auth-guard.js. Abre no mês de hoje; o admin ganha o "Ver como a transportadora".
+// embora pelo auth-guard.js. Abre no mês de hoje (com #fretes no endereço, na 💲 Tabela de fretes); o
+// admin ganha o "Ver como a transportadora".
 
 (async function init(){
 
@@ -13,6 +14,9 @@
     adminNaPaginaViagens = await ehAdmin();
 
     if(adminNaPaginaViagens) await prepararVerComoViagens();
+
+    // a 💲 Tabela de fretes (viagens-fretes-tela.js): depois do admin, que pede a do "Ver como"
+    prepararFretesViagens();
 
     recargaViagens.iniciar();
 

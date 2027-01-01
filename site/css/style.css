@@ -368,6 +368,35 @@ html.barra-escondida{
     color:#cbd5e1;
 }
 
+/* a 💲 tabela de fretes: o azul no lugar do laranja e cada valor mudado no Ver */
+.notificacao[data-tipo="fretes_atualizados"]{
+    border-left-color:#3b82f6;
+}
+
+.detalhes-notificacao{
+    margin:6px 0 0;
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.detalhes-notificacao summary{
+    cursor:pointer;
+    color:#93c5fd;
+}
+
+.detalhes-notificacao ul{
+    max-height:40vh;
+    overflow:auto;
+    margin:6px 0 0;
+    padding:6px 8px 6px 24px;
+    background:#0f172a;
+    border-radius:6px;
+}
+
+.detalhes-notificacao li{
+    margin:2px 0;
+}
+
 .acao-notificacao{
     margin:8px 0 0;
     padding:8px 12px;

@@ -661,6 +661,282 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
 }
 
 
+/* as duas abas: 🛣️ Viagens do mês e 💲 Tabela de fretes (viagens-fretes-tela.js) */
+
+.abas-viagens{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:12px 0 14px;
+    border-bottom:1px solid #334155;
+}
+
+.abas-viagens .aba-viagens{
+    width:auto;
+    margin:0 0 -1px;
+    padding:10px 16px;
+    border:1px solid transparent;
+    border-bottom:none;
+    border-radius:8px 8px 0 0;
+    background:transparent;
+    color:#94a3b8;
+    font-size:15px;
+    cursor:pointer;
+}
+
+.abas-viagens .aba-viagens:hover{
+    background:#0f172a;
+    color:#e2e8f0;
+}
+
+.abas-viagens .aba-viagens.ativa{
+    background:#0f172a;
+    color:#fff;
+    border-color:#334155;
+    box-shadow:inset 0 -3px 0 #3b82f6;
+}
+
+/* a tabela de fretes tem muitas cidades: no computador grande, o quadro alarga */
+.card-viagens:has(#parteFretes:not([hidden])){
+    max-width:1400px;
+}
+
+
+/* a 💲 Tabela de fretes (viagens-fretes-*.js) */
+
+.dica-fretes{
+    font-size:14px;
+    color:#cbd5e1;
+}
+
+.barra-fretes:not([hidden]),
+.form-fretes:not([hidden]){
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 10px;
+    margin:10px 0;
+}
+
+.barra-fretes button,
+.form-fretes button,
+.salvar-fretes button{
+    width:auto;
+    margin:0;
+    padding:10px 14px;
+    border:none;
+    border-radius:8px;
+    background:#334155;
+    color:#fff;
+    font-size:15px;
+    cursor:pointer;
+}
+
+.barra-fretes button:hover,
+.form-fretes button:hover{
+    background:#475569;
+}
+
+.escolher-cidade-fretes{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    font-size:14px;
+    color:#94a3b8;
+}
+
+.escolher-cidade-fretes select{
+    width:auto;
+    max-width:240px;
+    margin:0;
+}
+
+.form-fretes:not([hidden]){
+    padding:10px 12px;
+    background:#0f172a;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.form-fretes label{
+    font-size:14px;
+    font-weight:600;
+}
+
+.form-fretes input{
+    flex:1 1 200px;
+    width:auto;
+    max-width:320px;
+    margin:0;
+}
+
+.form-fretes #btnConfirmarFormFretes{
+    background:#2563eb;
+}
+
+.nota-form-fretes{
+    flex-basis:100%;
+    font-size:13px;
+    color:#94a3b8;
+}
+
+.card-viagens .nota-form-fretes{
+    margin:0;
+}
+
+.aviso-viagens.aviso-vazia-fretes{
+    color:#fbbf24;
+}
+
+/* a tabela rola dentro da caixa, com o cabeçalho (as cidades) e a 1ª coluna (as máquinas) parados */
+.rola-fretes:not([hidden]){
+    display:block;
+    max-height:70vh;
+    overflow:auto;
+    border:1px solid #334155;
+    border-radius:10px;
+}
+
+.tabela-fretes{
+    border-collapse:separate;
+    border-spacing:0;
+}
+
+.tabela-fretes th{
+    padding:6px 8px;
+    background:#1e293b;
+    color:#cbd5e1;
+    font-size:12px;
+    font-weight:700;
+}
+
+.tabela-fretes thead th{
+    position:sticky;
+    top:0;
+    z-index:2;
+    min-width:84px;
+    max-width:110px;
+    border-bottom:1px solid #334155;
+    text-align:center;
+    vertical-align:bottom;
+}
+
+.tabela-fretes .modelo-fretes,
+.tabela-fretes .canto-fretes{
+    position:sticky;
+    left:0;
+    min-width:0;
+    border-right:1px solid #334155;
+    text-align:left;
+    white-space:nowrap;
+}
+
+.tabela-fretes .modelo-fretes{
+    z-index:1;
+}
+
+.tabela-fretes .canto-fretes{
+    z-index:3;
+}
+
+.celula-fretes{
+    padding:2px;
+    white-space:nowrap;
+}
+
+.tabela-fretes .valor-fretes{
+    width:78px;
+    margin:0;
+    padding:6px 8px;
+    border:1px solid transparent;
+    border-radius:6px;
+    background:#0f172a;
+    color:#e2e8f0;
+    font-size:14px;
+    text-align:right;
+    font-variant-numeric:tabular-nums;
+}
+
+.tabela-fretes .valor-fretes:focus{
+    outline:2px solid #3b82f6;
+    outline-offset:-1px;
+    background:#020617;
+}
+
+.celula-fretes.nao-carrega .valor-fretes{
+    color:#94a3b8;
+    font-style:italic;
+    text-align:center;
+}
+
+/* o que mudou e ainda não foi salvo (o de antes no título) e o inválido */
+.celula-fretes.mudou .valor-fretes{
+    border-color:#f59e0b;
+    background:#422006;
+    color:#fde68a;
+}
+
+.celula-fretes.invalido .valor-fretes{
+    border-color:#ef4444;
+    background:#450a0a;
+    color:#fecaca;
+}
+
+/* uma cidade só: o campo maior e o NC do lado */
+.tabela-fretes.uma-cidade .valor-fretes{
+    width:120px;
+}
+
+.nc-fretes{
+    width:auto;
+    margin:0 0 0 6px;
+    padding:6px 10px;
+    border:1px solid #475569;
+    border-radius:6px;
+    background:transparent;
+    color:#cbd5e1;
+    font-size:13px;
+    cursor:pointer;
+}
+
+.nc-fretes[aria-pressed="true"]{
+    background:#475569;
+    color:#fff;
+}
+
+/* a barra do 💾 Salvar: parada no pé da tela enquanto tem o que salvar */
+.salvar-fretes:not([hidden]){
+    position:sticky;
+    bottom:0;
+    z-index:5;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 12px;
+    margin-top:12px;
+    padding:10px 12px;
+    background:#422006;
+    border:1px solid #f59e0b;
+    border-radius:10px;
+    box-shadow:0 -6px 18px rgba(0, 0, 0, .35);
+}
+
+.texto-salvar-fretes{
+    flex:1 1 auto;
+    color:#fde68a;
+    font-weight:600;
+}
+
+.salvar-fretes #btnSalvarFretes{
+    background:#15803d;
+}
+
+.salvar-fretes #btnSalvarFretes:disabled{
+    opacity:.6;
+    cursor:default;
+}
+
+
 /* tela de toque: tudo que se toca com 48px ou mais e nada para ler menor que 14px, com os cinzas
    mais claros (no computador fica como está) */
 @media(pointer:coarse){
@@ -716,6 +992,23 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
         font-size:15px;
     }
 
+    .tabela-fretes .valor-fretes{
+        min-height:44px;
+    }
+
+    .nc-fretes{
+        min-width:48px;
+    }
+
+    .tabela-fretes th,
+    .nota-form-fretes{
+        font-size:14px;
+    }
+
+    .nota-form-fretes{
+        color:#cbd5e1;
+    }
+
     .viagens-atualizado,
     .rotulo-resumo-viagens,
     .quantas-filtro-viagens,
@@ -754,5 +1047,22 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     /* no celular o frete desce para a linha dele */
     .frete-viagem{
         margin-left:0;
+    }
+
+    /* as abas dividem a largura; o campo do ＋ e a cidade ocupam a linha */
+    .abas-viagens .aba-viagens{
+        flex:1 1 0;
+        padding:10px 8px;
+    }
+
+    .escolher-cidade-fretes,
+    .escolher-cidade-fretes select,
+    .form-fretes input{
+        flex:1 1 100%;
+        max-width:none;
+    }
+
+    .rola-fretes:not([hidden]){
+        max-height:65vh;
     }
 }

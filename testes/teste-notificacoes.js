@@ -6,8 +6,11 @@
 // agenda.html?confirmar=id&qual=..., que abre o email certo depois de carregar e limpa o endereço;
 // na agenda, abre ali mesmo. Lê de novo no aviso de outra tela e no que a própria página manda;
 // vazio, diz que não tem nenhuma. No celular fica do lado do ☰ Menu e o painel abre embaixo da barra;
-// com a barra escondida, fica na faixa. Antes do SQL (sem a tabela), nem aparece. Banco simulado:
-// nada aqui toca o Supabase de produção.
+// com a barra escondida, fica na faixa. A 💲 Tabela de fretes atualizada (a transportadora mudou a
+// dela): quantos valores, quem e quando, o Ver as mudanças com cada valor de antes e de agora (aberto
+// continua aberto ao ler de novo; a sem mudança não conta) e o ✓ Ciente (o banco tira; sem dar certo,
+// avisa e ela fica). Antes do SQL (sem a tabela), nem aparece. Banco simulado: nada aqui toca o
+// Supabase de produção.
 const { abrirPagina, dia, captura } = require("./apoio-agenda.js");
 
 const base = { status: "Concluído", transportadora: "Trans A", horario: "08:00", frete: 300, frete_conta: "nossa", tarefas_adm: {} };
@@ -34,6 +37,18 @@ const NOTIFICACOES = [
     { ...pronta(7, doBanco(1), "entrega", "", "11:00"), tipo: "tipo_de_depois" }
 ];
 
+// a 💲 tabela de fretes que a transportadora mudou (valores inventados); a 21 ficou sem mudança
+const fretes = (id, mudancas) => ({ id, tipo: "fretes_atualizados", agendamento_id: null, agendamento: null, criada_em: `${dia(0)}T17:30:00Z`,
+    dados: { transportadora_id: 1, transportadora: "Trans A", por: "admin.trans@transportadora.test", mudancas } });
+const NOTIFICACOES_FRETES = [
+    fretes(20, [
+        { modelo: "WAE14", cidade: "CIDADE ALFA", antes: "300", depois: "350" },
+        { modelo: "WTE10", cidade: "CIDADE BETA", antes: null, depois: "NÃO CARREGA" }
+    ]),
+    fretes(21, []),
+    NOTIFICACOES[0]
+];
+
 // (a CSP barra o waitForFunction: confere de tempo em tempo)
 const esperar = async (pagina, teste, arg, tempo = 6000) => {
     const fim = Date.now() + tempo;
@@ -49,7 +64,8 @@ abrirPagina("index.html", {
     notificacoes: NOTIFICACOES,
     // as que o banco devolve depois: o Administrativo marcou a da entrega / nenhuma aberta
     notificacoes_depois: [NOTIFICACOES[0]],
-    notificacoes_nenhuma: []
+    notificacoes_nenhuma: [],
+    notificacoes_fretes: NOTIFICACOES_FRETES
 }, async ({ pagina, confere, erros }) => {
 
     const sino = () => pagina.evaluate(() => {
@@ -181,6 +197,49 @@ abrirPagina("index.html", {
     await pagina.screenshot({ path: captura("notificacoes-celular.png") });
     await pagina.keyboard.press("Escape");
     await pagina.setViewportSize({ width: 1500, height: 1000 });
+
+    // ---------- 💲 a tabela de fretes que a transportadora mudou (o banco só manda para o admin) ----------
+    await bancoDevolve("notificacoes_fretes");
+    await pagina.click(".sino-notificacoes");
+    await esperar(pagina, () => !!document.querySelector('#painelNotificacoes .notificacao[data-id="20"]'));
+    const comFretes = await cartoes();
+    confere("💲 tabela de fretes: a transportadora, quantos valores, quem e quando, e o ✓ Ciente (a sem mudança não conta)",
+        JSON.stringify(comFretes.map(c => c.id)) === '["20","12"]' && comFretes[0].titulo === "💲 Tabela de fretes atualizada" &&
+        comFretes[0].linhas[0] === "Trans A · 2 valores mudaram" && /^✏️ Por admin\.trans em \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/.test(comFretes[0].linhas[1]) &&
+        comFretes[0].botao === "✓ Ciente" && (await sino()).texto === "🔔2", comFretes);
+    const ver = () => pagina.evaluate(() => {
+        const caixa = document.querySelector('#painelNotificacoes .notificacao[data-id="20"] details');
+        return caixa && { resumo: caixa.querySelector("summary").textContent, itens: [...caixa.querySelectorAll("li")].map(item => item.textContent), aberto: caixa.open };
+    });
+    confere("a confirmação pronta não tem o Ver", !(await pagina.$('#painelNotificacoes .notificacao[data-id="12"] details')));
+    await pagina.click('#painelNotificacoes .notificacao[data-id="20"] summary');
+    const aberto = await ver();
+    confere("o Ver as mudanças: cada valor de antes e de agora (sem valor e NÃO CARREGA escritos)", aberto?.resumo === "Ver as 2 mudanças" && aberto.aberto &&
+        JSON.stringify(aberto.itens) === JSON.stringify(["WAE14 · CIDADE ALFA: R$ 300 → R$ 350", "WTE10 · CIDADE BETA: sem valor → NÃO CARREGA"]) && await painelAberto(), aberto);
+    await pagina.screenshot({ path: captura("notificacoes-fretes.png") });
+    await pagina.evaluate(() => { document.querySelector('#painelNotificacoes .notificacao[data-id="20"]').dataset.velho = "1"; });
+    await avisoDeOutraTela();
+    await esperar(pagina, () => !document.querySelector('#painelNotificacoes .notificacao[data-id="20"]')?.dataset.velho);
+    confere("lida de novo, o Ver aberto continua aberto", (await ver())?.aberto === true, await ver());
+
+    const cientes = () => pagina.evaluate(() => (window.__rpcs || []).filter(([nome]) => nome === "resolver_notificacao_fretes").map(([, args]) => args));
+    await pagina.evaluate(() => {
+        window.__rpcFalso = supabaseClient.rpc;
+        supabaseClient.rpc = async (nome, args) => {
+            (window.__rpcs = window.__rpcs || []).push([nome, args]);
+            return { data: null, error: { code: "42501", message: "Só o admin marca a tabela de fretes como vista" } };
+        };
+    });
+    await pagina.click('#painelNotificacoes .notificacao[data-id="20"] .acao-notificacao');
+    await esperar(pagina, () => document.getElementById("toast").innerText.includes("Não deu para marcar como visto"));
+    confere("✓ Ciente sem dar certo: avisa e ela fica", (await pagina.innerText("#toast")).includes("Não deu para marcar como visto") &&
+        (await cartoes()).some(c => c.id === "20") && (await sino()).texto === "🔔2", await pagina.innerText("#toast"));
+    await pagina.evaluate(() => { supabaseClient.rpc = window.__rpcFalso; });
+    await pagina.click('#painelNotificacoes .notificacao[data-id="20"] .acao-notificacao');
+    await esperar(pagina, () => !document.querySelector('#painelNotificacoes .notificacao[data-id="20"]'));
+    confere("✓ Ciente: o banco tira (para todos) e ela sai do painel e da conta, com o painel aberto",
+        JSON.stringify((await cientes()).slice(-1)) === '[{"p_id":20}]' && (await sino()).texto === "🔔1" && await painelAberto(), [await cientes(), await sino()]);
+    await pagina.keyboard.press("Escape");
 
     // ---------- antes do SQL: sem a tabela, nem aparece ----------
     const avisos = [];

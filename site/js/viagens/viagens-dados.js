@@ -7,7 +7,8 @@
 // e-mails do financeiro só quando o cliente paga, sem proposta, pagamento, vendedor nem a
 // observação da expedição) e os motoristas dela, com quem já tem login. Junto, a lista das fotos das
 // viagens (só a lista: as imagens baixam quando abre as de uma viagem, viagens-fotos.js). O admin
-// escolhe de qual transportadora ver (guardada no aparelho). A recarga sozinha é a da
+// escolhe de qual transportadora ver (guardada no aparelho; vale também para a 💲 Tabela de fretes,
+// viagens-fretes-dados.js, e trocar pergunta antes de descartar o que não foi salvo nela). A recarga sozinha é a da
 // recarga-viva.js (recargaViagens): quando a agenda avisa que mudou, quando o canal volta depois de
 // cair, ao voltar para a aba (se chegou aviso com ela escondida ou se a última carga foi há mais de
 // 30 s) e de tempo em tempo com a pessoa mexendo (RECARGA_AGENDA_MINUTOS, que o admin muda). A recarga do mesmo mês traz só as viagens novas e as que mudaram (a lista
@@ -342,6 +343,14 @@ async function prepararVerComoViagens(){
 
 function trocarVerComoViagens(){
 
+    // a tabela de fretes com valor não salvo era da outra transportadora (viagens-fretes-dados.js)
+    if(temMudancasFretes() && !confirm("Os valores da tabela de fretes que ainda não foram salvos serão descartados. Trocar de transportadora?")){
+
+        $("viagensVerComoSelect").value = String(verComoViagens() || "");
+
+        return;
+    }
+
     const valor = $("viagensVerComoSelect").value;
 
     if(valor) gravarLocal(CHAVE_VER_COMO_VIAGENS, valor);
@@ -351,6 +360,8 @@ function trocarVerComoViagens(){
     dadosViagens = null;
 
     fotosViagens = new Map();
+
+    reiniciarFretesViagens();
 
     carregarViagens();
 }

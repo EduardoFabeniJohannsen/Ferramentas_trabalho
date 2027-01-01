@@ -3,7 +3,7 @@
 // e do cliente, o total e as sem canhoto; a cancelada não conta), cada viagem (o frete e quem paga, o
 // ⚠️ Sem canhoto, o 💳 card com o frete da W Rental ou dividido, o motorista ou "ainda sem motorista",
 // contato com Ligar e WhatsApp), os motoristas dela e quem tem login, o ⚙️ Filtros (as caixinhas do
-// motorista, de quem é o frete, do card e do canhoto, quantas tem cada opção, o que está filtrando e o
+// tipo, do motorista, de quem é o frete, do card e do canhoto, quantas tem cada opção, o que está filtrando e o
 // Limpar; antes do SQL do card, nada de card), o 👷 Motorista de hoje em diante numa lista para passar
 // o serviço (pergunta, chama a passar_servico_motorista e recarrega; sem o SQL, avisa e volta ao de
 // antes; o motorista fora do cadastro dela), o 🚫 frete frustrado que o motorista registrou (o motivo e
@@ -147,8 +147,8 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         !(await pagina.isVisible("#viagensFiltrando")), await botaoFiltros());
     await pagina.click("#btnFiltrosViagens");
     const grupos = await pagina.$$eval(`${painel} .grupo-filtro-viagens`, l => l.map(g => [g.dataset.grupo, g.querySelector("legend").textContent]));
-    confere("aberto: os grupos de caixinhas (motorista, frete, card e canhoto)", JSON.stringify(grupos) === JSON.stringify([
-        ["motorista", "👷 Motorista"], ["conta", "💰 Frete por conta de"], ["card", "💳 Card"], ["canhoto", "📝 Canhoto assinado"]
+    confere("aberto: os grupos de caixinhas (tipo, motorista, frete, card e canhoto)", JSON.stringify(grupos) === JSON.stringify([
+        ["tipo", "📦 Tipo de viagem"], ["motorista", "👷 Motorista"], ["conta", "💰 Frete por conta de"], ["card", "💳 Card"], ["canhoto", "📝 Canhoto assinado"]
     ]), grupos);
     confere("os motoristas com quantas viagens cada um, e as sem motorista", JSON.stringify(await linhas("motorista")) === JSON.stringify([
         "(Selecionar tudo)", "João Silva (3)", "Pedro Souza (1)", "(Sem motorista) (1)"
@@ -166,6 +166,24 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         (await filtrando()) === "Filtrando: motorista: Pedro Souza + (Sem motorista)" && await opcao("motorista", "(Selecionar tudo)").evaluate(c => c.indeterminate), await filtrando());
     await opcao("motorista", "João Silva").click();
     confere("tudo marcado de novo: o grupo não filtra", (await ids()).length === 5 && (await botaoFiltros()) === "⚙️ Filtros ▾" && !(await pagina.isVisible("#viagensFiltrando")));
+
+    // o tipo: todos os tipos do cadastro, como na agenda (o "Coleta" também está no "Entrega/Coleta": começa com)
+    const tiposEsperados = await pagina.evaluate(() => ["(Selecionar tudo)", ...TIPOS.map(tipo =>
+        `${rotuloTipo(tipo)} (${({ [TIPO_ENTREGA]: 3, [TIPO_COLETA]: 1, [TIPO_TRANSFERENCIA_OBRAS]: 1 })[tipo] || 0})`)]);
+    confere("o tipo: todos os tipos do cadastro, na ordem do formulário e com o nome da tela, com quantas viagens cada um",
+        JSON.stringify(await linhas("tipo")) === JSON.stringify(tiposEsperados) && tiposEsperados.includes("Transferência entre obras (1)"), await linhas("tipo"));
+    await opcao("tipo", "(Selecionar tudo)").click();
+    await opcao("tipo", /^Coleta/).click();
+    confere("só a coleta: a lista, o botão e a linha dizem", JSON.stringify(await ids()) === '["3"]' &&
+        (await botaoFiltros()) === "⚙️ Filtros (1) ▾" && (await filtrando()) === "Filtrando: tipo: Coleta", [await ids(), await filtrando()]);
+    await opcao("tipo", "Transferência entre obras").click();
+    confere("coleta + transferência entre obras", JSON.stringify(await ids()) === '["3","5"]' &&
+        (await filtrando()) === "Filtrando: tipo: Coleta + Transferência entre obras", [await ids(), await filtrando()]);
+    confere("as quantas de cada motorista seguem o tipo", JSON.stringify(await linhas("motorista")) === JSON.stringify([
+        "(Selecionar tudo)", "João Silva (1)", "Pedro Souza (0)", "(Sem motorista) (1)"
+    ]), await linhas("motorista"));
+    await opcao("tipo", "(Selecionar tudo)").click();
+    confere("o tipo tudo marcado de novo: não filtra", (await ids()).length === 5 && (await botaoFiltros()) === "⚙️ Filtros ▾");
 
     // cada opção sozinha: desmarca tudo, marca ela, olha a lista e marca tudo de novo
     const sozinha = {};
@@ -211,7 +229,7 @@ abrirPagina("viagens.html", { "rpc:viagens_transportadora": RESPOSTA, fotos_entr
         };
     });
     confere("desmarcar guarda os marcados, tudo marcado volta a não filtrar, o motorista marcado fica na lista, e antes do SQL do card o grupo do card some e não esconde nada",
-        JSON.stringify(regras) === JSON.stringify({ semA: ["b", "c"], deVolta: null, marcado: ["Zeca"], antesDoSql: 1, grupos: ["motorista", "conta", "canhoto"] }), regras);
+        JSON.stringify(regras) === JSON.stringify({ semA: ["b", "c"], deVolta: null, marcado: ["Zeca"], antesDoSql: 1, grupos: ["tipo", "motorista", "conta", "canhoto"] }), regras);
 
     // ---------- passar o serviço: a lista do 👷 Motorista (viagens-passar.js e passar-servico.js) ----------
     const passados = () => pagina.evaluate(() => window.__rpcs.filter(([nome]) => nome === "passar_servico_motorista").map(([, args]) => args));

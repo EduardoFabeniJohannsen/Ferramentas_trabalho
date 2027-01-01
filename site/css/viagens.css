@@ -133,6 +133,12 @@ VIAGENS DA TRANSPORTADORA (viagens.html): o mês da transportadora, no computado
     overflow-y:auto;
 }
 
+/* o tipo tem a lista mais comprida (todos os tipos): ocupa duas linhas da grade e os outros grupos
+   se arrumam ao lado dele, sem deixar um buraco embaixo dos curtos */
+.grupo-filtro-viagens[data-grupo="tipo"]{
+    grid-row:span 2;
+}
+
 .opcao-filtro-viagens{
     display:flex;
     align-items:center;

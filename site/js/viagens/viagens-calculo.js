@@ -6,9 +6,9 @@
 // nossoCustoDoFrete, agendamento-comum.js), as viagens que precisam do canhoto assinado (as que
 // levam máquina para o cliente, já feitas, e ainda sem o 📝), as que precisam do 💳 card (frete por
 // conta da W Rental ou dividido, a mesma regra do Só sem card da agenda) e ainda estão sem, os grupos
-// do ⚙️ Filtros (o motorista, de quem é o frete, o card e o canhoto: cada viagem cai numa opção de
-// cada um; o que passa, quantas tem cada opção e o texto do que está filtrando), o resumo do período
-// e o mês (o primeiro e o último dia, o anterior e o próximo).
+// do ⚙️ Filtros (o tipo de viagem, o motorista, de quem é o frete, o card e o canhoto: cada viagem cai
+// numa opção de cada um; o que passa, quantas tem cada opção e o texto do que está filtrando), o resumo
+// do período e o mês (o primeiro e o último dia, o anterior e o próximo).
 //
 // O card só vem do banco nas viagens em que a W Rental paga o frete; antes do SQL do card
 // (v16.179.0), a viagem vem sem a chave card e nada de card aparece (nem conta como sem card).
@@ -139,6 +139,12 @@ function motoristaDaViagem(viagem){
 // SQL do card). O filtro de cada grupo: null = todas, Set = só as opções marcadas.
 
 const GRUPOS_FILTRO_VIAGENS = [
+    {
+        id: "tipo", nome: "tipo", titulo: "📦 Tipo de viagem",
+        // todos os tipos do cadastro (agendamento-comum.js), na ordem do formulário, como na agenda
+        opcoes: TIPOS.map(tipo => [tipo, rotuloTipo(tipo)]),
+        valor: (viagem) => String(viagem.tipo || "")
+    },
     {
         id: "motorista", nome: "motorista", titulo: "👷 Motorista",
         // as opções saem das viagens e do cadastro (opcoesFiltroViagens); "" = sem motorista
